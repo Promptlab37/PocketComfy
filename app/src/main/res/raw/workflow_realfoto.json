@@ -1,0 +1,116 @@
+{
+ "10": {
+  "class_type": "LoadImage",
+  "_meta": {
+   "title": "Fotka"
+  },
+  "inputs": {
+   "image": ""
+  }
+ },
+ "20": {
+  "class_type": "LoadDA3Model",
+  "_meta": {
+   "title": "Depth Anything 3"
+  },
+  "inputs": {
+   "model_name": "depth_anything_3_mono_large.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "21": {
+  "class_type": "DA3Inference",
+  "_meta": {
+   "title": "Hloubka"
+  },
+  "inputs": {
+   "da3_model": [
+    "20",
+    0
+   ],
+   "image": [
+    "10",
+    0
+   ],
+   "resolution": 1008,
+   "resize_method": "upper_bound_resize",
+   "mode": "mono"
+  }
+ },
+ "22": {
+  "class_type": "DA3Render",
+  "_meta": {
+   "title": "Hloubková mapa"
+  },
+  "inputs": {
+   "da3_geometry": [
+    "21",
+    0
+   ],
+   "output": "depth",
+   "output.normalization": "v2_style",
+   "output.apply_sky_clip": true
+  }
+ },
+ "23": {
+  "class_type": "ImageInvert",
+  "_meta": {
+   "title": "Blízko = černá"
+  },
+  "inputs": {
+   "image": [
+    "22",
+    0
+   ]
+  }
+ },
+ "30": {
+  "class_type": "OpticalRealism",
+  "_meta": {
+   "title": "Optical Realism"
+  },
+  "inputs": {
+   "image": [
+    "10",
+    0
+   ],
+   "depth_map": [
+    "23",
+    0
+   ],
+   "lens_distortion": -0.006,
+   "color_temperature": 0.02,
+   "tint": -0.01,
+   "atmosphere_enabled": true,
+   "haze_strength": 0.22,
+   "lift_blacks": 0.04,
+   "depth_offset": 0.0,
+   "f_stop": "Manual",
+   "dof_intensity": 0.1,
+   "dof_auto_focus": true,
+   "dof_sharpness_radius": 0.35,
+   "dof_focus_point": 0.0,
+   "light_wrap_strength": 0.25,
+   "promist_strength": 0.035,
+   "halation_strength": 0.05,
+   "chromatic_aberration": 0.001,
+   "vignette_intensity": 0.08,
+   "grain_power": 0.009,
+   "monochrome_grain": true,
+   "highlight_rolloff": 0.04
+  }
+ },
+ "40": {
+  "class_type": "SaveImage",
+  "_meta": {
+   "title": "Uložit"
+  },
+  "inputs": {
+   "images": [
+    "30",
+    0
+   ],
+   "filename_prefix": "H3Video_realfoto"
+  }
+ }
+}

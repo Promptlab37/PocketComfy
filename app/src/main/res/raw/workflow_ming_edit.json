@@ -1,0 +1,19 @@
+{
+ "1": {"class_type": "UNETLoader", "_meta": {"title": "Ming-Image 0.2 Design"}, "inputs": {"unet_name": "ming_image_0.2_design_int8_convrot.safetensors", "weight_dtype": "default"}},
+ "23": {"class_type": "CLIPLoader", "_meta": {"title": "Ling mini 2.0"}, "inputs": {"clip_name": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors", "type": "qwen_image", "device": "default"}},
+ "14": {"class_type": "VAELoader", "inputs": {"vae_name": "ming_image_vae_bf16.safetensors"}},
+ "68": {"class_type": "ModelAttentionBackend", "inputs": {"model": ["1", 0], "attention": "comfy kitchen attention"}},
+ "100": {"class_type": "LoadImage", "_meta": {"title": "Upravovaná fotka"}, "inputs": {"image": ""}},
+ "110": {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["100", 0], "upscale_method": "lanczos", "megapixels": 4.0, "resolution_steps": 32}},
+ "111": {"class_type": "GetImageSize", "inputs": {"image": ["110", 0]}},
+ "42": {"class_type": "ModelSamplingFlux", "inputs": {"model": ["68", 0], "max_shift": 1.15, "base_shift": 0.5, "width": ["111", 0], "height": ["111", 1]}},
+ "57": {"class_type": "TextEncodeMingImageEdit", "inputs": {"clip": ["23", 0], "vae": ["14", 0], "prompt": "", "images.image_1": ["110", 0]}},
+ "41": {"class_type": "EmptyLatentImage", "inputs": {"width": ["111", 0], "height": ["111", 1], "batch_size": 1}},
+ "76": {"class_type": "BasicGuider", "inputs": {"model": ["42", 0], "conditioning": ["57", 0]}},
+ "26": {"class_type": "RandomNoise", "inputs": {"noise_seed": 0}},
+ "21": {"class_type": "BasicScheduler", "inputs": {"model": ["42", 0], "scheduler": "simple", "steps": 12, "denoise": 1.0}},
+ "75": {"class_type": "SamplerLCM", "inputs": {"s_noise": 1.02, "s_noise_end": 1.0, "noise_clip_std": 0.0}},
+ "3": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["26", 0], "guider": ["76", 0], "sampler": ["75", 0], "sigmas": ["21", 0], "latent_image": ["41", 0]}},
+ "15": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["14", 0]}},
+ "9": {"class_type": "SaveImage", "inputs": {"images": ["15", 0], "filename_prefix": "H3Video_ming_edit"}}
+}

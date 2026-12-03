@@ -1,0 +1,29 @@
+PocketComfy
+Copyright 2026 Promptlab37
+
+The application source code in this repository is licensed under the
+Functional Source License, Version 1.1, MIT Future License (FSL-1.1-MIT),
+see LICENSE.md. The custom ComfyUI nodes in server/custom_nodes are licensed
+under the MIT License, see server/custom_nodes/LICENSE.
+
+This application contains and distributes no AI models or model weights.
+It is a client for a ComfyUI server (and optional helper services) that you
+install and operate yourself. The licences of the models you choose to run
+apply to you as their operator. See THIRD-PARTY-NOTICES.md.
+
+MiniMax H3 and MiniMax H3 Image are licensed under the MiniMax Community
+License Agreements, Copyright (c) 2026 MiniMax. All Rights Reserved.
+https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE
+https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE
+
+Built with Higgs TTS 3 licensed from Boson AI USA, Inc. (optional voice
+feature; Boson Higgs TTS 3 Research and Non-Commercial License).
+
+Built with Fish Audio. Fish Audio Drama 3 is licensed under the Fish Audio
+Community License, Version 1.0, Copyright (c) 39 AI, INC. All Rights Reserved.
+(optional voice feature)
+
+Fonts (SIL Open Font License 1.1, full text in app/src/main/assets/licence_pisma_OFL.txt):
+- Unbounded - Copyright 2022 The Unbounded Project Authors
+- Manrope - Copyright 2018 The Manrope Project Authors
+- JetBrains Mono - Copyright 2020 The JetBrains Mono Project Authors

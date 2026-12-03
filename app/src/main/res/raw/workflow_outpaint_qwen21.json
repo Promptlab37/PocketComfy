@@ -1,0 +1,250 @@
+{
+ "1": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+   "weight_dtype": "default"
+  },
+  "_meta": {
+   "title": "Qwen Image 2.1"
+  }
+ },
+ "2": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+   "type": "qwen_image",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "Qwen3-VL 8B (zadání i popis fotky)"
+  }
+ },
+ "3": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors"
+  },
+  "_meta": {
+   "title": "VAE"
+  }
+ },
+ "5": {
+  "class_type": "LoraLoaderModelOnly",
+  "inputs": {
+   "model": [
+    "1",
+    0
+   ],
+   "lora_name": "qwen-image-2.1-outpaint-v2.safetensors",
+   "strength_model": 1.0
+  },
+  "_meta": {
+   "title": "Outpaint LoRA v2"
+  }
+ },
+ "4": {
+  "class_type": "QwenImage21Cache",
+  "inputs": {
+   "model": [
+    "5",
+    0
+   ],
+   "device": "auto",
+   "dtype": "default"
+  },
+  "_meta": {
+   "title": "Sdílená KV cache"
+  }
+ },
+ "10": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": ""
+  },
+  "_meta": {
+   "title": "Fotka"
+  }
+ },
+ "15": {
+  "class_type": "AUSBOSS_NODES_LoadImagePad",
+  "inputs": {
+   "image": "",
+   "source_image": [
+    "10",
+    0
+   ],
+   "pad_left": 0,
+   "pad_top": 0,
+   "pad_right": 0,
+   "pad_bottom": 0,
+   "mode": "color",
+   "fill_color": "#808080",
+   "backdrop_blur": 0.5,
+   "feather": 32,
+   "canvas_multiple": 32,
+   "target_megapixels": 1.0
+  },
+  "_meta": {
+   "title": "Šedé plátno #808080, 1 MP po 32"
+  }
+ },
+ "23": {
+  "class_type": "TextGenerate",
+  "inputs": {
+   "clip": [
+    "2",
+    0
+   ],
+   "image": [
+    "15",
+    5
+   ],
+   "prompt": "",
+   "max_length": 300,
+   "sampling_mode": "on",
+   "sampling_mode.temperature": 0.3,
+   "sampling_mode.top_k": 64,
+   "sampling_mode.top_p": 0.95,
+   "sampling_mode.min_p": 0.05,
+   "sampling_mode.repetition_penalty": 1.05,
+   "sampling_mode.seed": 20260925,
+   "sampling_mode.presence_penalty": 0.0,
+   "thinking": false,
+   "use_default_template": true,
+   "mtp": "auto"
+  },
+  "_meta": {
+   "title": "Popis fotky (Scene)"
+  }
+ },
+ "24": {
+  "class_type": "StringConcatenate",
+  "inputs": {
+   "string_a": "Outpaint the image: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged.",
+   "string_b": [
+    "23",
+    0
+   ],
+   "delimiter": " Scene: "
+  },
+  "_meta": {
+   "title": "Spouštěč LoRA + Scene: popis"
+  }
+ },
+ "30": {
+  "class_type": "TextEncodeQwenImage21",
+  "inputs": {
+   "clip": [
+    "2",
+    0
+   ],
+   "vae": [
+    "3",
+    0
+   ],
+   "prompt": [
+    "24",
+    0
+   ],
+   "negative_prompt": "",
+   "resolution": 0,
+   "images.image_1": [
+    "15",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Plátno = image_1, resolution 0"
+  }
+ },
+ "45": {
+  "class_type": "KSampler",
+  "inputs": {
+   "seed": 0,
+   "steps": 25,
+   "cfg": 1.0,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "denoise": 1.0,
+   "model": [
+    "4",
+    0
+   ],
+   "positive": [
+    "30",
+    0
+   ],
+   "negative": [
+    "30",
+    1
+   ],
+   "latent_image": [
+    "30",
+    2
+   ]
+  },
+  "_meta": {
+   "title": "Vzorkování (latent z enkodéru, bez masky)"
+  }
+ },
+ "50": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "45",
+    0
+   ],
+   "vae": [
+    "3",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Zpět do pixelů (RGBA)"
+  }
+ },
+ "52": {
+  "class_type": "SplitImageWithAlpha",
+  "inputs": {
+   "image": [
+    "50",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "RGBA → RGB"
+  }
+ },
+ "51": {
+  "class_type": "AUSBOSS_NODES_StitchInpaint",
+  "inputs": {
+   "stitcher": [
+    "15",
+    4
+   ],
+   "inpainted": [
+    "52",
+    0
+   ],
+   "fix_edge_halo": false,
+   "color_match": 1.0
+  },
+  "_meta": {
+   "title": "Původní pixely zpět, prolnutí 32 px"
+  }
+ },
+ "60": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "51",
+    0
+   ],
+   "filename_prefix": "PocketOutpaintQwen21"
+  },
+  "_meta": {
+   "title": "Uložit"
+  }
+ }
+}

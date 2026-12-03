@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Šablony grafů a systémové prompty v res/raw čte jádro (modul core) podle
+    jména přes Resources.getIdentifier (ZdrojeAndroid), ne přes R.raw.*.
+    Shrinker zdrojů (isShrinkResources) by je bez přímého odkazu mohl z vydané
+    verze vyhodit — tohle je drží.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/*" />

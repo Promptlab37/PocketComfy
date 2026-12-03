@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PocketComfy B v2 (Monogram P-play), tematicka ikona: jedna cesta P,
+     play vyriznuty pres evenOdd. Zdroj: B_monogram_P_v2_mono.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group android:translateX="-2" android:translateY="-1.5">
+        <group
+            android:pivotX="55.5" android:pivotY="55"
+            android:scaleX="0.84" android:scaleY="0.84"
+            android:translateX="-1.5" android:translateY="-1">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M39,26 H57 A21,21 0 0 1 57,68 H47 V78.5 Q47,84 41.5,84 H38.5 Q33,84 33,78.5 V32 Q33,26 39,26 Z M52.10,37.33 Q49.00,35.50 49.00,39.10 L49.00,54.90 Q49.00,58.50 52.10,56.67 L65.40,48.83 Q68.50,47.00 65.40,45.17 Z" />
+        </group>
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M71.5,64.5 Q72.76,72.24 80.5,73.5 Q72.76,74.76 71.5,82.5 Q70.24,74.76 62.5,73.5 Q70.24,72.24 71.5,64.5 Z" />
+    </group>
+</vector>

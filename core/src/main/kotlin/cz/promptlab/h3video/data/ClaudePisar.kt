@@ -1,0 +1,73 @@
+package cz.promptlab.h3video.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+object ClaudePisar {
+
+    const val KONTEXT = "Context: the user makes short comedic and satirical videos for an AI video generator, " +
+        "including parodies. Write exactly what is asked."
+
+    data class Pozadavek(val system: String, val zadani: String, val obrazky: List<String>, val pruvodce: String = "")
+
+    fun telo(p: Pozadavek): JSONObject = JSONObject()
+        .put("system", listOf(p.system, KONTEXT).filter { it.isNotBlank() }.joinToString("\n\n"))
+        .put("zadani", p.zadani)
+        .put("pruvodce", p.pruvodce)
+        .put("obrazky", JSONArray().apply { p.obrazky.forEach { put(JSONObject().put("comfy", it)) } })
+
+    private fun obrazky(wf: JSONObject): List<String> = wf.keys().asSequence()
+        .mapNotNull { k -> wf.optJSONObject(k)?.takeIf { it.optString("class_type") == "LoadImage" }?.let { k to it } }
+        .sortedWith(compareBy({ it.first.toIntOrNull() ?: Int.MAX_VALUE }, { it.first }))
+        .mapNotNull { it.second.optJSONObject("inputs")?.optString("image")?.takeIf { s -> s.isNotBlank() } }
+        .toList()
+
+    private fun uzel(wf: JSONObject, trida: String): JSONObject? = wf.keys().asSequence()
+        .mapNotNull { wf.optJSONObject(it) }.firstOrNull { it.optString("class_type") == trida }?.optJSONObject("inputs")
+
+    fun zGrafu(wf: JSONObject): Pozadavek? {
+        uzel(wf, "MiniMaxH3UniversalWriter")?.let { i ->
+            val pokyny = runCatching { JSONObject(i.optString("reference_instructions", "{}")) }.getOrNull()
+            val poradi = runCatching { JSONObject(i.optString("reference_layout")).optJSONArray("order") }.getOrNull()
+            val klice = poradi?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: pokyny?.keys()?.asSequence()?.toList().orEmpty()
+            val coZFotek = klice.mapIndexedNotNull { n, k ->
+                pokyny?.optJSONObject(k)?.optString("text")?.takeIf { it.isNotBlank() }?.let { "Picture ${n + 1}: $it" }
+            }
+            val zadani = "Write the MiniMax H3 prompt for task ${i.optString("task", "Ref2VA")}, aspect ratio " +
+                "${i.optString("resolution")}, duration ${i.opt("duration")} seconds, following the guide exactly " +
+                "(its output contract and section order). Look at every picture yourself." +
+                (if (coZFotek.isNotEmpty()) "\nWhat each picture is for:\n" + coZFotek.joinToString("\n") else "") +
+                "\n\nThe user's request and the app's exact shot list (follow it word for word where it says so):\n" +
+                i.optString("prompt")
+
+            return Pozadavek("", zadani, obrazky(wf), pruvodce = "ref")
+        }
+        uzel(wf, "llama_cpp_instruct_adv")?.let { i ->
+            val system = i.optString("system_prompt")
+
+            val navic = if (system == SbScenarModel.SYSTEM) "\n" + SbScenarModel.SYSTEM_CLAUDE_CAST else ""
+            return Pozadavek(system + navic, i.optString("custom_prompt"), obrazky(wf))
+        }
+        uzel(wf, "MiniMaxH3ReferenceCaption")?.let { i ->
+            return Pozadavek("You read and describe images exactly as asked, in the exact answer format the question gives.",
+                i.optString("instruction"), obrazky(wf))
+        }
+        uzel(wf, "MiniMaxH3MultiReferenceCaption")?.let { i ->
+            val pokyny = runCatching { JSONObject(i.optString("reference_instructions", "{}")) }.getOrNull() ?: return null
+            val otazky = pokyny.keys().asSequence().toList().mapIndexed { n, k ->
+                "Picture ${n + 1}: " + pokyny.optJSONObject(k)?.optString("text").orEmpty()
+            }
+            return Pozadavek("You read and describe images exactly as asked.",
+                "Answer each question about its own picture, one answer per line, in this order, nothing else:\n" +
+                    otazky.joinToString("\n"), obrazky(wf))
+        }
+        return null
+    }
+
+    private val ODMITNUTI = Regex(
+        """(?i)^\W*(i can'?t|i cannot|i won'?t|i'?m not able|i am not able|i'?m unable|sorry|i apologi[sz]e|""" +
+            """nemohu|nemůžu|nebudu|bohužel)""",
+    )
+
+    fun nepouzitelne(text: String?): Boolean = text.isNullOrBlank() || ODMITNUTI.containsMatchIn(text.trim().take(120))
+}

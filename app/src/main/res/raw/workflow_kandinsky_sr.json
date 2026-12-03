@@ -1,0 +1,35 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "" },
+    "_meta": { "title": "Load Image" }
+  },
+  "20": {
+    "class_type": "KandinskySRModelLoader",
+    "inputs": { "model_name": "kandinsky_imagesr_2.0.safetensors", "weight_dtype": "default" },
+    "_meta": { "title": "Kandinsky ImageSR Model Loader" }
+  },
+  "21": {
+    "class_type": "VAELoader",
+    "inputs": { "vae_name": "ae.safetensors" },
+    "_meta": { "title": "Load VAE (FLUX.1)" }
+  },
+  "30": {
+    "class_type": "KandinskySRUpscale",
+    "inputs": {
+      "sr_model": ["20", 0],
+      "vae": ["21", 0],
+      "image": ["10", 0],
+      "upscale_factor": "4",
+      "creativity": 4,
+      "overlap": 0.25,
+      "tile_batch_size": 1
+    },
+    "_meta": { "title": "Kandinsky ImageSR Upscale" }
+  },
+  "40": {
+    "class_type": "SaveImage",
+    "inputs": { "images": ["30", 0], "filename_prefix": "PocketKandinskySR" },
+    "_meta": { "title": "Save Image" }
+  }
+}

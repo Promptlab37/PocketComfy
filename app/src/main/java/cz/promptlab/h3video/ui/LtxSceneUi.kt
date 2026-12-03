@@ -1,0 +1,214 @@
+package cz.promptlab.h3video.ui
+
+import cz.promptlab.h3video.data.t
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
+import cz.promptlab.h3video.ui.theme.Cyan
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cz.promptlab.h3video.MainViewModel
+import cz.promptlab.h3video.data.LtxPomer
+import cz.promptlab.h3video.data.LtxRezim
+import cz.promptlab.h3video.data.LtxScene
+import cz.promptlab.h3video.ui.theme.Amber
+import cz.promptlab.h3video.ui.theme.Outline1
+import cz.promptlab.h3video.ui.theme.Surface2
+import cz.promptlab.h3video.ui.theme.TextLow
+import cz.promptlab.h3video.ui.theme.TextMid
+import cz.promptlab.h3video.util.jakoBitmap
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun LtxSection(vm: MainViewModel) {
+    val scene by vm.ltx.collectAsStateWithLifecycle()
+    val zvukChyba by vm.ltxZvukChyba.collectAsStateWithLifecycle()
+
+    val imageOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+    val vyberFotky = rememberLauncherForActivityResult(
+        cz.promptlab.h3video.ui.VyberMedii()
+    ) { uri -> vm.pickLtxObrazek(uri) }
+    val vyberZvuku = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri -> vm.pickLtxZvuk(uri) }
+
+    SectionCard(title = t("Co udělat"), subtitle = t("Jeden model, tři způsoby zadání")) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillRow(
+                items = LtxRezim.entries.toList(),
+                selected = scene.rezim,
+                label = { it.title },
+                onSelect = { vm.setLtxRezim(it) },
+            )
+        }
+    }
+
+    if (scene.rezim.chceObrazek) SectionCard(
+        title = t("Fotka"),
+        subtitle = t("První snímek videa — z něj se bere podoba i prostředí")
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .plochaFotky(prazdna = scene.nahled == null)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Surface2)
+                .border(1.dp, Outline1, RoundedCornerShape(14.dp))
+                .clickable { vyberFotky.launch(imageOnly) }
+        ) {
+            val nahled = scene.nahled.jakoBitmap()
+            if (nahled != null) {
+                Image(
+                    bitmap = nahled.asImageBitmap(),
+                    contentDescription = t("Fotka prvního snímku"),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                KrizekOdebrat(onClick = { vm.clearLtxObrazek() }, popis = t("Odebrat"), modifier = Modifier.align(Alignment.TopEnd).padding(6.dp), velikost = 28.dp, ikona = 16.dp, tvar = RoundedCornerShape(8.dp), pozadi = Surface2, barva = TextMid, roh = Alignment.TopEnd)
+            } else {
+                Icon(
+                    Icons.Default.AddPhotoAlternate, t("Vybrat fotku"),
+                    Modifier.align(Alignment.Center).size(34.dp), TextMid
+                )
+            }
+        }
+    }
+
+    if (scene.rezim == LtxRezim.ZVUK) SectionCard(
+        title = t("Zvuk"),
+        stav = scene.zvuk?.name
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlineButton(
+                text = if (scene.zvuk == null) t("Vybrat zvuk") else t("Vybrat jiný"),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { vyberZvuku.launch("audio/*") },
+            )
+            if (scene.zvuk != null) {
+                OutlineButton(
+                    text = t("Odebrat zvuk"),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { vm.clearLtxZvuk() },
+                )
+                Text(
+                    t("Délka %.1f s → %d snímků při %d fps")
+                        .format(scene.zvukSekund, scene.snimku, LtxScene.FPS),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Amber,
+                )
+            }
+            if (zvukChyba != null) {
+                Text(
+                    zvukChyba!!,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+
+    if (scene.rezim.zadavaSeDelka) SectionCard(
+        title = t("Délka"),
+        subtitle = t("Kolik sekund má video trvat"),
+    ) {
+        LabeledSlider(
+            t("Délka"), "%.0f s".format(scene.sekundy), scene.sekundy,
+            LtxScene.MIN_SEKUND..LtxScene.MAX_SEKUND,
+            onChange = { vm.setLtxSekundy(it) },
+        )
+        Text(
+            t("%d snímků při %d fps").format(scene.snimku, LtxScene.FPS),
+            style = MaterialTheme.typography.bodySmall, color = TextLow,
+        )
+    }
+
+    SectionCard(
+        title = t("Scéna"),
+        subtitle = if (scene.rezim == LtxRezim.ZVUK)
+            t("Co je v záběru a co se děje — anglicky")
+        else t("Co je vidět A co je slyšet — anglicky")
+    ) {
+        Column {
+            DarkTextField(
+                value = scene.popis,
+                onValueChange = { vm.setLtxPopis(it) },
+                placeholder = if (scene.rezim == LtxRezim.ZVUK)
+                    t("A news anchor in a dark blue studio speaks to the camera…")
+                else t("A rainy night street, neon signs, distant traffic and rain on metal…"),
+                minHeight = 110.dp,
+                onClear = { vm.setLtxPopis("") },
+            )
+
+            val stavPrepisu by vm.rewriteState.collectAsStateWithLifecycle()
+            val bezi = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
+                MainViewModel.PraceNaPromptu.VYLEPSENI
+            Spacer(Modifier.height(10.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                OutlineButton(
+                    if (bezi) t("Přepisuji…") else t("✨ Vylepšit prompt"),
+                    color = Amber,
+                ) { if (!bezi) vm.vylepsiLtxPopisOdvazane() }
+                val puvodni = vm.puvodniPrompty.collectAsStateWithLifecycle().value[MainViewModel.PromptPole.LTX]
+                if (!bezi && puvodni != null) VratitPuvodniTlacitko { vm.vratPuvodni(MainViewModel.PromptPole.LTX) }
+            }
+            PrubehPrepisu(vm)
+            (stavPrepisu as? MainViewModel.RewriteState.Fail)
+                ?.takeIf { it.druh == MainViewModel.PraceNaPromptu.VYLEPSENI }
+                ?.let { chyba ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        chyba.message,
+                        style = MaterialTheme.typography.bodySmall, color = Amber,
+                    )
+                }
+        }
+    }
+
+    SectionCard(title = t("Tvar obrazu"), subtitle = t("Poměr stran hotového videa")) {
+        PillRow(
+            items = LtxPomer.entries.toList(),
+            selected = scene.pomer,
+            label = { it.title },
+            onSelect = { vm.setLtxPomer(it) },
+        )
+    }
+
+    LtxLoraSection(vm, scene)
+}

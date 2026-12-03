@@ -1,0 +1,16 @@
+{
+ "1": {"class_type": "UNETLoader", "_meta": {"title": "Ming-Image 0.2 Design"}, "inputs": {"unet_name": "ming_image_0.2_design_int8_convrot.safetensors", "weight_dtype": "default"}},
+ "23": {"class_type": "CLIPLoader", "_meta": {"title": "Ling mini 2.0"}, "inputs": {"clip_name": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors", "type": "qwen_image", "device": "default"}},
+ "14": {"class_type": "VAELoader", "inputs": {"vae_name": "ming_image_vae_bf16.safetensors"}},
+ "68": {"class_type": "ModelAttentionBackend", "inputs": {"model": ["1", 0], "attention": "comfy kitchen attention"}},
+ "42": {"class_type": "ModelSamplingFlux", "inputs": {"model": ["68", 0], "max_shift": 1.15, "base_shift": 0.5, "width": 2048, "height": 2048}},
+ "40": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["23", 0], "text": ""}},
+ "41": {"class_type": "EmptyLatentImage", "inputs": {"width": 2048, "height": 2048, "batch_size": 1}},
+ "73": {"class_type": "BasicGuider", "inputs": {"model": ["42", 0], "conditioning": ["40", 0]}},
+ "26": {"class_type": "RandomNoise", "inputs": {"noise_seed": 0}},
+ "21": {"class_type": "BasicScheduler", "inputs": {"model": ["42", 0], "scheduler": "simple", "steps": 12, "denoise": 1.0}},
+ "18": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}},
+ "3": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["26", 0], "guider": ["73", 0], "sampler": ["18", 0], "sigmas": ["21", 0], "latent_image": ["41", 0]}},
+ "15": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["14", 0]}},
+ "9": {"class_type": "SaveImage", "inputs": {"images": ["15", 0], "filename_prefix": "H3Video_ming"}}
+}

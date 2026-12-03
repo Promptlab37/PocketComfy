@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GitHub token (h3secrets) nepatří do zálohy v Googlu; zbytek nastavení ano.
+     Fotky postav (knihovna postav 6.04), uložená zadání a pracovní soubory filmu taky ne:
+     jsou to skutečné tváře a zvuky a se zálohou nad 25 MB by Android nezálohoval vůbec nic. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="h3secrets.xml" />
+    <exclude domain="file" path="postavy/" />
+    <exclude domain="file" path="sbzadani/" />
+    <exclude domain="file" path="sbfilm/" />
+</full-backup-content>
