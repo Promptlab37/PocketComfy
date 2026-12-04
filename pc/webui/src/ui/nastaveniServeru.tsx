@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import { nactiNastaveni, ulozTokeny, type Nastaveni } from "../api/server";
@@ -119,9 +119,13 @@ export function Tokeny() {
     onError: () => setHlaseni(null),
   });
   const d = n.data;
+  const sekce = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.location.hash === "#tokeny") sekce.current?.scrollIntoView({ block: "start" });
+  }, []);
 
   return (
-    <section className="grid gap-4 border-t border-obrys pt-6">
+    <section id="tokeny" ref={sekce} className="grid scroll-mt-24 gap-4 border-t border-obrys pt-6">
       <div>
         <h2 className="text-[15px] font-semibold text-hi">{t("Tokeny pro stahování modelů")}</h2>
         <p className="mt-1 text-sm leading-relaxed text-mid">

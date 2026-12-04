@@ -101,7 +101,7 @@ function ZacniModely({ p }: { p: PrehledModelu }) {
       <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Nejdřív si stáhni modely")}</h1>
       <p className="text-[15px] leading-relaxed text-mid">
         {t(
-          "Server je nainstalovaný, ale zatím nemá žádné modely. V prohlížeči fungují obrázky a rychlé video, na stránce Modely je máš předvybrané a stáhneš je jedním tlačítkem.",
+          "Server je nainstalovaný, ale zatím nemá žádné modely. Pro začátek máš na stránce Modely předvybrané obrázky a rychlé video a stáhneš je jedním tlačítkem. Modely ostatních karet se stáhnou samy, až kartu poprvé použiješ.",
         )}
       </p>
       {proWeb.length ? <p className="text-[15px] font-semibold tabular-nums text-hi">{t("Ke stažení je asi {gb} GB.", { gb: gbWeb })}</p> : null}

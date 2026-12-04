@@ -96,8 +96,8 @@ export const EN: Record<string, string> = {
   "Poslední obrázky": "Recent images",
   "Celá galerie": "Full gallery",
   "Nejdřív si stáhni modely": "Download the models first",
-  "Server je nainstalovaný, ale zatím nemá žádné modely. V prohlížeči fungují obrázky a rychlé video, na stránce Modely je máš předvybrané a stáhneš je jedním tlačítkem.":
-    "The server is installed but has no models yet. Images and quick video work in the browser; they are preselected on the Models page and download with one button.",
+  "Server je nainstalovaný, ale zatím nemá žádné modely. Pro začátek máš na stránce Modely předvybrané obrázky a rychlé video a stáhneš je jedním tlačítkem. Modely ostatních karet se stáhnou samy, až kartu poprvé použiješ.":
+    "The server is installed but has no models yet. To get started, images and quick video are preselected on the Models page and download with one button. Models for the other cards download by themselves the first time you use the card.",
   "Ke stažení je asi {gb} GB.": "About {gb} GB to download.",
   "Vybrat modely": "Choose models",
   "Výsledky": "Results",
@@ -399,8 +399,6 @@ export const EN: Record<string, string> = {
   "čeká na souhlas": "needs consent",
   "částečně": "partial",
   "dodat ručně do složky {slozka}": "add manually to the {slozka} folder",
-  "web i appka": "web and app",
-  "jen mobilní appka": "mobile app only",
   "Na disku je volných jen {volno}, ke stažení je {potreba}. Uvolni místo, nebo uber karty.":
     "Only {volno} is free on the disk and {potreba} is to be downloaded. Free up space or deselect some cards.",
   "Stahování modelů je na tomhle serveru vypnuté. Modely je potřeba nakopírovat do složky ComfyUI ručně.":
@@ -427,7 +425,6 @@ export const EN: Record<string, string> = {
   "Pokračovat": "Resume",
   "Pozastavit": "Pause",
   "Karty ({pocet})": "Cards ({pocet})",
-  "Jen karty pro web": "Web cards only",
   "Ostatní ({pocet})": "Other ({pocet})",
   "Služby ({pocet})": "Services ({pocet})",
   "Vyčistit hotové": "Clear finished",
@@ -552,4 +549,6 @@ export const EN: Record<string, string> = {
   "Licence modelu": "Model license",
   "Karta potřebuje model s licencí, se kterou je potřeba souhlasit. Bez souhlasu se model nestáhne.": "The card needs a model whose license you have to accept. Without your consent the model is not downloaded.",
   "Souhlasím a stáhnout": "I agree, download",
+  "Tokeny Hugging Face a Civitai": "Hugging Face and Civitai tokens",
+  "Zadat v Nastavení": "Enter in Settings",
 };

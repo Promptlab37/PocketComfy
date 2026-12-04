@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronUp, Download, ExternalLink, Monitor, Pause, Play, Smartphone, X } from "lucide-react";
+import { Link } from "react-router";
+import { Check, ChevronDown, ChevronUp, Download, ExternalLink, Pause, Play, X } from "lucide-react";
 import {
   ChybaStahovace,
   chybiVybranym,
@@ -102,24 +103,6 @@ function Stitek({ children }: { children: string }) {
   );
 }
 
-const TEXT_WEB_I_APPKA = tk("web i appka");
-const TEXT_JEN_APPKA = tk("jen mobilní appka");
-
-function KdeFunguje({ web }: { web: boolean }) {
-  const Ikona = web ? Monitor : Smartphone;
-  return (
-    <span
-      className={
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold " +
-        (web ? "border-primarni/50 text-akcent" : "border-obrys text-low")
-      }
-    >
-      <Ikona size={12} aria-hidden />
-      {web ? t(TEXT_WEB_I_APPKA) : t(TEXT_JEN_APPKA)}
-    </span>
-  );
-}
-
 function vetaMaloMista(potreba: number, volno: number): string {
   return t("Na disku je volných jen {volno}, ke stažení je {potreba}. Uvolni místo, nebo uber karty.", { volno: gb(volno), potreba: gb(potreba) });
 }
@@ -137,7 +120,6 @@ export function Modely() {
   const [rozbalene, setRozbalene] = useState<Set<string>>(() => new Set());
   const [sVolbami, setSVolbami] = useState<Set<string>>(() => new Set());
   const [potvrzuje, setPotvrzuje] = useState<string | null>(null);
-  const [jenWeb, setJenWeb] = useState(false);
   const [prvniVyber, setPrvniVyber] = useState<Set<string>>(() => new Set(Object.values(KARTY_WEBU)));
 
   const mutace = useMutation<unknown, Error, () => Promise<unknown>>({
@@ -179,9 +161,8 @@ export function Modely() {
     );
   }
 
-  const proWeb = (k: KartaModelu) => !jenWeb || jeKartaWebu(k.id);
-  const viditelne = p.karty.filter((k) => !k.skryta && proWeb(k));
-  const ostatni = p.karty.filter((k) => k.skryta && proWeb(k));
+  const viditelne = p.karty.filter((k) => !k.skryta);
+  const ostatni = p.karty.filter((k) => k.skryta);
   const stahujeSe = frontaZije(p);
   const prvni = prvniSpusteni(p);
   const kartyWebu = p.karty.filter((k) => jeKartaWebu(k.id));
@@ -291,6 +272,12 @@ export function Modely() {
             {ceka > 0 ? <span className="text-low"> · {t("čeká {pocet}", { pocet: ceka })}</span> : null}
           </div>
         </div>
+        <div className="min-w-0">
+          <Popisek className="mb-1">{t("Tokeny Hugging Face a Civitai")}</Popisek>
+          <Link to="/nastaveni#tokeny" className="text-sm font-semibold text-akcent hover:text-hi">
+            {t("Zadat v Nastavení")}
+          </Link>
+        </div>
         {                                                                                 }
         {p.pozastaveno || stahujeSe ? (
           <div className="ml-auto flex gap-2">
@@ -322,18 +309,6 @@ export function Modely() {
           <Karta>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <Popisek>{t("Karty ({pocet})", { pocet: viditelne.length })}</Popisek>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={jenWeb}
-                onClick={() => setJenWeb((v) => !v)}
-                className={
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors " +
-                  (jenWeb ? "vypln-cta border-transparent" : "border-obrys text-mid hover:text-hi")
-                }
-              >
-                <Monitor size={13} aria-hidden /> {t("Jen karty pro web")}
-              </button>
             </div>
             <div>{viditelne.map(radek)}</div>
           </Karta>
@@ -433,7 +408,6 @@ function RadekKarty({
         <button type="button" onClick={naRozbalit} aria-expanded={rozbalena} className="flex min-w-0 flex-auto items-center gap-2 text-left">
           <span className="font-semibold text-hi">{nazev}</span>
           {k.vychozi ? <Stitek>{t("výchozí")}</Stitek> : null}
-          <KdeFunguje web={jeKartaWebu(k.id)} />
           <Sipka size={16} className="shrink-0 text-low" />
         </button>
         <div className="text-xs tabular-nums text-mid">
