@@ -56,7 +56,7 @@ export function FormularOpravaFotky({ ramec, podPolem }: { ramec: (c: CastiFormu
         fotka={f.fotka || null}
         api={fotky}
         onOdeslat={odesli}
-        textVyber={t("Škrábance, prach, vybledlé barvy i trhliny — appka opraví vše naráz")}
+        textVyber={t("Stará nebo poškozená fotka — škrábance, prach, vybledlé barvy i trhliny se opraví naráz")}
         info={souhrn}
         popisek={t("Opravit fotku")}
         ikona={<Sparkles size={18} />}
@@ -69,7 +69,7 @@ export function FormularOpravaFotky({ ramec, podPolem }: { ramec: (c: CastiFormu
     nastaveni: (
       <>
         <Sekce nazev={t("Cílená oprava")}>
-          <p className="text-xs text-low">{t("Nepovinné. Prázdné = obecná záchrana staré fotky jako dosud")}</p>
+          <p className="text-xs text-low">{t("Nepovinné. Napiš, co přesně opravit; když necháš prázdné, opraví se fotka celkově.")}</p>
           <div className="relative">
             <textarea
               value={f.pokyn}
@@ -95,8 +95,8 @@ export function FormularOpravaFotky({ ramec, podPolem }: { ramec: (c: CastiFormu
             onChange={(id) => uprav({ verne: id === "verne" })}
           />
         </Sekce>
-        <Sekce nazev={t("Doostření RTX")}>
-          <Prepinac zapnuto={f.doostrit} onChange={(doostrit) => uprav({ doostrit })} popisek={t("NVIDIA DLSS 5 jako poslední krok — nic nedokresluje, jen doostří")} />
+        <Sekce nazev={t("Doostření")}>
+          <Prepinac zapnuto={f.doostrit} onChange={(doostrit) => uprav({ doostrit })} popisek={t("Nakonec doostřit (nic nového nedokresluje)")} />
           {f.doostrit ? (
             <VyberPilulek
               moznosti={[

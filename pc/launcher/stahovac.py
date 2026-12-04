@@ -59,6 +59,7 @@ class Stahovac:
         self.souhlasy = set(self._nacti("souhlasy.json", []))
         self.vybrane_karty = set(self._nacti("vybrane_karty.json", []))
         self.koren_sluzeb = cfg.get("sluzby_dir") or os.path.dirname(models_dir.rstrip("\\/"))
+        self.higgs_root = ((cfg.get("higgs") or {}).get("root") or "").strip() or None
         self.sluzby = self.manifest.get("sluzby", {})
         for j, m in self._nacti("sluzby_modely.json", {}).items():
             self.modely.setdefault(j, m)
@@ -161,7 +162,7 @@ class Stahovac:
                 if cesta.startswith(".git"):
                     continue
                 klic = f"sluzba:{sid}:{cesta}"
-                m = {"soubor": os.path.basename(cesta), "slozka": os.path.dirname(cesta), "koren": os.path.join(self.koren_sluzeb, s["cil"].replace("/", os.sep)),
+                m = {"soubor": os.path.basename(cesta), "slozka": os.path.dirname(cesta), "koren": self.cil_sluzby(s),
                      "sluzba": sid, "popis": s["nazev"], "licence": lic, "soukromy": False,
                      "zdroje": [{"typ": "hf", "repo": repo_id, "cesta": cesta, "rev": rev, "gated": gated}]}
                 if sb.get("size"):
@@ -173,18 +174,27 @@ class Stahovac:
         self._uloz()
         return self.zarad(jmena)
 
+    def cil_sluzby(self, s):
+        cil = s["cil"]
+        if self.higgs_root and cil.startswith("higgs/"):
+            return os.path.join(self.higgs_root, *cil[len("higgs/"):].split("/"))
+        return os.path.join(self.koren_sluzeb, *cil.split("/"))
+
     def stav_sluzby(self, sid):
         s = self.sluzby[sid]
         soubory = [j for j, m in self.modely.items() if m.get("sluzba") == sid]
         hotovo = [j for j in soubory if self.na_disku(j)]
         ve_fronte = [j for j in soubory if (self.polozka_fronty(j) or {}).get("stav") in ("ceka", "bezi", "pauza", "overuje")]
-        cil = os.path.join(self.koren_sluzeb, s["cil"].replace("/", os.sep))
+        cil = self.cil_sluzby(s)
         rucne = None
         if not any(z.get("typ") == "hf" for z in s.get("zdroje", [])):
             rucne = next((z.get("url") for z in s.get("zdroje", []) if z.get("url")), None)
             if os.path.isdir(cil) and os.listdir(cil):
                 return {"id": sid, "nazev": s["nazev"], "velikost": s.get("velikost"), "licence": s.get("licence"), "cil": cil,
                         "znamo_souboru": 0, "hotovo": 0, "ve_fronte": 0, "stav": "hotovo", "stazeno_gb": 0, "rucne": rucne}
+        if not soubory and os.path.isdir(cil) and os.listdir(cil):
+            return {"id": sid, "rucne": rucne, "nazev": s["nazev"], "velikost": s.get("velikost"), "licence": s.get("licence"), "cil": cil,
+                    "znamo_souboru": 0, "hotovo": 0, "ve_fronte": 0, "stav": "hotovo", "stazeno_gb": 0}
         return {"id": sid, "rucne": rucne, "nazev": s["nazev"], "velikost": s.get("velikost"), "licence": s.get("licence"), "cil": cil,
                 "znamo_souboru": len(soubory), "hotovo": len(hotovo), "ve_fronte": len(ve_fronte),
                 "stav": "hotovo" if soubory and len(hotovo) == len(soubory) else ("stahuje" if ve_fronte else ("castecne" if hotovo else "chybi")),
@@ -349,7 +359,9 @@ class Stahovac:
         if kid not in self.karty:
             raise ValueError(f"neznámá karta {kid}")
         self.vybrane_karty.discard(kid)
-        drzi = {s["soubor"] for k in self.vybrane_karty for s in self.karty[k]["soubory"]}
+        stazene = {k for k, karta in self.karty.items()
+                   if k != kid and karta["soubory"] and all(self.na_disku(x["soubor"]) for x in karta["soubory"] if x["nutny"])}
+        drzi = {s["soubor"] for k in (self.vybrane_karty | stazene) if k != kid for s in self.karty[k]["soubory"]}
         smazane = []
         for s in self.karty[kid]["soubory"]:
             soubor = s["soubor"]

@@ -18,7 +18,7 @@ interface Formular extends ZakladFormulare {
 
 const VYCHOZI: Formular = { ...ZAKLAD, scena: {}, video: null, poznamka: "" };
 const REZIMY: Record<string, string> = { ZVETSIT: tk("Zvětšit"), ZPLYNULIT: tk("Zplynulit"), OBNOVIT: tk("Obnovit detaily") };
-const ZVETSOVACE: Record<string, string> = { SEEDVR2: tk("SeedVR2"), RTX: tk("RTX Video SR") };
+const ZVETSOVACE: Record<string, string> = { SEEDVR2: tk("Dokreslit detaily (pomalé)"), RTX: tk("Jen zaostřit (rychlé)") };
 const NASOBKY = [2, 3, 4];
 
 export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {

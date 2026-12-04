@@ -1,4 +1,5 @@
 import { MODY, SKUPINY, type IdKarty } from "./kartyAppky.gen";
+import { tk } from "../i18n";
 
 export { MODY, SKUPINY, type IdKarty };
 
@@ -9,7 +10,44 @@ export interface Karta {
   detail: string;
   skupina: string | null;
   cesta: string;
+  vystup: DruhVystupu | null;
 }
+
+const POPIS_WEBU: Partial<Record<IdKarty, string>> = {
+  ALLINONE: tk("Video z popisu, z fotky nebo z několika fotek. Umí i navázat na hotové video."),
+  THREESTEP: tk("Nejrychlejší cesta k videu: napíšeš, co se má dít, a za pár minut je hotovo."),
+  LONGMM: tk("Delší scéna složená ze záběrů, které na sebe plynule navazují."),
+  SBFILM: tk("Z obrázku storyboardu (víc políček s dějem) udělá jedno video."),
+  MODEL3D: tk("Z fotky předmětu udělá 3D model, který otevřeš v 3D programu nebo hře."),
+  UPSCALE: tk("Zvětší fotku do vysokého rozlišení a doostří detaily."),
+  MUSIC: tk("Celá píseň se zpěvem z tvého textu a popisu stylu."),
+  CHAT: tk("Ptej se jazykového modelu, který běží na tvém počítači."),
+  PROJEKT: tk("Plán filmu: záběry v pořadí, ke každému popis a hotový výsledek. Vyrábí se v ostatních kartách."),
+};
+
+export const SLUZBY_MODELU: Record<string, string> = {
+  higgs: tk("Hlasy (Dialogy, Film ze storyboardu)"),
+  whisper: tk("Přepis řeči na text (titulky, kontrola řeči)"),
+  seedvc: tk("Změnit hlas"),
+  blender: tk("Blender (3D titulky, Režie scény)"),
+};
+
+const NAZEV_WEBU: Partial<Record<IdKarty, string>> = {
+  IMAGE: tk("Nový obrázek"),
+  SBLIST: tk("Nakreslit storyboard"),
+  EDIT: tk("Úprava obrázku"),
+  ANGLE: tk("Úhel kamery"),
+  RESTORE: tk("Oprava fotky"),
+  FACESWAP: tk("Výměna tváře"),
+  MODEL3D: tk("3D model"),
+  LONGMM: tk("Dlouhé video"),
+  LONG: tk("Dlouhé video (stará verze)"),
+  H3IMAGE: tk("MiniMax H3 Image"),
+  DANCE: tk("Dance (nahradil ji Pohyb postavy)"),
+  ANIMATE: tk("Wan Animate (nahradil ji Pohyb postavy)"),
+  SBFILM: tk("Film ze storyboardu"),
+  SCENAR: tk("Obrázkový scénář"),
+};
 
 const CESTY: Record<IdKarty, string> = {
   PROJEKT: "/projekt",
@@ -47,26 +85,44 @@ export const NAHRADNI: Partial<Record<IdKarty, IdKarty>> = {
   H3IMAGE: "IMAGE",
 };
 
-export const VIDEO_KARTY = new Set<IdKarty>([
-  "ALLINONE",
-  "TALK",
-  "LONG",
-  "DANCE",
-  "LONGMM",
-  "SBFILM",
-  "SCENAR",
-  "ANIMATE",
-  "THREESTEP",
-  "POHYB",
-  "PREVIS",
-  "UPRAVA_VIDEA",
-  "VYLEPSENI_VIDEA",
-]);
+export type DruhVystupu = "obrazek" | "video" | "zvuk" | "3d";
+const VYSTUP: Record<IdKarty, DruhVystupu | null> = {
+  PROJEKT: null,
+  CHAT: null,
+  ALLINONE: "video",
+  TALK: "video",
+  LONG: "video",
+  THREESTEP: "video",
+  DANCE: "video",
+  ANIMATE: "video",
+  LONGMM: "video",
+  SBFILM: "video",
+  SCENAR: "video",
+  PREVIS: "video",
+  POHYB: "video",
+  UPRAVA_VIDEA: "video",
+  VYLEPSENI_VIDEA: "video",
+  IMAGE: "obrazek",
+  H3IMAGE: "obrazek",
+  SBLIST: "obrazek",
+  EDIT: "obrazek",
+  ANGLE: "obrazek",
+  RESTORE: "obrazek",
+  FACESWAP: "obrazek",
+  INPAINT: "obrazek",
+  UPSCALE: "obrazek",
+  MUSIC: "zvuk",
+  MODEL3D: "3d",
+};
 
 export const KARTY: Karta[] = MODY.map((m) => ({
   ...m,
+  title: NAZEV_WEBU[m.id] ?? m.title,
+  short: NAZEV_WEBU[m.id] ?? (m.short === m.title ? m.short : m.title),
+  detail: POPIS_WEBU[m.id] ?? m.detail,
   skupina: SKUPINY.find((s) => s.karty.includes(m.id))?.id ?? null,
   cesta: CESTY[m.id],
+  vystup: VYSTUP[m.id],
 }));
 
 const PODLE_ID = new Map(KARTY.map((k) => [k.id, k]));

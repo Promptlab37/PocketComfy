@@ -7,6 +7,7 @@ import { t } from "../i18n";
 interface Preklad {
   onClick: () => void;
   pracuje?: boolean;
+  duvod?: string | null;
 }
 
 type Vlastnosti =
@@ -76,11 +77,12 @@ function JenPrelozit({ p, vypnuto }: { p: Preklad; vypnuto?: boolean }) {
     <button
       type="button"
       onClick={p.onClick}
-      disabled={vypnuto || p.pracuje}
-      className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-akcent hover:underline disabled:cursor-not-allowed disabled:text-low disabled:no-underline"
+      disabled={vypnuto || p.pracuje || !!p.duvod}
+      title={p.duvod ?? undefined}
+      className={MALE_TLACITKO + " border-primarni/60 text-hi hover:bg-primarni/10"}
     >
       {p.pracuje ? <Loader2 size={14} className="animate-spin" /> : <Languages size={14} />}
-      {p.pracuje ? t("Překládám…") : t("Jen přeložit")}
+      {p.pracuje ? t("Překládám…") : t("Přeložit")}
     </button>
   );
 }
@@ -91,37 +93,40 @@ function Chyba({ text }: { text?: string | null }) {
 
 export function VylepsitZadani(p: Vlastnosti) {
   if (p.druh === "prepinac") {
-    const ukazPreklad = !!p.jenPrelozit && !p.zapnuto;
     return (
       <div className="grid gap-1.5">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={p.zapnuto}
-          onClick={() => p.onChange(!p.zapnuto)}
-          className="flex w-full items-center justify-between gap-4 rounded-2xl border border-obrys bg-plocha1 px-4 py-2.5 text-left transition-colors hover:border-primarni/50"
-        >
-          <Nadpis nazev={t("Automaticky vylepšit zadání")} veta={t("Při generování přeloží zadání do angličtiny a doplní podrobnosti.")} />
-          <span
-            aria-hidden
-            className={
-              "relative inline-block h-6 w-11 shrink-0 rounded-full border transition-colors " +
-              (p.zapnuto ? "bg-primarni border-primarni" : "bg-plocha2 border-obrys")
-            }
-          >
-            <span
-              className={
-                "absolute top-0.5 h-5 w-5 rounded-full transition-transform " + (p.zapnuto ? "translate-x-[22px] bg-na-akcentu" : "translate-x-0.5 bg-low")
-              }
-            />
-          </span>
-        </button>
-        {ukazPreklad || (p.puvodni ?? null) !== null ? (
-          <div className="flex flex-wrap items-center gap-2 px-1">
-            {ukazPreklad && p.jenPrelozit ? <JenPrelozit p={p.jenPrelozit} /> : null}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-obrys bg-plocha1 px-4 py-2.5">
+          <Nadpis
+            nazev={t("Vylepšit zadání")}
+            veta={t("Přeložit: hned přeloží do angličtiny přímo v poli. Automaticky: při generování zadání přeloží a doplní podrobnosti (v poli se nezmění).")}
+          />
+          <span className="flex shrink-0 flex-wrap items-center gap-2">
             {(p.puvodni ?? null) !== null && p.onVratit ? <TlacitkoVratit onClick={p.onVratit} vypnuto={p.jenPrelozit?.pracuje} /> : null}
-          </div>
-        ) : null}
+            {p.jenPrelozit ? <JenPrelozit p={p.jenPrelozit} /> : null}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={p.zapnuto}
+              onClick={() => p.onChange(!p.zapnuto)}
+              className="inline-flex items-center gap-2 rounded-full border border-obrys px-2.5 py-1 text-xs font-semibold text-mid hover:text-hi"
+            >
+              {t("Automaticky")}
+              <span
+                aria-hidden
+                className={
+                  "relative inline-block h-5 w-9 shrink-0 rounded-full border transition-colors " +
+                  (p.zapnuto ? "bg-primarni border-primarni" : "bg-plocha2 border-obrys")
+                }
+              >
+                <span
+                  className={
+                    "absolute top-0.5 h-3.5 w-3.5 rounded-full transition-transform " + (p.zapnuto ? "translate-x-[18px] bg-na-akcentu" : "translate-x-0.5 bg-low")
+                  }
+                />
+              </span>
+            </button>
+          </span>
+        </div>
         <Chyba text={p.chyba} />
       </div>
     );
@@ -132,9 +137,8 @@ export function VylepsitZadani(p: Vlastnosti) {
       <div className="grid gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-obrys bg-plocha1 px-4 py-2.5">
           <Nadpis
-            ikona="preklad"
-            nazev={p.vice ? t("Přeložit vše do angličtiny") : t("Přeložit do angličtiny")}
-            veta={t("Doslovně přeloží zadání do angličtiny, nic nedoplní.")}
+            nazev={t("Vylepšit zadání")}
+            veta={p.vice ? t("Přeložit: všechna pole hned přeloží do angličtiny přímo v nich. Doplňovat podrobnosti tahle karta neumí.") : t("Přeložit: hned přeloží zadání do angličtiny přímo v poli. Doplňovat podrobnosti tahle karta neumí.")}
           />
           <span className="flex shrink-0 items-center gap-2">
             {p.puvodni !== null ? <TlacitkoVratit onClick={p.onVratit} vypnuto={p.preklad.pracuje} /> : null}
@@ -159,7 +163,10 @@ export function VylepsitZadani(p: Vlastnosti) {
   return (
     <div className="grid gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-obrys bg-plocha1 px-4 py-2.5">
-        <Nadpis nazev={t("Vylepšit zadání")} veta={nejde && p.nedostupne ? p.nedostupne : (p.veta ?? t("Přeloží zadání do angličtiny a doplní podrobnosti."))} />
+        <Nadpis
+          nazev={t("Vylepšit zadání")}
+          veta={nejde && p.nedostupne ? p.nedostupne : (p.veta ?? (p.jenPrelozit ? t("Přeložit: jen do angličtiny. Vylepšit: přeloží a doplní podrobnosti. Výsledek uvidíš přímo v poli.") : t("Přeloží zadání do angličtiny a doplní podrobnosti. Výsledek uvidíš přímo v poli.")))}
+        />
         <span className="flex shrink-0 flex-wrap items-center gap-2">
           {p.jenPrelozit ? <JenPrelozit p={p.jenPrelozit} vypnuto={p.pracuje} /> : null}
           {p.puvodni !== null ? <TlacitkoVratit onClick={p.onVratit} vypnuto={p.pracuje || p.jenPrelozit?.pracuje} /> : null}
@@ -250,7 +257,7 @@ export function TlacitkoVylepseni({
       claudeZprava={v.claudeZprava}
       onZrusit={v.zrus}
       chyba={v.chyba}
-      jenPrelozit={bezPrekladu ? undefined : { onClick: () => void v.preloz(), pracuje: v.preklada }}
+      jenPrelozit={bezPrekladu ? undefined : { onClick: () => void v.preloz(), pracuje: v.preklada, duvod: v.duvod }}
     />
   );
 }
@@ -269,7 +276,7 @@ export function PrepinacVylepseni({
       druh="prepinac"
       zapnuto={zapnuto}
       onChange={onChange}
-      jenPrelozit={text.trim() ? { onClick: () => void v.preloz(), pracuje: v.preklada } : undefined}
+      jenPrelozit={{ onClick: () => void v.preloz(), pracuje: v.preklada, duvod: v.duvod }}
       puvodni={v.puvodni}
       onVratit={v.vratit}
       chyba={v.chyba}

@@ -13,6 +13,8 @@ export function NastaveniClauda() {
   const [hlaska, setHlaska] = useState<string | null>(null);
   const claude = status.data?.claude;
   const zapnuto = ulozena ?? claude?.vychozi ?? false;
+  const stavClauda = useQuery({ queryKey: ["stav-clauda"], queryFn: nactiStavClauda, staleTime: 60_000, retry: false });
+  const pripraveny = stavClauda.data ? stavClauda.data.nainstalovany && stavClauda.data.prihlaseny : null;
 
   async function prepni(v: boolean) {
     setHlaska(null);
@@ -49,8 +51,17 @@ export function NastaveniClauda() {
           <p className="text-sm text-mid">
             {overuje
               ? t("Ověřuji Claude Code na počítači…")
-              : t("Čerpá limit tvého předplatného Claude (nebo kredit API). Vypnuto = píše místní model zdarma.")}
+              : t("Claude je placená umělá inteligence od firmy Anthropic: čerpá limit tvého předplatného Claude (nebo kredit API). Vypnuto = píše místní model na tomhle počítači, zdarma.")}
           </p>
+          {pripraveny === null ? null : (
+            <p className={`text-sm ${pripraveny ? "text-mid" : "text-varovani"}`}>
+              {pripraveny
+                ? t("Claude Code je na počítači nainstalovaný a přihlášený.")
+                : zapnuto
+                  ? t("Claude Code na počítači není nainstalovaný nebo přihlášený — prompty proto píše místní model. Návod je v INSTALACE.md.")
+                  : t("Claude Code na počítači není nainstalovaný nebo přihlášený — nevadí, píše místní model.")}
+            </p>
+          )}
           {hlaska ? (
             <p className="text-sm text-varovani" role="status">
               {hlaska}

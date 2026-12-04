@@ -45,8 +45,48 @@ function hodiSe(motor: MotorObrazku, jmeno: string): boolean | null {
 }
 
 export function loryProMotor(motor: MotorObrazku, vse: string[]): string[] {
-  const hodnoceni = vse.map((j) => ({ j, h: hodiSe(motor, j) })).filter((x) => x.h !== false);
-  return hodnoceni.toSorted((a, b) => Number(b.h === true) - Number(a.h === true) || a.j.localeCompare(b.j)).map((x) => x.j);
+  return vse.filter((j) => hodiSe(motor, j) === true).toSorted((a, b) => a.localeCompare(b));
+}
+
+export function loryProVideoH3(vse: string[]): string[] {
+  return vse
+    .filter((j) => {
+      if (hodiSeH3Image(j) === true) return false;
+      const lomitko = j.search(/[/\\]/);
+      const slozka = lomitko < 0 ? "" : j.slice(0, lomitko).toLowerCase();
+      const slova = slovaJmena(j);
+      return slozka === "h3" || slova.includes("h3") || normalizuj(j).includes("minimax");
+    })
+    .toSorted((a, b) => a.localeCompare(b));
+}
+
+const TECHNICKE =
+  /^(v\d+(\.\d+)*[a-z]?|r\d+|rank\d+|e\d+|ep\d+|epoch\d+|step\d+|\d+steps?|\d{3,}|bf16|fp16|fp8|fp32|int8|int4|nf4|q\d|pruned|lora|loras|final|test\d*|beta\d*|alpha\d*|hybrid|w\d+a\d+)$/i;
+
+export function citelnyNazevLory(soubor: string): string {
+  const jmeno = soubor.slice(soubor.search(/[^/\\]*$/)).replace(/\.[a-z0-9]+$/i, "");
+  const nazev = jmeno
+    .replace(/(^|[\s_-])v?\d+(\.\d+)+(?=$|[\s_-])/gi, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .split(/[\s_\-.]+/)
+    .filter((s) => s && !TECHNICKE.test(s) && !RODINY.has(s.toLowerCase()) && !/^\d{1,2}$/.test(s))
+    .join(" ")
+    .trim();
+  return nazev ? nazev.charAt(0).toUpperCase() + nazev.slice(1) : jmeno;
+}
+
+const RODINY = new Set(["qwen", "image", "qwenimage", "flux", "flux2", "flux3", "klein", "h3", "h3i", "mmh3i", "minimax", "ernie", "sensenova", "ming", "zimage", "wan", "wan2", "ltx", "9b", "4b", "sdxl"]);
+
+export function citelneNazvyLor(nabidka: string[]): Map<string, string> {
+  const mapa = new Map<string, string>();
+  const pocty = new Map<string, number>();
+  for (const soubor of nabidka) {
+    const zaklad = citelnyNazevLory(soubor);
+    const n = (pocty.get(zaklad) ?? 0) + 1;
+    pocty.set(zaklad, n);
+    mapa.set(soubor, n > 1 ? `${zaklad} (${n})` : zaklad);
+  }
+  return mapa;
 }
 
 export type ModelDomalovani = "FILL" | "KLEIN" | "QWEN21";

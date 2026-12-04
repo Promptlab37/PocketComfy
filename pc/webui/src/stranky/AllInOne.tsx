@@ -332,7 +332,7 @@ export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormular
               <VolbaVyctu
                 hodnoty={["ne", "ano"]}
                 zvolena={dialog ? "ano" : "ne"}
-                popisky={{ ne: tk("Zvuk od MiniMaxu"), ano: tk("Dialog přes Higgs") }}
+                popisky={{ ne: tk("Zvuk vytvoří video"), ano: tk("Namluvit repliky hlasy z knihovny") }}
                 onChange={(h) => upravScenu({ dialogHiggs: h === "ano" })}
               />
               {dialog && !f.refs.length ? <div className="text-xs text-low">{t("Dialog potřebuje aspoň jednu referenci s obrázkem.")}</div> : null}
@@ -398,7 +398,7 @@ export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormular
                       <Plus size={14} /> {t("Přidat repliku")}
                     </button>
                   ) : null}
-                  <div className="text-xs text-low">{t("Co nenamluvíš, namluví Higgs při generování. Délka videa se řídí replikami.")}</div>
+                  <div className="text-xs text-low">{t("Co nenamluvíš, namluví se samo při generování. Délka videa se řídí replikami.")}</div>
                 </div>
               ) : null}
             </Sekce>
@@ -470,7 +470,7 @@ export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormular
               max={prodlouzit ? 28 : 15}
               krok={1}
               onChange={(v) => upravScenu({ seconds: v })}
-              format={(v) => (prodlouzit ? t("{s} s navíc", { s: v.toFixed(1) }) : t("{s} s ({n} snímků)", { s: v.toFixed(1), n: snimku(v) }))}
+              format={(v) => (prodlouzit ? t("{s} s navíc", { s: v.toFixed(1) }) : t("{s} s", { s: v.toFixed(1) }))}
             />
             <Prepinac zapnuto={param(popis.data, f, "rewriteHudba", false)} onChange={(v) => upravParams({ rewriteHudba: v })} popisek={t("Podkresová hudba")} />
           </>

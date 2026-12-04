@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Copy, History, MessageSquare, Plus, Settings2, Trash2, Volume2, VolumeX } from "lucide-react";
+import { Copy, History, MessageSquare, Plus, Trash2, Volume2, VolumeX } from "lucide-react";
 import { Chyba, Pilulka, Posuvnik, Tlacitko } from "../ui/prvky";
 import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
 import { useFormular } from "../stav/formular";
@@ -8,7 +8,7 @@ import { t, tk } from "../i18n";
 
 const KLIC = "pocketcomfy.chat";
 const ZAKLAD = "/higgs/chat";
-const MODELY = [{ id: "gemma", nazev: "Gemma", popis: tk("Gemma 4 26B — rychlá, nejlepší čeština") }];
+const MODELY = [{ id: "gemma", nazev: "Gemma", popis: tk("Rychlý model, který běží přímo na tvém počítači a dobře umí česky i anglicky.") }];
 
 interface ZpravaUi {
   role: "user" | "assistant";
@@ -79,7 +79,7 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
   const [chyba, setChyba] = useState<string | null>(null);
   const [pise, setPise] = useState(false);
   const [cte, setCte] = useState<number | null>(null);
-  const [panel, setPanel] = useState<"rozhovory" | "nastaveni" | null>(null);
+  const [panel, setPanel] = useState<"rozhovory" | null>(null);
   const [system, setSystem] = useState(s.system);
   const konecSeznamu = useRef<HTMLDivElement>(null);
   const stavServeru = useQuery({
@@ -210,16 +210,13 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
     pole: (
       <div className="grid gap-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 truncate text-sm font-semibold text-hi">{rozhovor?.nazev || t("Nový rozhovor")}</div>
+          <div className="min-w-0 truncate text-sm font-semibold text-hi">{rozhovor?.nazev || t("Rozhovor zatím bez názvu")}</div>
           <div className="flex shrink-0 gap-1">
-            <button type="button" title={t("Rozhovory")} aria-label={t("Rozhovory")} onClick={() => setPanel(panel === "rozhovory" ? null : "rozhovory")} className="rounded-full p-2 text-mid hover:text-hi">
-              <History size={18} />
+            <button type="button" title={t("Rozhovory")} aria-label={t("Rozhovory")} onClick={() => setPanel(panel === "rozhovory" ? null : "rozhovory")} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold text-mid hover:text-hi">
+              <History size={18} /> <span className="hidden sm:inline">{t("Rozhovory")}</span>
             </button>
-            <button type="button" title={t("Nastavení chatu")} aria-label={t("Nastavení chatu")} onClick={() => setPanel(panel === "nastaveni" ? null : "nastaveni")} className="rounded-full p-2 text-mid hover:text-hi">
-              <Settings2 size={18} />
-            </button>
-            <button type="button" title={t("Nový rozhovor")} aria-label={t("Nový rozhovor")} disabled={pise} onClick={() => uprav({ aktivni: null })} className="rounded-full p-2 text-mid hover:text-hi disabled:opacity-40">
-              <Plus size={18} />
+            <button type="button" title={t("Nový rozhovor")} aria-label={t("Nový rozhovor")} disabled={pise} onClick={() => uprav({ aktivni: null })} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold text-mid hover:text-hi disabled:opacity-40">
+              <Plus size={18} /> <span className="hidden sm:inline">{t("Nový rozhovor")}</span>
             </button>
           </div>
         </div>
@@ -255,35 +252,11 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
           </div>
         ) : null}
 
-        {panel === "nastaveni" ? (
-          <div className="grid gap-3 rounded-xl border border-obrys p-3">
-            <label className="grid gap-1 text-sm">
-              <span className="font-semibold text-hi">{t("Systémové pokyny")}</span>
-              <textarea
-                value={system}
-                onChange={(e) => setSystem(e.target.value)}
-                rows={3}
-                placeholder={t("Např. Odpovídej stručně a s humorem.")}
-                className="rounded-xl border border-obrys bg-pole px-3 py-2 text-hi outline-none focus:border-primarni/60"
-              />
-              <span className="text-xs text-low">{t("Platí pro každý rozhovor. Model je dostane před tvou první zprávou.")}</span>
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <Tlacitko mala onClick={() => uprav({ system: system.trim() })}>
-                {t("Uložit")}
-              </Tlacitko>
-              <Tlacitko mala druh="vedlejsi" onClick={() => void fetch(`${ZAKLAD}/stop`, { method: "POST" }).then(() => stavServeru.refetch())}>
-                {t("Vypnout model na počítači")}
-              </Tlacitko>
-            </div>
-            <Posuvnik popisek={t("Rychlost předčítání")} hodnota={s.tempo} min={0.5} max={2.5} krok={0.25} onChange={(v) => uprav({ tempo: v })} format={(v) => `${v.toFixed(2)}×`} />
-          </div>
-        ) : null}
-
-        <div className="grid max-h-[60vh] min-h-40 gap-3 overflow-y-auto rounded-xl border border-obrys p-3">
+        {                                                                                                        }
+        <div className={zpravy.length ? "grid max-h-[60vh] min-h-40 gap-3 overflow-y-auto rounded-xl border border-obrys p-3" : "grid"}>
           {zpravy.length === 0 ? (
-            <div className="flex items-center gap-2 text-sm text-low">
-              <MessageSquare size={16} /> {t("Zeptej se na cokoli…")}
+            <div className="flex items-center gap-2 px-1 text-sm text-low">
+              <MessageSquare size={16} /> {t("Tady se objeví rozhovor s modelem.")}
             </div>
           ) : null}
           {zpravy.map((z, i) =>
@@ -331,6 +304,7 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
           popisek={pise ? t("Zastavit") : t("Odeslat")}
           ikona={<MessageSquare size={18} />}
           duvod={pise ? null : !s.zprava.trim() ? t("Napiš zprávu…") : null}
+          tichyDuvod
           chyba={chyba}
           odesila={false}
           pod={podPolem}
@@ -341,13 +315,18 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
       <>
         {stavServeru.isError ? <Chyba text={(stavServeru.error as Error).message} /> : null}
         <Sekce nazev={t("Model")}>
-          <div className="flex flex-wrap gap-1.5">
-            {MODELY.map((m) => (
-              <Pilulka key={m.id} aktivni={m.id === s.model} onClick={() => !pise && vyberModel(m.id)}>
-                {m.nazev}
-              </Pilulka>
-            ))}
-          </div>
+          {                                                                  }
+          {MODELY.length > 1 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {MODELY.map((m) => (
+                <Pilulka key={m.id} aktivni={m.id === s.model} onClick={() => !pise && vyberModel(m.id)}>
+                  {m.nazev}
+                </Pilulka>
+              ))}
+            </div>
+          ) : (
+            <div className="text-sm font-semibold text-hi">{model.nazev}</div>
+          )}
           <div className="text-xs text-low">
             {t(model.popis)}
             {bezi ? ` · ${t("běží")}` : ""}
@@ -362,6 +341,34 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
             <Pilulka aktivni={s.web} onClick={() => uprav({ web: !s.web })}>
               {t("Internet")}
             </Pilulka>
+          </div>
+          <p className="text-xs leading-relaxed text-low">
+            {t("Přemýšlet: odpověď si model nejdřív promyslí, je přesnější, ale pomalejší. Internet: k odpovědi dohledá aktuální informace na webu.")}
+          </p>
+        </Sekce>
+        <Sekce nazev={t("Pokyny a předčítání")}>
+          <div className="grid gap-3">
+            <label className="grid gap-1 text-sm">
+              <span className="font-semibold text-hi">{t("Systémové pokyny")}</span>
+              <textarea
+                value={system}
+                onChange={(e) => setSystem(e.target.value)}
+                rows={3}
+                placeholder={t("Např. Odpovídej stručně a s humorem.")}
+                className="rounded-xl border border-obrys bg-pole px-3 py-2 text-hi outline-none focus:border-primarni/60"
+              />
+              <span className="text-xs text-low">{t("Platí pro každý rozhovor. Model je dostane před tvou první zprávou.")}</span>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <Tlacitko mala onClick={() => uprav({ system: system.trim() })}>
+                {t("Uložit")}
+              </Tlacitko>
+              <Tlacitko mala druh="vedlejsi" onClick={() => void fetch(`${ZAKLAD}/stop`, { method: "POST" }).then(() => stavServeru.refetch())}>
+                {t("Vypnout model na počítači")}
+              </Tlacitko>
+            </div>
+            <span className="text-xs text-low">{t("Vypnutí uvolní paměť grafiky pro obrázky a videa. Při další zprávě se model zase sám zapne.")}</span>
+            <Posuvnik popisek={t("Rychlost předčítání")} hodnota={s.tempo} min={0.5} max={2.5} krok={0.25} onChange={(v) => uprav({ tempo: v })} format={(v) => `${v.toFixed(2)}×`} />
           </div>
         </Sekce>
       </>

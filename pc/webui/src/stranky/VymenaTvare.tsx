@@ -85,7 +85,7 @@ export function FormularVymenaTvare({ ramec, podPolem }: { ramec: (c: CastiFormu
     ? null
     : f.maska && chceMasku
       ? t("Maska je namalovaná — klepnutím na štětec ji předěláš")
-      : t("Vyber fotku a pak prstem začmárej obličej, který se má vyměnit");
+      : t("Vyber fotku a pak myší nebo prstem začmárej obličej, který se má vyměnit");
 
   return ramec({
     souhrn: [motorNazev, telo ? t("Celé tělo") : null].filter(Boolean).join(" · "),

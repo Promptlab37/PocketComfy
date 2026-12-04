@@ -1,8 +1,8 @@
-import { useId } from "react";
 import { Dices, Plus, Trash2 } from "lucide-react";
 import type { Lora } from "../api/jadro";
 import { Pilulka, Posuvnik } from "./prvky";
-import { t } from "../i18n";
+import { RozbalovaciLora } from "./vyber";
+import { t, tn } from "../i18n";
 
 export function nahodnySeed(): number {
   return Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
@@ -20,7 +20,7 @@ export function VolbaSeedu({
   return (
     <div className="grid gap-2">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-mid">Seed</span>
+        <span className="text-sm text-mid">{t("Náhoda (seed)")}</span>
         <div className="flex gap-1.5">
           <Pilulka aktivni={nahodny} onClick={() => onChange({ seedNahodny: true })}>
             {t("Náhodný")}
@@ -30,6 +30,9 @@ export function VolbaSeedu({
           </Pilulka>
         </div>
       </div>
+      <p className="text-xs text-low">
+        {t("Náhodný = každý běh dopadne jinak. Pevné číslo = stejné zadání dá stejný výsledek, hodí se k drobným úpravám.")}
+      </p>
       {!nahodny ? (
         <div className="flex gap-2">
           <input
@@ -56,18 +59,10 @@ export function VolbaSeedu({
 }
 
 export function EditorLor({ lory, onChange, nabidka = [] }: { lory: Lora[]; onChange: (l: Lora[]) => void; nabidka?: string[] }) {
-  const idSeznamu = useId();
   return (
     <div className="grid gap-2">
-      {nabidka.length ? (
-        <datalist id={idSeznamu}>
-          {nabidka.map((n) => (
-            <option key={n} value={n} />
-          ))}
-        </datalist>
-      ) : null}
       <div className="flex items-center justify-between">
-        <span className="text-sm text-mid">LoRA{lory.length ? ` (${lory.length})` : ""}</span>
+        <span className="text-sm text-mid">{lory.length ? tn(lory.length, "{n} doplněk", "{n} doplňky", "{n} doplňků") : t("Žádná — přidej, když chceš styl nebo postavu navíc")}</span>
         <button
           type="button"
           onClick={() => onChange([...lory, { name: "", strength: 0.8 }])}
@@ -78,22 +73,32 @@ export function EditorLor({ lory, onChange, nabidka = [] }: { lory: Lora[]; onCh
       </div>
       {lory.map((l, i) => (
         <div key={i} className="grid gap-2 rounded-xl border border-obrys p-3">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={l.name}
-              placeholder={nabidka.length ? t("Vyber z {pocet} LoRA nebo napiš název", { pocet: nabidka.length }) : t("Název souboru LoRA")}
-              aria-label={t("Název souboru LoRA")}
-              list={nabidka.length ? idSeznamu : undefined}
-              onChange={(e) => onChange(lory.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-              className="w-full rounded-lg border border-obrys bg-pozadi/60 px-3 py-1.5 font-kod text-xs text-hi outline-none focus:border-primarni"
-            />
+          <div className="flex items-end gap-2">
+            {nabidka.length ? (
+              <div className="min-w-0 flex-1">
+                <RozbalovaciLora
+                  nabidka={nabidka}
+                  vybrana={l.name}
+                  popisek={t("Doplněk {n}", { n: i + 1 })}
+                  onVybrat={(name) => onChange(lory.map((x, j) => (j === i ? { ...x, name } : x)))}
+                />
+              </div>
+            ) : (
+              <input
+                type="text"
+                value={l.name}
+                placeholder={t("Název souboru LoRA")}
+                aria-label={t("Název souboru LoRA")}
+                onChange={(e) => onChange(lory.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                className="w-full rounded-lg border border-obrys bg-pozadi/60 px-3 py-1.5 font-kod text-xs text-hi outline-none focus:border-primarni"
+              />
+            )}
             <button
               type="button"
               title={t("Odebrat")}
               aria-label={t("Odebrat")}
               onClick={() => onChange(lory.filter((_, j) => j !== i))}
-              className="rounded-lg border border-obrys px-2 text-low hover:text-varovani"
+              className="h-10 rounded-lg border border-obrys px-2 text-low hover:text-varovani"
             >
               <Trash2 size={16} />
             </button>

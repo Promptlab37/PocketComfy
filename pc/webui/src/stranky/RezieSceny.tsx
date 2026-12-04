@@ -78,6 +78,12 @@ const VYSKY_KAMERY: Record<string, string> = { ZABI: tk("Podhled"), OCNI: tk("O�
 const POHYBY: Record<string, string> = { STATICKA: tk("Statická"), NAJEZD: tk("Nájezd"), ODJEZD: tk("Odjezd"), JIZDA: tk("Jízda"), SLEDUJE: tk("Sleduje") };
 const S_MIROU = new Set(["NAJEZD", "ODJEZD", "JIZDA"]);
 const OBJEKTIVY = [24, 35, 50, 85];
+const OBJEKTIVY_NAZVY: Record<number, string> = {
+  24: tk("Široký pohled"),
+  35: tk("Běžný pohled"),
+  50: tk("Jako oko"),
+  85: tk("Přiblížený, rozmazané pozadí"),
+};
 
 function omezNaSadu(sada: SadaPrevis, x: number, y: number) {
   const r = sada.interier
@@ -376,7 +382,7 @@ export function FormularRezieSceny({ ramec, podPolem }: { ramec: (c: CastiFormul
           <div className="flex flex-wrap gap-1.5">
             {OBJEKTIVY.map((o) => (
               <Pilulka key={o} aktivni={kamera.ohnisko === o} onClick={() => upravKameru({ ohnisko: o })}>
-                {o} mm
+                {t(OBJEKTIVY_NAZVY[o])} ({o} mm)
               </Pilulka>
             ))}
           </div>
@@ -407,10 +413,10 @@ export function FormularRezieSceny({ ramec, podPolem }: { ramec: (c: CastiFormul
           </div>
           <div className="flex flex-wrap gap-1.5">
             <Pilulka aktivni={f.rychle} onClick={() => uprav({ rychle: true })}>
-              {t("Rychle")}
+              {t("Rychlé")}
             </Pilulka>
             <Pilulka aktivni={!f.rychle} onClick={() => uprav({ rychle: false })}>
-              {t("Kvalitně")}
+              {t("Kvalitní")}
             </Pilulka>
           </div>
         </Sekce>

@@ -192,7 +192,6 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
               text={f.zadani}
               nastav={(zadani) => uprav({ zadani })}
             />
-            {rozmer ? <p className="px-1 text-xs text-low">{t("Vyjde {rozmer} px.", { rozmer })}</p> : null}
             {nabidka.isError ? <Chyba text={(nabidka.error as Error).message} /> : null}
             {podPolem}
           </>
@@ -201,16 +200,16 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
     ),
     nastaveni: (
       <>
-        <Sekce nazev={t("Model")}>
+        <Sekce nazev={t("Model")} vpravo={<span className="text-xs text-low">{t("Nevíš? Nech předvybraný model.")}</span>}>
           {nabidka.isPending ? <div className="pulz text-sm text-low">{t("Načítá se nabídka modelů…")}</div> : null}
-          <VyberModelu modely={modely.map((m) => ({ ...m, popis: m.podtitul }))} zvoleny={model?.id} onChange={(id) => uprav({ model: id, kroky: null, cfg: null })} />
+          <VyberModelu modely={modely.map((m) => ({ ...m, popis: m.podtitul ? t(m.podtitul) : m.podtitul }))} zvoleny={model?.id} onChange={(id) => uprav({ model: id, kroky: null, cfg: null })} />
         </Sekce>
 
         {h3 ? (
           <VolbyH3Image v={f.h3} uprav={(z) => uprav((s) => ({ h3: { ...s.h3, ...z } }))} storyboard={false} nabidkaLor={nabidkaLor} />
         ) : (
           <>
-            <Sekce nazev={t("Poměr stran")}>
+            <Sekce nazev={t("Poměr stran")} vpravo={rozmer ? <span className="text-xs tabular-nums text-low">{t("{rozmer} px", { rozmer })}</span> : undefined}>
               <VyberPomeru pomery={pomery} zvoleny={pomer?.id} onChange={(id) => uprav({ pomer: id })} />
             </Sekce>
 
@@ -220,7 +219,7 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
                 <p className="text-xs text-low">
                   {t("Čtyřnásobek pixelů a výrazně víc paměti i času. Vypnuto = okolo 1 megapixelu jako ostatní modely karty.")}
                 </p>
-                <Prepinac zapnuto={f.qwen21Detailer} onChange={(qwen21Detailer) => uprav({ qwen21Detailer })} popisek={t("LoRA Detailer")} />
+                <Prepinac zapnuto={f.qwen21Detailer} onChange={(qwen21Detailer) => uprav({ qwen21Detailer })} popisek={t("Víc drobných detailů")} />
               </Sekce>
             ) : null}
 

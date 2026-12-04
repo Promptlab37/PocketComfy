@@ -8,6 +8,8 @@ import {
   vyctyAZvolena, type Siroky, type Soubor, type ZakladFormulare,
 } from "../ui/beh";
 import { nahrajObrazek } from "../api/comfy";
+import { nactiModely } from "../api/modely";
+import { PruhModely, PruhSluzby } from "../ui/ChybiModely";
 import { karta } from "../karty/karty";
 import { TlacitkoPrekladu } from "../ui/VylepsitZadani";
 import { t, tk } from "../i18n";
@@ -67,10 +69,15 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
   const delka = m?.sekund ?? 0;
   const hlasy = useQuery({ queryKey: ["higgs", "hlasy"], queryFn: nactiHlasy, enabled: rezim === "HLAS", retry: false, staleTime: 60_000 });
   const [chybaHlasu, setChybaHlasu] = useState<string | null>(null);
+  const modely = useQuery({ queryKey: ["modely"], queryFn: nactiModely, enabled: rezim === "HLAS", retry: false, staleTime: 20_000 });
+  const sluzbaHlasu = modely.data?.sluzby?.seedvc;
+  const hlasChybi = rezim === "HLAS" && !!sluzbaHlasu && sluzbaHlasu.stav !== "hotovo";
   const titul = t(karta("UPRAVA_VIDEA").title);
   const naAio = rezim === "PREMALOVAT" || (rezim === "POSTAVA" && motor === "H3");
 
-  const duvod = !f.video
+  const duvod = hlasChybi
+    ? t("Nejdřív stáhni model pro změnu hlasu (tlačítko pod polem).")
+    : !f.video
     ? t("Vyber video, které se má upravit.")
     : rezim === "PREMALOVAT" && !f.popis.trim()
       ? t("Napiš, co se má ve videu dít.")
@@ -165,8 +172,10 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
         prilohy={<SlotSouboru druh="video" popisek={t("Video")} hodnota={f.video} onChange={(video) => uprav({ video })} />}
         pod={
           <>
+            {rezim === "HLAS" ? <PruhSluzby sluzba="seedvc" co={t("Změnit hlas")} /> : <PruhModely karta="UPRAVA_VIDEA" />}
             <KrokBehu krok={krok} />
-            <TlacitkoPrekladu pole={[{ text: f.popis, nastav: (v) => uprav({ popis: v }) }]} />
+            {                                                                            }
+            {rezim === "HLAS" ? null : <TlacitkoPrekladu pole={[{ text: f.popis, nastav: (v) => uprav({ popis: v }) }]} />}
             {podPolem}
           </>
         }
@@ -239,14 +248,14 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
                 format={(v) => t("prvních {s} s videa", { s: v })}
               />
             ) : null}
-            <VolbaVyctu hodnoty={["ano", "ne"]} zvolena={s("predlohaRychle", true) ? "ano" : "ne"} popisky={{ ano: tk("Rychle"), ne: tk("Kvalitně") }} onChange={(h) => upravScenu({ predlohaRychle: h === "ano" })} />
+            <VolbaVyctu hodnoty={["ano", "ne"]} zvolena={s("predlohaRychle", true) ? "ano" : "ne"} popisky={{ ano: tk("Rychlé"), ne: tk("Kvalitní") }} onChange={(h) => upravScenu({ predlohaRychle: h === "ano" })} />
           </>
         ) : null}
 
         {rezim === "ZADANI" ? (
           <>
             <SlotSouboru druh="obrazek" popisek={t("Reference")} hodnota={f.reference} onChange={(reference) => uprav({ reference })} />
-            <VolbaVyctu hodnoty={["ano", "ne"]} zvolena={s("zadaniRychle", true) ? "ano" : "ne"} popisky={{ ano: tk("Rychle"), ne: tk("Kvalitně") }} onChange={(h) => upravScenu({ zadaniRychle: h === "ano" })} />
+            <VolbaVyctu hodnoty={["ano", "ne"]} zvolena={s("zadaniRychle", true) ? "ano" : "ne"} popisky={{ ano: tk("Rychlé"), ne: tk("Kvalitní") }} onChange={(h) => upravScenu({ zadaniRychle: h === "ano" })} />
           </>
         ) : null}
 

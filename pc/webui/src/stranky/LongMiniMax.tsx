@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clapperboard } from "lucide-react";
 import { Chyba, Posuvnik, Prepinac } from "../ui/prvky";
-import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
+import { PoleZadani, Pokrocile, Sekce, type CastiFormulare } from "../ui/formular";
 import {
   KrokBehu, PoleTextu, RadaFotek, SlotSouboru, VolbaVyctu, VyberZeSeznamu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, type Siroky, vyctyAZvolena,
   type Soubor, type ZakladFormulare,
@@ -26,19 +26,34 @@ interface Formular extends ZakladFormulare {
 
 const VYCHOZI: Formular = { ...ZAKLAD, scena: {}, prompt: "", fotky: [], zdroj: null };
 
-const REZIMY: Record<string, string> = { PRVNI: tk("První záběr"), NAVAZANI: tk("Navázat") };
+const REZIMY: Record<string, string> = { PRVNI: tk("Nová scéna"), NAVAZANI: tk("Navázat na předchozí záběr") };
 const MODELY: Record<string, string> = {
-  TURBO: tk("Turbo"),
-  FASTVIDEO: tk("FastVideo VSA"),
-  EROS: tk("Eros Max"),
-  TRIPLUSDVA: tk("3 + 2"),
-  EROSTURBO: tk("Eros Turbo"),
-  SINGULARITY: tk("Singularity"),
-  V2KVALITA: tk("V2 Kvalita"),
+  TURBO: tk("Rychlé"),
+  FASTVIDEO: tk("Nejrychlejší"),
+  EROS: tk("Kvalitní s detaily"),
+  TRIPLUSDVA: tk("Ostřejší (dva průchody)"),
+  EROSTURBO: tk("Rychlé s detaily"),
+  SINGULARITY: tk("Ostré HD"),
+  V2KVALITA: tk("Nejvěrnější"),
+};
+const POPIS_MODELU: Record<string, string> = {
+  TURBO: tk("Rychlý, běžná kvalita. Dobrá volba pro začátek."),
+  FASTVIDEO: tk("Nejrychlejší, méně detailu."),
+  EROS: tk("Víc drobných detailů než Rychlé, trvá déle."),
+  TRIPLUSDVA: tk("Dva průchody: nejdřív hrubě, pak doladí — ostřejší, pomalejší."),
+  EROSTURBO: tk("Víc drobných detailů a pořád rychlé."),
+  SINGULARITY: tk("Nejdřív menší video, pak z něj dopočítá ostré HD."),
+  V2KVALITA: tk("Nejvíc se drží zadání, je nejpomalejší."),
 };
 const KROKY_MODELU: Record<string, number> = { TURBO: 7, FASTVIDEO: 4, EROS: 10, TRIPLUSDVA: 3, EROSTURBO: 6, SINGULARITY: 8, V2KVALITA: 20 };
 const DVA_PRUCHODY = new Set(["TRIPLUSDVA"]);
-const ROZLISENI: Record<string, string> = { R480: "480p", R540: tk("540p · 0,5 MP"), R640: "640p", R720: "720p", R768: tk("768p · 1 MP") };
+const ROZLISENI: Record<string, string> = {
+  R480: tk("Malé (480p)"),
+  R540: tk("Menší (540p)"),
+  R640: tk("Střední (640p)"),
+  R720: tk("HD (720p)"),
+  R768: tk("Větší (768p)"),
+};
 const POMERY: Record<string, string> = { NASIRKU: tk("Na šířku"), NAVYSKU: tk("Na výšku"), CTVEREC: tk("Čtverec") };
 
 async function nactiLatenty(): Promise<string[]> {
@@ -76,11 +91,11 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
   const duvod = !f.prompt.trim()
     ? t("Napiš, co se má v záběru dít.")
     : prvni && !String(nazev).trim()
-      ? t("Pojmenuj řetěz — podle toho se latenty na serveru číslují.")
+      ? t("Pojmenuj scénu — podle názvu na ni později navážeš.")
       : !prvni && !f.zdroj
         ? t("Vyber video, na které se má navázat.")
         : !prvni && !latent
-          ? t("Vyber latent záběru, ze kterého se pokračuje. Nabídku plní server.")
+          ? t("Vyber scénu, na kterou se navazuje.")
           : !popis.data
             ? popis.isError
               ? (popis.error as Error).message
@@ -130,7 +145,7 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
                     : { druh: "h3", sekundy, pomer: pomerProVylepseni(s("pomer", "NASIRKU")) }
               }
             />
-            {posilaFotky && f.fotky.length ? <div className="px-1 text-xs text-low">{t("Na fotky se v zadání odkazuje značkami <Picture 1>, <Picture 2>…")}</div> : null}
+            {posilaFotky && f.fotky.length ? <div className="px-1 text-xs text-low">{t("V zadání můžeš na fotky odkázat: <Picture 1> je první fotka, <Picture 2> druhá…")}</div> : null}
             {podPolem}
           </>
         }
@@ -151,7 +166,7 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
               moznosti={[{ id: "", nazev: "—" }, ...sceny.map((x) => ({ id: x, nazev: x }))]}
               onChange={vyberScenu}
             />
-            {latent ? <div className="break-all font-kod text-xs text-low">{String(latent)}</div> : null}
+            {latent ? <div className="text-xs text-low">{t("Naváže se na poslední záběr této scény.")}</div> : null}
             <button type="button" onClick={() => void latenty.refetch()} className="justify-self-start text-xs font-semibold text-akcent hover:text-hi">
               {t("Načíst znovu ze serveru")}
             </button>
@@ -164,53 +179,70 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
             <RadaFotek fotky={f.fotky} onChange={(fotky) => uprav({ fotky })} max={MAX_REFERENCI} popisek={t("Reference")} />
           </Sekce>
         ) : null}
-        <Sekce nazev={t("Model")}>
+        <Sekce nazev={t("Rychlost a kvalita")}>
           <VolbaVyctu
+            rychlost
             hodnoty={vyctyAZvolena(popis.data, S, "model")}
             zvolena={model}
             popisky={MODELY}
             onChange={(h) => upravScenu({ model: h, kroky: KROKY_MODELU[h] ?? s("kroky", 7), dvaPruchodyVolba: -1 })}
           />
+          {POPIS_MODELU[model] ? <p className="text-xs text-low">{t(POPIS_MODELU[model])}</p> : null}
         </Sekce>
-        <Posuvnik popisek={t("Kroky")} hodnota={s("kroky", 7)} min={2} max={30} krok={1} onChange={(v) => upravScenu({ kroky: v })} />
-        {DVA_PRUCHODY.has(model) && prvni ? (
-          <Sekce nazev={t("Dva průchody")}>
-            <VolbaVyctu
-              hodnoty={["1", "0"]}
-              zvolena={s("dvaPruchodyVolba", -1) === 0 ? "0" : "1"}
-              popisky={{ "1": tk("Zapnuto"), "0": tk("Vypnuto") }}
-              onChange={(h) => upravScenu({ dvaPruchodyVolba: Number(h) })}
-            />
-          </Sekce>
-        ) : null}
-        <Posuvnik popisek={t("Ostrost detailů")} hodnota={s("ostrost", 0)} min={-0.5} max={0.5} krok={0.05} onChange={(v) => upravScenu({ ostrost: v })} format={(v) => (Math.abs(v) < 0.001 ? t("vyp") : v.toFixed(2))} />
-        <Posuvnik popisek={t("Síla LoRA")} hodnota={Math.max(0, s("loraSila", -1))} min={0} max={1.2} krok={0.05} onChange={(v) => upravScenu({ loraSila: v })} format={(v) => (s("loraSila", -1) < 0 ? t("podle sestavy") : v === 0 ? t("bez") : v.toFixed(2))} />
         {prvni ? (
           <>
-            <Prepinac zapnuto={s("realismus", false)} onChange={(v) => upravScenu({ realismus: v })} popisek={t("Realističtější podání")} />
-            {s("realismus", false) ? <Posuvnik popisek={t("Síla")} hodnota={s("realismusSila", 0.7)} min={0} max={1.5} krok={0.05} onChange={(v) => upravScenu({ realismusSila: v })} format={(v) => v.toFixed(2)} /> : null}
-            <Prepinac zapnuto={s("detaily", false)} onChange={(v) => upravScenu({ detaily: v })} popisek={t("Detaily")} />
-            {s("detaily", false) ? <Posuvnik popisek={t("Síla")} hodnota={s("detailySila", 1)} min={0} max={2} krok={0.05} onChange={(v) => upravScenu({ detailySila: v })} format={(v) => v.toFixed(2)} /> : null}
-            <Sekce nazev={t("Plátno")}>
+            <Sekce nazev={t("Velikost a tvar videa")}>
               <VolbaVyctu hodnoty={vyctyAZvolena(popis.data, S, "rozliseni")} zvolena={s("rozliseni", "R540")} popisky={ROZLISENI} onChange={(h) => upravScenu({ rozliseni: h })} />
               <VolbaVyctu hodnoty={vyctyAZvolena(popis.data, S, "pomer")} zvolena={s("pomer", "NASIRKU")} popisky={POMERY} onChange={(h) => upravScenu({ pomer: h })} />
-              <div className="text-xs text-low">{t("Pro celý řetěz se volí jen teď")}</div>
+              <div className="text-xs text-low">{t("Platí pro celou scénu i navazující záběry — později už nejde změnit.")}</div>
             </Sekce>
-            <PoleTextu popisek={t("Název scény")} hodnota={String(nazev)} onChange={(v) => upravScenu({ nazev: v })} radku={1} />
+            <PoleTextu
+              popisek={t("Název scény")}
+              hodnota={String(nazev) === "zaber" ? "" : String(nazev)}
+              onChange={(v) => upravScenu({ nazev: v.trim() ? v : "zaber" })}
+              radku={1}
+              placeholder={t("např. Vlak na nádraží")}
+            />
+            <p className="-mt-2 text-xs text-low">{t("Podle názvu na scénu později navážeš. Nepovinné.")}</p>
           </>
         ) : null}
         <Prepinac zapnuto={s("hudba", true)} onChange={(v) => upravScenu({ hudba: v })} popisek={t("Podkresová hudba")} />
         <Posuvnik popisek={t("Délka záběru")} hodnota={sekundy} min={2} max={30} krok={1} onChange={(v) => upravScenu({ sekundy: v })} format={(v) => `${v} s`} />
-        <Sekce nazev="Attention">
-          <VolbaVyctu
-            hodnoty={vyctyAZvolena(popis.data, S, "pozornost")}
-            zvolena={s("pozornost", "SAGE")}
-            popisky={{ SAGE: tk("Sage Attention"), KITCHEN: tk("Comfy Kitchen"), SERVER: tk("Podle serveru"), PLNA: tk("PyTorch") }}
-            onChange={(h) => upravScenu({ pozornost: h })}
-          />
-        </Sekce>
-        <Posuvnik popisek={t("Sigma shift – zvuk")} hodnota={s("shiftZvuk", 3)} min={1} max={10} krok={0.1} onChange={(v) => upravScenu({ shiftZvuk: v })} format={(v) => v.toFixed(1)} />
-        <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
+        <Pokrocile souhrn={f.seedNahodny ? t("kroky, ostrost, výpočet, náhoda") : t("pevné číslo {seed}", { seed: f.seed })}>
+          <Posuvnik popisek={t("Počet kroků")} hodnota={s("kroky", 7)} min={2} max={30} krok={1} onChange={(v) => upravScenu({ kroky: v })} />
+          <p className="-mt-3 text-xs text-low">{t("Víc kroků = víc detailu, ale déle to trvá. Při změně rychlosti se nastaví doporučená hodnota.")}</p>
+          {DVA_PRUCHODY.has(model) && prvni ? (
+            <Sekce nazev={t("Dva průchody")}>
+              <VolbaVyctu
+                hodnoty={["1", "0"]}
+                zvolena={s("dvaPruchodyVolba", -1) === 0 ? "0" : "1"}
+                popisky={{ "1": tk("Zapnuto"), "0": tk("Vypnuto") }}
+                onChange={(h) => upravScenu({ dvaPruchodyVolba: Number(h) })}
+              />
+            </Sekce>
+          ) : null}
+          <Posuvnik popisek={t("Ostrost detailů")} hodnota={s("ostrost", 0)} min={-0.5} max={0.5} krok={0.05} onChange={(v) => upravScenu({ ostrost: v })} format={(v) => (Math.abs(v) < 0.001 ? t("beze změny") : v > 0 ? t("ostřejší {v}", { v: v.toFixed(2) }) : t("měkčí {v}", { v: v.toFixed(2) }))} />
+          <Posuvnik popisek={t("Síla doplňků (LoRA)")} hodnota={Math.max(0, s("loraSila", -1))} min={0} max={1.2} krok={0.05} onChange={(v) => upravScenu({ loraSila: v })} format={(v) => (s("loraSila", -1) < 0 ? t("doporučená") : v === 0 ? t("bez doplňků") : v.toFixed(2))} />
+          {prvni ? (
+            <>
+              <Prepinac zapnuto={s("realismus", false)} onChange={(v) => upravScenu({ realismus: v })} popisek={t("Realističtější podání")} />
+              {s("realismus", false) ? <Posuvnik popisek={t("Síla")} hodnota={s("realismusSila", 0.7)} min={0} max={1.5} krok={0.05} onChange={(v) => upravScenu({ realismusSila: v })} format={(v) => v.toFixed(2)} /> : null}
+              <Prepinac zapnuto={s("detaily", false)} onChange={(v) => upravScenu({ detaily: v })} popisek={t("Víc drobných detailů")} />
+              {s("detaily", false) ? <Posuvnik popisek={t("Síla")} hodnota={s("detailySila", 1)} min={0} max={2} krok={0.05} onChange={(v) => upravScenu({ detailySila: v })} format={(v) => v.toFixed(2)} /> : null}
+            </>
+          ) : null}
+          <Sekce nazev={t("Způsob výpočtu")}>
+            <VolbaVyctu
+              hodnoty={vyctyAZvolena(popis.data, S, "pozornost")}
+              zvolena={s("pozornost", "SAGE")}
+              popisky={{ SAGE: tk("Rychlejší (Sage)"), KITCHEN: tk("Výchozí"), SERVER: tk("Podle serveru"), PLNA: tk("Nejjistější (PyTorch)") }}
+              onChange={(h) => upravScenu({ pozornost: h })}
+            />
+            <p className="text-xs text-low">{t("Mění jen rychlost výpočtu, ne vzhled. Když si nejsi jistý, nech výchozí.")}</p>
+          </Sekce>
+          <Posuvnik popisek={t("Volnost zvuku")} hodnota={s("shiftZvuk", 3)} min={1} max={10} krok={0.1} onChange={(v) => upravScenu({ shiftZvuk: v })} format={(v) => v.toFixed(1)} />
+          <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
+        </Pokrocile>
       </>
     ),
   });

@@ -198,8 +198,8 @@ export function FormularDomalovat({ ramec, podPolem }: { ramec: (c: CastiFormula
       : f.fotka
         ? null
         : odstranit
-        ? t("Vyber fotku a pak prstem začmárej předmět")
-        : t("Vyber fotku a pak prstem začmárej místo, které se má přemalovat");
+        ? t("Vyber fotku a pak myší nebo prstem začmárej předmět")
+        : t("Vyber fotku a pak myší nebo prstem začmárej místo, které se má přemalovat");
 
   const prepniSmer = (s: Smer) => uprav((x) => ({ smery: x.smery.includes(s) ? x.smery.filter((y) => y !== s) : [...x.smery, s] }));
 

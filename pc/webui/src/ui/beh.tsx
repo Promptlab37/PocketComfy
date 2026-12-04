@@ -3,6 +3,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { FileAudio, FileVideo, ImagePlus, X } from "lucide-react";
 import { hodnotyVyctu, odesliBeh, usePopisKaret, vychoziPole, type PopisKaret, type TeloBehu } from "../api/beh";
 import { nahrajObrazek } from "../api/comfy";
+import { nactiLory } from "../api/server";
+import { loryProVideoH3 } from "./lory";
 import { useFormular } from "../stav/formular";
 import { Pilulka, Posuvnik, Prepinac } from "./prvky";
 import { Pokrocile, Sekce } from "./formular";
@@ -208,20 +210,31 @@ export function RadaFotek({ fotky, onChange, max, popisek }: { fotky: Soubor[]; 
   );
 }
 
+const PORADI_RYCHLOSTI = ["FAST", "FASTVIDEO", "TURBO", "EROSTURBO", "FULL", "KVALITA", "EROS", "TRIPLUSDVA", "SINGULARITY", "V2_QUALITY", "V2KVALITA"];
+function mistoRychlosti(h: string): number {
+  const i = PORADI_RYCHLOSTI.indexOf(h);
+  return i < 0 ? PORADI_RYCHLOSTI.length : i;
+}
+export function podleRychlosti(hodnoty: string[]): string[] {
+  return hodnoty.toSorted((a, b) => mistoRychlosti(a) - mistoRychlosti(b));
+}
+
 export function VolbaVyctu({
   hodnoty,
   zvolena,
   popisky,
   onChange,
+  rychlost,
 }: {
   hodnoty: string[];
   zvolena: string;
   popisky: Record<string, string>;
   onChange: (h: string) => void;
+  rychlost?: boolean;
 }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {hodnoty.map((h) => (
+      {(rychlost ? podleRychlosti(hodnoty) : hodnoty).map((h) => (
         <Pilulka key={h} aktivni={h === zvolena} onClick={() => onChange(h)}>
           {popisky[h] ? t(popisky[h]) : h}
         </Pilulka>
@@ -277,21 +290,27 @@ export interface Ovlada {
 }
 
 const PROFILY: Record<string, string> = {
-  TURBO: tk("Turbo"),
-  FULL: tk("Kvalita"),
-  V2_QUALITY: tk("V2 Kvalita"),
-  SINGULARITY: tk("Singularity"),
-  FAST: tk("Fast"),
+  TURBO: tk("Rychlé"),
+  FULL: tk("Kvalitní"),
+  V2_QUALITY: tk("Nejvěrnější"),
+  SINGULARITY: tk("Ostré HD"),
+  FAST: tk("Nejrychlejší"),
 };
 const POPIS_PROFILU: Record<string, string> = {
-  TURBO: tk("lightx2v LoRA, 8 kroků – rychlé"),
-  FULL: tk("Plný model bez LoRA, 10 kroků – lepší hlas"),
-  V2_QUALITY: tk("Bez LoRA, res_multistep, 10 kroků – nejvěrnější"),
-  SINGULARITY: tk("Doladěný Ref2VA, 2 průchody – 480P → HD"),
-  FAST: tk("FastH3, 4 kroky – nejrychlejší, ale bez referencí"),
+  TURBO: tk("Výsledek za pár minut v běžné kvalitě. Dobrá volba pro začátek."),
+  FULL: tk("Lepší obraz i hlas, trvá asi dvakrát déle."),
+  V2_QUALITY: tk("Nejvíc se drží zadání a fotek, je nejpomalejší."),
+  SINGULARITY: tk("Nejdřív menší video, pak z něj dopočítá ostré HD. Pomalejší."),
+  FAST: tk("Nejrychlejší zkouška nápadu — nepoužije ale fotky postav."),
 };
-const POZORNOST: Record<string, string> = { KITCHEN: tk("Comfy Kitchen"), SAGE: tk("Sage Attention"), PLNA: tk("PyTorch") };
+const POZORNOST: Record<string, string> = { KITCHEN: tk("Výchozí"), SAGE: tk("Rychlejší (Sage)"), PLNA: tk("Nejjistější (PyTorch)") };
 const VELIKOSTI = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.98, 1.0, 1.2, 1.5, 1.8, 2.0];
+const VELIKOSTI_HLAVNI: { mpx: number; nazev: string }[] = [
+  { mpx: 0.4, nazev: tk("Malé · rychlé") },
+  { mpx: 0.6, nazev: tk("Střední") },
+  { mpx: 0.98, nazev: tk("Velké (HD)") },
+  { mpx: 2.0, nazev: tk("Největší · pomalé") },
+];
 export const SAMPLERY = ["euler", "res_multistep", "res_multistep_ancestral", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "dpmpp_3m_sde", "uni_pc", "ddim", "deis", "lcm"];
 export const PLANOVACE = ["beta", "simple", "normal", "sgm_uniform", "karras", "exponential", "ddim_uniform", "linear_quadratic", "kl_optimal", "bong_tangent", "beta57"];
 
@@ -340,14 +359,21 @@ export function NastaveniVidea({
   const profil = p("profile", "TURBO");
   const pomer = p("aspect", "LANDSCAPE_16_9");
   const lory = p<LoraEntry[]>("extraLoras", []);
+  const seznamLor = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false, enabled: ovlada.lora });
+  const nabidkaLor = useMemo(() => loryProVideoH3(seznamLor.data ?? []), [seznamLor.data]);
   const turbo = p("turboLoraOn", true);
   const souhrn = useMemo(
     () =>
       [
         ovlada.profil ? t(PROFILY[profil] ?? profil) : null,
         ovlada.rozliseni || ovlada.pomer ? nazevPomeru(pomer) : null,
-        ovlada.rozliseni ? `${p("megapixels", 0.4)} MPx` : null,
-        f.seedNahodny ? t("seed náhodný") : `seed ${f.seed}`,
+        ovlada.rozliseni
+          ? (() => {
+              const v = VELIKOSTI_HLAVNI.find((x) => x.mpx === p("megapixels", 0.4));
+              return v ? t(v.nazev) : t("Vlastní velikost");
+            })()
+          : null,
+        f.seedNahodny ? null : t("pevné číslo {seed}", { seed: f.seed }),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -357,8 +383,8 @@ export function NastaveniVidea({
   return (
     <>
       {ovlada.profil ? (
-        <Sekce nazev={t("Profil")}>
-          <VolbaVyctu hodnoty={hodnotyVyctu(popis?.params, "profile")} zvolena={profil} popisky={PROFILY} onChange={(h) => upravParams({ profile: h })} />
+        <Sekce nazev={t("Rychlost a kvalita")}>
+          <VolbaVyctu rychlost hodnoty={hodnotyVyctu(popis?.params, "profile")} zvolena={profil} popisky={PROFILY} onChange={(h) => upravParams({ profile: h })} />
           {POPIS_PROFILU[profil] ? <div className="text-xs text-low">{t(POPIS_PROFILU[profil])}</div> : null}
         </Sekce>
       ) : null}
@@ -374,14 +400,15 @@ export function NastaveniVidea({
         </Sekce>
       ) : null}
       {ovlada.rozliseni ? (
-        <Sekce nazev={t("Velikost")} vpravo={<span className="text-xs tabular-nums text-low">{p("megapixels", 0.4)} MPx</span>}>
+        <Sekce nazev={t("Velikost videa")}>
           <div className="flex flex-wrap gap-1.5">
-            {VELIKOSTI.map((v) => (
-              <Pilulka key={v} aktivni={v === p("megapixels", 0.4)} onClick={() => upravParams({ megapixels: v })}>
-                {v}
+            {VELIKOSTI_HLAVNI.map((v) => (
+              <Pilulka key={v.mpx} aktivni={v.mpx === p("megapixels", 0.4)} onClick={() => upravParams({ megapixels: v.mpx })}>
+                {t(v.nazev)}
               </Pilulka>
             ))}
           </div>
+          <p className="text-xs text-low">{t("Větší video je ostřejší, ale počítá se déle. Přesnou velikost nastavíš v Pokročilých.")}</p>
         </Sekce>
       ) : null}
       {ovlada.lora ? (
@@ -394,18 +421,31 @@ export function NastaveniVidea({
               ) : null}
             </div>
           ) : null}
-          {ovlada.profil ? <Prepinac zapnuto={turbo} onChange={(v) => upravParams({ turboLoraOn: v })} popisek="Turbo LoRA" /> : null}
+          {ovlada.profil ? <Prepinac zapnuto={turbo} onChange={(v) => upravParams({ turboLoraOn: v })} popisek={t("Zrychlení (méně kroků)")} /> : null}
           {ovlada.profil && turbo ? (
             <Posuvnik popisek={t("Síla")} hodnota={p("turboLoraStrength", 1)} min={0} max={2} krok={0.05} onChange={(v) => upravParams({ turboLoraStrength: v })} format={(v) => v.toFixed(2)} />
           ) : null}
           <EditorLor
             lory={lory.map((l) => ({ name: l.name, strength: l.strength }))}
             onChange={(n) => upravParams({ extraLoras: n.map((l) => ({ name: l.name, enabled: true, strength: l.strength })) })}
+            nabidka={nabidkaLor}
           />
         </Sekce>
       ) : null}
       <Pokrocile souhrn={souhrn}>
         {pokrocileNavic}
+        {ovlada.rozliseni ? (
+          <Sekce nazev={t("Přesná velikost")} vpravo={<span className="text-xs tabular-nums text-low">{p("megapixels", 0.4)} MPx</span>}>
+            <div className="flex flex-wrap gap-1.5">
+              {VELIKOSTI.map((v) => (
+                <Pilulka key={v} aktivni={v === p("megapixels", 0.4)} onClick={() => upravParams({ megapixels: v })}>
+                  {v}
+                </Pilulka>
+              ))}
+            </div>
+            <p className="text-xs text-low">{t("V milionech pixelů (MPx); 1 MPx odpovídá zhruba videu 1280 × 720.")}</p>
+          </Sekce>
+        ) : null}
         {ovlada.kroky ? (
           <>
             <Posuvnik popisek={t("Počet kroků")} hodnota={p("steps", 8)} min={4} max={40} krok={1} onChange={(v) => upravParams({ steps: v })} />
@@ -421,8 +461,9 @@ export function NastaveniVidea({
             <VolbaVyctu hodnoty={["match", "max"]} zvolena={p("refImageSize", "match")} popisky={{ match: tk("Vyvážené"), max: tk("Maximální detail") }} onChange={(h) => upravParams({ refImageSize: h })} />
           </Sekce>
         ) : null}
-        <Sekce nazev="Attention">
+        <Sekce nazev={t("Způsob výpočtu")}>
           <VolbaVyctu hodnoty={hodnotyVyctu(popis?.params, "pozornost")} zvolena={p("pozornost", "KITCHEN")} popisky={POZORNOST} onChange={(h) => upravParams({ pozornost: h })} />
+          <p className="text-xs text-low">{t("Mění jen rychlost výpočtu, ne vzhled. Když si nejsi jistý, nech výchozí.")}</p>
         </Sekce>
         {ovlada.teaCache ? <Prepinac zapnuto={p("teaCache", false)} onChange={(v) => upravParams({ teaCache: v })} popisek="TeaCache" /> : null}
         {ovlada.shiftZvuku ? (

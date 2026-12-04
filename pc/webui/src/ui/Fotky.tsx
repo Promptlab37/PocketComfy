@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ImagePlus, X } from "lucide-react";
 import { nahrajObrazek } from "../api/comfy";
 import { ChybaUlohy } from "./ChybaUlohy";
+import { useDuvodComfy } from "./dostupnost";
 import { t } from "../i18n";
 
 export function nahledVstupu(jmeno: string, maly = true): string {
@@ -147,7 +148,7 @@ export function PoleFotky({
   info,
   popisek,
   ikona,
-  duvod,
+  duvod: duvodKarty,
   chyba,
   odesila,
   pod,
@@ -169,6 +170,8 @@ export function PoleFotky({
   predTlacitkem?: ReactNode;
 }) {
   const [nad, setNad] = useState(false);
+  const comfy = useDuvodComfy();
+  const duvod = comfy ?? (!fotka ? t("Nejdřív vyber fotku.") : duvodKarty);
   const vyber = useVyberSouboru((s) => api.nahraj(s, 1), false);
   const pust = (e: DragEvent) => {
     e.preventDefault();
@@ -233,8 +236,8 @@ export function PoleFotky({
           ) : null}
           <button
             type="button"
-            onClick={() => (fotka ? onOdeslat() : vyber.otevri())}
-            disabled={odesila || api.nahrava || (!!duvod && !!fotka)}
+            onClick={onOdeslat}
+            disabled={odesila || api.nahrava || !!duvod}
             title={duvod ?? undefined}
             className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap vypln-cta rounded-tlacitko px-5 text-[15px] font-bold transition-[filter] disabled:cursor-not-allowed disabled:bg-none disabled:bg-obrys disabled:text-low"
           >
@@ -245,7 +248,7 @@ export function PoleFotky({
         {vyber.prvek}
       </div>
       <ChybaUlohy text={chyba} />
-      {duvod && fotka ? <div className="px-1 text-xs text-low">{duvod}</div> : null}
+      {duvod && !comfy ? <div className="px-1 text-xs text-low">{duvod}</div> : null}
       {pod}
     </div>
   );

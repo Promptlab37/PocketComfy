@@ -457,6 +457,7 @@ class Server:
             self.spoustec.routy(r, "/higgs")
         r.add_route("*", "/studio/{tail:.*}", self.h_studio)
         r.add_get("/galerie/soubory", self.h_galerie_soubory)
+        r.add_get("/galerie/zadani", self.h_galerie_zadani)
         r.add_post("/galerie/{akce}", self.h_galerie_akce)
         r.add_get("/spoustec/status", self.h_spoustec_status)
         r.add_post("/spoustec/{akce}", self.h_spoustec_akce)
@@ -831,8 +832,48 @@ class Server:
             limit = max(1, min(20000, int(request.query.get("max", "2000"))))
         except ValueError:
             limit = 2000
-        polozky = await asyncio.get_running_loop().run_in_executor(None, galerie.vypis, slozka, limit)
-        return self._json({"soubory": polozky})
+        smycka = asyncio.get_running_loop()
+        hledat = request.query.get("hledat", "").strip()[:200]
+        try:
+            od = float(request.query["od"]) if request.query.get("od") else None
+        except ValueError:
+            od = None
+        if hledat or od is not None:
+            hotovo = self._spust_cteni_zadani(slozka)
+            mapa = galerie.zadani_z_mezipameti(slozka)
+            vysledek = await smycka.run_in_executor(None, lambda: galerie.hledej(slozka, limit, hledat, od, mapa))
+            return self._json({**vysledek, "filtr": True, "zadani_hotovo": hotovo})
+        polozky = await smycka.run_in_executor(None, galerie.vypis, slozka, limit)
+        pocty = await smycka.run_in_executor(None, galerie.pocty, slozka)
+        return self._json({"soubory": polozky, "pocty": pocty})
+
+    def _spust_cteni_zadani(self, slozka):
+        uloha = getattr(self, "_zadani_uloha", None)
+        if uloha is None or (uloha.done() and getattr(self, "_zadani_slozka", None) != slozka):
+            self._zadani_slozka = slozka
+            self._zadani_uloha = asyncio.get_running_loop().run_in_executor(None, galerie.zadani, slozka)
+            return getattr(self, "_zadani_precteno", None) == slozka
+        if uloha.done() and uloha.exception() is None:
+            self._zadani_precteno = slozka
+        return getattr(self, "_zadani_precteno", None) == slozka
+
+    async def h_galerie_zadani(self, request):
+        slozka = await self._slozka_vystupu()
+        if not slozka or not os.path.isdir(slozka):
+            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+        uloha = getattr(self, "_zadani_uloha", None)
+        if uloha is None or (uloha.done() and getattr(self, "_zadani_slozka", None) != slozka):
+            self._zadani_slozka = slozka
+            uloha = self._zadani_uloha = asyncio.get_running_loop().run_in_executor(None, galerie.zadani, slozka)
+        if uloha.done():
+            if uloha.exception() is None:
+                vysledek = uloha.result()
+                self._zadani_precteno = slozka
+                self._zadani_uloha = asyncio.get_running_loop().run_in_executor(None, galerie.zadani, slozka)
+                return self._json({"zadani": vysledek, "hotovo": True})
+            self._zadani_uloha = None
+            return self._json({"chyba": str(uloha.exception())}, 500)
+        return self._json({"zadani": galerie.zadani_z_mezipameti(slozka), "hotovo": False})
 
     async def h_galerie_akce(self, request):
         slozka = await self._slozka_vystupu()

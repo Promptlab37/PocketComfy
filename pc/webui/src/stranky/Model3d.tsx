@@ -6,6 +6,7 @@ import { useFormular } from "../stav/formular";
 import { Sekce, type CastiFormulare } from "../ui/formular";
 import { PoleFotky, useFotky } from "../ui/Fotky";
 import { SlotFotky, VyberPilulek } from "../ui/vyber";
+import { Prepinac } from "../ui/prvky";
 import { t, tk } from "../i18n";
 
 export const KLIC_MODEL3D = "pocketcomfy.model3d";
@@ -29,31 +30,31 @@ const KVALITY: { id: Kvalita; nazev: string; popis: string }[] = [
   {
     id: "RYCHLA",
     nazev: tk("Rychlá"),
-    popis: tk("Barvy zapečené do vrcholů sítě. Žádné rozbalování UV ani pečení map — hotové řádově dřív, ale v editoru se s tím nedá pracovat."),
+    popis: tk("Nejrychlejší. Barvy jsou jen přibližné a ve 3D programu se s modelem dál pracovat nedá."),
   },
   {
     id: "PBR",
     nazev: tk("Plné textury"),
-    popis: tk("Rozbalí UV a upeče base color, kov, drsnost, normály i stínění. Hodnoty jsou ty, které mají uzly jako výchozí."),
+    popis: tk("Model s plnými texturami (barva, lesk, kov, nerovnosti), se kterým jde dál pracovat ve 3D programu."),
   },
   {
     id: "MAXIMALNI",
     nazev: tk("Maximální"),
     popis: tk(
-      "Jako plné textury, ale s hodnotami z ukázkové šablony ComfyUI: hustší remesh, 700 tisíc ploch, vyhlazení a normály 2048. Navíc 20 kroků vzorkování ve všech fázích místo 12 — kroky stojí čas, ne paměť. Nejdelší běh.",
+      "Jako plné textury, ale jemnější tvar a víc detailu. Trvá nejdéle.",
     ),
   },
 ];
 const MOTORY: { id: Motor; nazev: string; popis: string | null }[] = [
-  { id: "TRELLIS", nazev: "TRELLIS.2", popis: tk("Fotku shrne do jediného otisku a z něj staví tvar. Rychlejší a osvědčené.") },
+  { id: "TRELLIS", nazev: tk("Rychlý"), popis: tk("Rychlejší a osvědčený způsob.") },
   {
     id: "PIXAL3D",
-    nazev: "Pixal3D",
+    nazev: tk("Přesnější tvar"),
     popis: tk(
-      "Kromě otisku dostane i podrobnosti z celé plochy fotky a odhadnutý úhel záběru objektivu, takže ví, jak je předmět vůči kameře postavený, ne jen jak vypadá. Náročnější na paměť.",
+      "Lépe pozná, jak je předmět na fotce natočený, takže tvar víc sedí. Potřebuje víc paměti.",
     ),
   },
-  { id: "PIXAL3D_MV", nazev: tk("4 pohledy"), popis: null },
+  { id: "PIXAL3D_MV", nazev: tk("Přesnější tvar"), popis: tk("Přidáš fotky předmětu z dalších stran — tvar sedí nejlépe.") },
 ];
 const DETAILY = [1024, 1536];
 const TEXTURY = [1024, 2048, 4096];
@@ -73,7 +74,7 @@ export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare
   const pbr = kvalita.id !== "RYCHLA";
   const vicePohledu = motor.id === "PIXAL3D_MV";
   const pohledy = vicePohledu ? POHLEDY.filter((p) => f.pohledy[p.id]) : [];
-  const souhrn = [t(kvalita.nazev), t(motor.nazev), `${f.detail}`, pbr ? `${f.textura}×${f.textura}` : null].filter(Boolean).join(" · ");
+  const souhrn = [t(kvalita.nazev), t(motor.nazev), pbr ? t("{n}×{n} px", { n: f.textura }) : null].filter(Boolean).join(" · ");
 
   const odeslani = useMutation({
     mutationFn: () =>
@@ -110,7 +111,7 @@ export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare
         fotka={f.fotka || null}
         api={fotky}
         onOdeslat={odesli}
-        textVyber={t("Pozadí odstraní server sám — stačí běžná fotka z telefonu")}
+        textVyber={t("Klikni a vyber fotku předmětu (nebo ji sem přetáhni) — stačí běžná fotka z telefonu, pozadí se odstraní samo")}
         info={souhrn}
         popisek={t("Postavit 3D model")}
         ikona={<Box size={18} />}
@@ -141,35 +142,42 @@ export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare
     ),
     nastaveni: (
       <>
-        <Sekce nazev={t("Co má z modelu vylézt")}>
-          <p className="text-xs text-low">{t("Rozdíl není v tvaru, ale v tom, co se s modelem dá dělat dál")}</p>
+        <Sekce nazev={t("Jak hotový model použiješ")}>
+          <p className="text-xs text-low">{t("Liší se hlavně povrch modelu (barvy, lesk) a délka výpočtu")}</p>
           <VyberPilulek moznosti={KVALITY.map((k) => ({ id: k.id, nazev: t(k.nazev), title: t(k.popis) }))} zvolena={kvalita.id} onChange={(k) => uprav({ kvalita: k })} />
           <p className="text-xs text-low">{t(kvalita.popis)}</p>
         </Sekce>
         <Sekce nazev={t("Detail")}>
-          <p className="text-xs text-low">{t("Jemnost sítě a velikost textury")}</p>
+          <p className="text-xs text-low">{t("Jak jemný je tvar a jak ostrý povrch. Vyšší čísla = hezčí, ale déle a víc paměti.")}</p>
           <div className="grid gap-1.5">
             <span className="text-sm text-mid">{t("Čím počítat")}</span>
             <VyberPilulek
-              moznosti={MOTORY.map((m) => ({ id: m.id, nazev: t(m.nazev), title: m.popis ? t(m.popis) : undefined }))}
-              zvolena={motor.id}
+              moznosti={MOTORY.filter((m) => m.id !== "PIXAL3D_MV").map((m) => ({ id: m.id, nazev: t(m.nazev), title: m.popis ? t(m.popis) : undefined }))}
+              zvolena={motor.id === "PIXAL3D_MV" ? "PIXAL3D" : motor.id}
               onChange={(m) => uprav({ motor: m })}
             />
             {motor.popis ? <p className="text-xs text-low">{t(motor.popis)}</p> : null}
+            {motor.id !== "TRELLIS" ? (
+              <Prepinac
+                zapnuto={motor.id === "PIXAL3D_MV"}
+                onChange={(v) => uprav({ motor: v ? "PIXAL3D_MV" : "PIXAL3D" })}
+                popisek={t("Mám fotky předmětu i z dalších stran")}
+              />
+            ) : null}
           </div>
           <div className="grid gap-1.5">
             <span className="text-sm text-mid">{t("Jemnost tvaru")}</span>
             <VyberPilulek
-              moznosti={DETAILY.map((d) => ({ id: d, nazev: NAROCNE_DETAILY.has(d) ? t("{n} • náročné", { n: d }) : `${d}` }))}
+              moznosti={DETAILY.map((d) => ({ id: d, nazev: NAROCNE_DETAILY.has(d) ? t("Jemná ({n} bodů) • náročné", { n: d }) : t("Běžná ({n} bodů)", { n: d }) }))}
               zvolena={f.detail}
               onChange={(detail) => uprav({ detail })}
             />
           </div>
           {pbr ? (
             <div className="grid gap-1.5">
-              <span className="text-sm text-mid">{t("Textura")}</span>
+              <span className="text-sm text-mid">{t("Ostrost povrchu (velikost textury v pixelech)")}</span>
               <VyberPilulek
-                moznosti={TEXTURY.map((x) => ({ id: x, nazev: NAROCNE_TEXTURY.has(x) ? t("{n}×{n} • náročné", { n: x }) : `${x}×${x}` }))}
+                moznosti={TEXTURY.map((x) => ({ id: x, nazev: NAROCNE_TEXTURY.has(x) ? t("{n}×{n} px • náročné", { n: x }) : t("{n}×{n} px", { n: x }) }))}
                 zvolena={f.textura}
                 onChange={(textura) => uprav({ textura })}
               />

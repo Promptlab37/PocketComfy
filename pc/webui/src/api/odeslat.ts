@@ -3,23 +3,11 @@ import { adresaObrazku, clientId, nahrajObrazek } from "./comfy";
 import type { ObrazekVystupu } from "./jadro";
 import { pridejUlohu, tridyZGrafu } from "../stav/ulohy";
 import { gb, kontrolaGrafu, type KontrolaGrafu } from "./modely";
-import { t, tn } from "../i18n";
+import { t } from "../i18n";
 
 export class ChybiModely extends Error {
   constructor(public kontrola: KontrolaGrafu) {
-    const vsechny = kontrola.chybi.map((m) => m.soubor);
-    const hodnoty = { nazvy: vsechny.slice(0, 3).join(", "), gb: gb(kontrola.gb_chybi * 1e9) };
-    super(
-      vsechny.length > 3
-        ? tn(
-            vsechny.length - 3,
-            "Pro tuto kartu chybí: {nazvy} a {n} další ({gb}).",
-            "Pro tuto kartu chybí: {nazvy} a {n} další ({gb}).",
-            "Pro tuto kartu chybí: {nazvy} a {n} dalších ({gb}).",
-            hodnoty,
-          )
-        : t("Pro tuto kartu chybí: {nazvy} ({gb}).", hodnoty),
-    );
+    super(t("Tahle karta ještě potřebuje stáhnout modely ({gb}). Stáhneš je tlačítkem nad formulářem nebo na stránce Modely.", { gb: gb(kontrola.gb_chybi * 1e9) }));
   }
 }
 

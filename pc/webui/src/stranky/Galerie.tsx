@@ -1,26 +1,51 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, Download, ImageIcon, ListChecks, Play, RefreshCw, ServerOff, Trash2, Undo2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, ImageIcon, ListChecks, Music, Play, RefreshCw, ServerOff, Trash2, Undo2, X } from "lucide-react";
 import { adresaObrazku, nactiHistorii, nactiVystupy } from "../api/comfy";
-import { nactiSouboryGalerie, obnovitDoGalerie, smazatZGalerie } from "../api/galerie";
+import { MAX_VYPISU, hledejVGalerii, nactiSouboryGalerie, nactiZadaniGalerie, obnovitDoGalerie, smazatZGalerie, type SouborGalerie } from "../api/galerie";
 import type { ObrazekVystupu } from "../api/jadro";
 import { nactiStavServeru } from "../api/server";
 import { Chyba, Karta, Tlacitko } from "../ui/prvky";
 import { useDialog } from "../ui/dialog";
 import { DoKaret } from "../ui/DoKaret";
 import { SpustitComfy } from "../ui/Sluzby";
-import { t, tn } from "../i18n";
+import { t, tk, tn } from "../i18n";
 
 const OBRAZEK = /\.(png|jpe?g|webp)$/i;
 const VIDEO = /\.(mp4|webm|mov|mkv)$/i;
+const ZVUK = /\.(mp3|wav|flac|ogg|m4a|opus)$/i;
 const PO_STRANCE = 60;
 
-type Filtr = "vse" | "obrazky" | "videa";
+type Filtr = "vse" | "obrazky" | "videa" | "zvuky";
+type Druh = "obrazek" | "video" | "zvuk";
+const DRUH_FILTRU: Record<Exclude<Filtr, "vse">, Druh> = { obrazky: "obrazek", videa: "video", zvuky: "zvuk" };
+type Doba = "kdykoli" | "dnes" | "tyden" | "mesic";
+const DOBY: [Doba, string][] = [
+  ["kdykoli", tk("Kdykoli")],
+  ["dnes", tk("Dnes")],
+  ["tyden", tk("Posledních 7 dní")],
+  ["mesic", tk("Posledních 30 dní")],
+];
+
+function odKdy(doba: Doba): number | null {
+  if (doba === "kdykoli") return null;
+  const ted = new Date();
+  if (doba === "dnes") return new Date(ted.getFullYear(), ted.getMonth(), ted.getDate()).getTime() / 1000;
+  return ted.getTime() / 1000 - (doba === "tyden" ? 7 : 30) * 86_400;
+}
 
 interface Polozka {
   soubor: ObrazekVystupu;
   video: boolean;
+  druh: Druh;
   zadani: string | null;
+  cas: number | null;
+}
+
+function popisDlazdice(p: Polozka): string {
+  if (p.zadani) return p.zadani;
+  if (p.cas) return new Date(p.cas * 1000).toLocaleString(undefined, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+  return p.soubor.filename;
 }
 
 const POLE_ZADANI = ["text", "prompt", "prompt_override", "custom_prompt"];
@@ -42,6 +67,26 @@ function zadaniZGrafu(graf: Record<string, { class_type: string; inputs: Record<
 }
 
 const klicSouboru = (o: ObrazekVystupu) => `${o.subfolder ?? ""}/${o.filename}`;
+
+function druhSouboru(nazev: string): Druh | null {
+  if (VIDEO.test(nazev)) return "video";
+  if (OBRAZEK.test(nazev)) return "obrazek";
+  if (ZVUK.test(nazev)) return "zvuk";
+  return null;
+}
+
+function polozkyServeru(soubory: SouborGalerie[], zadani: Map<string, string>, chybejici: Set<string>): Polozka[] {
+  const vysledek: Polozka[] = [];
+  for (const s of soubory) {
+    const lomitko = s.soubor.lastIndexOf("/");
+    const soubor: ObrazekVystupu = { filename: s.soubor.slice(lomitko + 1), subfolder: lomitko >= 0 ? s.soubor.slice(0, lomitko) : "", type: "output" };
+    const druh = druhSouboru(soubor.filename);
+    const klic = klicSouboru(soubor);
+    if (!druh || chybejici.has(klic)) continue;
+    vysledek.push({ soubor, video: druh === "video", druh, zadani: s.zadani ?? zadani.get(klic) ?? null, cas: s.cas });
+  }
+  return vysledek;
+}
 const cestaSouboru = (o: ObrazekVystupu) => (o.subfolder ? `${o.subfolder}/${o.filename}` : o.filename);
 
 function adresaSouboru(o: ObrazekVystupu, video: boolean, nahled: boolean): string {
@@ -168,11 +213,33 @@ export function Galerie() {
     enabled: serverGalerie.isFetched && !serverGalerie.data,
   });
   const historie = useQuery({ queryKey: ["galerie"], queryFn: () => nactiHistorii(200), refetchInterval: 15_000 });
+  const zadaniPng = useQuery({
+    queryKey: ["galerie-zadani"],
+    queryFn: nactiZadaniGalerie,
+    retry: false,
+    refetchInterval: (q) => (q.state.data && !q.state.data.hotovo ? 4_000 : 60_000),
+  });
   const stavServeru = useQuery({ queryKey: ["stav-serveru"], queryFn: nactiStavServeru, refetchInterval: 10_000, retry: 1 });
   const comfyDole = stavServeru.data ? !stavServeru.data.comfyZije : false;
   const [vybrano, setVybrano] = useState<number | null>(null);
   const [filtr, setFiltr] = useState<Filtr>("vse");
+  const [doba, setDoba] = useState<Doba>("kdykoli");
+  const [hledat, setHledat] = useState("");
   const [pocet, setPocet] = useState(PO_STRANCE);
+  const [hledatOdlozene, setHledatOdlozene] = useState("");
+  useEffect(() => {
+    const c = window.setTimeout(() => setHledatOdlozene(hledat.trim()), 350);
+    return () => window.clearTimeout(c);
+  }, [hledat]);
+  const od = odKdy(doba);
+  const filtrAktivni = !!hledatOdlozene || od !== null;
+  const hledani = useQuery({
+    queryKey: ["galerie-hledani", hledatOdlozene, doba],
+    queryFn: () => hledejVGalerii(hledatOdlozene, od),
+    enabled: filtrAktivni && !!serverGalerie.data,
+    retry: false,
+    refetchInterval: (q) => (q.state.data && !q.state.data.zadaniHotovo ? 5_000 : 30_000),
+  });
 
   const [chybejici, setChybejici] = useState<Set<string>>(() => new Set());
   const [vyber, setVyber] = useState(false);
@@ -197,34 +264,44 @@ export function Galerie() {
         }
       }
     }
+    for (const [cesta, zadani] of Object.entries(zadaniPng.data?.zadani ?? {})) {
+      const klic = cesta.includes("/") ? cesta : `/${cesta}`;
+      if (!mapa.has(klic)) mapa.set(klic, zadani);
+    }
     return { zadaniPodleSouboru: mapa, zHistorie: soubory };
-  }, [historie.data]);
+  }, [historie.data, zadaniPng.data]);
 
   const vsechny: Polozka[] = useMemo(() => {
-    const zdroj: ObrazekVystupu[] = serverGalerie.data
-      ? serverGalerie.data.map((s) => {
-          const lomitko = s.soubor.lastIndexOf("/");
-          return { filename: s.soubor.slice(lomitko + 1), subfolder: lomitko >= 0 ? s.soubor.slice(0, lomitko) : "", type: "output" };
-        })
-      : vystupy.data
-        ? vystupy.data.map((nazev) => ({ filename: nazev, subfolder: "", type: "output" }))
-        : zHistorie;
+    if (serverGalerie.data) return polozkyServeru(serverGalerie.data.soubory, zadaniPodleSouboru, chybejici);
+    const zdroj: ObrazekVystupu[] = vystupy.data ? vystupy.data.map((nazev) => ({ filename: nazev, subfolder: "", type: "output" })) : zHistorie;
     const videno = new Set<string>();
     const vysledek: Polozka[] = [];
     for (const soubor of zdroj) {
-      const video = VIDEO.test(soubor.filename);
-      if (!video && !OBRAZEK.test(soubor.filename)) continue;
+      const druh = druhSouboru(soubor.filename);
+      if (!druh) continue;
       const klic = klicSouboru(soubor);
       if (videno.has(klic) || chybejici.has(klic)) continue;
       videno.add(klic);
-      vysledek.push({ soubor, video, zadani: zadaniPodleSouboru.get(klic) ?? null });
+      vysledek.push({ soubor, video: druh === "video", druh, zadani: zadaniPodleSouboru.get(klic) ?? null, cas: null });
     }
     return vysledek;
   }, [serverGalerie.data, vystupy.data, zHistorie, zadaniPodleSouboru, chybejici]);
 
+  const zuzene = useMemo(() => {
+    if (!filtrAktivni) return null;
+    if (hledani.data) return polozkyServeru(hledani.data.soubory, zadaniPodleSouboru, chybejici);
+    if (hledani.isPending && serverGalerie.data) return null;
+    const slova = hledatOdlozene.toLowerCase();
+    return vsechny.filter(
+      (p) =>
+        (od === null || (p.cas !== null && p.cas >= od)) &&
+        (!slova || `${p.zadani ?? ""} ${p.soubor.subfolder ?? ""}/${p.soubor.filename}`.toLowerCase().includes(slova)),
+    );
+  }, [filtrAktivni, hledani.data, hledani.isPending, serverGalerie.data, zadaniPodleSouboru, chybejici, vsechny, od, hledatOdlozene]);
+  const hledaSe = filtrAktivni && hledani.isFetching && !hledani.data;
   const filtrovane = useMemo(
-    () => vsechny.filter((p) => filtr === "vse" || (filtr === "videa" ? p.video : !p.video)),
-    [vsechny, filtr],
+    () => (hledaSe ? [] : (zuzene ?? vsechny)).filter((p) => filtr === "vse" || p.druh === DRUH_FILTRU[filtr]),
+    [hledaSe, zuzene, vsechny, filtr],
   );
   const polozky = filtrovane.slice(0, pocet);
 
@@ -242,7 +319,13 @@ export function Galerie() {
   }, [vybrano, polozky.length, lzeMazat]);
 
   const aktualni = vybrano !== null ? polozky[vybrano] : null;
-  const pocetVidei = vsechny.filter((p) => p.video).length;
+  const poctyServeru = filtrAktivni ? (hledani.data?.pocty ?? null) : (serverGalerie.data?.pocty ?? null);
+  const spocitej = (druh: Druh) => (poctyServeru ? (poctyServeru[druh] ?? 0) : (zuzene ?? vsechny).filter((p) => p.druh === druh).length);
+  const pocetObrazku = spocitej("obrazek");
+  const pocetVidei = spocitej("video");
+  const pocetZvuku = spocitej("zvuk");
+  const naStropu = !filtrAktivni && !poctyServeru && (serverGalerie.data?.soubory.length ?? 0) >= MAX_VYPISU;
+  const pocetText = (n: number) => (naStropu ? `${n}+` : String(n));
   const nacitani = serverGalerie.isFetching || vystupy.isFetching || historie.isFetching;
   const maVypis = serverGalerie.data != null || vystupy.data != null || historie.isSuccess;
   const nacitaSe = !maVypis && (serverGalerie.isPending || vystupy.fetchStatus === "fetching" || historie.isPending);
@@ -324,14 +407,19 @@ export function Galerie() {
 
   return (
     <div className="grid gap-5">
+      <div>
+        <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Galerie")}</h1>
+        <p className="mt-1 text-sm leading-relaxed text-mid">{t("Všechny obrázky, videa a zvuky, které jsi vytvořil. Klikni na náhled — zvětší se a půjde stáhnout.")}</p>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {                                                                                         }
         <div className="inline-flex items-center gap-0.5 rounded-full border border-obrys bg-plocha2 p-1" role="tablist" aria-label={t("Druh")}>
           {(
             [
-              ["vse", vsechny.length ? t("Vše ({pocet})", { pocet: vsechny.length }) : t("Vše")],
-              ["obrazky", vsechny.length ? t("Obrázky ({pocet})", { pocet: vsechny.length - pocetVidei }) : t("Obrázky")],
-              ["videa", vsechny.length ? t("Videa ({pocet})", { pocet: pocetVidei }) : t("Videa")],
+              ["vse", vsechny.length ? t("Vše ({pocet})", { pocet: pocetText(pocetObrazku + pocetVidei + pocetZvuku) }) : t("Vše")],
+              ["obrazky", vsechny.length ? t("Obrázky ({pocet})", { pocet: pocetText(pocetObrazku) }) : t("Obrázky")],
+              ["videa", vsechny.length ? t("Videa ({pocet})", { pocet: pocetText(pocetVidei) }) : t("Videa")],
+              ["zvuky", vsechny.length ? t("Zvuky ({pocet})", { pocet: pocetText(pocetZvuku) }) : t("Zvuky")],
             ] as [Filtr, string][]
           ).map(([hodnota, popis]) => (
             <button
@@ -353,6 +441,32 @@ export function Galerie() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            value={hledat}
+            onChange={(e) => {
+              setHledat(e.target.value);
+              setPocet(PO_STRANCE);
+            }}
+            placeholder={t("Hledat v zadání nebo názvu…")}
+            aria-label={t("Hledat v zadání nebo názvu souboru")}
+            className="w-60 max-w-full rounded-full border border-obrys bg-plocha2 px-3 py-1.5 text-[13px] text-hi outline-none placeholder:text-low focus:border-primarni"
+          />
+          <select
+            value={doba}
+            onChange={(e) => {
+              setDoba(e.target.value as Doba);
+              setPocet(PO_STRANCE);
+            }}
+            aria-label={t("Kdy vzniklo")}
+            className="rounded-full border border-obrys bg-plocha2 px-3 py-1.5 text-[13px] text-hi outline-none focus:border-primarni"
+          >
+            {DOBY.map(([id, nazev]) => (
+              <option key={id} value={id}>
+                {t(nazev)}
+              </option>
+            ))}
+          </select>
           {vyber ? (
             <>
               <span className="text-xs text-mid">{t("Vybráno {pocet}", { pocet: oznacene.size })}</span>
@@ -400,6 +514,19 @@ export function Galerie() {
           </button>
         </div>
       </div>
+      {hledat.trim() ? (
+        <p className="-mt-2 text-xs text-low">
+          {hledaSe
+            ? t("Hledám v celé galerii…")
+            : hledani.data
+              ? t("Hledá v celé galerii: v názvech souborů a v zadání. Zadání je uložené jen u {n} z {celkem} položek (u videí, zvuků a starších obrázků chybí) — ty najdeš podle názvu.", {
+                  n: hledani.data.zadaniZnamo,
+                  celkem: hledani.data.celkem,
+                })
+              : t("Hledá jen v nejnovějších {n} položkách, které jsou načtené.", { n: vsechny.length })}
+          {hledani.data && !hledani.data.zadaniHotovo ? ` ${t("Zadání z obrázků se ještě načítají…")}` : ""}
+        </p>
+      ) : null}
       <Chyba text={chybaMazani} />
       {nacitaSe ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]" role="status" aria-label={t("Načítám galerii")}>
@@ -427,11 +554,19 @@ export function Galerie() {
           <SpustitComfy />
         </div>
       ) : null}
-      {maVypis && filtrovane.length === 0 ? (
+      {maVypis && filtrovane.length === 0 && !hledaSe ? (
         <Karta className="text-center">
           <ImageIcon className="mx-auto mb-3 text-low" size={36} />
           <div className="text-mid">
-            {filtr === "videa" ? t("Zatím tu nejsou žádná videa.") : filtr === "obrazky" ? t("Zatím tu nejsou žádné obrázky.") : t("Zatím tu nic není. Co vygeneruješ, objeví se tady.")}
+            {hledat.trim() || doba !== "kdykoli"
+              ? t("Tomuhle hledání nic neodpovídá.")
+              : filtr === "videa"
+                ? t("Zatím tu nejsou žádná videa.")
+                : filtr === "obrazky"
+                  ? t("Zatím tu nejsou žádné obrázky.")
+                  : filtr === "zvuky"
+                    ? t("Zatím tu nejsou žádné zvuky.")
+                    : t("Zatím tu nic není. Co vygeneruješ, objeví se tady.")}
           </div>
         </Karta>
       ) : null}
@@ -441,7 +576,9 @@ export function Galerie() {
           <button
             key={`${p.soubor.subfolder}/${p.soubor.filename}:${comfyDole ? "dole" : "bezi"}`}
             type="button"
-            aria-label={p.video ? t("Video {soubor}", { soubor: p.soubor.filename }) : t("Obrázek {soubor}", { soubor: p.soubor.filename })}
+            aria-label={
+              p.druh === "zvuk" ? t("Zvuk {soubor}", { soubor: p.soubor.filename }) : p.video ? t("Video {soubor}", { soubor: p.soubor.filename }) : t("Obrázek {soubor}", { soubor: p.soubor.filename })
+            }
             onClick={() => (vyber ? prepniOznaceni(p) : setVybrano(i))}
             className={`group relative overflow-hidden rounded-xl bg-plocha1 text-left ${
               vyber && oznacene.has(klicSouboru(p.soubor)) ? "ring-2 ring-primarni ring-offset-2 ring-offset-pozadi" : ""
@@ -457,19 +594,26 @@ export function Galerie() {
                 {oznacene.has(klicSouboru(p.soubor)) ? <Check size={14} /> : null}
               </span>
             ) : null}
-            <Nahled
-              src={p.video ? `${adresaSouboru(p.soubor, true, true)}#t=0.5` : adresaSouboru(p.soubor, false, true)}
-              video={p.video}
-              alt={p.soubor.filename}
-              onError={schovej(p)}
-            />
+            {p.druh === "zvuk" ? (
+              <div className="grid aspect-square w-full place-items-center bg-plocha1 p-3 text-center">
+                <Music className="text-akcent" size={34} />
+                <span className="line-clamp-2 break-all text-xs text-mid">{p.soubor.filename}</span>
+              </div>
+            ) : (
+              <Nahled
+                src={p.video ? `${adresaSouboru(p.soubor, true, true)}#t=0.5` : adresaSouboru(p.soubor, false, true)}
+                video={p.video}
+                alt={p.soubor.filename}
+                onError={schovej(p)}
+              />
+            )}
             {p.video ? (
               <span className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-zavoj/60 text-na-zavoji" aria-hidden>
                 <Play size={12} fill="currentColor" />
               </span>
             ) : null}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-zavoj/80 to-transparent px-2.5 pb-2 pt-6 text-xs font-medium text-na-zavoji opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              {p.soubor.filename}
+              {popisDlazdice(p)}
             </div>
           </button>
         ))}
@@ -496,9 +640,9 @@ export function Galerie() {
               ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {aktualni.video ? null : <DoKaret key={klicSouboru(aktualni.soubor)} soubor={aktualni.soubor} />}
+              {aktualni.druh === "obrazek" ? <DoKaret key={klicSouboru(aktualni.soubor)} soubor={aktualni.soubor} /> : null}
               <a
-                href={adresaSouboru(aktualni.soubor, aktualni.video, false)}
+                href={adresaSouboru(aktualni.soubor, aktualni.druh !== "obrazek", false)}
                 download={aktualni.soubor.filename}
                 className="inline-flex items-center gap-1.5 vypln-cta rounded-tlacitko px-4 py-2 text-sm font-bold"
               >
@@ -536,7 +680,12 @@ export function Galerie() {
             >
               <ChevronLeft size={22} />
             </button>
-            {aktualni.video ? (
+            {aktualni.druh === "zvuk" ? (
+              <div className="grid w-full max-w-xl justify-items-center gap-4 rounded-xl border border-obrys bg-plocha1 p-8">
+                <Music className="text-akcent" size={48} />
+                <audio key={aktualni.soubor.filename} src={adresaSouboru(aktualni.soubor, true, false)} controls autoPlay className="w-full" />
+              </div>
+            ) : aktualni.video ? (
               <video
                 key={aktualni.soubor.filename}
                 src={adresaSouboru(aktualni.soubor, true, false)}

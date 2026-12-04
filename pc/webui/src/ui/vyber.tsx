@@ -1,7 +1,10 @@
-import { useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { AudioLines, ImagePlus, X } from "lucide-react";
 import { nahrajObrazek } from "../api/comfy";
+import { nactiLory } from "../api/server";
+import { citelneNazvyLor } from "./lory";
 import { nahledVstupu } from "./Fotky";
 import { Pilulka, Posuvnik } from "./prvky";
 import { ChybaUlohy } from "./ChybaUlohy";
@@ -49,25 +52,11 @@ export function VyberLory({
   onVybrat: (jmeno: string) => void;
   onSila: (sila: number) => void;
 }) {
-  if (!nabidka.length) return <p className="text-xs text-low">{t("Na serveru není žádná LoRA pro tenhle model")}</p>;
+  if (!nabidka.length) return <ZadnaLora />;
   const platna = nabidka.includes(vybrana) ? vybrana : "";
   return (
     <div className="grid gap-3">
-      <label className="grid gap-1.5">
-        <span className="text-sm text-mid">{t("LoRA")}</span>
-        <select
-          value={platna}
-          onChange={(e) => onVybrat(e.target.value)}
-          className="w-full rounded-xl border border-obrys bg-plocha1 px-3 py-2 text-sm text-hi focus:border-primarni focus:outline-none"
-        >
-          <option value="">{t("Bez LoRA")}</option>
-          {nabidka.map((j) => (
-            <option key={j} value={j}>
-              {j}
-            </option>
-          ))}
-        </select>
-      </label>
+      <RozbalovaciLora nabidka={nabidka} vybrana={platna} onVybrat={onVybrat} popisek={t("LoRA (doplněk stylu nebo postavy)")} />
       {platna ? (
         <div className="grid gap-1">
           <Posuvnik popisek={t("Síla LoRA")} hodnota={sila} min={0.2} max={1.4} krok={0.05} onChange={onSila} format={(v) => v.toFixed(2)} />
@@ -75,6 +64,81 @@ export function VyberLory({
         </div>
       ) : null}
     </div>
+  );
+}
+
+export function RozbalovaciLora({
+  nabidka,
+  vybrana,
+  onVybrat,
+  popisek,
+}: {
+  nabidka: string[];
+  vybrana: string;
+  onVybrat: (jmeno: string) => void;
+  popisek: string;
+}) {
+  const [otevreno, setOtevreno] = useState(false);
+  const seznam = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (otevreno) seznam.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [otevreno]);
+  const platna = nabidka.includes(vybrana) ? vybrana : "";
+  const nazvy = citelneNazvyLor(nabidka);
+  const vyber = (jmeno: string) => {
+    onVybrat(jmeno);
+    setOtevreno(false);
+  };
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-sm text-mid">{popisek}</span>
+      <button
+        type="button"
+        aria-expanded={otevreno}
+        onClick={() => setOtevreno(!otevreno)}
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-obrys bg-plocha1 px-3 py-2 text-left text-sm text-hi hover:border-primarni"
+      >
+        <span className="min-w-0 truncate">{platna ? nazvy.get(platna) : t("Bez LoRA")}</span>
+        <span className="shrink-0 text-xs font-semibold text-akcent">
+          {otevreno ? t("Zavřít") : t("Vybrat ({pocet})", { pocet: nabidka.length })}
+        </span>
+      </button>
+      {otevreno ? (
+        <div
+          ref={seznam}
+          className="grid max-h-64 gap-0.5 overflow-y-auto rounded-xl border border-obrys bg-plocha1 p-1"
+          role="listbox"
+          aria-label={popisek}
+        >
+          {["", ...nabidka].map((j) => (
+            <button
+              key={j || "-"}
+              type="button"
+              role="option"
+              aria-selected={j === platna}
+              onClick={() => vyber(j)}
+              className={`rounded-lg px-3 py-1.5 text-left text-sm ${j === platna ? "bg-primarni/20 text-hi" : "text-mid hover:bg-plocha2 hover:text-hi"}`}
+            >
+              {j ? nazvy.get(j) : t("Bez LoRA")}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ZadnaLora() {
+  const dotaz = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false });
+  if (dotaz.isPending) return <p className="text-xs text-low">{t("Načítám seznam LoRA…")}</p>;
+  if (dotaz.isError) return <p className="text-xs text-varovani">{t("Seznam LoRA se teď nedá načíst — ComfyUI neodpovídá.")}</p>;
+  return (
+    <p className="text-xs text-low">
+      {t("Pro tenhle model nemáš žádnou LoRA.")}{" "}
+      <Link to="/sprava-modelu" className="text-akcent hover:text-hi">
+        {t("Modely")}
+      </Link>
+    </p>
   );
 }
 
@@ -96,7 +160,7 @@ export function DveLory({
   onChange: (lory: VolbaLory[]) => void;
   vychoziSila?: number;
 }) {
-  if (!nabidka.length) return <p className="text-xs text-low">{t("Na serveru není žádná LoRA pro tenhle model")}</p>;
+  if (!nabidka.length) return <ZadnaLora />;
   const sloty = [lory[0] ?? { name: "", strength: vychoziSila }, lory[1] ?? { name: "", strength: vychoziSila }];
   const zmen = (i: number, z: Partial<VolbaLory>) => {
     const nove = sloty.map((s, j) => (j === i ? { ...s, ...z } : s));
@@ -106,21 +170,12 @@ export function DveLory({
     <div className="grid gap-4">
       {sloty.slice(0, sloty[0].name ? 2 : 1).map((s, i) => (
         <div key={i} className="grid gap-2">
-          <label className="grid gap-1.5">
-            <span className="text-sm text-mid">{i === 0 ? t("LoRA pro {model}", { model }) : t("Druhá LoRA (nepovinná)")}</span>
-            <select
-              value={nabidka.includes(s.name) ? s.name : ""}
-              onChange={(e) => zmen(i, { name: e.target.value })}
-              className="w-full rounded-xl border border-obrys bg-plocha1 px-3 py-2 text-sm text-hi focus:border-primarni focus:outline-none"
-            >
-              <option value="">{t("Bez LoRA")}</option>
-              {nabidka.map((j) => (
-                <option key={j} value={j}>
-                  {j}
-                </option>
-              ))}
-            </select>
-          </label>
+          <RozbalovaciLora
+            nabidka={nabidka}
+            vybrana={s.name}
+            onVybrat={(name) => zmen(i, { name })}
+            popisek={i === 0 ? t("LoRA pro {model}", { model }) : t("Druhá LoRA (nepovinná)")}
+          />
           {s.name ? (
             <Posuvnik popisek={t("Síla LoRA")} hodnota={s.strength} min={0} max={2} krok={0.05} format={(v) => v.toFixed(2)} onChange={(strength) => zmen(i, { strength })} />
           ) : null}

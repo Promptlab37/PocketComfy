@@ -1,61 +1,141 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { Download } from "lucide-react";
-import { gb, stahnout, type KontrolaGrafu } from "../api/modely";
+import { frontaZije, gb, licenceKeStazeni, nactiModely, stahnout, stahnoutSluzbu } from "../api/modely";
+import { nazevLicence } from "../i18n/karty";
 import { Tlacitko } from "./prvky";
-import { t, tn } from "../i18n";
+import { t } from "../i18n";
 
-export function ChybiModely({ kontrola }: { kontrola: KontrolaGrafu }) {
+const STAHUJE = new Set(["ceka", "bezi", "pauza", "overuje"]);
+
+export function PruhModely({ karta }: { karta: string }) {
   const klient = useQueryClient();
-  const keStazeni = kontrola.chybi.filter((m) => m.stav === "chybi" || m.stav === "chyba");
-  const souhlas = kontrola.chybi.some((m) => m.stav === "souhlas");
-  const stahuje = kontrola.chybi.filter((m) => ["ceka", "bezi", "pauza", "overuje"].includes(m.stav));
-  const gbKeStazeni = keStazeni.reduce((s, m) => s + (m.velikost ?? 0), 0);
+  const prehled = useQuery({
+    queryKey: ["modely"],
+    queryFn: nactiModely,
+    retry: false,
+    staleTime: 20_000,
+    refetchInterval: (q) => (frontaZije(q.state.data) ? 3_000 : 60_000),
+  });
   const stazeni = useMutation({
-    mutationFn: () => stahnout({ modely: keStazeni.map((m) => m.soubor) }),
+    mutationFn: () => stahnout({ karty: [karta.toLowerCase()] }),
     onSuccess: () => void klient.invalidateQueries({ queryKey: ["modely"] }),
   });
+  const p = prehled.data;
+  const k = p?.karty.find((x) => x.id === karta.toLowerCase());
+  if (!p || !k) return null;
+  const chybi = Object.values(p.modely).filter((m) => m.karty[k.id] === "nutny" && m.stav !== "hotovo");
+  if (!chybi.length) return null;
+  const stahujeSe = chybi.some((m) => STAHUJE.has(m.stav));
+  const rucne = chybi.some((m) => m.soukromy || m.stav === "soukromy");
+  const licence = licenceKeStazeni(p, k.id);
+  const gbChybi = chybi.reduce((s, m) => s + (m.velikost ?? 0), 0);
 
   return (
-    <div className="grid gap-3 rounded-xl border border-varovani/40 bg-varovani/5 px-4 py-3.5 text-sm">
-      <div>
-        <div className="font-semibold text-hi">
-          {tn(kontrola.chybi.length, "Pro tuto kartu chybí model ({gb})", "Pro tuto kartu chybí modely ({gb})", "Pro tuto kartu chybí modely ({gb})", {
-            gb: gb(kontrola.gb_chybi * 1e9),
-          })}
-        </div>
-        <ul className="mt-1.5 grid gap-1 text-[13px] leading-relaxed text-mid">
-          {kontrola.chybi.map((m) => (
-            <li key={m.soubor} className="flex flex-wrap gap-x-2">
-              <span className="break-all font-kod text-hi">{m.soubor}</span>
-              <span className="text-low">{gb(m.velikost)}</span>
-              <span className="text-low">
-                {m.stav === "souhlas"
-                  ? t("· čeká na souhlas s licencí")
-                  : m.soukromy || m.stav === "soukromy"
-                    ? t("· není ke stažení, dodej ho ručně do models/{slozka}", { slozka: m.slozka })
-                    : ["ceka", "bezi", "pauza", "overuje"].includes(m.stav)
-                      ? t("· už se stahuje")
-                      : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+    <div role="status" className="grid max-w-[1100px] gap-2 rounded-xl border border-varovani/40 bg-varovani/10 px-4 py-3 text-sm text-hi">
+      <p>
+        {stahujeSe
+          ? t("Modely pro tuhle kartu se právě stahují ({gb}). Až to doběhne, karta půjde spustit — průběh je na stránce Modely.", { gb: gb(gbChybi) })
+          : t("Tahle karta ještě potřebuje stáhnout modely ({gb}). Bez nich ji nepůjde spustit.", { gb: gb(gbChybi) })}
+        {licence.length
+          ? " " + t("Nejdřív je potřeba odsouhlasit licenci: {nazvy}.", { nazvy: licence.map((l) => nazevLicence(l, p.licence[l]?.nazev ?? l)).join(", ") })
+          : ""}
+        {rucne ? " " + t("Část modelů se nedá stáhnout automaticky — návod je na stránce Modely.") : ""}
+      </p>
       <div className="flex flex-wrap items-center gap-3">
-        {keStazeni.length && !stazeni.isSuccess ? (
+        {!stahujeSe && !licence.length && !stazeni.isSuccess ? (
           <Tlacitko mala onClick={() => stazeni.mutate()} disabled={stazeni.isPending}>
-            <Download size={14} /> {t("Stáhnout ({gb})", { gb: gb(gbKeStazeni) })}
+            <Download size={14} /> {t("Stáhnout teď ({gb})", { gb: gb(gbChybi) })}
           </Tlacitko>
         ) : null}
         <Link to="/sprava-modelu" className="text-[13px] font-semibold text-akcent hover:text-hi">
-          {souhlas ? t("Souhlasit s licencí na stránce Modely") : t("Otevřít Modely")}
+          {licence.length ? t("Licence a stahování na stránce Modely") : t("Otevřít Modely")}
         </Link>
       </div>
-      {stazeni.isSuccess || stahuje.length ? (
-        <p className="text-[13px] text-mid">{t("Stahuje se, průběh je na stránce Modely. Až bude hotovo, zkus to znovu.")}</p>
+      {stazeni.isError ? <p className="text-[13px] text-chyba">{(stazeni.error as Error).message}</p> : null}
+    </div>
+  );
+}
+
+export function PruhSluzby({ sluzba, co }: { sluzba: string; co: string }) {
+  const klient = useQueryClient();
+  const prehled = useQuery({
+    queryKey: ["modely"],
+    queryFn: nactiModely,
+    retry: false,
+    staleTime: 20_000,
+    refetchInterval: (q) => (frontaZije(q.state.data) ? 3_000 : 60_000),
+  });
+  const stazeni = useMutation({
+    mutationFn: () => stahnoutSluzbu(sluzba),
+    onSuccess: () => void klient.invalidateQueries({ queryKey: ["modely"] }),
+  });
+  const s = prehled.data?.sluzby?.[sluzba];
+  if (!s || s.stav === "hotovo") return null;
+  const stahujeSe = s.stav === "stahuje";
+  return (
+    <div role="status" className="grid gap-2 rounded-xl border border-varovani/40 bg-varovani/10 px-4 py-3 text-sm text-hi">
+      <p>
+        {stahujeSe
+          ? t("Modely pro volbu „{co}“ se právě stahují ({gb}).", { co, gb: gb(s.velikost) })
+          : t("Volba „{co}“ potřebuje stáhnout modely ({gb}).", { co, gb: gb(s.velikost) })}
+      </p>
+      {!stahujeSe && !stazeni.isSuccess && !s.rucne ? (
+        <div>
+          <Tlacitko mala onClick={() => stazeni.mutate()} disabled={stazeni.isPending}>
+            <Download size={14} /> {t("Stáhnout teď ({gb})", { gb: gb(s.velikost) })}
+          </Tlacitko>
+        </div>
+      ) : s.rucne ? (
+        <Link to="/sprava-modelu" className="text-[13px] font-semibold text-akcent hover:text-hi">
+          {t("Otevřít Modely")}
+        </Link>
       ) : null}
       {stazeni.isError ? <p className="text-[13px] text-chyba">{(stazeni.error as Error).message}</p> : null}
+    </div>
+  );
+}
+
+export function PruhSouboru({ soubory, co }: { soubory: string[]; co: string }) {
+  const klient = useQueryClient();
+  const prehled = useQuery({
+    queryKey: ["modely"],
+    queryFn: nactiModely,
+    retry: false,
+    staleTime: 20_000,
+    refetchInterval: (q) => (frontaZije(q.state.data) ? 3_000 : 60_000),
+  });
+  const stazeni = useMutation({
+    mutationFn: (modely: string[]) => stahnout({ modely }),
+    onSuccess: () => void klient.invalidateQueries({ queryKey: ["modely"] }),
+  });
+  const p = prehled.data;
+  if (!p) return null;
+  const chybi = soubory.map((s) => p.modely[s]).filter((m) => m && m.stav !== "hotovo");
+  if (!chybi.length) return null;
+  const stahujeSe = chybi.some((m) => STAHUJE.has(m.stav));
+  const gbChybi = chybi.reduce((s, m) => s + (m.velikost ?? 0), 0);
+  const licence = [...new Set(chybi.map((m) => m.licence).filter((l): l is string => !!l && !!p.licence[l]?.souhlas && !p.souhlasy.includes(l)))];
+  return (
+    <div role="status" className="grid gap-2 rounded-xl border border-varovani/40 bg-varovani/10 px-3 py-2.5 text-[13px] text-hi">
+      <p>
+        {stahujeSe
+          ? t("Modely pro volbu „{co}“ se právě stahují ({gb}).", { co, gb: gb(gbChybi) })
+          : t("Volba „{co}“ potřebuje stáhnout modely ({gb}).", { co, gb: gb(gbChybi) })}
+        {licence.length ? " " + t("Nejdřív je potřeba odsouhlasit licenci: {nazvy}.", { nazvy: licence.map((l) => nazevLicence(l, p.licence[l]?.nazev ?? l)).join(", ") }) : ""}
+      </p>
+      {!stahujeSe && !licence.length && !stazeni.isSuccess ? (
+        <div>
+          <Tlacitko mala onClick={() => stazeni.mutate(chybi.map((m) => m.soubor))} disabled={stazeni.isPending}>
+            <Download size={14} /> {t("Stáhnout teď ({gb})", { gb: gb(gbChybi) })}
+          </Tlacitko>
+        </div>
+      ) : licence.length ? (
+        <Link to="/sprava-modelu" className="text-[13px] font-semibold text-akcent hover:text-hi">
+          {t("Licence a stahování na stránce Modely")}
+        </Link>
+      ) : null}
+      {stazeni.isError ? <p className="text-chyba">{(stazeni.error as Error).message}</p> : null}
     </div>
   );
 }

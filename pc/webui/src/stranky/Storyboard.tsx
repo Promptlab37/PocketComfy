@@ -142,11 +142,9 @@ export function FormularStoryboard({ ramec, podPolem }: { ramec: (c: CastiFormul
                 text={f.dej}
                 nastav={(dej) => uprav({ dej })}
                 telo={{ druh: "obrazek", model: "storyboard" }}
-                veta={t("Rozvede děj a doplní podrobnosti.")}
-                bezPrekladu
+                veta={t("Přeložit: jen do angličtiny. Vylepšit: rozvede děj a doplní podrobnosti. Výsledek uvidíš přímo v poli.")}
               />
             )}
-            <p className="px-1 text-xs text-low">{t("Vyjde {rozmer} px.", { rozmer: `${w}×${h}` })}</p>
             {nabidka.isError ? <Chyba text={(nabidka.error as Error).message} /> : null}
             {podPolem}
           </>
@@ -169,7 +167,7 @@ export function FormularStoryboard({ ramec, podPolem }: { ramec: (c: CastiFormul
           <VolbyH3Image v={f.h3} uprav={(z) => uprav((s) => ({ h3: { ...s.h3, ...z } }))} storyboard nabidkaLor={nabidkaLor} />
         ) : (
           <>
-            <Sekce nazev={t("Poměr stran")}>
+            <Sekce nazev={t("Poměr stran")} vpravo={<span className="text-xs tabular-nums text-low">{t("{rozmer} px", { rozmer: `${w}×${h}` })}</span>}>
               <VyberPomeru pomery={pomery} zvoleny={pomer?.id} onChange={(id) => uprav({ pomer: id })} />
             </Sekce>
             <Sekce nazev={t("LoRA")}>

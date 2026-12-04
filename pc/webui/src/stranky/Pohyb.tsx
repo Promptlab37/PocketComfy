@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { Clapperboard } from "lucide-react";
-import { Chyba, Pilulka } from "../ui/prvky";
+import { Chyba, Pilulka, Posuvnik } from "../ui/prvky";
 import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
 import { KrokBehu, PoleTextu, SlotSouboru, VolbaVyctu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, type Siroky, vyctyAZvolena, type Soubor, type ZakladFormulare } from "../ui/beh";
 import { VolbaSeedu } from "../ui/volby";
@@ -138,15 +138,15 @@ export function FormularPohyb({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
             <Sekce nazev={t("Rozsah pohybu")}>
               <VolbaVyctu hodnoty={vyctyAZvolena(popis.data, "danceScene", "rozsah")} zvolena={d("rozsah", "STREDNI")} popisky={ROZSAHY} onChange={(h) => upravDance({ rozsah: h })} />
             </Sekce>
-            <Sekce nazev={t("Délka")}>
-              <div className="flex flex-wrap gap-1.5">
-                {DELKY.map((s) => (
-                  <Pilulka key={s} aktivni={s === sekundy} onClick={() => upravDance({ sekundy: s })}>
-                    {s} s
-                  </Pilulka>
-                ))}
-              </div>
-            </Sekce>
+            <Posuvnik
+              popisek={t("Délka videa")}
+              hodnota={Math.max(0, DELKY.indexOf(sekundy))}
+              min={0}
+              max={DELKY.length - 1}
+              krok={1}
+              onChange={(i) => upravDance({ sekundy: DELKY[Math.round(i)] })}
+              format={(i) => `${DELKY[Math.round(i)]} s`}
+            />
           </>
         ) : (
           <>

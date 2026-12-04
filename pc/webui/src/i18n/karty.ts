@@ -1,4 +1,5 @@
-import { aktualniJazyk } from "./index";
+import { aktualniJazyk, t } from "./index";
+import { KARTY, SLUZBY_MODELU as SLUZBY } from "../karty/karty";
 
 const KARTY_EN: Record<string, string> = {
   allinone: "All in One",
@@ -26,15 +27,8 @@ const KARTY_EN: Record<string, string> = {
   hlas: "Change voice",
 };
 
-const SLUZBY_EN: Record<string, string> = {
-  higgs: "Voices — Higgs Audio v3 (Dialogues, Film from storyboard)",
-  whisper: "Whisper large-v3 (subtitles, speech check)",
-  seedvc: "Change voice — Seed-VC",
-  blender: "Blender (Action 3D subtitles, Scene direction)",
-};
-
 const LICENCE_EN: Record<string, string> = {
-  "cc-by-nc": "CC BY-NC (non-commercial only)",
+  "cc-by-nc": "CC BY-NC 4.0 (non-commercial only)",
   "qwen-research": "Qwen Research License (non-commercial research only)",
   "flux-klein": "FLUX Klein (BFL — accept the licence on Hugging Face)",
   civitai: "Set by the author on Civitai",
@@ -44,6 +38,9 @@ const LICENCE_EN: Record<string, string> = {
 const anglicky = (slovnik: Record<string, string>, id: string, zeServeru: string) =>
   aktualniJazyk() === "en" ? (slovnik[id] ?? zeServeru) : zeServeru;
 
-export const nazevKarty = (id: string, zeServeru: string) => anglicky(KARTY_EN, id, zeServeru);
-export const nazevSluzbyModelu = (id: string, zeServeru: string) => anglicky(SLUZBY_EN, id, zeServeru);
+export const nazevKarty = (id: string, zeServeru: string) => {
+  const k = KARTY.find((x) => x.id === id.toUpperCase());
+  return k ? t(k.title) : anglicky(KARTY_EN, id, zeServeru);
+};
+export const nazevSluzbyModelu = (id: string, zeServeru: string) => (SLUZBY[id] ? t(SLUZBY[id]) : zeServeru);
 export const nazevLicence = (id: string, zeServeru: string) => anglicky(LICENCE_EN, id, zeServeru);

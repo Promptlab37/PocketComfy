@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import type { PomerStran } from "../api/jadro";
 import { Popisek } from "./prvky";
 import { ChybaUlohy } from "./ChybaUlohy";
+import { useDuvodComfy } from "./dostupnost";
 import { t } from "../i18n";
 
 export interface CastiFormulare {
@@ -34,7 +35,10 @@ export function Pokrocile({ souhrn, children }: { souhrn: string; children: Reac
           <span className="block text-xs leading-relaxed text-low group-open/pokrocile:hidden">{souhrn}</span>
         </span>
       </summary>
-      <div className="mt-4 grid gap-5 pl-6">{children}</div>
+      <div className="mt-4 grid gap-5 pl-6">
+        <p className="text-xs text-low">{t("Technické volby. Výchozí hodnoty fungují — měň je, jen když víš proč.")}</p>
+        {children}
+      </div>
     </details>
   );
 }
@@ -73,7 +77,8 @@ export function VyberModelu<T extends { id: string; title: string; popis?: strin
               </span>
               <span className={`text-sm font-semibold ${aktivni ? "text-hi" : "text-mid"}`}>{m.title}</span>
             </span>
-            {aktivni && m.popis ? <span className="pl-[26px] text-xs leading-relaxed text-mid">{m.popis}</span> : null}
+            {                                                                                 }
+            {m.popis ? <span className={`pl-[26px] text-xs leading-relaxed ${aktivni ? "text-mid" : "text-low"}`}>{m.popis}</span> : null}
           </button>
         );
       })}
@@ -123,11 +128,12 @@ export function PoleZadani({
   prilohy,
   popisek,
   ikona,
-  duvod,
+  duvod: duvodKarty,
   chyba,
   odesila,
   pod,
   volitelne,
+  tichyDuvod,
 }: {
   hodnota: string;
   onChange: (v: string) => void;
@@ -141,10 +147,13 @@ export function PoleZadani({
   odesila: boolean;
   pod?: ReactNode;
   volitelne?: boolean;
+  tichyDuvod?: boolean;
 }) {
   const prazdne = !volitelne && !hodnota.trim();
+  const comfy = useDuvodComfy();
+  const duvod = comfy ?? duvodKarty ?? (prazdne ? t("Nejdřív napiš, co chceš vytvořit.") : null);
   const pole = useRef<HTMLTextAreaElement>(null);
-  const vypnuto = odesila || (!!duvod && !prazdne);
+  const vypnuto = odesila || !!duvod;
   return (
     <div className="grid gap-2.5">
       <div className="rounded-2xl border border-obrys bg-plocha1 shadow-[0_1px_0_color-mix(in_srgb,var(--barva-text-hi)_3%,transparent)_inset] transition-[border-color,box-shadow] focus-within:border-primarni focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--barva-primarni)_28%,transparent)]">
@@ -163,7 +172,7 @@ export function PoleZadani({
           <span className="hidden pb-3 text-xs text-low sm:block">Ctrl + Enter</span>
           <button
             type="button"
-            onClick={() => (prazdne ? pole.current?.focus() : onOdeslat())}
+            onClick={onOdeslat}
             disabled={vypnuto}
             title={duvod ?? "Ctrl + Enter"}
             className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap vypln-cta rounded-tlacitko px-5 text-[15px] font-bold transition-[filter] disabled:cursor-not-allowed disabled:bg-none disabled:bg-obrys disabled:text-low"
@@ -174,7 +183,8 @@ export function PoleZadani({
         </div>
       </div>
       <ChybaUlohy text={chyba} />
-      {duvod && !prazdne ? <div className="px-1 text-xs text-low">{duvod}</div> : null}
+      {                                                                            }
+      {duvod && !comfy && !tichyDuvod ? <div className="px-1 text-xs text-low">{duvod}</div> : null}
       {pod}
     </div>
   );

@@ -144,8 +144,8 @@ export async function zrusMojiUlohu(id: string) {
   void synchronizuj();
 }
 
-export function zavriSkoncene() {
-  for (const u of ulohy) if (skoncila(stav(u.promptId).faze)) odeberUlohu(u.promptId);
+export function zavriSkoncene(jen?: (u: Uloha) => boolean) {
+  for (const u of ulohy) if (skoncila(stav(u.promptId).faze) && (!jen || jen(u))) odeberUlohu(u.promptId);
 }
 
 interface Snimek {

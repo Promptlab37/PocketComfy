@@ -1,10 +1,10 @@
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { Hlavicka } from "./ui/Hlavicka";
 import { Studio } from "./stranky/Studio";
 import { Galerie } from "./stranky/Galerie";
 import { Nastaveni } from "./stranky/Nastaveni";
 import { Modely } from "./stranky/Modely";
-import { useJazyk } from "./i18n";
+import { t, useJazyk } from "./i18n";
 import { useVzhled } from "./vzhled";
 import { karta, KARTY, kartaPodleCesty, NAHRADNI } from "./karty/karty";
 import { kartaKOtevreni, usePosledniKarty, useSkryteKarty } from "./karty/skryte";
@@ -13,6 +13,20 @@ function NaKartu() {
   const skryte = useSkryteKarty();
   const posledni = usePosledniKarty();
   return <Navigate to={karta(kartaKOtevreni(skryte, posledni)).cesta} replace />;
+}
+
+function Nenalezeno() {
+  const skryte = useSkryteKarty();
+  const posledni = usePosledniKarty();
+  return (
+    <div className="mx-auto grid max-w-[640px] gap-3 pt-10 text-center">
+      <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Tahle stránka neexistuje")}</h1>
+      <p className="text-sm text-mid">{t("Odkaz je možná starý nebo v něm je překlep.")}</p>
+      <Link to={karta(kartaKOtevreni(skryte, posledni)).cesta} className="justify-self-center text-sm font-semibold text-akcent hover:text-hi">
+        {t("Pokračovat do Tvořit")}
+      </Link>
+    </div>
+  );
 }
 
 export function App() {
@@ -42,7 +56,7 @@ export function App() {
           {                                                                     }
           <Route path="/sprava-modelu" element={<Modely />} />
           <Route path="/nastaveni" element={<Nastaveni />} />
-          <Route path="*" element={<NaKartu />} />
+          <Route path="*" element={<Nenalezeno />} />
         </Routes>
       </main>
     </div>

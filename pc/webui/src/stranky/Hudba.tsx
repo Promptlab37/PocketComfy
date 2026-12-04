@@ -4,10 +4,11 @@ import { Music, X } from "lucide-react";
 import { odesliBeh } from "../api/beh";
 import { useFormular } from "../stav/formular";
 import { Pokrocile, Sekce, type CastiFormulare } from "../ui/formular";
-import { Posuvnik, Prepinac, Varovani } from "../ui/prvky";
+import { Posuvnik, Prepinac } from "../ui/prvky";
 import { VyberNahravky, VyberPilulek } from "../ui/vyber";
 import { ChybaUlohy } from "../ui/ChybaUlohy";
 import { TlacitkoPrekladu } from "../ui/VylepsitZadani";
+import { useDuvodComfy } from "../ui/dostupnost";
 import { t, tk } from "../i18n";
 
 export const KLIC_HUDBA = "pocketcomfy.hudba";
@@ -90,7 +91,10 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
       ),
   });
 
-  const duvod = !f.styl.trim()
+  const comfy = useDuvodComfy();
+  const duvod = comfy
+    ? comfy
+    : !f.styl.trim()
     ? t("Popiš styl skladby — žánr, nástroje, náladu.")
     : predelava && !f.predloha
       ? t("Vyber nahrávku, ze které se má vzít melodie.")
@@ -129,7 +133,6 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
           </div>
         </div>
         <ChybaUlohy text={odeslani.isError ? (odeslani.error as Error).message : null} />
-        {!f.text.trim() ? <Varovani text={t("Bez textu písně vyjde instrumentálka. Text piš po slokách, ") + t("anglicky.")} /> : null}
         {podPolem}
       </div>
     ),

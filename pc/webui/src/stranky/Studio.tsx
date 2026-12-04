@@ -1,21 +1,30 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Boxes, ChevronDown, Loader2, Play, SlidersHorizontal } from "lucide-react";
+import { Box, Boxes, ChevronDown, Download, Loader2, Music, Play, SlidersHorizontal } from "lucide-react";
 import { gbChybiKartam, jeKartaWebu, nactiModely, prvniSpusteni, type PrehledModelu } from "../api/modely";
 import { nactiSouboryGalerie } from "../api/galerie";
 import type { ObrazekVystupu } from "../api/jadro";
-import { adresaObrazku } from "../api/comfy";
-import { pocetBezicich, useUlohy, zavriSkoncene, type Uloha, type ZivyStav } from "../stav/ulohy";
+import { adresaObrazku, JE_VIDEO } from "../api/comfy";
+import { cestaUlohy, JE_MODEL_3D, JE_ZVUK, useUlohy, zavriSkoncene, type Uloha, type ZivyStav } from "../stav/ulohy";
 import { KartaUlohy, popisStavu, useTed } from "../ui/KartaUlohy";
 import { Lightbox } from "../ui/Lightbox";
 import type { CastiFormulare } from "../ui/formular";
 import { NavigaceKaret } from "../ui/NavigaceKaret";
-import { karta as kartaPodleId, VIDEO_KARTY, type IdKarty } from "../karty/karty";
+import { karta as kartaPodleId, kartaPodleCesty, NAHRADNI, type DruhVystupu, type IdKarty } from "../karty/karty";
 import { FORMULARE } from "../karty/registr";
 import { zapamatujKartu } from "../karty/skryte";
-import { FormularPripravujeSe } from "./PripravujeSe";
-import { t, tn } from "../i18n";
+import { useComfyProKartu } from "../ui/dostupnost";
+import { SpustitComfy } from "../ui/Sluzby";
+import { PruhModely } from "../ui/ChybiModely";
+import { lokal, t, tk, tn } from "../i18n";
+
+const JE_OBRAZEK = /\.(png|jpe?g|webp)$/i;
+
+function kartaUlohy(u: Uloha): IdKarty | null {
+  const id = kartaPodleCesty(cestaUlohy(u))?.id ?? null;
+  return id ? (NAHRADNI[id] ?? id) : null;
+}
 
 function Minipruh({ uloha, stav, onClick }: { uloha: Uloha; stav: ZivyStav; onClick: () => void }) {
   const ted = useTed(true);
@@ -40,19 +49,38 @@ function Minipruh({ uloha, stav, onClick }: { uloha: Uloha; stav: ZivyStav; onCl
 
 const NAPOSLEDY = 12;
 
-function Naposledy({ video }: { video: boolean }) {
+function druhSouboru(nazev: string): DruhVystupu | null {
+  if (JE_VIDEO.test(nazev)) return "video";
+  if (JE_OBRAZEK.test(nazev)) return "obrazek";
+  if (JE_ZVUK.test(nazev)) return "zvuk";
+  if (JE_MODEL_3D.test(nazev)) return "3d";
+  return null;
+}
+
+const NADPIS_DRUHU: Record<DruhVystupu, string> = {
+  obrazek: tk("Poslední obrázky"),
+  video: tk("Poslední videa"),
+  zvuk: tk("Poslední skladby"),
+  "3d": tk("Poslední 3D modely"),
+};
+
+const kdyVznikla = (cas: number) =>
+  new Date(cas * 1000).toLocaleString(lokal(), { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+
+function Naposledy({ druh }: { druh: DruhVystupu }) {
   const soubory = useQuery({ queryKey: ["galerie-server"], queryFn: nactiSouboryGalerie, staleTime: 15_000, retry: false });
   const [velky, setVelky] = useState<ObrazekVystupu | null>(null);
   const polozky = useMemo(() => {
-    const vse = soubory.data ?? [];
+    const vse = soubory.data?.soubory ?? [];
     return vse
-      .filter((s) => s.video === video)
+      .filter((s) => (s.druh ?? druhSouboru(s.soubor)) === druh)
       .slice(0, NAPOSLEDY)
-      .map((s): ObrazekVystupu => {
+      .map((s): ObrazekVystupu & { cas: number } => {
         const lomitko = s.soubor.lastIndexOf("/");
-        return { filename: s.soubor.slice(lomitko + 1), subfolder: lomitko >= 0 ? s.soubor.slice(0, lomitko) : "", type: "output" };
+        return { filename: s.soubor.slice(lomitko + 1), subfolder: lomitko >= 0 ? s.soubor.slice(0, lomitko) : "", type: "output", cas: s.cas };
       });
-  }, [soubory.data, video]);
+  }, [soubory.data, druh]);
+  const dlazdice = druh === "obrazek" || druh === "video";
 
   return (
     <div className="grid gap-4">
@@ -60,31 +88,51 @@ function Naposledy({ video }: { video: boolean }) {
       {polozky.length ? (
         <>
           <div className="flex items-baseline justify-between gap-3 pt-2">
-            <h3 className="text-sm font-semibold text-hi">{video ? t("Poslední videa") : t("Poslední obrázky")}</h3>
-            <Link to="/galerie" className="whitespace-nowrap text-[13px] font-semibold text-akcent hover:text-hi">
-              {t("Celá galerie")}
-            </Link>
+            <h3 className="text-sm font-semibold text-hi">{t(NADPIS_DRUHU[druh])}</h3>
+            {dlazdice ? (
+              <Link to="/galerie" className="whitespace-nowrap text-[13px] font-semibold text-akcent hover:text-hi">
+                {t("Celá galerie")}
+              </Link>
+            ) : null}
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
-            {polozky.map((o) => (
-              <button
-                key={`${o.subfolder}/${o.filename}`}
-                type="button"
-                onClick={() => setVelky(o)}
-                title={o.filename}
-                className="group relative aspect-square overflow-hidden rounded-xl bg-plocha1 max-sm:[&:nth-child(n+7)]:hidden"
-              >
-                {video ? (
-                  <>
-                    <video src={`${adresaObrazku(o)}#t=0.5`} muted preload="metadata" playsInline className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
-                    <Play size={18} className="absolute bottom-2 left-2 text-na-zavoji drop-shadow" />
-                  </>
-                ) : (
-                  <img src={adresaObrazku(o, true)} alt="" loading="lazy" className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
-                )}
-              </button>
-            ))}
-          </div>
+          {dlazdice ? (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+              {polozky.map((o) => (
+                <button
+                  key={`${o.subfolder}/${o.filename}`}
+                  type="button"
+                  onClick={() => setVelky(o)}
+                  title={o.filename}
+                  className="group relative aspect-square overflow-hidden rounded-xl bg-plocha1 max-sm:[&:nth-child(n+7)]:hidden"
+                >
+                  {druh === "video" ? (
+                    <>
+                      <video src={`${adresaObrazku(o)}#t=0.5`} muted preload="metadata" playsInline className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
+                      <Play size={18} className="absolute bottom-2 left-2 text-na-zavoji drop-shadow" />
+                    </>
+                  ) : (
+                    <img src={adresaObrazku(o, true)} alt="" loading="lazy" className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
+                  )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <ul className="grid gap-2">
+              {polozky.map((o) => (
+                <li key={`${o.subfolder}/${o.filename}`} className="flex flex-wrap items-center gap-3 rounded-xl border border-obrys bg-plocha1 px-3 py-2.5">
+                  {druh === "zvuk" ? <Music size={18} className="shrink-0 text-low" /> : <Box size={18} className="shrink-0 text-low" />}
+                  {                                                                              }
+                  <span className="min-w-0 flex-1 truncate text-sm text-mid">
+                    {druh === "zvuk" ? t("Skladba z {kdy}", { kdy: kdyVznikla(o.cas) }) : t("Model z {kdy}", { kdy: kdyVznikla(o.cas) })}
+                  </span>
+                  {druh === "zvuk" ? <audio src={adresaObrazku(o)} controls preload="none" className="h-9 w-full sm:w-72" /> : null}
+                  <a href={adresaObrazku(o)} download={o.filename} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-akcent hover:text-hi">
+                    <Download size={15} /> {t("Stáhnout")}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       ) : null}
       {velky ? <Lightbox soubor={velky} onClose={() => setVelky(null)} /> : null}
@@ -131,7 +179,7 @@ function MobilniNastaveni({ nastaveni, souhrn, doNastaveni }: { nastaveni: React
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <SlidersHorizontal size={18} className={"shrink-0 " + (doNastaveni ? "text-varovani" : "text-mid")} />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-hi">{t("Nastavení")}</span>
+          <span className="block text-sm font-semibold text-hi">{t("Volby karty")}</span>
           <span className={"block text-xs leading-relaxed " + (doNastaveni ? "text-varovani" : "text-low")}>
             {doNastaveni ? t("Tady doplň, co chybí.") : souhrn}
           </span>
@@ -151,15 +199,38 @@ export function Studio({ karta }: { karta: IdKarty }) {
   return <StudioPlocha karta={karta} />;
 }
 
+function PruhComfy() {
+  const comfy = useComfyProKartu();
+  if (!comfy) return null;
+  return (
+    <div role="status" className="flex max-w-[1100px] flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-varovani/40 bg-varovani/10 px-4 py-3 text-sm text-hi">
+      <span className="min-w-0 flex-1 basis-64">
+        {comfy.duvod}{" "}
+        {comfy.startuje
+          ? null
+          : comfy.spravuje
+            ? t("Spusť ho tlačítkem vpravo.")
+            : t("Spusť ho na počítači se serverem tak, jak ho spouštíš obvykle — zástupcem na ploše nebo souborem run_nvidia_gpu.bat ve složce ComfyUI. Stránka to za pár sekund pozná sama.")}
+      </span>
+      <SpustitComfy />
+    </div>
+  );
+}
+
 function StudioPlocha({ karta }: { karta: IdKarty }) {
   const s = useUlohy();
+  const k = kartaPodleId(karta);
   const vysledky = useRef<HTMLElement>(null);
-  const bezicich = pocetBezicich(s);
-  const posledniBezici = s.ulohy.find((u) => {
+  const bezi = (u: Uloha) => {
     const f = s.stav(u.promptId).faze;
     return f === "ceka" || f === "bezi";
-  });
-  const skoncenych = s.ulohy.length - bezicich;
+  };
+  const moje = s.ulohy.filter((u) => kartaUlohy(u) === karta);
+  const comfy = useComfyProKartu();
+  const bezicich = moje.filter(bezi).length;
+  const posledniBezici = moje.find(bezi);
+  const skoncenych = moje.length - bezicich;
+  const jinde = s.ulohy.filter((u) => kartaUlohy(u) !== karta && bezi(u)).length;
 
   const minipruh = posledniBezici ? (
     <Minipruh
@@ -173,7 +244,7 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
     <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)]">
       {                                                                                          }
       <aside
-        aria-label={t("Nastavení")}
+        aria-label={t("Volby karty")}
         className="hidden border-r border-obrys lg:sticky lg:top-[var(--vyska-hlavicky,57px)] lg:block lg:h-[calc(100dvh-var(--vyska-hlavicky,57px))] lg:overflow-y-auto"
       >
         <div className="grid gap-7 px-6 py-6">{nastaveni}</div>
@@ -181,63 +252,83 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
 
       <div className="grid min-w-0 content-start gap-6 px-4 pb-28 pt-5 sm:px-6 md:pb-10 lg:px-8 lg:pt-6 2xl:px-12">
         <NavigaceKaret otevrena={karta} />
+        {                                                                            }
+        <div className="-mt-2 max-w-[1100px]">
+          <h1 className="font-nadpis text-lg font-semibold text-hi">{t(k.title)}</h1>
+          <p className="mt-0.5 text-sm leading-relaxed text-mid">{t(k.detail)}</p>
+        </div>
+        <PruhComfy />
+        {                                                                                           }
+        {karta === "UPRAVA_VIDEA" ? null : <PruhModely karta={karta} />}
         <div className="max-w-[1100px]">{pole}</div>
 
         <MobilniNastaveni nastaveni={nastaveni} souhrn={souhrn} doNastaveni={!!doNastaveni} />
 
-        <section ref={vysledky} aria-label={t("Výsledky")} className="grid min-w-0 scroll-mt-20 content-start gap-4">
-          {s.ulohy.length ? (
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h2 className="text-[15px] font-semibold text-hi">
-                {t("Moje úlohy")}
-                <span className="ml-2 font-normal text-low">
-                  {bezicich ? t("{bezi} běží · {hotove} hotové", { bezi: bezicich, hotove: skoncenych }) : s.ulohy.length}
-                </span>
-              </h2>
-              <div className="ml-auto flex items-center gap-4 text-[13px]">
-                {skoncenych > 1 ? (
-                  <button type="button" onClick={zavriSkoncene} className="font-semibold text-mid hover:text-hi">
-                    {t("Zavřít hotové")}
-                  </button>
-                ) : null}
-                <Link to="/galerie" className="font-semibold text-akcent hover:text-hi">
-                  {t("Galerie")}
-                </Link>
+        {k.vystup ? (
+          <section ref={vysledky} aria-label={t("Výsledky")} className="grid min-w-0 scroll-mt-20 content-start gap-4">
+            {moje.length ? (
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <h2 className="text-[15px] font-semibold text-hi">
+                  {t("Moje úlohy")}
+                  <span className="ml-2 font-normal text-low">
+                    {bezicich ? t("{bezi} běží · {hotove} hotové", { bezi: bezicich, hotove: skoncenych }) : moje.length}
+                  </span>
+                </h2>
+                <div className="ml-auto flex items-center gap-4 text-[13px]">
+                  {skoncenych > 1 ? (
+                    <button type="button" onClick={() => zavriSkoncene((u) => kartaUlohy(u) === karta)} className="font-semibold text-mid hover:text-hi">
+                      {t("Zavřít hotové")}
+                    </button>
+                  ) : null}
+                  {k.vystup === "obrazek" || k.vystup === "video" ? (
+                    <Link to="/galerie" className="font-semibold text-akcent hover:text-hi">
+                      {t("Galerie")}
+                    </Link>
+                  ) : null}
+                </div>
               </div>
-              {                                                                                 }
-              {s.cizi.celkem ? (
-                <p className="basis-full text-xs text-low">
-                  {s.cizi.bezi
-                    ? tn(
-                        s.cizi.celkem,
-                        "Ve frontě je {n} cizí úloha (právě běží úloha z jiného zařízení)",
-                        "Ve frontě jsou {n} cizí úlohy (právě běží úloha z jiného zařízení)",
-                        "Ve frontě je {n} cizích úloh (právě běží úloha z jiného zařízení)",
-                      )
-                    : tn(s.cizi.celkem, "Ve frontě je {n} cizí úloha", "Ve frontě jsou {n} cizí úlohy", "Ve frontě je {n} cizích úloh")}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
+            ) : null}
 
-          {s.ulohy.length === 0 ? (
-            <Naposledy video={VIDEO_KARTY.has(karta)} />
-          ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] items-start gap-4">
-              {s.ulohy.map((u) => (
-                <KartaUlohy key={u.promptId} uloha={u} stav={s.stav(u.promptId)} />
-              ))}
-            </div>
-          )}
-        </section>
+            {                                                                           }
+            {jinde || s.cizi.celkem ? (
+              <p className="text-xs leading-relaxed text-low">
+                {[
+                  jinde ? tn(jinde, "Na jiné kartě běží {n} tvoje úloha.", "Na jiných kartách běží {n} tvoje úlohy.", "Na jiných kartách běží {n} tvých úloh.") : null,
+                  s.cizi.celkem
+                    ? s.cizi.bezi
+                      ? tn(
+                          s.cizi.celkem,
+                          "Ve frontě je {n} úloha z jiného zařízení (právě běží).",
+                          "Ve frontě jsou {n} úlohy z jiného zařízení (jedna právě běží).",
+                          "Ve frontě je {n} úloh z jiného zařízení (jedna právě běží).",
+                        )
+                      : tn(s.cizi.celkem, "Ve frontě je {n} úloha z jiného zařízení.", "Ve frontě jsou {n} úlohy z jiného zařízení.", "Ve frontě je {n} úloh z jiného zařízení.")
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              </p>
+            ) : null}
+
+            {moje.length === 0 ? (
+              comfy ? (
+                <p className="text-sm text-low">{t("Náhledy posledních výsledků se ukážou, až poběží ComfyUI.")}</p>
+              ) : (
+                <Naposledy druh={k.vystup} />
+              )
+            ) : (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] items-start gap-4">
+                {moje.map((u) => (
+                  <KartaUlohy key={u.promptId} uloha={u} stav={s.stav(u.promptId)} />
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null}
       </div>
     </div>
   );
 
   const Formular = FORMULARE[karta];
-  return Formular ? (
-    <Formular ramec={ramec} podPolem={minipruh} />
-  ) : (
-    <FormularPripravujeSe karta={kartaPodleId(karta)} ramec={ramec} podPolem={minipruh} />
-  );
+  return Formular ? <Formular ramec={ramec} podPolem={minipruh} /> : <Navigate to="/" replace />;
 }

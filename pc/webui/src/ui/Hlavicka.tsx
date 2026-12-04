@@ -27,7 +27,7 @@ function PrepinacJazyka() {
       title={druhy.nazev}
       aria-label={`${t("Jazyk")}: ${druhy.nazev}`}
       onClick={() => nastavJazyk(druhy.id)}
-      className="hidden rounded-full border border-obrys px-2 py-1 text-xs font-semibold text-low transition-colors hover:text-hi lg:inline-flex"
+      className="inline-flex shrink-0 rounded-full border border-obrys px-2 py-1 text-xs font-semibold text-low transition-colors hover:text-hi"
     >
       {druhy.zkratka}
     </button>
@@ -65,10 +65,10 @@ export function Hlavicka() {
     : status.isError
       ? t("Server neodpovídá")
       : vse
-        ? t("Připraveno")
-        : (casti.find((c) => !c.ok)?.text ?? t("Připraveno"));
+        ? t("Počítač připraven")
+        : (casti.find((c) => !c.ok)?.text ?? t("Počítač připraven"));
   const titulek = status.data
-    ? [...casti.map((c) => c.text), t("server {server}, jádro {jadro}", { server: status.data.verze_serveru, jadro: status.data.verze })].join("\n")
+    ? [...casti.map((c) => c.text), t("server {server}, příprava úloh {jadro}", { server: status.data.verze_serveru, jadro: status.data.verze })].join("\n")
     : text;
 
   return (
@@ -115,27 +115,15 @@ export function Hlavicka() {
             {status.data?.sluzby.comfyui && !status.data.comfyZije ? null : <PrepinacJazyka />}
             {                                                                                                     }
             <SpustitComfy bublina />
-            {                                                          }
+            {
+                                                                   }
             <Link
-              to="/nastaveni"
-              className="inline-flex items-center gap-2 rounded-full border border-obrys px-3 py-1 text-xs font-semibold text-mid hover:text-hi"
-              title={titulek}
+              to="/nastaveni#sluzby"
+              className="inline-flex min-w-0 items-center gap-2 rounded-full border border-obrys px-3 py-1 text-xs font-semibold text-mid hover:text-hi"
+              title={[titulek, t("Podrobnosti v Nastavení")].join("\n")}
             >
-              {                                                                             }
-              {casti.length ? (
-                <span className="hidden items-center gap-3 xl:inline-flex">
-                  {casti.map((c) => (
-                    <span key={c.id} className="inline-flex items-center gap-1.5">
-                      <span className={`inline-block h-2 w-2 rounded-full ${c.ceka ? "bg-low" : c.ok ? "bg-ok" : "bg-varovani"}`} aria-hidden />
-                      {c.nazev}
-                    </span>
-                  ))}
-                </span>
-              ) : null}
-              <span className={casti.length ? "inline-flex items-center gap-2 xl:hidden" : "inline-flex items-center gap-2"}>
-                <span className={`inline-block h-2 w-2 rounded-full ${barva}`} aria-hidden />
-                <span className="hidden sm:inline">{text}</span>
-              </span>
+              <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${barva}`} aria-hidden />
+              <span className="max-w-[7.5rem] truncate sm:max-w-none">{text}</span>
             </Link>
           </div>
         </div>
@@ -184,12 +172,12 @@ function castiStavu(s: StavServeru): CastStavu[] {
       text: p?.posledni_chyba ? t("{nazev}: nedostupné ({chyba})", { nazev, chyba: p.posledni_chyba }) : t("{nazev}: nedostupné", { nazev }),
     };
   };
-  const casti = [podproces("comfyui", "ComfyUI", s.comfyZije), podproces("core", t("Jádro"), s.jadroZije)];
+  const casti = [podproces("comfyui", "ComfyUI", s.comfyZije), podproces("core", t("Příprava úloh"), s.jadroZije)];
   if (s.higgs.nakonfigurovano) {
     casti.push(
       s.higgs.zije
-        ? { id: "higgs", nazev: t("Hlasy"), ok: true, ceka: false, text: t("Hlasy (Higgs): připravené") }
-        : { id: "higgs", nazev: t("Hlasy"), ok: true, ceka: true, text: t("Hlasy (Higgs): spustí se při potřebě") },
+        ? { id: "higgs", nazev: t("Hlasy"), ok: true, ceka: false, text: t("Hlasy: připravené") }
+        : { id: "higgs", nazev: t("Hlasy"), ok: true, ceka: true, text: t("Hlasy: spustí se při potřebě") },
     );
   }
   return casti;

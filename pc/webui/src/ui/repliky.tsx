@@ -4,7 +4,7 @@ import { adresaVstupu, useHlasy, usePredkrok } from "../api/predkroky";
 import { Chyba } from "./prvky";
 import { t, tk } from "../i18n";
 
-export const HLASOVE_MODELY: Record<string, string> = { higgs: "Higgs", drama: tk("Drama 3") };
+export const HLASOVE_MODELY: Record<string, string> = { higgs: tk("Rychlejší hlas"), drama: tk("Hlas s víc emocemi") };
 
 export interface Nahravka {
   jmeno: string;

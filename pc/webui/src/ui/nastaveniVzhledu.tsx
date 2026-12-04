@@ -57,6 +57,7 @@ export function KartyVAplikaci() {
             {t("Zobrazit všechny")}
           </button>
         ) : null}
+        <p className="basis-full text-xs text-low">{t("Zaškrtnuté karty se ukazují v nabídce Tvořit. Odškrtnutí kartu jen schová — modely zůstanou na disku (stahují a mažou se na stránce Modely).")}</p>
       </div>
       <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {SKUPINY.map((s) => (
@@ -79,6 +80,7 @@ function RadekKarty({ id, skryta, jdeZmenit }: { id: IdKarty; skryta: boolean; j
       type="button"
       role="checkbox"
       aria-checked={!skryta}
+      aria-label={t("Zobrazit v nabídce: {nazev}", { nazev: t(k.title) })}
       disabled={!jdeZmenit}
       title={jdeZmenit ? undefined : t("Poslední kartu skrýt nejde")}
       onClick={() => nastavViditelnost(id, skryta)}

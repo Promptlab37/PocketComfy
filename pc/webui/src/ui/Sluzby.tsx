@@ -7,7 +7,7 @@ import { t, tk } from "../i18n";
 
 const SLUZBY: Record<string, { nazev: string; popis: string }> = {
   comfyui: { nazev: "ComfyUI", popis: tk("Generuje obrázky a videa.") },
-  core: { nazev: tk("Jádro"), popis: tk("Připravuje úlohy pro ComfyUI.") },
+  core: { nazev: tk("Příprava úloh"), popis: tk("Nutná pro všechny karty: z tvého zadání sestaví úlohu pro ComfyUI.") },
   higgs: { nazev: tk("Hlasy (Higgs)"), popis: tk("Namlouvá dialogy. Spouští se sám, až je potřeba.") },
 };
 
@@ -116,7 +116,7 @@ function RadekSluzby({ nazev, p }: { nazev: string; p: StavPodprocesu }) {
           {akce.isPending ? <Loader2 size={14} className="animate-spin text-primarni" aria-label={t("Pracuji")} /> : null}
           {bezi ? (
             <>
-              <Tlacitko mala druh="vedlejsi" disabled={akce.isPending} onClick={() => proved("restart")}>
+              <Tlacitko mala druh="vedlejsi" disabled={akce.isPending} onClick={() => setPotvrzuje({ akce: "restart", vynutit: false })}>
                 <RotateCcw size={13} /> {t("Restartovat")}
               </Tlacitko>
               <Tlacitko mala druh="varovne" disabled={akce.isPending} onClick={() => setPotvrzuje({ akce: "stop", vynutit: false })}>
@@ -136,11 +136,21 @@ function RadekSluzby({ nazev, p }: { nazev: string; p: StavPodprocesu }) {
           <span className="min-w-0 flex-1 text-hi">
             {potvrzuje.vynutit
               ? t(TEXT_FRONTA_BEZI)
-              : t("Opravdu zastavit službu {nazev}?", { nazev: info.nazev })}
+              : potvrzuje.akce === "restart"
+                ? t("Restart na chvíli přeruší všechno, co služba {nazev} právě dělá. Restartovat?", { nazev: info.nazev })
+                : nazev === "core"
+                  ? t("Bez přípravy úloh nebude fungovat žádná karta, dokud ji znovu nespustíš. Opravdu zastavit?")
+                  : t("Opravdu zastavit službu {nazev}?", { nazev: info.nazev })}
           </span>
           <div className="flex flex-wrap gap-2">
             <Tlacitko mala druh="varovne" disabled={akce.isPending} onClick={() => proved(potvrzuje.akce, potvrzuje.vynutit)}>
-              {potvrzuje.vynutit ? (potvrzuje.akce === "restart" ? t("Přesto restartovat") : t("Přesto zastavit")) : t("Zastavit")}
+              {potvrzuje.vynutit
+                ? potvrzuje.akce === "restart"
+                  ? t("Přesto restartovat")
+                  : t("Přesto zastavit")
+                : potvrzuje.akce === "restart"
+                  ? t("Restartovat")
+                  : t("Zastavit")}
             </Tlacitko>
             <Tlacitko mala druh="vedlejsi" onClick={() => setPotvrzuje(null)}>
               {t("Zpět")}
@@ -167,6 +177,21 @@ export function OvladaniSluzeb({ stav }: { stav: StavServeru | undefined }) {
   if (!sluzby.length) return <p className="text-sm text-low">{t("Tenhle server služby sám nespouští, běží zvlášť.")}</p>;
   return (
     <ul className="grid gap-3">
+      {                                                                                                       }
+      {stav.sluzby.comfyui ? null : (
+        <li className="grid gap-1 rounded-xl border border-obrys px-4 py-3.5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-hi">
+            <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${stav.comfyZije ? "bg-ok" : "bg-varovani"}`} aria-hidden />
+            ComfyUI
+            <span className="font-normal text-mid">{stav.comfyZije ? t(TEXT_BEZI) : t(TEXT_NEDOSTUPNE)}</span>
+          </div>
+          <div className="text-[13px] leading-relaxed text-low">
+            {stav.comfyZije
+              ? t(SLUZBY.comfyui.popis)
+              : t("Generuje obrázky a videa. Tenhle server ho sám nespouští — spusť ComfyUI na počítači a stav se tu za pár sekund změní.")}
+          </div>
+        </li>
+      )}
       {sluzby.map(([nazev, p]) => (
         <RadekSluzby key={nazev} nazev={nazev} p={p} />
       ))}

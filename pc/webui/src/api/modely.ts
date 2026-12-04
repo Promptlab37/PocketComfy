@@ -1,4 +1,4 @@
-import { lokal, t } from "../i18n";
+import { lokal, t, tk } from "../i18n";
 
 export const MODELY = "/modely";
 
@@ -186,9 +186,31 @@ export function chybiKarte(p: PrehledModelu, idKarty: string): KontrolaGrafu | n
   return { ok: false, chybi, neznam: [], gb_chybi: chybi.reduce((s, m) => s + (m.velikost ?? 0), 0) / 1e9 };
 }
 
+export function licenceKeStazeni(p: PrehledModelu, idKarty: string, volitelne = false): string[] {
+  const vysledek = new Set<string>();
+  for (const m of Object.values(p.modely)) {
+    const role = m.karty[idKarty];
+    if (!role || (role === "volitelny" && !volitelne) || m.stav === "hotovo" || !m.licence) continue;
+    if (p.licence[m.licence]?.souhlas && !p.souhlasy.includes(m.licence)) vysledek.add(m.licence);
+  }
+  return [...vysledek];
+}
+
+export function druhModelu(m: { slozka: string }): string {
+  const s = m.slozka.toLowerCase();
+  if (s.startsWith("loras/yue2")) return tk("doplněk pro hudbu");
+  if (s.startsWith("loras")) return tk("doplněk (LoRA)");
+  if (s.startsWith("diffusion_models") || s.startsWith("unet") || s.startsWith("checkpoints")) return tk("hlavní model");
+  if (s.startsWith("text_encoders") || s.startsWith("clip")) return tk("model pro čtení zadání");
+  if (s.startsWith("vae")) return tk("dekodér obrazu nebo zvuku");
+  if (s.startsWith("model_patches") || s.startsWith("controlnet")) return tk("řízení pohybu");
+  if (s.startsWith("latent_upscale")) return tk("zvětšovač");
+  return tk("další soubor");
+}
+
 export function gb(bajty: number | null | undefined, desetinna = 1): string {
   if (bajty == null) return "–";
-  return `${(bajty / 1e9).toLocaleString(lokal(), { minimumFractionDigits: desetinna, maximumFractionDigits: desetinna })} GB`;
+  return `${(bajty / 1e9).toLocaleString(lokal(), { minimumFractionDigits: desetinna, maximumFractionDigits: desetinna })} GB`;
 }
 
 export function mbs(bajtyZaS: number | null | undefined): string {

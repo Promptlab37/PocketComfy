@@ -38,7 +38,7 @@ export function PripojeniAppky() {
                   <span aria-live="polite">{vysledek?.klic === a.adresa && vysledek.ok ? t(TEXT_ZKOPIROVANO) : t("Kopírovat")}</span>
                 </button>
               ) : (
-                <span className="basis-full text-[13px] text-varovani">{t("Na téhle adrese server teď neposlouchá.")}</span>
+                <span className="basis-full text-[13px] text-varovani">{t("Tahle adresa teď nefunguje. Nevadí, pokud se připojuješ jinou (třeba přes Tailscale) — jinak zkontroluj, že je počítač ve stejné síti.")}</span>
               )}
               {vysledek?.klic === a.adresa && !vysledek.ok ? (
                 <span role="alert" className="basis-full text-[13px] text-chyba">

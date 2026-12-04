@@ -8,6 +8,7 @@ import { Sekce, type CastiFormulare } from "../ui/formular";
 import { PoleFotky, useFotky } from "../ui/Fotky";
 import { Posuvnik, Prepinac } from "../ui/prvky";
 import { VyberPilulek } from "../ui/vyber";
+import { PruhSouboru } from "../ui/ChybiModely";
 import { lokal, t, tk } from "../i18n";
 
 type Metoda = "SEEDVR2" | "DLSS" | "CHYTRE" | "KANDINSKY" | "REALNA";
@@ -42,14 +43,14 @@ const VYCHOZI: Formular = {
 };
 
 const METODY: { id: Metoda; nazev: string; popis: string }[] = [
-  { id: "SEEDVR2", nazev: "SeedVR2 (gigapixel)", popis: tk("Difuzní model dokreslí detaily, které v předloze nejsou. Minuty až desítky minut.") },
-  { id: "DLSS", nazev: tk("DLSS 5 (rychlé)"), popis: tk("NVIDIA Neural Rendering rekonstruuje, co ve fotce je. Sekundy, ale nic si nevymýšlí.") },
+  { id: "SEEDVR2", nazev: tk("Dokreslit detaily (pomalé)"), popis: tk("Dokreslí detaily, které ve fotce nejsou. Trvá minuty až desítky minut.") },
+  { id: "DLSS", nazev: tk("Jen zaostřit (rychlé)"), popis: tk("Jen zaostří, co ve fotce je, nic si nevymýšlí. Hotovo za pár sekund.") },
   {
     id: "CHYTRE",
     nazev: tk("Chytré zvětšení"),
-    popis: tk("Vidoucí model napíše prompt každé dlaždici a Qwen Image 2.1 ji přegeneruje s novým detailem. Minuty."),
+    popis: tk("Rozdělí fotku na díly a každý přemaluje s novým detailem. Trvá minuty."),
   },
-  { id: "KANDINSKY", nazev: "Kandinsky ImageSR", popis: tk("Jednokrokový difuzní model zvětší fotku 2× nebo 4× a dokreslí ostré detaily. Sekundy až pár minut.") },
+  { id: "KANDINSKY", nazev: tk("Zvětšit 2× nebo 4×"), popis: tk("Zvětší fotku 2× nebo 4× a dokreslí ostré detaily. Sekundy až pár minut.") },
   {
     id: "REALNA",
     nazev: tk("Realistická fotka"),
@@ -58,6 +59,16 @@ const METODY: { id: Metoda; nazev: string; popis: string }[] = [
     ),
   },
 ];
+const SOUBORY_METODY: Partial<Record<Metoda, string[]>> = {
+  CHYTRE: [
+    "qwen_image_2.1_int8_convrot.safetensors",
+    "qwen3vl_8b_int8_convrot.safetensors",
+    "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+    "qwen3vl_4b_fp8_scaled.safetensors",
+  ],
+  KANDINSKY: ["kandinsky_imagesr_2.0.safetensors", "ae.safetensors"],
+  REALNA: ["depth_anything_3_mono_large.safetensors"],
+};
 const GRIDY = ["2x2", "3x3", "4x4"];
 const DLSS_NASOBKY = ["1x", "1.5x", "2x", "3x"];
 const STYLY: { id: Styl; nazev: string }[] = [
@@ -127,7 +138,7 @@ export function FormularZvetsit({ ramec, podPolem }: { ramec: (c: CastiFormulare
         fotka={f.fotka || null}
         api={fotky}
         onOdeslat={odesli}
-        textVyber={t("Vezme se v plném rozlišení, bez překódování")}
+        textVyber={t("Fotka, kterou chceš zvětšit")}
         info={`${t(metoda.nazev)} · ${velikost}`}
         popisek={t("Zvětšit fotku")}
         ikona={<Maximize2 size={18} />}
@@ -140,9 +151,10 @@ export function FormularZvetsit({ ramec, podPolem }: { ramec: (c: CastiFormulare
     nastaveni: (
       <>
         <Sekce nazev={t("Čím zvětšit")}>
-          <p className="text-xs text-low">{t("Dvě různé cesty — jedna dokresluje, druhá rekonstruuje")}</p>
+          <p className="text-xs text-low">{t("Každá metoda zvětšuje jinak — co dělá, je napsané pod výběrem.")}</p>
           <VyberPilulek moznosti={METODY.map((m) => ({ id: m.id, nazev: t(m.nazev), title: t(m.popis) }))} zvolena={metoda.id} onChange={(m) => uprav({ metoda: m })} />
           <p className="text-xs text-low">{t(metoda.popis)}</p>
+          {SOUBORY_METODY[metoda.id] ? <PruhSouboru soubory={SOUBORY_METODY[metoda.id] ?? []} co={t(metoda.nazev)} /> : null}
         </Sekce>
 
         {metoda.id === "SEEDVR2" ? (
@@ -165,12 +177,12 @@ export function FormularZvetsit({ ramec, podPolem }: { ramec: (c: CastiFormulare
         ) : null}
 
         {metoda.id === "KANDINSKY" ? (
-          <Sekce nazev="Kandinsky ImageSR">
-            <p className="text-xs text-low">{t("Jeden krok difuzního modelu na každou dlaždici. Bez seedu, stejná fotka dá vždy stejný výsledek.")}</p>
+          <Sekce nazev={t("Zvětšit 2× nebo 4×")}>
+            <p className="text-xs text-low">{t("Stejná fotka dá vždy stejný výsledek.")}</p>
             <span className="text-sm text-mid">{t("Zvětšení")}</span>
             <VyberPilulek moznosti={KANDINSKY_NASOBKY.map((n) => ({ id: n, nazev: `×${n}` }))} zvolena={f.kandinskyNasobek} onChange={(kandinskyNasobek) => uprav({ kandinskyNasobek })} />
             <Posuvnik popisek={t("Kreativita")} hodnota={f.kandinskyKreativita} min={0} max={KREATIVITA_MAX} krok={1} onChange={(kandinskyKreativita) => uprav({ kandinskyKreativita })} />
-            <p className="text-xs text-low">{t("4 = výchozí nastavení modelu. Méně drží předlohu věrněji, víc dokreslí výraznější detail.")}</p>
+            <p className="text-xs text-low">{t("4 = doporučeno. Méně drží předlohu věrněji, víc dokreslí výraznější detail.")}</p>
           </Sekce>
         ) : null}
 
@@ -183,8 +195,8 @@ export function FormularZvetsit({ ramec, podPolem }: { ramec: (c: CastiFormulare
         ) : null}
 
         {metoda.id === "DLSS" ? (
-          <Sekce nazev={t("Nastavení DLSS 5")}>
-            <p className="text-xs text-low">{t("Neural Rendering na grafické kartě, výsledek za pár sekund")}</p>
+          <Sekce nazev={t("Jen zaostřit")}>
+            <p className="text-xs text-low">{t("Počítá grafická karta NVIDIA, výsledek za pár sekund.")}</p>
             <span className="text-sm text-mid">{t("Zvětšení")}</span>
             <VyberPilulek moznosti={DLSS_NASOBKY.map((n) => ({ id: n, nazev: n === "1x" ? t("1× jen doostřit") : n }))} zvolena={f.dlssNasobek} onChange={(dlssNasobek) => uprav({ dlssNasobek })} />
             <span className="text-sm text-mid">{t("Styl")}</span>

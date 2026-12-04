@@ -1,6 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { ChevronRight } from "lucide-react";
 import { nactiStavServeru } from "../api/server";
 import { PripojeniAppky, Tokeny } from "../ui/nastaveniServeru";
@@ -14,6 +14,10 @@ import { JAZYKY, nastavJazyk, t, tn, useJazyk } from "../i18n";
 
 export function Nastaveni() {
   const jazyk = useJazyk();
+  const kotva = useLocation().hash;
+  useEffect(() => {
+    if (kotva) document.getElementById(kotva.slice(1))?.scrollIntoView({ block: "start" });
+  }, [kotva]);
   const status = useQuery({ queryKey: ["status"], queryFn: nactiStatus, refetchInterval: 10_000, retry: 1 });
   const s = status.data;
   const server = useQuery({ queryKey: ["stav-serveru"], queryFn: nactiStavServeru, refetchInterval: 10_000, retry: 1 });
@@ -27,7 +31,7 @@ export function Nastaveni() {
     : !chybi
       ? "–"
       : chybi.karet === 0
-        ? t("Žádná karta není vybraná")
+        ? t("Přehled stažených modelů a stahování nových")
         : chybi.soubory === 0
         ? t("Vybrané karty jsou na disku")
         : tn(chybi.soubory, "Chybí {n} soubor · {gb}", "Chybí {n} soubory · {gb}", "Chybí {n} souborů · {gb}", { gb: gb(chybi.gb * 1e9) });
@@ -67,18 +71,19 @@ export function Nastaveni() {
 
       <Tokeny />
 
-      <section className="grid gap-3 border-t border-obrys pt-6">
-        <h2 className="text-[15px] font-semibold text-hi">{t("Server a služby")}</h2>
+      <section id="sluzby" className="grid scroll-mt-24 gap-3 border-t border-obrys pt-6">
+        <h2 className="text-[15px] font-semibold text-hi">{t("Počítač a služby")}</h2>
+        <p className="text-sm text-mid">{t("Programy na počítači, které pro web generují. Když všechno běží, nic tu nastavovat nemusíš.")}</p>
         <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-5 gap-y-2.5 text-sm">
           <dt className="text-low">{t("Verze")}</dt>
           <dd className="tabular-nums text-hi">
-            {server.data ? t("server {server} · jádro {jadro}", { server: server.data.verze_serveru, jadro: server.data.verze }) : (s?.verze ?? "–")}
+            {server.data ? t("server {server} · příprava úloh {jadro}", { server: server.data.verze_serveru, jadro: server.data.verze }) : (s?.verze ?? "–")}
           </dd>
           {spravuje ? null : (
             <>
           {[
             ["ComfyUI", server.data ? server.data.comfyZije : s?.comfyZije],
-            [t("Jádro"), server.data ? server.data.jadroZije : !status.isError && !!s],
+            [t("Příprava úloh"), server.data ? server.data.jadroZije : !status.isError && !!s],
           ].map(([nazev, zije]) => (
             <Fragment key={String(nazev)}>
               <dt className="text-low">{nazev}</dt>
@@ -93,7 +98,7 @@ export function Nastaveni() {
               <dt className="text-low">{t("Hlasy")}</dt>
               <dd className="flex items-center gap-2 text-hi">
                 <span className={`inline-block h-2 w-2 rounded-full ${server.data.higgs.zije ? "bg-ok" : "bg-low"}`} />
-                {server.data.higgs.zije ? t("Higgs připravený") : t("Higgs se spustí, až bude potřeba")}
+                {server.data.higgs.zije ? t("Hlasy připravené") : t("Hlasy se spustí, až budou potřeba")}
               </dd>
             </>
           ) : null}

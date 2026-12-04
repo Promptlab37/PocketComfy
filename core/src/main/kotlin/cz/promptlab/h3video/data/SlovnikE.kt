@@ -553,6 +553,8 @@ val SLOVNIK_E: Map<String, String> = mapOf(
     "Nejvýš hodnocený otevřený model (listopad 2026), silný v designu, nápisech a neobvyklých zadáních. MIT licence." to
         "Top-rated open model (November 2026), strong at design, text and unusual prompts. MIT license.",
     "design a neobvyklá zadání" to "design and unusual prompts",
+    "drobný text a samooprava" to "small text and self-correction",
+    "4–16 Mpx a nápisy" to "4–16 MP and lettering",
     "Nejvýš hodnocený otevřený model, silný v designu a nápisech. Výsledek ve 4 Mpx podle tvaru fotky, až 7 předloh navíc. MIT licence." to
         "Top-rated open model, strong at design and text. 4 MP result in the photo's shape, up to 7 extra references. MIT license.",
     "Až 7 předloh navíc; v zadání je popiš slovy" to "Up to 7 extra references; describe them in words in the prompt",

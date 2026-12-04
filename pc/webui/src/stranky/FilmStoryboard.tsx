@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { BookOpen, Clapperboard, FileText, Loader2, Trash2, Users, Wand2 } from "lucide-react";
 import { Chyba, Pilulka, Prepinac } from "../ui/prvky";
-import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
+import { Sekce, type CastiFormulare } from "../ui/formular";
+import { useDuvodComfy } from "../ui/dostupnost";
 import { KrokBehu, RadaFotek, SlotSouboru, VolbaVyctu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, vyctyAZvolena, type Siroky, type Soubor, type ZakladFormulare } from "../ui/beh";
 import { VolbaSeedu } from "../ui/volby";
 import { StavPredkroku } from "../ui/StavPredkroku";
@@ -42,7 +43,13 @@ const VYCHOZI: Formular = {
 };
 
 const ZDROJE: Record<string, string> = { STORYBOARD: tk("Mám storyboard"), DEJ: tk("Vytvořit z děje"), SCENAR: tk("Storyboard + scénář") };
-const MODELY: Record<string, string> = { TURBO: tk("Turbo"), KVALITA: tk("Kvalita"), TRIPLUSDVA: tk("3 + 2"), SINGULARITY: tk("Singularity") };
+const MODELY: Record<string, string> = { TURBO: tk("Rychlé"), KVALITA: tk("Kvalitní"), TRIPLUSDVA: tk("Ostřejší (dva průchody)"), SINGULARITY: tk("Ostré HD") };
+const POPIS_MODELU: Record<string, string> = {
+  TURBO: tk("Výsledek za pár minut v běžné kvalitě."),
+  KVALITA: tk("Lepší obraz i hlas, trvá asi dvakrát déle."),
+  TRIPLUSDVA: tk("Dva průchody: nejdřív hrubě, pak doladí — ostřejší, pomalejší."),
+  SINGULARITY: tk("Nejdřív menší video, pak z něj dopočítá ostré HD."),
+};
 const POMERY: Record<string, string> = { NASIRKU: tk("Na šířku"), NAVYSKU: tk("Na výšku"), CTVEREC: tk("Čtverec") };
 
 function idHlasu(kod: unknown): string {
@@ -152,17 +159,18 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
   const duvod = !panely.length
     ? t("Nejdřív přečti storyboard nebo navrhni záběry (krok 2).")
     : !zadaniUseku.length
-      ? t("Napiš prompty úseků (krok 4).")
+      ? t("Nech napsat zadání úseků (krok 4).")
       : replikyBezHlasu
-        ? t("Vyber hlas každé postavě, nebo vypni dialogy přes Higgs.")
+        ? t("Vyber hlas každé postavě, nebo vypni namlouvání hlasy z knihovny.")
         : !popis.data
           ? popis.isError
             ? (popis.error as Error).message
             : t("Načítá se nabídka…")
           : null;
 
+  const duvodFilmu = useDuvodComfy() ?? duvod;
   const odesli = () => {
-    if (duvod || odeslani.isPending) return;
+    if (duvodFilmu || odeslani.isPending) return;
     const scena = f.scena;
     const obrazky = [...(zDeje || !f.list ? [] : [f.list.jmeno]), ...f.postavy.map((p) => p.jmeno)];
     const nazev = String(scena.nazev ?? "") || f.nazev.trim();
@@ -177,22 +185,40 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
   const nastavText = (v: string) => uprav(zDeje ? { dej: v } : f.zdroj === "SCENAR" ? { scenar: v } : { nazev: v });
 
   return ramec({
-    doNastaveni: !zDeje && !f.list && !panely.length,
+    doNastaveni: false,
     souhrn: [titul, t(ZDROJE[f.zdroj] ?? f.zdroj), t(MODELY[model] ?? model), panely.length ? t("{n} panelů", { n: panely.length }) : null].filter(Boolean).join(" · "),
     pole: (
-      <PoleZadani
-        hodnota={textPole}
-        onChange={nastavText}
-        onOdeslat={odesli}
-        placeholder={zDeje ? t("Děj filmu — kdo, kde, co se stane, co kdo řekne") : f.zdroj === "SCENAR" ? t("Scénář k listu") : t("Název filmu (nepovinné)")}
-        popisek={t("Vygenerovat film")}
-        ikona={<Clapperboard size={18} />}
-        duvod={duvod}
-        volitelne={!zDeje && f.zdroj !== "SCENAR"}
-        chyba={odeslani.isError ? (odeslani.error as Error).message : null}
-        odesila={odeslani.isPending}
-        pod={
-          <>
+      <div className="grid gap-2.5">
+            {                      }
+            <div className="grid gap-3 rounded-2xl border border-obrys bg-plocha1 p-3">
+              <span className="text-sm font-semibold text-hi">{t("1. Podklady")}</span>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.keys(ZDROJE).map((z) => (
+                  <Pilulka key={z} aktivni={f.zdroj === z} onClick={() => uprav({ zdroj: z })}>
+                    {t(ZDROJE[z])}
+                  </Pilulka>
+                ))}
+              </div>
+              {!zDeje ? <SlotSouboru druh="obrazek" popisek={t("List storyboardu")} hodnota={f.list} onChange={(list) => uprav({ list })} /> : null}
+              {zDeje || f.zdroj === "SCENAR" ? (
+                <textarea
+                  value={textPole}
+                  onChange={(e) => nastavText(e.target.value)}
+                  rows={5}
+                  placeholder={zDeje ? t("Děj filmu — kdo, kde, co se stane, co kdo řekne") : t("Scénář k listu")}
+                  aria-label={zDeje ? t("Děj filmu") : t("Scénář k listu")}
+                  className="min-h-28 resize-y rounded-xl border border-obrys bg-plocha2 px-3 py-2 text-sm leading-relaxed text-hi outline-none focus:border-primarni"
+                />
+              ) : (
+                <input
+                  value={f.nazev}
+                  onChange={(e) => uprav({ nazev: e.target.value })}
+                  placeholder={t("Název filmu (nepovinné)")}
+                  aria-label={t("Název filmu (nepovinné)")}
+                  className="rounded-xl border border-obrys bg-plocha2 px-3 py-2 text-sm text-hi outline-none focus:border-primarni"
+                />
+              )}
+            </div>
             <KrokBehu krok={krok} />
             {                              }
             <div className="grid gap-2 rounded-2xl border border-obrys bg-plocha1 p-3">
@@ -289,7 +315,7 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
                     {t("Obsadit hlasy automaticky")}
                   </button>
                 </div>
-                <Prepinac zapnuto={dialogyHiggs} onChange={(v) => upravScenu({ dialogyHiggs: v })} popisek={t("Dialogy hlasy z knihovny (Higgs / Drama)")} />
+                <Prepinac zapnuto={dialogyHiggs} onChange={(v) => upravScenu({ dialogyHiggs: v })} popisek={t("Namluvit repliky hlasy z knihovny")} />
                 {mluvci.map((m) => (
                   <div key={m} className="grid gap-1">
                     <VyberHlasu
@@ -349,7 +375,7 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
                     className="inline-flex items-center gap-1.5 rounded-full border border-primarni/60 px-3 py-1.5 text-xs font-semibold text-hi hover:bg-primarni/10 disabled:opacity-40"
                   >
                     {prace === "napsat-prompty" ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
-                    {zadaniUseku.length ? t("Napsat prompty znovu") : t("Napsat prompty")}
+                    {zadaniUseku.length ? t("Napsat zadání znovu") : t("Napsat zadání úseků")}
                   </button>
                 </div>
                 {zadaniUseku.map((z, i) => (
@@ -366,24 +392,28 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
                 ))}
               </div>
             ) : null}
+            {                  }
+            <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-obrys bg-plocha1 p-3">
+              <span className="min-w-0 flex-1 text-sm font-semibold text-hi">{t("Film")}</span>
+              {duvodFilmu ? <span className="basis-full text-xs text-low sm:order-none sm:basis-auto">{duvodFilmu}</span> : null}
+              <button
+                type="button"
+                onClick={odesli}
+                disabled={!!duvodFilmu || odeslani.isPending}
+                title={duvodFilmu ?? undefined}
+                className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap vypln-cta rounded-tlacitko px-5 text-[15px] font-bold disabled:cursor-not-allowed disabled:bg-none disabled:bg-obrys disabled:text-low"
+              >
+                <Clapperboard size={18} />
+                {odeslani.isPending ? t("Odesílá se…") : t("Vygenerovat film")}
+              </button>
+            </div>
+            <Chyba text={odeslani.isError ? (odeslani.error as Error).message : null} />
             {podPolem}
-          </>
-        }
-      />
+      </div>
     ),
     nastaveni: (
       <>
         {popis.isError ? <Chyba text={(popis.error as Error).message} /> : null}
-        <Sekce nazev={t("1. Podklady")}>
-          <div className="flex flex-wrap gap-1.5">
-            {Object.keys(ZDROJE).map((z) => (
-              <Pilulka key={z} aktivni={f.zdroj === z} onClick={() => uprav({ zdroj: z })}>
-                {t(ZDROJE[z])}
-              </Pilulka>
-            ))}
-          </div>
-          {!zDeje ? <SlotSouboru druh="obrazek" popisek={t("List storyboardu")} hodnota={f.list} onChange={(list) => uprav({ list })} /> : null}
-        </Sekce>
         <Sekce nazev={t("Postavy (fotky)")}>
           <RadaFotek fotky={f.postavy} onChange={(postavy) => uprav({ postavy })} max={MAX_POSTAV} popisek={t("Postava")} />
           {f.postavy.map((p, i) => (
@@ -397,8 +427,9 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
             />
           ))}
         </Sekce>
-        <Sekce nazev={t("Model")}>
-          <VolbaVyctu hodnoty={vyctyAZvolena(popis.data, S, "model")} zvolena={model} popisky={MODELY} onChange={(h) => upravScenu({ model: h })} />
+        <Sekce nazev={t("Rychlost a kvalita")}>
+          <VolbaVyctu rychlost hodnoty={vyctyAZvolena(popis.data, S, "model")} zvolena={model} popisky={MODELY} onChange={(h) => upravScenu({ model: h })} />
+          {POPIS_MODELU[model] ? <p className="text-xs text-low">{t(POPIS_MODELU[model])}</p> : null}
         </Sekce>
         <Sekce nazev={t("Tvar obrazu")}>
           <VolbaVyctu hodnoty={vyctyAZvolena(popis.data, S, "pomer")} zvolena={pomer} popisky={POMERY} onChange={(h) => upravScenu({ pomer: h })} />
@@ -407,11 +438,13 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
           <div className="flex flex-wrap gap-1.5">
             {["higgs", "drama"].map((m) => (
               <Pilulka key={m} aktivni={hlasovyModel === m} onClick={() => upravScenu({ hlasovyModel: m })}>
-                {m === "higgs" ? "Higgs" : t("Drama 3")}
+                {m === "higgs" ? t("Rychlejší hlas") : t("Hlas s víc emocemi")}
               </Pilulka>
             ))}
           </div>
+          <p className="text-xs text-low">{t("Čím se namluví repliky postav.")}</p>
           <Prepinac zapnuto={s("zamcenaStopa", false)} onChange={(v) => upravScenu({ zamcenaStopa: v })} popisek={t("Zamknout zvukovou stopu")} />
+          <p className="text-xs text-low">{t("Zapnuto: namluvené repliky zůstanou přesně, jak jsou, a video se jim přizpůsobí. Vypnuto: zvuk dotvoří i video model.")}</p>
         </Sekce>
         <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
       </>

@@ -45,7 +45,8 @@ export function NavigaceKaret({ otevrena }: { otevrena: IdKarty }) {
           ref={pas}
           role="navigation"
           aria-label={t("Karty")}
-          className="flex gap-1 overflow-x-auto rounded-tlacitko border border-obrys bg-plocha1 p-1 pr-10 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] [scrollbar-width:none] md:flex-wrap md:overflow-visible md:pr-1 md:[mask-image:none]"
+          style={{ gridTemplateColumns: `repeat(${karty.length <= 6 ? karty.length : Math.ceil(karty.length / 2)}, minmax(0, 1fr))` }}
+          className="flex gap-1 overflow-x-auto rounded-tlacitko border border-obrys bg-plocha1 p-1 pr-10 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] [scrollbar-width:none] md:grid md:overflow-visible md:pr-1 md:[mask-image:none]"
         >
           {karty.map((id) => {
             const k = kartaPodleId(id);
@@ -58,7 +59,7 @@ export function NavigaceKaret({ otevrena }: { otevrena: IdKarty }) {
                 data-karta={id}
                 aria-current={aktivni ? "page" : undefined}
                 className={
-                  "shrink-0 whitespace-nowrap rounded-polozka px-4 py-2.5 text-sm transition-colors " +
+                  "shrink-0 whitespace-nowrap rounded-polozka px-3 py-2.5 text-sm transition-colors md:truncate md:text-center " +
                   (aktivni ? "vypln-cta font-bold" : "font-semibold text-mid hover:bg-plocha3/60 hover:text-hi")
                 }
               >

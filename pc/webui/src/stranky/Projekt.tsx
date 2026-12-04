@@ -140,7 +140,7 @@ export function FormularProjekt({ ramec, podPolem }: { ramec: (c: CastiFormulare
 
   const seznam = (
     <div className="grid gap-3">
-      {s.projekty.length === 0 ? <div className="text-sm text-low">{t("Zatím tu nic není.")}</div> : null}
+      {s.projekty.length === 0 ? <div className="text-sm text-low">{t("Zatím nemáš žádný projekt. Napiš název, založ ho a přidávej do něj záběry.")}</div> : null}
       {s.projekty.map((x) => (
         <div key={x.id} className="flex items-center gap-2 rounded-xl border border-obrys p-3">
           <button type="button" onClick={() => upravProjekty(() => ({ otevreny: x.id }))} className="min-w-0 flex-1 text-left">
@@ -217,6 +217,6 @@ export function FormularProjekt({ ramec, podPolem }: { ramec: (c: CastiFormulare
         {podPolem}
       </div>
     ),
-    nastaveni: <div className="text-sm text-low">{t("Projekt drží záběry filmu, jejich popisy a výsledky; vyrábí se v jiné kartě.")}</div>,
+    nastaveni: <div className="text-sm text-low">{t("Jak na to: založ projekt, přidej záběry a u každého napiš, co se v něm děje. Tlačítko Vyrobit otevře vhodnou kartu s předvyplněným popisem a hotový výsledek se k záběru připojí sám.")}</div>,
   });
 }

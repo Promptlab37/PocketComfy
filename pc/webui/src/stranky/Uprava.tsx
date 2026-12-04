@@ -64,7 +64,7 @@ const MOTORY: { id: Motor; nazev: string; popis: string; predloh: number }[] = [
     id: "QWEN21",
     nazev: "Qwen Image 2.1",
     popis: tk(
-      "Nový 7B model pro přesné úpravy, text a věrnost lidí i výrobků. Umí až 10 obrázků a průhledné RGBA, ale potřebuje nejnovější ComfyUI. Výzkumná licence dovoluje bez zvláštního souhlasu jen nekomerční použití.",
+      "Nejpřesnější úpravy, drží podobu lidí i výrobků a umí průhledné pozadí. Až 10 fotek najednou.",
     ),
     predloh: 9,
   },
@@ -98,12 +98,12 @@ const CACHE_KAM = [
   { id: "AUTO", nazev: tk("Automaticky") },
   { id: "GPU", nazev: tk("Grafická karta") },
   { id: "CPU", nazev: tk("Operační paměť") },
-  { id: "OFF", nazev: tk("Vypnout cache") },
+  { id: "OFF", nazev: tk("Nepamatovat") },
 ];
 const CACHE_PRESNOST = [
-  { id: "DEFAULT", nazev: tk("Plná přesnost") },
-  { id: "INT8", nazev: tk("INT8 — poloviční cache") },
-  { id: "INT4", nazev: tk("INT4 — čtvrtinová cache") },
+  { id: "DEFAULT", nazev: tk("Nejpřesnější") },
+  { id: "INT8", nazev: tk("Úsporná (polovina paměti)") },
+  { id: "INT4", nazev: tk("Nejúspornější (čtvrtina paměti)") },
 ];
 const POMERY_UPRAVY = ["SQUARE_1_1", "PORTRAIT_9_16", "LANDSCAPE_16_9", "PORTRAIT_3_4", "LANDSCAPE_4_3"];
 const H3_VELIKOSTI = ["MP4", "MP9", "MP16"];
@@ -296,7 +296,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
     nastaveni: (
       <>
         <Sekce nazev={t("Čím upravit")}>
-          <p className="text-xs text-low">{t("Vyberte model podle požadované úpravy")}</p>
+          <p className="text-xs text-low">{t("Vyber model podle toho, co chceš upravit.")}</p>
           <VyberPilulek moznosti={MOTORY.map((m) => ({ id: m.id, nazev: m.nazev, title: t(m.popis) }))} zvolena={motor.id} onChange={(m) => uprav({ motor: m })} />
           <p className="text-xs text-low">{t(motor.popis)}</p>
         </Sekce>
@@ -323,15 +323,14 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
 
         {motor.id === "QWEN21" ? (
           <>
-            <Sekce nazev="Qwen Image 2.1">
-              <p className="text-xs text-low">{t("Nativní 2K, více předloh a průhledné RGBA")}</p>
-              <Prepinac zapnuto={f.qwen21Detailer} onChange={(qwen21Detailer) => uprav({ qwen21Detailer })} popisek={t("LoRA Detailer")} />
+            <Sekce nazev={t("Volby modelu")}>
+              <Prepinac zapnuto={f.qwen21Detailer} onChange={(qwen21Detailer) => uprav({ qwen21Detailer })} popisek={t("Víc drobných detailů")} />
               <Posuvnik popisek={t("Počet kroků")} hodnota={f.qwen21Steps} min={10} max={50} krok={1} onChange={(qwen21Steps) => uprav({ qwen21Steps })} />
-              <p className="text-xs text-low">{t("Oficiální workflow začíná na 25. Pro maximum detailu použij 40–50.")}</p>
-              <span className="text-sm text-mid">{t("Velikost referencí")}</span>
+              <p className="text-xs text-low">{t("Víc kroků = víc detailu, ale déle to trvá. Běžně stačí 25, nejvíc detailu dá 40–50.")}</p>
+              <span className="text-sm text-mid">{t("Velikost předloh")}</span>
               <VyberPilulek moznosti={ROZLISENI.map((r) => ({ id: r.id, nazev: t(r.nazev) }))} zvolena={f.qwen21Resolution} onChange={(qwen21Resolution) => uprav({ qwen21Resolution })} />
-              <Prepinac zapnuto={f.qwen21Transparent} onChange={(qwen21Transparent) => uprav({ qwen21Transparent })} popisek={t("Průhledné pozadí (RGBA)")} />
-              <p className="text-xs text-low">{t("Přidá do zadání výslovný pokyn k alfa kanálu. Výsledek zůstane PNG.")}</p>
+              <Prepinac zapnuto={f.qwen21Transparent} onChange={(qwen21Transparent) => uprav({ qwen21Transparent })} popisek={t("Průhledné pozadí")} />
+              <p className="text-xs text-low">{t("Pozadí výsledku bude průhledné (soubor PNG).")}</p>
             </Sekce>
           </>
         ) : null}
@@ -347,7 +346,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
           <Pokrocile
             souhrn={
               motor.id === "QWEN21"
-                ? t("cache {kam} · {presnost}", {
+                ? t("paměť fotek: {kam} · {presnost}", {
                     kam: t(CACHE_KAM.find((c) => c.id === f.qwen21CacheDevice)?.nazev ?? CACHE_KAM[0].nazev),
                     presnost: t(CACHE_PRESNOST.find((c) => c.id === f.qwen21CachePrecision)?.nazev ?? CACHE_PRESNOST[0].nazev),
                   })
@@ -369,11 +368,11 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
                 <p className="text-xs text-low">{t("Nad 1 MP se u dvou lidí začíná rozpadat podoba.")}</p>
               </Sekce>
             ) : (
-              <Sekce nazev={t("KV cache")}>
-                <p className="text-xs text-low">{t("Qwen si reference spočítá jednou a používá je ve všech krocích")}</p>
-                <span className="text-sm text-mid">{t("Kam uložit cache")}</span>
+              <Sekce nazev={t("Paměť pro fotky")}>
+                <p className="text-xs text-low">{t("Model si vložené fotky zpracuje jednou a pamatuje si je po celou úpravu. Když si nejsi jistý, nech Automaticky.")}</p>
+                <span className="text-sm text-mid">{t("Kde si je pamatovat")}</span>
                 <VyberPilulek moznosti={CACHE_KAM.map((c) => ({ id: c.id, nazev: t(c.nazev) }))} zvolena={f.qwen21CacheDevice} onChange={(qwen21CacheDevice) => uprav({ qwen21CacheDevice })} />
-                <span className="text-sm text-mid">{t("Přesnost cache")}</span>
+                <span className="text-sm text-mid">{t("Přesnost")}</span>
                 <VyberPilulek
                   moznosti={CACHE_PRESNOST.map((c) => ({ id: c.id, nazev: t(c.nazev) }))}
                   zvolena={f.qwen21CachePrecision}
