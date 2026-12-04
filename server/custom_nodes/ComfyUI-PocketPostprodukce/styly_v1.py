@@ -1,4 +1,3 @@
-
 import copy
 import os
 
@@ -67,9 +66,6 @@ STYLY = {
         'in': {'type': 'fade', 'ms': 100}, 'out': {'type': 'fade', 'ms': 100},
         'word': {'type': 'none'},
     },
-
-
-
     'inter_blue': {
         'name': 'Inter Blue', 'font': f'{FD}/InterTight-Bold.ttf', 'case': None,
         'size': 0.043, 'size_landscape': 0.072, 'size_square': 0.057, 'cps': 17, 'line_height': 1.22, 'color': '#FFFFFF',
@@ -94,13 +90,9 @@ STYLY = {
         'anchor_feed': {'y': 0.3, 'valign': 'center'},
         'in': {'type': 'bubble', 'ms': 200}, 'out': {'type': 'shrink', 'ms': 120},
         'word': {'type': 'none'},
-
         'safe_portrait': {'top': 0.16, 'bottom': 0.37, 'left': 0.07, 'right': 0.18},
     },
 }
-
-
-
 
 STYLY['akcni_3d'] = {
     'name': 'Akční 3D', 'font': f'{FD}/Montserrat-Black.ttf', 'case': 'upper',
@@ -119,13 +111,9 @@ NAZVY_STYLU = ['filmove', 'karaoke', 'pruh_pribehu', 'vyrazne_slovo', 'slovo_po_
 VYCHOZI_STYL = 'filmove'
 VETNE_STYLY = {k for k, v in STYLY.items() if v['chunk']['mode'] == 'line'}
 
-
 ZONY = {
-
     'svisle': {'top': 0.15, 'bottom': 0.25, 'left': 0.178, 'right': 0.178},
-
     'nasirku': {'top': 0.10, 'bottom': 0.12, 'left': 0.10, 'right': 0.10},
-
     'feed': {'top': 0.10, 'bottom': 0.20, 'left': 0.10, 'right': 0.13},
 }
 
@@ -147,15 +135,12 @@ def styl_pro_video(nazev, w, h):
     zona = dict(ZONY[o])
     if o == 'svisle' and 'safe_portrait' in st:
         zona = dict(st['safe_portrait'])
-
     portrait = h > w
     klic = 'anchor_portrait' if o == 'svisle' else ('anchor_landscape' if o == 'nasirku' else 'anchor_feed')
     st['anchor_portrait' if portrait else 'anchor_landscape'] = st[klic]
     st['safe_portrait' if portrait else 'safe_landscape'] = zona
     if o == 'feed':
-
         st['cpl_portrait' if portrait else 'cpl_landscape'] = int(round((st['cpl_portrait'] + st['cpl_landscape']) / 2))
-
     st['size'] = st['size'] if o == 'svisle' else (st['size_landscape'] if o == 'nasirku' else st['size_square'])
     st['speaker_colors'] = dict(MLUVCI_BARVY)
     return st, o, zona

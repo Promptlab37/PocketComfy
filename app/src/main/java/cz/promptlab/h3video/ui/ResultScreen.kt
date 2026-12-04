@@ -129,8 +129,6 @@ fun ResultScreen(
 
     titulkyCasy: TitulkyCasyUi? = null,
 
-    onMusicToVideo: (() -> Unit)? = null,
-
     onMusicToDance: (() -> Unit)? = null,
 
     onDiscard: (() -> Unit)? = null,
@@ -377,7 +375,6 @@ fun ResultScreen(
         if (!naServeru && item.isVideoFile && videoAkce.isNotEmpty()) AkceRada(t("Pokračuj s videem"), videoAkce)
 
         val hudbaAkce = listOfNotNull(
-            onMusicToVideo?.let { t("Video ze zvuku") to it },
             onMusicToDance?.let { t("Tanec na hudbu") to it },
         )
         if (!naServeru && item.isAudio && hudbaAkce.isNotEmpty()) AkceRada(t("Pokračuj s hudbou"), hudbaAkce)
@@ -512,6 +509,8 @@ fun FailureScreen(
     canRetryDownload: Boolean,
     onRetryDownload: () -> Unit,
     onClose: () -> Unit,
+
+    onStahnoutModely: (() -> Unit)? = null,
 ) {
     Column(
         Modifier
@@ -567,6 +566,16 @@ fun FailureScreen(
                 },
                 onClick = onRetryDownload
             )
+            Spacer(Modifier.height(10.dp))
+        }
+        val chybiModely = androidx.compose.runtime.remember(message) { cz.promptlab.h3video.comfy.ModelyServeru.chybejiciVChybe(message) }
+        if (onStahnoutModely != null && chybiModely.isNotEmpty()) {
+            Text(
+                t("Na počítači chybí: %s").format(chybiModely.joinToString(", ")),
+                style = MaterialTheme.typography.bodyMedium, color = Amber,
+            )
+            Spacer(Modifier.height(10.dp))
+            GradientButton(t(cz.promptlab.h3video.comfy.ModelyServeru.NABIDKA_CHYBI), onClick = onStahnoutModely)
             Spacer(Modifier.height(10.dp))
         }
         OutlineButton(t("Zpět na zadání"), modifier = Modifier.fillMaxWidth(), color = Cyan, onClick = onClose)

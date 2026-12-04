@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.log
+launcher/config.json
+*.zaloha*
+*.bak
+/ComfyUI/
+/env/
+/models/
+# sestavené artefakty jádra a webu (install/sestav_artefakty.ps1) — staví se z repa appky, do gitu nepatří
+/artefakty/
+*.bak_*
+/dist/

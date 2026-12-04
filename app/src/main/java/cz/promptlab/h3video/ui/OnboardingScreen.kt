@@ -57,11 +57,15 @@ fun OnboardingScreen(vm: MainViewModel) {
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            t("Appka je klient pro tvůj vlastní ComfyUI server — všechno se ") +
-                t("generuje na tvém počítači, nikam jinam se nic neposílá.") + "\n\n" +
-                t("Zadej adresu počítače, na kterém ComfyUI běží. Musí být ") +
-                t("spuštěné s parametrem --listen 0.0.0.0 a telefon musí být ") +
-                t("na stejné síti nebo VPN (např. Tailscale)."),
+            t("Appka je ovládání pro tvůj počítač — všechno se generuje na ") +
+                t("tvé grafické kartě, nikam jinam se nic neposílá.") + "\n\n" +
+                t("1. Na počítači s grafikou NVIDIA nainstaluj PocketComfy ") +
+                t("(návod: github.com/Promptlab37/PocketComfy).") + "\n" +
+                t("2. Na počítači i v telefonu zapni Tailscale přihlášený stejným ") +
+                t("účtem — pak appka funguje doma i na cestách.") + "\n" +
+                t("3. Sem vlož adresu pro appku. Najdeš ji na počítači ve webu ") +
+                t("PocketComfy (http://127.0.0.1:8197) v Nastavení; stačí i samotná IP ") +
+                t("z Tailscale, port appka dohledá."),
             style = MaterialTheme.typography.bodyMedium,
             color = TextMid
         )
@@ -69,7 +73,7 @@ fun OnboardingScreen(vm: MainViewModel) {
         DarkTextField(
             value = server,
             onValueChange = { vm.setServer(it) },
-            placeholder = "http://192.168.1.23:8188",
+            placeholder = "http://100.x.y.z:8197",
             minHeight = 58.dp,
             singleLine = true,
         )

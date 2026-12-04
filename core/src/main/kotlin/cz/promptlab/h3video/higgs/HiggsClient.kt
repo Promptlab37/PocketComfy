@@ -344,7 +344,12 @@ class HiggsClient(baseUrl: String, private val token: String = "") {
     }
 }
 
-class HiggsLauncher(higgsUrl: String, port: Int = HiggsClient.LAUNCHER_PORT) {
+class HiggsLauncher(
+    higgsUrl: String,
+    port: Int = HiggsClient.LAUNCHER_PORT,
+
+    private val claudePokyny: String = "",
+) {
 
     private val host = higgsUrl.trimEnd('/').substringAfter("://").substringBefore('/').substringBefore(':')
 
@@ -410,10 +415,11 @@ class HiggsLauncher(higgsUrl: String, port: Int = HiggsClient.LAUNCHER_PORT) {
     fun stop(): Boolean = post("/stop")
 
     fun claudePis(telo: JSONObject): Pair<String?, String?> {
+        val odeslat = cz.promptlab.h3video.data.ClaudePisar.sVlastnimiPokyny(telo, claudePokyny)
         return try {
             HiggsClient.CLAUDE.newCall(
                 Request.Builder().url("$base/claude/pis")
-                    .post(telo.toString().toRequestBody("application/json".toMediaType())).build()
+                    .post(odeslat.toString().toRequestBody("application/json".toMediaType())).build()
             ).execute().use { r: Response ->
                 if (r.code == 404) Pair<String?, String?>(null, "spouštěč na počítači je starší (bez Clauda)")
                 else {
@@ -425,6 +431,19 @@ class HiggsLauncher(higgsUrl: String, port: Int = HiggsClient.LAUNCHER_PORT) {
         } catch (e: Exception) {
             null to "počítač neodpověděl (${e.javaClass.simpleName})"
         }
+    }
+
+    fun claudeStav(znovu: Boolean = true): cz.promptlab.h3video.data.ClaudePisar.Stav = try {
+        val klient = HiggsClient.CLAUDE.newBuilder().readTimeout(75, TimeUnit.SECONDS).build()
+        val url = "$base/claude/stav" + if (znovu) "?znovu=1" else ""
+        val (kod, telo) = klient.newCall(Request.Builder().url(url).build()).execute().use { r -> r.code to r.body?.string() }
+
+        val (kod2, telo2) = if (kod !in 200..299) klient.newCall(
+            Request.Builder().url(url).post("{}".toRequestBody("application/json".toMediaType())).build()
+        ).execute().use { r -> r.code to r.body?.string() } else kod to telo
+        cz.promptlab.h3video.data.ClaudePisar.stavZOdpovedi(kod2, telo2)
+    } catch (e: Exception) {
+        cz.promptlab.h3video.data.ClaudePisar.stavZOdpovedi(null, null)
     }
 
     fun diktatPriprav(): Boolean = post("/diktat/priprav")

@@ -61,7 +61,6 @@ import cz.promptlab.h3video.comfy.buildRozsireni
 import cz.promptlab.h3video.comfy.systemovy
 import cz.promptlab.h3video.comfy.system
 import cz.promptlab.h3video.comfy.template
-import cz.promptlab.h3video.comfy.encoderZPredlohy
 import cz.promptlab.h3video.data.videosDir
 import cz.promptlab.h3video.data.file
 import cz.promptlab.h3video.data.naServeru
@@ -96,6 +95,9 @@ sealed interface GenState {
 
         val transferDone: Long = 0L,
         val transferTotal: Long = 0L,
+
+        val modelyStazeno: Long = 0L,
+        val modelyCelkem: Long = 0L,
         val preview: Preview? = null,
 
         val vylepseneZadani: String? = null,
@@ -166,8 +168,6 @@ object GenerationEngine {
     private const val MAX_SUBMIT_ATTEMPTS = 10
     private const val MAX_DOWNLOAD_ATTEMPTS = 25
 
-    private const val RAM_REGEN: Long = 30L * 1024L * 1024L * 1024L
-
     private const val WATCH_TIMEOUT_MS = 90L * 60_000L
 
     private const val WATCH_HARD_LIMIT_MS = 6L * 3_600_000L
@@ -210,6 +210,50 @@ object GenerationEngine {
 
     private val _state = MutableStateFlow<GenState>(GenState.Idle)
     val state: StateFlow<GenState> = _state.asStateFlow()
+
+    @Volatile private var stahovaniModelu: cz.promptlab.h3video.comfy.ZajisteniModelu.Prubeh? = null
+
+    private val _licenceModelu = MutableStateFlow<List<cz.promptlab.h3video.comfy.ModelyServeru.Licence>?>(null)
+    val licenceModelu: StateFlow<List<cz.promptlab.h3video.comfy.ModelyServeru.Licence>?> = _licenceModelu.asStateFlow()
+    @Volatile private var odpovedLicence: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
+
+    fun odpovezLicence(souhlas: Boolean) {
+        odpovedLicence?.complete(souhlas)
+    }
+
+    private fun modelyKlient() = cz.promptlab.h3video.comfy.ModelyKlient(
+        if (settings.serverPocket) settings.serverUrlRaw else HiggsLauncher(settings.higgsUrl).base,
+    )
+
+    private suspend fun zajistiModely(wf: JSONObject) {
+        val z = cz.promptlab.h3video.comfy.ZajisteniModelu(modelyKlient())
+        val v = try {
+            z.zajisti(wf, { licence ->
+                publish(Stage.UPLOADING, 0.04f, note = t(cz.promptlab.h3video.comfy.ZajisteniModelu.CEKA_NA_SOUHLAS))
+                val d = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                odpovedLicence = d
+                _licenceModelu.value = licence
+                try {
+                    d.await()
+                } finally {
+                    _licenceModelu.value = null
+                    odpovedLicence = null
+                }
+            }) { p ->
+                stahovaniModelu = p
+                publish(Stage.UPLOADING, 0.04f, note = p.text)
+            }
+        } finally {
+            stahovaniModelu = null
+        }
+        when (v) {
+            cz.promptlab.h3video.comfy.ZajisteniModelu.Vysledek.Pokracuj -> Unit
+            is cz.promptlab.h3video.comfy.ZajisteniModelu.Vysledek.BezSouhlasu -> throw ComfyException(
+                "licence", t(cz.promptlab.h3video.comfy.ZajisteniModelu.BEZ_SOUHLASU),
+            )
+            is cz.promptlab.h3video.comfy.ZajisteniModelu.Vysledek.Chyba -> throw ComfyException("modely", v.hlaska)
+        }
+    }
 
     @Volatile
     var rodicBehu: String = ""
@@ -284,7 +328,6 @@ object GenerationEngine {
 
     @Volatile private var model3dRun: Boolean = false
 
-    @Volatile private var ltxRun: Boolean = false
     @Volatile private var danceRun: Boolean = false
     @Volatile private var animateRun: Boolean = false
     @Volatile private var interpRun: Boolean = false
@@ -353,7 +396,6 @@ object GenerationEngine {
         longMmRun -> cz.promptlab.h3video.comfy.LongMmBuilder.stageForClass(nodeClasses[node])
         hudbaRun -> Yue2MusicBuilder.stageForClass(nodeClasses[node])
         sbFilmRun -> cz.promptlab.h3video.comfy.SbFilmBuilder.stageForClass(nodeClasses[node])
-        ltxRun -> cz.promptlab.h3video.comfy.Ltx25Builder.stageForClass(nodeClasses[node])
         musicRun -> Yue2MusicBuilder.stageForClass(nodeClasses[node])
         t2iRun -> ZImageBuilder.stageForClass(nodeClasses[node])
         upscaleRun -> cz.promptlab.h3video.comfy.KandinskySrBuilder.stageForClass(nodeClasses[node])
@@ -409,7 +451,6 @@ object GenerationEngine {
             node, nodeClasses[node],
             dvaPruchody = cz.promptlab.h3video.comfy.LongMmBuilder.maDvaPruchody(nodeClasses),
         )
-        ltxRun -> cz.promptlab.h3video.comfy.Ltx25Builder.rangeForClass(nodeClasses[node])
         musicRun -> Yue2MusicBuilder.rangeForClass(nodeClasses[node])
 
         t2iRun && sbListRun -> ZImageBuilder.rangeForClass(nodeClasses[node]).let { (od, po) ->
@@ -452,7 +493,6 @@ object GenerationEngine {
         longMmRun -> cz.promptlab.h3video.comfy.LongMmBuilder.reportsSteps(nodeClasses[node])
         hudbaRun -> Yue2MusicBuilder.reportsSteps(nodeClasses[node])
         sbFilmRun -> cz.promptlab.h3video.comfy.SbFilmBuilder.reportsSteps(nodeClasses[node])
-        ltxRun -> cz.promptlab.h3video.comfy.Ltx25Builder.reportsSteps(nodeClasses[node])
         musicRun -> Yue2MusicBuilder.reportsSteps(nodeClasses[node])
         t2iRun -> ZImageBuilder.reportsSteps(nodeClasses[node])
         upscaleRun -> if (chytreBeh()) false
@@ -536,8 +576,6 @@ object GenerationEngine {
 
         model3dScene: cz.promptlab.h3video.data.Model3dScene? = null,
 
-        ltxScene: cz.promptlab.h3video.data.LtxScene? = null,
-
         danceScene: cz.promptlab.h3video.data.DanceScene? = null,
 
         longMmScene: cz.promptlab.h3video.data.LongMmScene? = null,
@@ -603,7 +641,6 @@ object GenerationEngine {
         runModel = "" to ""
         longRun = longScene != null
         model3dRun = model3dScene != null
-        ltxRun = ltxScene != null
         danceRun = danceScene != null
         animateRun = animateScene != null
         interpRun = interpScene != null
@@ -649,7 +686,7 @@ object GenerationEngine {
         longMmRetez = longMmScene
             ?.let { cz.promptlab.h3video.comfy.LongMmBuilder.nazevLatentu(it) }.orEmpty()
         aioRun = !editRun && !upscaleRun && !t2iRun && !musicRun && !restoreRun && !angleRun && !swapRun &&
-            !inpaintRun && !longRun && !model3dRun && !ltxRun && !danceRun && !longMmRun && !animateRun && !interpRun && !hlasRun && !scailRun && !cnRun && !berniniRun &&
+            !inpaintRun && !longRun && !model3dRun && !danceRun && !longMmRun && !animateRun && !interpRun && !hlasRun && !scailRun && !cnRun && !berniniRun &&
             !sbFilmRun && !hudbaRun && !ostreniRun && !postRun &&
             (aioScene != null || params.mode == cz.promptlab.h3video.data.Mode.TALK)
         settings.activeAio = aioRun
@@ -664,7 +701,6 @@ object GenerationEngine {
         settings.activeInpaint = inpaintRun
         settings.activeLong = longRun
         settings.activeModel3d = model3dRun
-        settings.activeLtx = ltxRun
         settings.activeDruh = when {
             danceRun -> "dance"
             animateRun -> "animate"
@@ -702,11 +738,6 @@ object GenerationEngine {
             t("Odstranit předmět") + " · " + inpaintScene.model.title
         } else if (inpaintScene != null) {
             t("Domalovat") + " · " + inpaintScene.model.title
-        } else if (ltxScene != null) {
-            "LTX 2.5 · " + ltxScene.rezim.title +
-                (if (ltxScene.snimku > 0)
-                    " · %.1f s".format(ltxScene.snimku / cz.promptlab.h3video.data.LtxScene.FPS.toFloat())
-                else "")
         } else if (danceScene != null) {
             "Dance · " + danceScene.styl.title + " · " + danceScene.sekundy + " s"
         } else if (berniniScene != null) {
@@ -767,7 +798,7 @@ object GenerationEngine {
                     params, images, talkAudios, aioScene, editScene,
                     upscaleScene, t2i, musicScene, restoreScene, angleScene, swapScene,
                     inpaintScene,
-                    longScene, model3dScene, ltxScene, danceScene, longMmScene,
+                    longScene, model3dScene, danceScene, longMmScene,
                     animateScene, interpScene, scailScene, cnScene, berniniScene,
                     sbFilmScene, sbHudba, sbOstreni, sbPost, previsScene, hlasScene,
                     talkRefMods = talkRefMods, talkFilm = talkFilm, h3ImageScene = h3ImageScene,
@@ -851,13 +882,12 @@ object GenerationEngine {
             inpaintRun = settings.activeInpaint
             longRun = settings.activeLong
             model3dRun = settings.activeModel3d
-            ltxRun = settings.activeLtx
             obnovDruh(settings.activeDruh)
             aioRun = !editRun && !upscaleRun && !t2iRun && !musicRun && !restoreRun && !angleRun &&
-                !swapRun && !inpaintRun && !longRun && !model3dRun && !ltxRun && !danceRun &&
+                !swapRun && !inpaintRun && !longRun && !model3dRun && !danceRun &&
                 !animateRun && !interpRun && !hlasRun && !scailRun && !cnRun && !berniniRun && !longMmRun && !sbFilmRun && settings.activeAio
             nodeClasses = if (aioRun || editRun || upscaleRun || t2iRun || musicRun ||
-                restoreRun || angleRun || swapRun || inpaintRun || longRun || model3dRun || ltxRun ||
+                restoreRun || angleRun || swapRun || inpaintRun || longRun || model3dRun ||
                 danceRun || animateRun || interpRun || hlasRun || scailRun || cnRun || berniniRun || longMmRun || sbFilmRun ||
                 ostreniRun || postRun || hudbaRun || h3ImageRun
             ) {
@@ -941,10 +971,9 @@ object GenerationEngine {
         inpaintRun = settings.activeInpaint
         longRun = settings.activeLong
         model3dRun = settings.activeModel3d
-        ltxRun = settings.activeLtx
         obnovDruh(settings.activeDruh)
         aioRun = !editRun && !upscaleRun && !t2iRun && !musicRun && !restoreRun && !angleRun &&
-            !swapRun && !inpaintRun && !longRun && !model3dRun && !ltxRun && !danceRun &&
+            !swapRun && !inpaintRun && !longRun && !model3dRun && !danceRun &&
             !animateRun && !interpRun && !hlasRun && !scailRun && !cnRun && !berniniRun && !longMmRun && !sbFilmRun && settings.activeAio
         label = settings.activeLabel
         rozliseni = ""
@@ -985,7 +1014,6 @@ object GenerationEngine {
         inpaintScene: cz.promptlab.h3video.data.InpaintScene? = null,
         longScene: cz.promptlab.h3video.data.LongScene? = null,
         model3dScene: cz.promptlab.h3video.data.Model3dScene? = null,
-        ltxScene: cz.promptlab.h3video.data.LtxScene? = null,
         danceScene: cz.promptlab.h3video.data.DanceScene? = null,
         longMmScene: cz.promptlab.h3video.data.LongMmScene? = null,
         animateScene: cz.promptlab.h3video.data.AnimateScene? = null,
@@ -1041,8 +1069,6 @@ object GenerationEngine {
             client,
             vzdycky = model3dScene != null || longScene != null ||
 
-                ltxScene != null ||
-
                 danceScene != null ||
 
                 animateScene != null ||
@@ -1092,7 +1118,6 @@ object GenerationEngine {
             talkFilm != null -> null
             sbHudba != null -> null
             model3dScene != null -> null
-            ltxScene != null -> null
             animateScene != null -> null
             interpScene != null -> null
             hlasScene != null -> null
@@ -1144,10 +1169,6 @@ object GenerationEngine {
         val hudbaPredloha = musicScene?.takeIf { it.predelava }?.predloha
             ?.let { uploadMediaWithRetry(client, it, 0.05f) }.orEmpty()
 
-        val ltxZvuk = ltxScene
-            ?.takeIf { it.rezim == cz.promptlab.h3video.data.LtxRezim.ZVUK }?.zvuk
-            ?.let { uploadMediaWithRetry(client, it, 0.05f) }.orEmpty()
-
         val danceHudba = danceScene?.hudba
             ?.let { uploadMediaWithRetry(client, it, 0.05f) }.orEmpty()
 
@@ -1187,517 +1208,34 @@ object GenerationEngine {
         val seed = if (params.randomSeed) Random.nextLong(1, 999_999_999_999_999L) else params.seed
         val effective = params.copy(seed = seed)
 
-        val jedeNaAio = aioScene != null || (params.mode == cz.promptlab.h3video.data.Mode.TALK && talkFilm == null)
-        editScene?.selectedLora?.takeIf { it.name.isNotBlank() && it.strength > 0f }?.let { lora ->
-            val compatibility = cz.promptlab.h3video.data.EditLoras.compatibility(
-                editScene.motor, lora.name, client.loraMetadata(lora.name),
-            )
-            if (compatibility == cz.promptlab.h3video.data.LoraCompatibility.INCOMPATIBLE ||
-                compatibility == cz.promptlab.h3video.data.LoraCompatibility.BUILT_IN
-            ) throw ComfyException(t("Vybraná LoRA nepatří k tomuto editačnímu modelu nebo ji již používá základní workflow."))
-        }
-
-        val q21 = cz.promptlab.h3video.comfy.T2iModel.QWEN21
-        val qwenUprava = editScene?.motor == cz.promptlab.h3video.data.EditMotor.QWEN21 &&
-            editScene.qwen21Vylepsit && editScene.prompt.isNotBlank()
-        val qwenObrazek = editScene == null && t2i && effective.qwen21Vylepsit &&
-            cz.promptlab.h3video.comfy.T2iModel.zId(effective.zimageModel) == q21 && effective.prompt.isNotBlank()
-
-        val f3 = cz.promptlab.h3video.comfy.T2iModel.FLUX3
-        val flux3UpravaOdv = editScene?.motor == cz.promptlab.h3video.data.EditMotor.FLUX3 &&
-            editScene.flux3Pup && editScene.prompt.isNotBlank()
-
-        val flux3ObrazekOdv = editScene == null && t2i && effective.flux3Pup &&
-            cz.promptlab.h3video.comfy.T2iModel.zId(effective.zimageModel) == f3 && effective.prompt.isNotBlank()
-
-        val flux3Zadani = editScene?.prompt ?: effective.prompt
-
-        val flux3Preklad = false && cz.promptlab.h3video.comfy.Flux3Pup.potrebujePreklad(flux3Zadani)
-        val prekladovyModel: String? = if (!flux3Preklad) null else runCatching {
-            val ip = cz.promptlab.h3video.comfy.ImagePromptBuilder
-            client.objectInfo(ip.LOADER_CLASS)?.optJSONObject("input")?.optJSONObject("required")
-                ?.nabidka("model")?.let { ip.vyberModel(it) }
-        }.getOrNull()
-        val qwenVylepsovac: Pair<String, String>? = if (!qwenUprava && !qwenObrazek && !flux3UpravaOdv && !flux3ObrazekOdv) null else {
-            val ip = cz.promptlab.h3video.comfy.ImagePromptBuilder
-
-            val vstupy = client.objectInfo(ip.LOADER_CLASS)?.optJSONObject("input")?.optJSONObject("required")
-            fun nab(k: String) = vstupy?.nabidka(k).orEmpty()
-            val model = if (vstupy == null) null else ip.vyberModel(nab("model"))
-            if (model == null) {
-                preskocVylepseni(if (vstupy == null) VylepseniZadani.PRESKOCENO_UZLY else VylepseniZadani.PRESKOCENO_MODEL)
-                null
-            } else model to ip.vyberMmproj(model, nab("mmproj"))
-        }
-
-        val h3ListPrompt: String? = if (h3ImageScene?.storyboard == true)
-            cz.promptlab.h3video.data.SbList.seSpoustecem(navrhniListH3(client, h3ImageScene), sbListSpoustece) else null
-
-        val sensenovaRun = (editScene?.motor == cz.promptlab.h3video.data.EditMotor.SENSENOVA && editScene.sensenovaVylepsit) ||
-            (editScene == null && h3ImageScene == null && t2i && !sbListRun &&
-                cz.promptlab.h3video.comfy.T2iModel.zId(effective.zimageModel) == cz.promptlab.h3video.comfy.T2iModel.SENSENOVA &&
-                effective.sensenovaVylepsit)
-        val sensenovaPe = if (!sensenovaRun) null else withContext(Dispatchers.IO) {
-            runCatching {
-                client.objectInfo("CLIPLoader")?.optJSONObject("input")
-                    ?.optJSONObject("required")?.nabidka("clip_name")
-            }.getOrNull()?.let { cz.promptlab.h3video.comfy.H3ImagePe.odvazanyPe(it) }
-        }
-
-        val h3Vylepsene: String? = if (h3ImageScene == null || h3ImageScene.storyboard || !h3ImageScene.vylepsit ||
-            h3ImageScene.prompt.isBlank()) null else vylepsiH3PredBehem(client, h3ImageScene, names)
-        val ipbV = cz.promptlab.h3video.comfy.ImagePromptBuilder
-        val t2iModelV = cz.promptlab.h3video.comfy.T2iModel.zId(effective.zimageModel)
-        val t2iPrompt: String = if (editScene == null && h3ImageScene == null && t2i && !sbListRun &&
-            effective.obrazekVylepsit && effective.prompt.isNotBlank() &&
-            (t2iModelV == cz.promptlab.h3video.comfy.T2iModel.KLEIN || t2iModelV == cz.promptlab.h3video.comfy.T2iModel.ERNIE ||
-                t2iModelV == cz.promptlab.h3video.comfy.T2iModel.MING)
-        ) {
-            val model = llamaModelProVylepseni(client)
-            if (model == null) effective.prompt
-            else ipbV.ocisti(navrhAPockej(client, ipbV.proObrazek(t2iModelV, effective.prompt, model, Random.nextLong(1, 0xFFFFFFFFL)), 0.04f))
-                .takeIf { it.isNotBlank() }?.also { vylepseneZadani = it } ?: effective.prompt
-        } else effective.prompt
-
-        val kleinEdit = if ((editScene?.motor == cz.promptlab.h3video.data.EditMotor.KLEIN ||
-                editScene?.motor == cz.promptlab.h3video.data.EditMotor.MING) && editScene.vylepsit &&
-            editScene.prompt.isNotBlank()) llamaModelProVylepseni(client)?.let { model ->
-            val vstupy = withContext(Dispatchers.IO) { client.objectInfo(ipbV.LOADER_CLASS) }
-                ?.optJSONObject("input")?.optJSONObject("required")
-            val mmproj = vstupy?.nabidka("mmproj")?.let { ipbV.vyberMmproj(model, it) } ?: "None"
-            val text = ipbV.drzTvar(ipbV.ocisti(navrhAPockej(client, ipbV.buildUprava(
-                editScene.prompt.trim(), model, Random.nextLong(1, 0xFFFFFFFFL), pocetPredloh = names.size,
-                mmproj = mmproj, obrazky = if (mmproj == "None") emptyList() else names,
-            ), 0.04f)))
-            if (text.isNotBlank()) { vylepseneZadani = text; editScene.copy(prompt = text) } else editScene
-        } ?: editScene else editScene
-        val workflow = when {
-
-            h3ImageScene != null -> cz.promptlab.h3video.comfy.H3ImageBuilder.build(
-                h3ImageScene, seed, if (h3ImageScene.storyboard) emptyList() else names,
-                zadani = h3ListPrompt ?: h3Vylepsene ?: h3ImageScene.prompt.trim(),
-            )
-
-            editScene != null -> when (editScene.motor) {
-                cz.promptlab.h3video.data.EditMotor.KLEIN ->
-                    cz.promptlab.h3video.comfy.KleinEditBuilder.build(app, kleinEdit ?: editScene, seed, names)
-                cz.promptlab.h3video.data.EditMotor.QWEN21 ->
-                    cz.promptlab.h3video.comfy.Qwen21EditBuilder.build(app, editScene, seed, names)
-                cz.promptlab.h3video.data.EditMotor.FLUX3 ->
-                    cz.promptlab.h3video.comfy.Flux3EditBuilder.build(editScene, seed, names,
-                        pupSystem = if (editScene.flux3Pup) cz.promptlab.h3video.comfy.Flux3Pup.systemovy(app, "i2i") else null,
-                        pupOdvazany = if (flux3UpravaOdv) qwenVylepsovac else null)
-
-                cz.promptlab.h3video.data.EditMotor.H3IMAGE ->
-                    cz.promptlab.h3video.comfy.H3ImageBuilder.build(editScene.jakoH3Image(), seed, names)
-
-                cz.promptlab.h3video.data.EditMotor.MING ->
-                    cz.promptlab.h3video.comfy.MingBuilder.edit((kleinEdit ?: editScene).prompt.trim(), names, seed)
-
-                cz.promptlab.h3video.data.EditMotor.SENSENOVA ->
-                    cz.promptlab.h3video.comfy.SenseNovaBuilder.edit(
-                        editScene.prompt.trim(), names, seed,
-                        cz.promptlab.h3video.comfy.SenseNovaBuilder.Volby(
-                            turbo = editScene.sensenovaTurbo, vylepsit = editScene.sensenovaVylepsit,
-                            samooprava = editScene.sensenovaSamooprava, odvazanyPe = sensenovaPe,
-                        ),
-                    )
-            }
-
-            upscaleScene != null -> when (upscaleScene.metoda) {
-                cz.promptlab.h3video.data.UpscaleMetoda.DLSS ->
-                    DlssBuilder.build(app, upscaleScene, names)
-                cz.promptlab.h3video.data.UpscaleMetoda.CHYTRE ->
-                    cz.promptlab.h3video.comfy.SmartUpscaleBuilder.build(app, upscaleScene, seed, names)
-                cz.promptlab.h3video.data.UpscaleMetoda.REALNA ->
-                    cz.promptlab.h3video.comfy.RealFotoBuilder.build(upscaleScene, names)
-                cz.promptlab.h3video.data.UpscaleMetoda.KANDINSKY ->
-                    cz.promptlab.h3video.comfy.KandinskySrBuilder.build(upscaleScene, names)
-                else -> SeedVr2Builder.build(app, upscaleScene, seed, names)
-            }
-
-            t2i && sbListRun ->
-                ZImageBuilder.buildStoryboard(
-                    navrhniList(client, effective),
-                    cz.promptlab.h3video.comfy.T2iModel.STORYBOARD.pomerProBeh(effective.aspect), seed,
-                    userLoras = cz.promptlab.h3video.data.ImageLoras.selected(effective),
-                    kroky = ZImageBuilder.vzorkovani(effective).first,
-                    cfg = ZImageBuilder.vzorkovani(effective).second,
-                )
-
-            t2i ->
-                ZImageBuilder.build(
-                    app, t2iPrompt, effective.aspect, seed,
-                    model = effective.zimageModel,
-                    userLoras = cz.promptlab.h3video.data.ImageLoras.selected(effective),
-                    kroky = ZImageBuilder.vzorkovani(effective).first,
-                    cfg = ZImageBuilder.vzorkovani(effective).second,
-                    qwen2k = effective.qwen21Dvak,
-                    qwenDetailer = effective.qwen21Detailer,
-                    sensenova = cz.promptlab.h3video.comfy.SenseNovaBuilder.Volby(
-                        turbo = effective.sensenovaTurbo, vylepsit = effective.sensenovaVylepsit,
-                        samooprava = effective.sensenovaSamooprava, odvazanyPe = sensenovaPe,
-                    ),
-                    flux3Pup = effective.flux3Pup,
-                    flux3PupOdvazany = if (flux3ObrazekOdv) qwenVylepsovac else null,
-
-                    flux3Encoder = if (cz.promptlab.h3video.comfy.T2iModel.zId(effective.zimageModel) != cz.promptlab.h3video.comfy.T2iModel.FLUX3) null
-                    else withContext(Dispatchers.IO) {
-                        runCatching {
-
-                            client.objectInfo("CLIPLoader")?.optJSONObject("input")
-                                ?.optJSONObject("required")?.nabidka("clip_name")
-                        }.getOrNull()?.let { ZImageBuilder.odvazanyEncoderFlux3(it) }
-                    },
-                )
-
-            effective.mode == cz.promptlab.h3video.data.Mode.THREESTEP ->
-                cz.promptlab.h3video.comfy.ThreeStepBuilder.build(
-                    app, effective.prompt, effective.seconds.toDouble(),
-                    effective.aspect, seed,
-                    rychlaPozornost = effective.pozornost != cz.promptlab.h3video.data.Pozornost.PLNA,
-                    lory = effective.extraLoras,
-                    reference = names,
-                    nastaveni = cz.promptlab.h3video.comfy.ThreeStepBuilder.Nastaveni.z(effective),
-                )
-
-            sbHudba != null -> {
-
-                val dialogySoubor = sbHudba.dialogySoubor.ifBlank { sbHudba.soubor }
-                val dialogySlozka = if (sbHudba.dialogySoubor.isBlank()) sbHudba.slozka else sbHudba.dialogySlozka
-                for ((soubor, slozka) in listOf(sbHudba.soubor to sbHudba.slozka, dialogySoubor to dialogySlozka)) {
-                    val url = client.viewUrl(soubor, slozka, "output")
-                    if (withContext(Dispatchers.IO) { client.existuje(url) } == false) throw ComfyException(
-                        "film chybi", t("Film už na serveru není."),
-                    )
-                }
-
-                for (trida in listOf(cz.promptlab.h3video.comfy.SbHudbaBuilder.DUCK_CLASS, cz.promptlab.h3video.comfy.SbHudbaBuilder.SPOJ_CLASS)) {
-                    if (withContext(Dispatchers.IO) { client.objectInfo(trida) } == null)
-                        throw ComfyException("chybi $trida", t(cz.promptlab.h3video.comfy.SbHudbaBuilder.CHYBI_BALIK))
-                }
-                cz.promptlab.h3video.comfy.SbHudbaBuilder.build(
-                    cz.promptlab.h3video.comfy.SbHudbaBuilder.zVystupu(sbHudba.soubor, sbHudba.slozka),
-                    cz.promptlab.h3video.comfy.SbHudbaBuilder.zVystupu(dialogySoubor, dialogySlozka),
-                    sbHudba.styl, sbHudba.sekundy, sbHudba.podReciDb, sbHudba.seed, sbHudba.prefix,
-                )
-            }
-
-            talkFilm != null -> {
-                if (talkFilm.refMody.isNotEmpty()) {
-                    val kontext = withContext(Dispatchers.IO) {
-                        runCatching { client.objectInfo("MiniMaxH3EasyContextSegments_SatoDive") }.getOrNull()
-                    }
-                    if (kontext?.optJSONObject("input")?.optJSONObject("optional")?.has("refmods") != true ||
-                        withContext(Dispatchers.IO) { runCatching { client.objectInfo("MiniMaxH3RefModStack") }.getOrNull() } == null
-                    ) throw ComfyException("refmods chybi", t("Server neumí postavy z počítače ve filmu. Nahraj na něj záplatu server/patches/Minimax-H3-Latent-Continuation a restartuj ComfyUI."))
-                }
-
-                vylepseneZadani = cz.promptlab.h3video.data.NahledZadani.zUseku(talkFilm.zadani)
-                val grafFilmu = cz.promptlab.h3video.comfy.SbFilmBuilder.buildFilm(
-                    talkFilm.scena, talkFilm.useky, talkFilm.zadani, names,
-                    talkFilm.scena.pomer.kod, seed,
-                    stopy = sbStopy,
-                    pozornost = effective.pozornost, shiftZvuk = effective.shiftAudio.toDouble(),
-                    vyrovnatZvuk = withContext(Dispatchers.IO) {
-                        runCatching { client.objectInfo(cz.promptlab.h3video.comfy.SbHudbaBuilder.DUCK_CLASS) != null }.getOrDefault(false)
-                    },
-                )
-
-                if (talkFilm.scenar != null) cz.promptlab.h3video.data.ScenarFilm.doGrafu(grafFilmu, talkFilm, sbNahravky)
-                else cz.promptlab.h3video.data.TalkFilm.doGrafu(grafFilmu, talkFilm, sbNahravky)
-            }
-
-            sbFilmScene != null -> {
-
-                cz.promptlab.h3video.data.SbPromptyTok.rozporyPanelu(sbFilmScene).firstOrNull()?.let {
-                    throw ComfyException("prompt nesedi", t("Prompt nesedí se storyboardem — %s Napiš prompty znovu.").format(it))
-                }
-
-                if (sbFilmScene.uploadImages.any { it.absolutePath in sbFilmScene.refModFotek }) {
-                    val kontext = withContext(Dispatchers.IO) {
-                        runCatching { client.objectInfo("MiniMaxH3EasyContextSegments_SatoDive") }.getOrNull()
-                    }
-                    if (kontext?.optJSONObject("input")?.optJSONObject("optional")?.has("refmods") != true ||
-                        withContext(Dispatchers.IO) { runCatching { client.objectInfo("MiniMaxH3RefModStack") }.getOrNull() } == null
-                    ) throw ComfyException("refmods chybi", t("Server neumí postavy z počítače ve filmu. Nahraj na něj záplatu server/patches/Minimax-H3-Latent-Continuation a restartuj ComfyUI."))
-                }
-
-                val sbScena = if (sbFilmScene.lory.isEmpty()) sbFilmScene else {
-                    val naServeru = withContext(Dispatchers.IO) { runCatching { client.loraNames() }.getOrNull() }
-                    if (naServeru == null) sbFilmScene
-                    else sbFilmScene.copy(lory = cz.promptlab.h3video.data.SbLory.platne(sbFilmScene.lory, naServeru))
-                }
-
-                val hlavyListu = hlavyNaListu(sbScena, names)
-
-                vylepseneZadani = cz.promptlab.h3video.data.NahledZadani.zUseku(sbFilmScene.zadaniUseku)
-                cz.promptlab.h3video.data.SbDialogy.doplnGraf(
-                    cz.promptlab.h3video.comfy.SbFilmBuilder.buildFilm(
-                        sbScena, sbFilmScene.useky, sbFilmScene.zadaniUseku, names,
-                        sbFilmScene.pomer.kod, seed,
-                        stopy = sbStopy,
-
-                        hlavy = hlavyListu,
-
-                        rozmazatTvareNaServeru = hlavyListu.isEmpty() && cz.promptlab.h3video.data.SbTvareListu.plati(sbScena) && withContext(Dispatchers.IO) {
-                            runCatching { cz.promptlab.h3video.data.SbTvareListu.UZLY.all { client.objectInfo(it) != null } }.getOrDefault(false)
-                        },
-                        pozornost = effective.pozornost, shiftZvuk = effective.shiftAudio.toDouble(),
-
-                        vyrovnatZvuk = withContext(Dispatchers.IO) {
-                            runCatching { client.objectInfo(cz.promptlab.h3video.comfy.SbHudbaBuilder.DUCK_CLASS) != null }.getOrDefault(false)
-                        },
-
-                        dvaPruchodyNaServeru = (sbScena.model != cz.promptlab.h3video.data.SbModel.SINGULARITY || withContext(Dispatchers.IO) {
-                            runCatching {
-                                client.objectInfo(cz.promptlab.h3video.comfy.SbFilmBuilder.REFINE_CLASS)?.getJSONObject("input")
-                                    ?.getJSONObject("required")?.nabidka("latent_upscale_model")
-                                    ?.contains(cz.promptlab.h3video.comfy.SbFilmBuilder.ZVETSOVAC_LATENTU) == true
-                            }.getOrDefault(false)
-                        }).also { ok ->
-                            if (!ok) throw ComfyException("singularity chybi", t(cz.promptlab.h3video.comfy.SbFilmBuilder.CHYBI_DVA_PRUCHODY))
-                        },
-
-                        adalnRef2va = cz.promptlab.h3video.comfy.SbFilmBuilder.drziHlasMoznost(sbScena) && sbScena.drziHlas && withContext(Dispatchers.IO) {
-                            runCatching {
-                                client.objectInfo(cz.promptlab.h3video.comfy.SbFilmBuilder.ADALN_CLASS)?.getJSONObject("input")
-                                    ?.getJSONObject("required")?.nabidka("ref2va")?.contains(cz.promptlab.h3video.comfy.SbFilmBuilder.ADALN_REF2VA) == true
-                            }.getOrDefault(false)
-                        },
-                    ),
-                    sbStopy, sbNahravky,
-                    cz.promptlab.h3video.comfy.SbFilmBuilder.N_KONTEXT, cz.promptlab.h3video.comfy.SbFilmBuilder.N_MEDIA,
-                    zamcena = sbFilmScene.zamcenaStopa,
-                    idMluvcich = cz.promptlab.h3video.data.SbFilmPrepis.idMluvcich(sbFilmScene.panely),
-                )
-            }
-
-            longMmScene != null -> {
-
-                @Suppress("NAME_SHADOWING")
-                val longMmScene = longMmScene.copy(
-                    pozornost = when (effective.pozornost) {
-                        cz.promptlab.h3video.data.Pozornost.SAGE -> cz.promptlab.h3video.data.LongMmPozornost.SAGE
-                        cz.promptlab.h3video.data.Pozornost.KITCHEN -> cz.promptlab.h3video.data.LongMmPozornost.KITCHEN
-                        cz.promptlab.h3video.data.Pozornost.PLNA -> cz.promptlab.h3video.data.LongMmPozornost.PLNA
-                    },
-                    shiftZvuk = effective.shiftAudio.toDouble(),
-                )
-                if (longMmScene.rezim == cz.promptlab.h3video.data.LongMmRezim.PRVNI)
-                    cz.promptlab.h3video.comfy.LongMmBuilder.buildPrvni(
-                        app, longMmScene, seed, names,
-                    )
-                else cz.promptlab.h3video.comfy.LongMmBuilder.buildDalsi(
-                    app, longMmScene, seed, videoName.orEmpty(), names,
-                )
-            }
-
-            danceScene != null ->
-                cz.promptlab.h3video.comfy.DanceBuilder.build(
-                    app, danceScene, seed, names.firstOrNull().orEmpty(), danceHudba,
-                )
-
-            berniniScene != null ->
-                cz.promptlab.h3video.comfy.BerniniBuilder.build(
-                    app, berniniScene, seed, berniniVideo, names.firstOrNull(),
-                )
-
-            previsScene != null -> {
-                val umi = withContext(Dispatchers.IO) {
-                    runCatching { client.objectInfo(cz.promptlab.h3video.comfy.H3ControlNetBuilder.PREVIS_CLASS) != null }.getOrDefault(false)
-                }
-                if (!umi) throw ComfyException("previs chybi", t(CHYBI_PREVIS))
-                cz.promptlab.h3video.comfy.H3ControlNetBuilder.buildPrevis(app, previsScene, seed, names, pozornost = effective.pozornost)
-            }
-
-            cnScene != null ->
-                cz.promptlab.h3video.comfy.H3ControlNetBuilder.build(app, cnScene, seed, cnVideo, pozornost = effective.pozornost)
-
-            scailScene != null ->
-                cz.promptlab.h3video.comfy.ScailBuilder.build(
-                    app, scailScene, seed, names.firstOrNull().orEmpty(), scailVideo,
-                )
-
-            interpScene != null && interpScene.rezim == cz.promptlab.h3video.data.VylepseniRezim.OBNOVIT ->
-                cz.promptlab.h3video.comfy.ObnovaDetailuBuilder.build(interpScene, interpVideo, seed)
-            interpScene != null ->
-                cz.promptlab.h3video.comfy.InterpolaceBuilder.build(app, interpScene, interpVideo)
-
-            hlasScene != null -> {
-                val umi = withContext(Dispatchers.IO) {
-                    runCatching { client.objectInfo(cz.promptlab.h3video.comfy.HlasBuilder.CLASS) != null }.getOrDefault(false)
-                }
-                if (!umi) throw ComfyException("seedvc chybi", t(CHYBI_SEEDVC))
-                val umiZvuk = withContext(Dispatchers.IO) {
-                    runCatching { client.objectInfo(cz.promptlab.h3video.comfy.HlasBuilder.ZVUK_DO_VIDEA) != null }.getOrDefault(false)
-                }
-                if (!umiZvuk) throw ComfyException("previs chybi", t(CHYBI_PREVIS))
-                cz.promptlab.h3video.comfy.HlasBuilder.build(hlasVideo, hlasUkazka)
-            }
-
-            animateScene != null ->
-                cz.promptlab.h3video.comfy.AnimateBuilder.build(
-                    app, animateScene, seed, names.firstOrNull().orEmpty(), animateVideo,
-                )
-
-            ltxScene != null ->
-                cz.promptlab.h3video.comfy.Ltx25Builder.build(
-                    app, ltxScene, seed, names.firstOrNull().orEmpty(), ltxZvuk,
-                )
-
-            musicScene != null -> Yue2MusicBuilder.build(app, musicScene, seed, hudbaPredloha)
-
-            angleScene != null ->
-                AngleBuilder.build(
-                    app, seed, names,
-                    azimut = angleScene.azimut,
-                    vyska = angleScene.vyska,
-                    odstup = angleScene.odstup,
-                )
-
-            restoreScene != null ->
-                RestoreBuilder.build(
-                    app, seed, names,
-                    pokyn = restoreScene.pokyn,
-                    doostrit = restoreScene.doostrit,
-                    nasobek = restoreScene.doostritNasobek,
-                    verne = restoreScene.verne,
-                )
-
-            swapScene != null ->
-                FaceSwapBuilder.build(
-                    app, swapScene.motor, seed, names,
-                    telo = swapScene.cast == cz.promptlab.h3video.data.SwapCast.TELO,
-                )
-
-            model3dScene != null ->
-                Trellis2Builder.build(
-                    app, model3dScene, seed, names,
-
-                    uklidVram = serverUmiUklid(client),
-                )
-
-            longScene != null ->
-                LongVideoBuilder.build(longScene, effective, seed, videoName, names)
-
-            inpaintScene?.rezim == cz.promptlab.h3video.data.InpaintRezim.ODSTRANIT ->
-                InpaintBuilder.buildOdstraneni(app, seed, names)
-
-            inpaintScene != null && !inpaintScene.rezim.chceMasku ->
-                InpaintBuilder.buildRozsireni(app, inpaintScene, seed, names)
-
-            inpaintScene != null ->
-                InpaintBuilder.build(
-                    app, inpaintScene.model, inpaintScene.prompt, seed, names,
-
-                    lora = inpaintScene.lora.takeIf {
-                        cz.promptlab.h3video.data.loryProModel(inpaintScene.model, listOf(it)).isNotEmpty()
-                    }.orEmpty(),
-                    loraSila = inpaintScene.loraSila,
-                    sila = inpaintScene.sila,
-                )
-
-            aioScene != null ->
-                AioBuilder.build(templateText!!, effective, aioScene, names, videoName, audios = talkNames)
-
-            params.mode == cz.promptlab.h3video.data.Mode.TALK ->
-                AioBuilder.buildTalk(
-                    templateText!!, effective,
-                    prompt = effective.prompt,
-                    frames = effective.frames,
-                    images = names,
-                    audios = talkNames,
-                    refMods = talkRefMods,
-                )
-
-            else -> throw ComfyException(t("Tahle karta už v aplikaci není."))
-        }
-
-        qwenVylepsovac?.takeIf { qwenUprava || qwenObrazek }?.let { (model, mmproj) ->
-            val v = cz.promptlab.h3video.comfy.Qwen21Vylepsovac
-            if (qwenUprava) v.zapoj(
-                workflow, cz.promptlab.h3video.comfy.Qwen21EditBuilder.N_TEXT, editScene!!.prompt,
-                v.system(app, uprava = true), seed, model, mmproj, names.filter { it.isNotBlank() },
-            ) else v.zapoj(
-                workflow, cz.promptlab.h3video.comfy.ZImageBuilder.N_Q21_TEXT, effective.prompt,
-                v.system(app, uprava = false), seed, model, mmproj,
+        val zadani = cz.promptlab.h3video.beh.ZadaniBehu(
+            params = params, t2i = t2i, sbSpoustece = sbListSpoustece, talkRefMods = talkRefMods,
+            aioScene = aioScene, editScene = editScene, upscaleScene = upscaleScene, musicScene = musicScene,
+            restoreScene = restoreScene, angleScene = angleScene, swapScene = swapScene, inpaintScene = inpaintScene,
+            longScene = longScene, model3dScene = model3dScene, danceScene = danceScene,
+            longMmScene = longMmScene, animateScene = animateScene, interpScene = interpScene, scailScene = scailScene,
+            cnScene = cnScene, berniniScene = berniniScene, sbFilmScene = sbFilmScene, sbHudba = sbHudba,
+            sbOstreni = sbOstreni, sbPost = sbPost, previsScene = previsScene, hlasScene = hlasScene,
+            talkFilm = talkFilm, h3ImageScene = h3ImageScene,
+        )
+        val nahrane = cz.promptlab.h3video.beh.NahraneSoubory(
+            obrazky = names, video = videoName, hudbaPredloha = hudbaPredloha,
+            danceHudba = danceHudba, animateVideo = animateVideo, interpVideo = interpVideo, hlasVideo = hlasVideo,
+            hlasUkazka = hlasUkazka, scailVideo = scailVideo, cnVideo = cnVideo, berniniVideo = berniniVideo,
+            talkZvuky = talkNames, sbNahravky = sbNahravky,
+        )
+        val hotovy = withContext(Dispatchers.IO) {
+            cz.promptlab.h3video.beh.StavbaGrafu.sestav(
+                zadani, effective, nahrane, cz.promptlab.h3video.beh.KomfyUzly(client), platformaBehu(client), templateText,
             )
         }
-        prekladovyModel?.let { cz.promptlab.h3video.comfy.Flux3Pup.zapojPreklad(workflow, flux3Zadani, it, seed) }
-
-        plannedSteps = when {
-            h3ImageScene != null -> cz.promptlab.h3video.comfy.H3ImageBuilder.STEPS
-            model3dScene != null -> Trellis2Builder.STEPS_CELKEM
-            restoreScene != null -> RestoreBuilder.STEPS
-            angleScene != null -> AngleBuilder.STEPS
-            editScene?.motor == cz.promptlab.h3video.data.EditMotor.QWEN21 -> editScene.qwen21Steps
-            editScene?.motor == cz.promptlab.h3video.data.EditMotor.FLUX3 -> cz.promptlab.h3video.comfy.Flux3EditBuilder.KROKY
-            editScene?.motor == cz.promptlab.h3video.data.EditMotor.SENSENOVA ->
-                cz.promptlab.h3video.comfy.SenseNovaBuilder.kroky(editScene.sensenovaTurbo)
-            editScene?.motor == cz.promptlab.h3video.data.EditMotor.MING -> cz.promptlab.h3video.comfy.MingBuilder.KROKY
-
-            sbFilmScene != null ->
-                sbFilmScene.kroky * sbFilmScene.useky.size
-            talkFilm != null -> talkFilm.scena.kroky * talkFilm.useky.size
-            sbHudba != null -> cz.promptlab.h3video.comfy.SbHudbaBuilder.STEPS
-            else -> effective.steps
-        }
+        val workflow = hotovy.graf
+        hotovy.vylepseneZadani?.let { vylepseneZadani = it }
+        plannedSteps = hotovy.planovaneKroky
 
         runModel = RunModel.zGrafu(workflow)
-        if (jedeNaAio) nodeClasses = AioBuilder.nodeClasses(workflow)
-        if (editScene != null) nodeClasses = when (editScene.motor) {
-            cz.promptlab.h3video.data.EditMotor.KLEIN ->
-                cz.promptlab.h3video.comfy.KleinEditBuilder.nodeClasses(workflow)
-            cz.promptlab.h3video.data.EditMotor.QWEN21 ->
-                cz.promptlab.h3video.comfy.Qwen21EditBuilder.nodeClasses(workflow)
-
-            cz.promptlab.h3video.data.EditMotor.FLUX3 -> cz.promptlab.h3video.comfy.Flux3EditBuilder.nodeClasses(workflow)
-            cz.promptlab.h3video.data.EditMotor.H3IMAGE -> cz.promptlab.h3video.comfy.H3ImageBuilder.nodeClasses(workflow)
-            cz.promptlab.h3video.data.EditMotor.SENSENOVA, cz.promptlab.h3video.data.EditMotor.MING -> ZImageBuilder.nodeClasses(workflow)
-        }
-        if (upscaleScene != null) nodeClasses = SeedVr2Builder.nodeClasses(workflow)
-        if (t2i) nodeClasses = ZImageBuilder.nodeClasses(workflow)
-        if (h3ImageScene != null) nodeClasses = cz.promptlab.h3video.comfy.H3ImageBuilder.nodeClasses(workflow)
-        if (musicScene != null) nodeClasses = Yue2MusicBuilder.nodeClasses(workflow)
-        if (restoreScene != null) nodeClasses = RestoreBuilder.nodeClasses(workflow)
-        if (angleScene != null) nodeClasses = AngleBuilder.nodeClasses(workflow)
-        if (swapScene != null) nodeClasses = FaceSwapBuilder.nodeClasses(workflow)
-        if (inpaintScene != null) nodeClasses = InpaintBuilder.nodeClasses(workflow)
-        if (longScene != null) nodeClasses = LongVideoBuilder.nodeClasses(workflow)
-        if (model3dScene != null) nodeClasses = Trellis2Builder.nodeClasses(workflow)
-        if (ltxScene != null) nodeClasses =
-            cz.promptlab.h3video.comfy.Ltx25Builder.nodeClasses(workflow)
-        if (danceScene != null) nodeClasses =
-            cz.promptlab.h3video.comfy.DanceBuilder.nodeClasses(workflow)
-        if (longMmScene != null) nodeClasses =
-            cz.promptlab.h3video.comfy.LongMmBuilder.nodeClasses(workflow)
-        if (sbFilmScene != null || talkFilm != null || sbHudba != null) nodeClasses =
-            cz.promptlab.h3video.comfy.SbFilmBuilder.nodeClasses(workflow)
-        if (animateScene != null) nodeClasses =
-            cz.promptlab.h3video.comfy.AnimateBuilder.nodeClasses(workflow)
-        if (hlasScene != null) nodeClasses =
-            cz.promptlab.h3video.comfy.HlasBuilder.nodeClasses(workflow)
-        if (interpScene != null) nodeClasses =
-            if (obnovaRun) cz.promptlab.h3video.comfy.ObnovaDetailuBuilder.nodeClasses(workflow)
-            else cz.promptlab.h3video.comfy.InterpolaceBuilder.nodeClasses(workflow)
-        if (scailScene != null) nodeClasses =
-            cz.promptlab.h3video.comfy.ScailBuilder.nodeClasses(workflow)
-        if (cnScene != null || previsScene != null) nodeClasses =
-            cz.promptlab.h3video.comfy.H3ControlNetBuilder.nodeClasses(workflow)
-        if (berniniScene != null) nodeClasses =
-            cz.promptlab.h3video.comfy.BerniniBuilder.nodeClasses(workflow)
-
-        val nahled = cz.promptlab.h3video.comfy.NahledQwen21
-        if (nahled.jeQwen21(workflow) &&
-            nahled.serverUmi(runCatching { client.objectInfo("ModelPreviewOverrideKJ") }.getOrNull())
-        ) {
-            val pred = workflow.keys().asSequence().toSet()
-            nahled.vloz(workflow)
-            val nove = workflow.keys().asSequence().filter { it !in pred }.associateWith { "ModelPreviewOverrideKJ" }
-            if (nodeClasses.isNotEmpty()) nodeClasses = nodeClasses + nove
-        }
-
+        nodeClasses = hotovy.tridyUzlu
+        zajistiModely(workflow)
         val promptId = UUID.randomUUID().toString().lowercase()
 
         logSince = runCatching { client.nodeWarnings().lastOrNull()?.first }.getOrNull()
@@ -1730,25 +1268,13 @@ object GenerationEngine {
     private val hlavyPamet = java.util.concurrent.ConcurrentHashMap<String, List<cz.promptlab.h3video.data.SbTvareListu.Hlava>>()
 
     private suspend fun hlavyNaListu(s: cz.promptlab.h3video.data.SbFilmScene, names: List<String>): List<cz.promptlab.h3video.data.SbTvareListu.Hlava> {
-        val tl = cz.promptlab.h3video.data.SbTvareListu
-        if (!settings.claudePise || !tl.plati(s) || names.isEmpty()) return emptyList()
-        val fotky = cz.promptlab.h3video.data.SbKnihovnaFilm.fotky(s)
+        if (!settings.claudePise || !cz.promptlab.h3video.data.SbTvareListu.plati(s) || names.isEmpty()) return emptyList()
 
-        val pary = fotky.mapIndexedNotNull { i, f -> val soubor = names.getOrNull(i + 1); val jm = f.jmeno?.trim()
-            if (soubor != null && !jm.isNullOrEmpty()) soubor to jm else null }
-        if (pary.isEmpty()) return emptyList()
-        val klic = (listOf(names[0]) + pary.map { it.first + "=" + it.second }).joinToString("|")
+        val klic = cz.promptlab.h3video.beh.PredkrokyFilmu.klicHlav(s, names) ?: return emptyList()
         hlavyPamet[klic]?.let { return it }
-        val (odpoved, _) = withContext(Dispatchers.IO) {
-            HiggsLauncher(settings.higgsUrl).claudePis(cz.promptlab.h3video.data.ClaudePisar.telo(
-                cz.promptlab.h3video.data.ClaudePisar.Pozadavek(
-                    tl.SYSTEM_HLAVY,
-                    tl.zadaniHlav(pary.map { it.second }, cz.promptlab.h3video.data.SbKnihovnaFilm.vzhled(s), s.scenar),
-                    listOf(names[0]) + pary.map { it.first },
-                ),
-            ))
+        val hlavy = withContext(Dispatchers.IO) {
+            cz.promptlab.h3video.beh.PredkrokyFilmu.hlavyNaListu(s, names) { telo -> HiggsLauncher(settings.higgsUrl, claudePokyny = settings.claudePokyny).claudePis(telo) }
         }
-        val hlavy = odpoved?.let { tl.zOdpovedi(it, pary.map { p -> p.second }) }.orEmpty()
         if (hlavy.isNotEmpty()) hlavyPamet[klic] = hlavy
         return hlavy
     }
@@ -1757,121 +1283,23 @@ object GenerationEngine {
 
     private const val POCATEK_KRESLENI_LISTU = 0.15f
 
-    private suspend fun llamaModelProVylepseni(client: ComfyClient): String? {
-        val ipb = cz.promptlab.h3video.comfy.ImagePromptBuilder
-        val spec = withContext(Dispatchers.IO) { client.objectInfo(ipb.LOADER_CLASS) }
-            ?: return null.also { preskocVylepseni(VylepseniZadani.PRESKOCENO_UZLY) }
-        return ipb.vyberModel(spec.optJSONObject("input")?.optJSONObject("required")?.nabidka("model").orEmpty())
-            ?: return null.also { preskocVylepseni(VylepseniZadani.PRESKOCENO_MODEL) }
-    }
-
     private fun preskocVylepseni(text: String) {
         vylepseniPreskoceno = t(text)
         publish(Stage.ENCODING, 0.03f)
     }
 
-    private suspend fun vylepsiH3PredBehem(
-        client: ComfyClient, s: cz.promptlab.h3video.data.H3ImageScene, jmena: List<String>,
-    ): String? {
-        val pe = cz.promptlab.h3video.comfy.H3ImagePe
-        val ipb = cz.promptlab.h3video.comfy.ImagePromptBuilder
-        val prompty = cz.promptlab.h3video.comfy.H3ImageBuilder.prompty()
-        val zadani = s.prompt.trim()
-        val fotky = s.uploadImages
-        val pomery = fotky.map { f -> cz.promptlab.h3video.util.ImageUtils.rozmery(f) ?: (0 to 0) }
-        val fotkyJmena = jmena.take(fotky.size)
-        publish(Stage.ENCODING, 0.03f, note = t("Vylepšuji zadání"))
-        val heretic = withContext(Dispatchers.IO) {
-            runCatching { client.objectInfo("CLIPLoader")?.optJSONObject("input")?.optJSONObject("required")?.nabidka("clip_name") }
-                .getOrNull()?.let { pe.odvazanyPe(it) }
+    private fun platformaBehu(client: ComfyClient) = object : cz.promptlab.h3video.beh.PlatformaBehu {
+        override suspend fun navrhAPockej(wf: JSONObject, postup: Float): String = navrhAPockej(client, wf, postup)
+        override fun faze(poznamka: String?, postup: Float?) {
+            sbListFaze = poznamka
+            if (postup != null) publish(Stage.ENCODING, postup, note = poznamka)
         }
-        val vysledek = if (heretic != null) {
-            var text: String? = null
-            for (pokus in 0 until pe.POKUSU) {
-                val wf = pe.grafOficialni(prompty, zadani, pomery, fotkyJmena, heretic, Random.nextLong(1, 0xFFFFFFFFL))
-                text = pe.popis(navrhAPockej(client, wf, 0.04f + 0.02f * pokus))
-                if (text != null) break
-            }
-            text
-        } else {
-            val model = llamaModelProVylepseni(client) ?: return null.also { queuePos = -1 }
-            val vstupy = withContext(Dispatchers.IO) { client.objectInfo(ipb.LOADER_CLASS) }
-                ?.optJSONObject("input")?.optJSONObject("required")
-            val mmproj = if (fotky.isEmpty()) "None" else vstupy?.nabidka("mmproj")?.let { ipb.vyberMmproj(model, it) } ?: "None"
-            val wf = ipb.graf(
-                pe.zadani(prompty, zadani, pomery), model, Random.nextLong(1, 0xFFFFFFFFL), pe.system(prompty, fotky.isNotEmpty()),
-                maxTokens = pe.MAX_TOKENU, teplota = 0.7, mmproj = mmproj,
-                obrazky = if (mmproj == "None") emptyList() else fotkyJmena,
-                nCtx = if (fotky.isEmpty()) pe.KONTEXT_T2I else pe.KONTEXT_EDIT,
-            )
-            pe.popis(navrhAPockej(client, wf, 0.04f))
-        }
-        queuePos = -1
-        return vysledek?.also { vylepseneZadani = it }
-    }
-
-    private suspend fun navrhniListH3(client: ComfyClient, s: cz.promptlab.h3video.data.H3ImageScene): String {
-        val ipb = cz.promptlab.h3video.comfy.ImagePromptBuilder
-        val list = cz.promptlab.h3video.data.H3ImageList
-        val n = s.panely.pocet
-        sbListFaze = t("Krok 1 ze 2: navrhuji %d záběrů z děje").format(n)
-        publish(Stage.ENCODING, 0.03f, note = sbListFaze)
-        val spec = withContext(Dispatchers.IO) { client.objectInfo(ipb.LOADER_CLASS) } ?: throw ComfyException(
-            "llama uzel chybi", t("Server nemá uzly llama.cpp — bez nich návrh záběrů nejede."),
-        )
-        val nabidka = spec.optJSONObject("input")?.optJSONObject("required")?.nabidka("model").orEmpty()
-        val model = ipb.vyberModel(nabidka) ?: throw ComfyException(
-            "zadny model", t("V models/LLM není žádný GGUF model, ze kterého by šlo psát."),
-        )
-        var prompt: String? = null
-        for (pokus in 0 until 3) {
-            val wf = ipb.graf(
-                list.zadaniNavrhu(s.dej, s.panely), model, Random.nextLong(1, 0xFFFFFFFFL),
-                cz.promptlab.h3video.data.SbFilmPlan.SYSTEM_NAVRH, maxTokens = list.maxTokenu(s.panely), teplota = 0.7,
-                nCtx = 8192,
-            )
-            val text = navrhAPockej(client, wf, 0.04f + 0.03f * pokus)
-            if (text.contains(cz.promptlab.h3video.data.NezletiliPojistka.ZNACKA)) throw ComfyException(
-                "minor refused", cz.promptlab.h3video.data.NezletiliPojistka.HLASKA,
-            )
-            prompt = list.precti(text, s.panely)?.let { list.prompt(it, s.panely, s.tvarPanelu) }
-            if (prompt != null) break
-        }
-        queuePos = -1
-        sbListFaze = t("Krok 2 ze 2: kreslím storyboard")
-        return (prompt ?: throw ComfyException(
-            "navrh bez $n zaberu", t("Návrh nemá %d záběrů pro storyboard. Zkus to znovu.").format(n),
-        )).also { vylepseneZadani = it }
-    }
-
-    private suspend fun navrhniList(client: ComfyClient, p: GenParams): String {
-        val ipb = cz.promptlab.h3video.comfy.ImagePromptBuilder
-        sbListFaze = t("Krok 1 ze 2: navrhuji 9 záběrů z děje")
-        publish(Stage.ENCODING, 0.03f, note = sbListFaze)
-        val spec = withContext(Dispatchers.IO) { client.objectInfo(ipb.LOADER_CLASS) } ?: throw ComfyException(
-            "llama uzel chybi", t("Server nemá uzly llama.cpp — bez nich návrh záběrů nejede."),
-        )
-        val nabidka = spec.optJSONObject("input")?.optJSONObject("required")?.nabidka("model").orEmpty()
-        val model = ipb.vyberModel(nabidka) ?: throw ComfyException(
-            "zadny model", t("V models/LLM není žádný GGUF model, ze kterého by šlo psát."),
-        )
-        val pomer = cz.promptlab.h3video.comfy.T2iModel.STORYBOARD.pomerProBeh(p.aspect).label
-        var prompt: String? = null
-        for (pokus in 0 until 2) {
-            val text = navrhAPockej(client, ipb.buildNavrhListu(p.prompt, model, Random.nextLong(1, 0xFFFFFFFFL)),
-                if (pokus == 0) 0.04f else 0.09f)
-            if (text.contains(cz.promptlab.h3video.data.NezletiliPojistka.ZNACKA)) throw ComfyException(
-                "minor refused", cz.promptlab.h3video.data.NezletiliPojistka.HLASKA,
-            )
-            prompt = cz.promptlab.h3video.data.SbList.promptZNavrhu(text, p.prompt, pomer)
-                ?.let { cz.promptlab.h3video.data.SbList.seSpoustecem(it, sbListSpoustece) }
-            if (prompt != null) break
-        }
-        queuePos = -1
-        sbListFaze = t("Krok 2 ze 2: kreslím storyboard")
-        return prompt ?: throw ComfyException(
-            "navrh bez 9 zaberu", t("Návrh nemá 9 záběrů pro storyboard. Zkus to znovu."),
-        )
+        override fun konecPredkroku() { queuePos = -1 }
+        override fun vylepseniPreskoceno(text: String) = preskocVylepseni(text)
+        override fun rozmeryObrazku(f: File): Pair<Int, Int>? = cz.promptlab.h3video.util.ImageUtils.rozmery(f)
+        override suspend fun hlavyNaListu(
+            scena: cz.promptlab.h3video.data.SbFilmScene, jmena: List<String>,
+        ): List<cz.promptlab.h3video.data.SbTvareListu.Hlava> = this@GenerationEngine.hlavyNaListu(scena, jmena)
     }
 
     private suspend fun navrhAPockej(client: ComfyClient, wf: JSONObject, postup: Float): String {
@@ -1927,70 +1355,13 @@ object GenerationEngine {
         params: GenParams,
         z: cz.promptlab.h3video.data.SbOstreniZadani,
     ) {
-        val b = cz.promptlab.h3video.comfy.SbOstreniBuilder
-        val url = client.viewUrl(z.soubor, z.slozka, "output")
-        if (withContext(Dispatchers.IO) { client.existuje(url) } == false) throw ComfyException(
-            "film chybi", t("Film už na serveru není."),
+
+        val krok = cz.promptlab.h3video.beh.VicekrokoveBehy.ostreni(
+            z, cz.promptlab.h3video.beh.KomfyUzly(client), castiBehu(client),
         )
-        val (w, h) = b.rozmery(z.rozmery)
-        val plan = b.naplanuj(w, h, z.sekundy, z.zmereno)
-        val potreba = listOf(b.RTX_CLASS, b.ULOZ_CLASS, b.SPOJ_CLASS) + if (plan.poCastech) listOf(b.SLICE_CLASS) else emptyList()
-        potreba.forEach { trida ->
-            if (withContext(Dispatchers.IO) { runCatching { client.objectInfo(trida) }.getOrNull() } == null) {
-                throw ComfyException(
-                    "chybi $trida",
-                    when (trida) {
-                        b.RTX_CLASS -> t("Na serveru chybí uzel RTX Video Super Resolution – nainstaluj balík comfyui_nvidia_rtx_nodes a restartuj ComfyUI.")
-                        b.ULOZ_CLASS, b.SPOJ_CLASS -> t(cz.promptlab.h3video.comfy.SbHudbaBuilder.CHYBI_BALIK)
-                        else -> t("Na serveru chybí uzel %s – aktualizuj ComfyUI.").format(trida)
-                    },
-                )
-            }
-        }
-        rozliseni = "${w}×$h → ${plan.vystupSirka}×${plan.vystupVyska}"
-        val film = b.zVystupu(z.soubor, z.slozka)
-        val prace = plan.casti.map { b.praceCasti(plan, it) }
-        ostreniCasti = plan.casti.size
         val effective = params.copy(seed = z.seed)
-
-        if (!plan.poCastech) {
-            ostreniCast = 0; ostreniSpojeni = false
-            ostreniZbyva = prace.sum()
-            zajistiRamProOstreni(client, plan.odhadCasti)
-            ostreniCastOd = System.currentTimeMillis()
-            odesliHlavni(client, b.buildCely(film, plan.nasobek, z.prefix), effective)
-            zapisTempoOstreni(prace.sum())
-            finishFromHistory(client, settings.activePromptId ?: return, effective)
-            return
-        }
-
-        val hotove = mutableListOf<String>()
-        plan.casti.forEachIndexed { i, cast ->
-            ostreniCast = i; ostreniSpojeni = false
-            ostreniZbyva = prace.drop(i).sum()
-            val poznamka = t("Doostřuji – část %d ze %d").format(i + 1, plan.casti.size)
-            ostreniFaze = poznamka
-            zajistiRamProOstreni(client, b.odhadBajtu(w, h, cast.snimku, plan.nasobek), poznamka)
-            ostreniCastOd = System.currentTimeMillis()
-            val pid = odesliCast(client, b.buildCast(film, cast, plan.nasobek))
-
-            var jmeno: String? = null
-            var pokus = 0
-            while (jmeno == null && pokus++ < MAX_DOWNLOAD_ATTEMPTS) {
-                jmeno = b.ulozenaCast(withContext(Dispatchers.IO) { client.history(pid) })
-                if (jmeno == null) delay(2000L)
-            }
-            hotove += jmeno ?: throw ComfyException(
-                "cast chybi", t("Část %d se na serveru neuložila.").format(i + 1),
-            )
-            zapisTempoOstreni(prace[i])
-        }
-        ostreniCast = plan.casti.size; ostreniSpojeni = true
-        ostreniZbyva = 0.0
-        ostreniCastOd = System.currentTimeMillis()
-        ostreniFaze = t("Spojuji části")
-        publish(Stage.MUXING, 0.86f, note = ostreniFaze)
-        odesliHlavni(client, b.buildSpojeni(film, hotove, z.prefix), effective)
+        odesliHlavni(client, krok.wf, effective)
+        krok.praceCelkem?.let { zapisTempoOstreni(it) }
         finishFromHistory(client, settings.activePromptId ?: return, effective)
     }
 
@@ -1999,71 +1370,36 @@ object GenerationEngine {
         params: GenParams,
         z: cz.promptlab.h3video.data.SbOstreniZadani,
     ) {
-        val b = cz.promptlab.h3video.comfy.SbOstreniBuilder
-        val r = cz.promptlab.h3video.comfy.SbRegenBuilder
-        val url = client.viewUrl(z.soubor, z.slozka, "output")
-        if (withContext(Dispatchers.IO) { client.existuje(url) } == false) throw ComfyException(
-            "film chybi", t("Film už na serveru není."),
+        val krok = cz.promptlab.h3video.beh.VicekrokoveBehy.regen(
+            z, cz.promptlab.h3video.beh.KomfyUzly(client), castiBehu(client),
         )
-        val (w, h) = b.rozmery(z.rozmery)
-        val potreba = listOf(r.ZVETSOVAC_CLASS, r.ZAMEK_CLASS, r.MATH_CLASS, b.ULOZ_CLASS, b.SPOJ_CLASS, b.SLICE_CLASS)
-        potreba.forEach { trida ->
-            if (withContext(Dispatchers.IO) { runCatching { client.objectInfo(trida) }.getOrNull() } == null) {
-                throw ComfyException(
-                    "chybi $trida",
-                    when (trida) {
-                        b.ULOZ_CLASS, b.SPOJ_CLASS -> t(cz.promptlab.h3video.comfy.SbHudbaBuilder.CHYBI_BALIK)
-                        else -> t("Na serveru chybí uzel %s – aktualizuj ComfyUI.").format(trida)
-                    },
-                )
-            }
-        }
-        val (vw, vh) = r.vystup(w, h)
-        rozliseni = "${w}×$h → ${vw}×$vh"
-        val film = b.zVystupu(z.soubor, z.slozka)
-        val casti = r.casti(z.sekundy, z.zmereno)
-
-        if (casti.size > 1) {
-            val spoj = withContext(Dispatchers.IO) { runCatching { client.objectInfo(b.SPOJ_CLASS) }.getOrNull() }
-            val umi = spoj?.optJSONObject("input")?.optJSONObject("optional")?.has("prekryv") == true
-            if (!umi) throw ComfyException("spoj bez prekryvu", t(cz.promptlab.h3video.comfy.SbHudbaBuilder.CHYBI_BALIK))
-        }
-        ostreniCasti = casti.size
-        val prace = casti.map { vw.toDouble() * vh * it.snimku / 1_000_000.0 }
         val effective = params.copy(seed = z.seed)
-        val hotove = mutableListOf<String>()
-        casti.forEachIndexed { i, cast ->
-            ostreniCast = i; ostreniSpojeni = false
-            ostreniZbyva = prace.drop(i).sum()
-            val poznamka = if (casti.size > 1) t("Regeneruji 2K – část %d ze %d").format(i + 1, casti.size) else t("Regeneruji 2K")
-            ostreniFaze = poznamka
-            zajistiRamProOstreni(client, RAM_REGEN, poznamka)
-            ostreniCastOd = System.currentTimeMillis()
-            val okno = cast.takeIf { casti.size > 1 }
-            val pid = odesliCast(client, r.buildCast(film, okno, w, h, r.promptOkna(okno, z.repliky, z.prompt)))
-            var jmeno: String? = null
-            var pokus = 0
-            while (jmeno == null && pokus++ < MAX_DOWNLOAD_ATTEMPTS) {
-                jmeno = r.ulozenaCast(withContext(Dispatchers.IO) { client.history(pid) })
-                if (jmeno == null) delay(2000L)
-            }
-            hotove += jmeno ?: throw ComfyException(
-                "cast chybi", t("Část %d se na serveru neuložila.").format(i + 1),
-            )
-            zapisTempoOstreni(prace[i])
-        }
-        ostreniCast = casti.size; ostreniSpojeni = true
-        ostreniZbyva = 0.0
-        ostreniCastOd = System.currentTimeMillis()
-        ostreniFaze = t("Spojuji části")
-        publish(Stage.MUXING, 0.86f, note = ostreniFaze)
-        odesliHlavni(client, r.buildSpojeni(film, hotove, z.prefix), effective)
+        odesliHlavni(client, krok.wf, effective)
         finishFromHistory(client, settings.activePromptId ?: return, effective)
+    }
+
+    private fun castiBehu(client: ComfyClient) = object : cz.promptlab.h3video.beh.VicekrokoveBehy.CastiBehu {
+        override suspend fun odesliCast(wf: JSONObject): String = this@GenerationEngine.odesliCast(client, wf)
+        override suspend fun historie(promptId: String): JSONObject? =
+            withContext(Dispatchers.IO) { client.history(promptId) }
+        override suspend fun zajistiRam(odhad: Long, poznamka: String?) {
+            zajistiRamProOstreni(client, odhad, poznamka)
+            ostreniCastOd = System.currentTimeMillis()
+        }
+        override fun stav(cast: Int, casti: Int, spojeni: Boolean, zbyva: Double, poznamka: String?) {
+            ostreniCast = cast; ostreniCasti = casti; ostreniSpojeni = spojeni; ostreniZbyva = zbyva
+            ostreniCastOd = System.currentTimeMillis()
+            if (poznamka != null) ostreniFaze = poznamka
+            if (spojeni) publish(Stage.MUXING, 0.86f, note = ostreniFaze)
+        }
+        override fun hotovaPrace(prace: Double) = zapisTempoOstreni(prace)
+        override fun rozliseni(text: String) { rozliseni = text }
     }
 
     private suspend fun odesliCast(client: ComfyClient, wf: JSONObject): String {
         resetRun()
         nodeClasses = cz.promptlab.h3video.comfy.SbOstreniBuilder.nodeClasses(wf)
+        zajistiModely(wf)
         val pid = UUID.randomUUID().toString().lowercase()
         logSince = runCatching { client.nodeWarnings().lastOrNull()?.first }.getOrNull()
         publish(Stage.QUEUED, 0.06f)
@@ -2087,6 +1423,7 @@ object GenerationEngine {
         nodeClasses = cz.promptlab.h3video.comfy.SbOstreniBuilder.nodeClasses(wf)
         runModel = "" to ""
         plannedSteps = 0
+        zajistiModely(wf)
         val pid = UUID.randomUUID().toString().lowercase()
         logSince = runCatching { client.nodeWarnings().lastOrNull()?.first }.getOrNull()
         publish(Stage.QUEUED, 0.06f)
@@ -2109,39 +1446,13 @@ object GenerationEngine {
     }
 
     private suspend fun zajistiRamProOstreni(client: ComfyClient, odhad: Long, poznamka: String? = null) {
-        val b = cz.promptlab.h3video.comfy.SbOstreniBuilder
-        while (true) {
-            val uloh = withContext(Dispatchers.IO) { client.pocetUloh() }
-            if (uloh == 0) break
-            publish(Stage.QUEUED, 0.06f, note = t("Čekám, až server dokončí jiné úlohy"))
-            delay(5000L)
-        }
-        var uvolneno = false
-        for (pokus in 0 until 3) {
-            val stats = withContext(Dispatchers.IO) { runCatching { client.systemStats() }.getOrNull() }
-            val volno = stats?.let { ComfyClient.ramZe(it) }?.first
-            if (volno != null && b.staci(volno, odhad)) {
-                if (poznamka != null) publish(Stage.REFERENCES, progressNow(), note = poznamka)
-                return
+        cz.promptlab.h3video.beh.VicekrokoveBehy.zajistiRam(client, odhad, poznamka) { text, faze ->
+            when (faze) {
+                cz.promptlab.h3video.beh.VicekrokoveBehy.FazeRam.FRONTA -> publish(Stage.QUEUED, 0.06f, note = text)
+                cz.promptlab.h3video.beh.VicekrokoveBehy.FazeRam.UVOLNUJI -> publish(Stage.UPLOADING, 0.03f, note = text)
+                cz.promptlab.h3video.beh.VicekrokoveBehy.FazeRam.STACI -> publish(Stage.REFERENCES, progressNow(), note = text)
             }
-
-            if (stats != null && ComfyClient.smiUvolnit(stats) && !uvolneno) {
-                publish(Stage.UPLOADING, 0.03f, note = t("Uvolňuji paměť serveru"))
-                withContext(Dispatchers.IO) { client.freeMemory() }
-                uvolneno = true
-            }
-            delay(3000L * (pokus + 1))
         }
-        val volno = withContext(Dispatchers.IO) {
-            runCatching { ComfyClient.ramZe(client.systemStats())?.first }.getOrNull()
-        }
-        if (volno != null && b.staci(volno, odhad)) return
-        throw ComfyException(
-            "malo ram",
-            if (volno == null) t("Nepodařilo se zjistit volnou paměť počítače, doostření se nespustí.")
-            else t("Na počítači je volných jen %s GB RAM, doostření potřebuje %s GB. Zavři, co paměť drží, a zkus to znovu.")
-                .format(b.gb(volno), b.gb(b.potreba(odhad))),
-        )
     }
 
     private val verzeBehu by lazy { app.getSharedPreferences("verze_behu", Context.MODE_PRIVATE) }
@@ -2151,27 +1462,10 @@ object GenerationEngine {
         params: GenParams,
         z: cz.promptlab.h3video.data.SbPostprodukceZadani,
     ) {
-        val b = cz.promptlab.h3video.comfy.SbPostprodukceBuilder
-        val url = client.viewUrl(z.soubor, z.slozka, "output")
-        if (withContext(Dispatchers.IO) { client.existuje(url) } == false) throw ComfyException(
-            "film chybi", t("Film už na serveru není."),
-        )
-        val trida = when (z.druh) { b.DRUH_TITULKY -> b.TITULKY_CLASS; b.DRUH_RUCHY -> b.RUCHY_CLASS; else -> b.AKCE_CLASS }
-        val info = withContext(Dispatchers.IO) { runCatching { client.objectInfo(trida) }.getOrNull() }
-            ?: throw ComfyException("chybi $trida", t(CHYBI_POSTPRODUKCE))
-
-        if (z.druh == b.DRUH_AKCE && z.styl in b.AKCE_STYLY && z.styl != b.AKCE_NARAZ &&
-            info.optJSONObject("input")?.optJSONObject("optional")?.has("styl") != true
-        ) throw ComfyException("akce bez stylu", t(CHYBI_POSTPRODUKCE))
-        val video = cz.promptlab.h3video.comfy.SbHudbaBuilder.zVystupu(z.soubor, z.slozka)
-        val wf = when (z.druh) {
-            b.DRUH_TITULKY -> b.buildTitulky(video, z.styl, z.plan, z.zvukKoren)
-            b.DRUH_RUCHY -> b.buildRuchy(video, z.seed, b.kontextRuchu(z.prompt))
-            else -> b.buildAkce(video, z.plan, z.styl)
-        }
+        val krok = cz.promptlab.h3video.beh.VicekrokoveBehy.postprodukce(z, cz.promptlab.h3video.beh.KomfyUzly(client))
         val effective = params.copy(seed = z.seed)
         postOd = System.currentTimeMillis()
-        odesliHlavni(client, wf, effective)
+        odesliHlavni(client, krok.wf, effective)
         finishFromHistory(client, settings.activePromptId ?: return, effective)
     }
 
@@ -2186,15 +1480,6 @@ object GenerationEngine {
             history.update(koren.copy(casyTitulku = cz.promptlab.h3video.data.TitulkyCasy.zeServeru(koren.casyTitulku, plan, casy)))
         }
     }
-
-    private const val CHYBI_SEEDVC =
-        "Na serveru chybí balík ComfyUI_Seed-VC a jeho modely v models/TTS – nainstaluj je a restartuj ComfyUI."
-
-    private const val CHYBI_PREVIS =
-        "Na serveru chybí balík ComfyUI-PocketPrevis – nainstaluj ho v ComfyUI a restartuj server."
-
-    private val CHYBI_POSTPRODUKCE: String get() =
-        "Na serveru chybí balík ComfyUI-PocketPostprodukce – nainstaluj ho v ComfyUI a restartuj server."
 
     private fun postFaze(): String? {
         val druh = postDruh ?: return null
@@ -2217,19 +1502,6 @@ object GenerationEngine {
         val stare = odhadyOstreni.getFloat(klic, 0f).toDouble()
         val tempo = if (stare <= 0.0) nove else stare * 0.5 + nove * 0.5
         odhadyOstreni.edit().putFloat(klic, tempo.toFloat()).apply()
-    }
-
-    @Volatile private var umiUklid: Boolean? = null
-
-    private suspend fun serverUmiUklid(client: ComfyClient): Boolean {
-        umiUklid?.let { return it }
-        val zjisteno = withContext(Dispatchers.IO) {
-            runCatching {
-                client.objectInfo(Trellis2Builder.TRIDA_UKLIDU) != null
-            }.getOrDefault(false)
-        }
-        umiUklid = zjisteno
-        return zjisteno
     }
 
     private fun uvolniGrafikuPoBehu() {
@@ -2452,9 +1724,9 @@ object GenerationEngine {
                 throw e
             } catch (e: Exception) {
                 if (++attempt >= MAX_SUBMIT_ATTEMPTS) throw ComfyException(
-                    "upload net", t("Nedaří se spojit se serverem ComfyUI.\n\n" +
-                        "Zkontroluj, že počítač běží, ComfyUI je spuštěné s parametrem " +
-                        "--listen 0.0.0.0 a že jsi ve stejné síti / na Tailscale.")
+                    "upload net", t("Nedaří se spojit s počítačem.\n\nZkontroluj, že počítač je zapnutý a že na něm " +
+                        "i v telefonu běží Tailscale (přihlášený stejným účtem). Samotné ComfyUI " +
+                        "bez PocketComfy musí běžet s parametrem --listen 0.0.0.0.")
                 )
                 delay(2000L * attempt.coerceAtMost(5))
             }
@@ -3132,6 +2404,8 @@ object GenerationEngine {
             preparing = isPreparing,
             transferDone = transferDone,
             transferTotal = transferTotal,
+            modelyStazeno = stahovaniModelu?.stazeno ?: 0L,
+            modelyCelkem = stahovaniModelu?.celkem ?: 0L,
             preview = preview,
             vylepseneZadani = vylepseneZadani,
             note = note ?: vylepseniPreskoceno,

@@ -1,4 +1,3 @@
-
 import json
 import math
 import os
@@ -27,7 +26,6 @@ def _f(d, k, v):
         return v
 
 
-
 def objekt(o):
     tvar = o.get('tvar', 'kvadr')
     x, y, z = _f(o, 'x', 0), _f(o, 'y', 0), _f(o, 'z', 0)
@@ -54,7 +52,6 @@ def objekt(o):
 
 for o in S.get('objekty', []):
     objekt(o)
-
 
 
 def figurina(i, vyska):
@@ -89,7 +86,6 @@ def figurina(i, vyska):
         return e
 
     trup = kloub('trupk', (0, 0, 0.93), root)
-
     dil('cyl', (0, 0, 0.32), (0.21, 0.6), trup, 'trup').scale[1] = 0.62
     dil('cyl', (0, 0, 0.0), (0.19, 0.16), trup, 'panev').scale[1] = 0.65
     dil('cyl', (0, 0, 0.67), (0.05, 0.12), trup, 'krk')
@@ -148,7 +144,6 @@ for i, p in enumerate(S.get('postavy', [])[:3]):
                 o.keyframe_insert('rotation_euler', frame=f)
     POSTAVY.append(root)
 
-
 bpy.ops.object.camera_add(location=(0, 0, 1.5))
 cam = bpy.context.object
 sc.camera = cam
@@ -173,7 +168,6 @@ sc.render.resolution_x, sc.render.resolution_y = int(S['sirka']), int(S['vyska']
 sc.render.resolution_percentage = 100
 sc.render.fps = FPS
 sc.frame_start, sc.frame_end = 1, N
-
 
 hloubky = []
 for f in sorted({1, N, *[1 + (N - 1) * i // 5 for i in range(6)]}):
@@ -200,7 +194,6 @@ else:
     NEAR, FAR = 0.5, 20.0
 if FAR - NEAR < 1.0:
     FAR = NEAR + 1.0
-
 
 m = bpy.data.materials.new('Hloubka')
 m.use_nodes = True

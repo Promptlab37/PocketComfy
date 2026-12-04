@@ -1,0 +1,356 @@
+package cz.promptlab.h3video.server
+
+import cz.promptlab.h3video.beh.BehKarty
+import cz.promptlab.h3video.beh.FazeBehu
+import cz.promptlab.h3video.beh.HlaseniBehu
+import cz.promptlab.h3video.beh.JsonKodek
+import cz.promptlab.h3video.beh.KartyBehu
+import cz.promptlab.h3video.beh.NahraneSoubory
+import cz.promptlab.h3video.beh.VysledekBehu
+import cz.promptlab.h3video.beh.ZadaniBehu
+import cz.promptlab.h3video.comfy.ComfyException
+import cz.promptlab.h3video.data.Mode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+private typealias FilmKarty = suspend (File) -> Pair<ZadaniBehu, NahraneSoubory>
+
+interface VstupySluzby {
+    suspend fun stahni(jmeno: String, cil: File)
+    fun rozmery(f: File): Pair<Int, Int>?
+}
+
+interface Spoustec {
+    suspend fun spust(z: ZadaniBehu, n: NahraneSoubory, h: HlaseniBehu): VysledekBehu
+    fun zrus()
+
+    fun most(): cz.promptlab.h3video.beh.RetezUseku.Most? = null
+}
+
+class BehSluzba(
+    private val komfy: KomfyMost?,
+
+    private val claude: cz.promptlab.h3video.beh.ClaudePisatel? = null,
+
+    private val spoustec: () -> Spoustec? = { null },
+
+    private val higgsUrl: String? = null,
+
+    private val nastaveni: Nastaveni? = null,
+
+    private val vstupySluzby: VstupySluzby? = null,
+
+    private val modelyUrl: String? = null,
+
+    private val intervalSouhlasu: Long = 1_000,
+) {
+    class Beh(val id: String, val karta: Mode, val vytvoreno: Long) {
+        @Volatile var faze: FazeBehu = FazeBehu.CEKA
+        @Volatile var postup: Float = 0f
+        @Volatile var poznamka: String? = null
+        @Volatile var promptId: String? = null
+        @Volatile var vysledek: VysledekBehu? = null
+        @Volatile var chyba: String? = null
+        @Volatile var job: Job? = null
+        @Volatile var behKarty: Spoustec? = null
+
+        @Volatile var kroky: List<VysledekBehu>? = null
+        @Volatile var pocetKroku: Int = 1
+
+        @Volatile var stahovani: cz.promptlab.h3video.comfy.ZajisteniModelu.Prubeh? = null
+
+        @Volatile var licence: List<cz.promptlab.h3video.comfy.ModelyServeru.Licence> = emptyList()
+
+        fun json(): JSONObject = JSONObject()
+            .put("stahovani_modelu", stahovani?.let {
+                JSONObject().put("stazeno", it.stazeno).put("celkem", it.celkem).put("souboru", it.souboru)
+            } ?: JSONObject.NULL)
+            .put("licence", JSONArray(licence.map {
+                JSONObject().put("id", it.id).put("nazev", it.nazev).put("odkaz", it.odkaz)
+                    .put("mimo_uzemi", JSONArray(it.mimoUzemi))
+            }))
+            .put("id", id).put("karta", karta.name).put("vytvoreno", vytvoreno)
+            .put("stav", faze.name).put("postup", postup.toDouble())
+            .put("poznamka", poznamka ?: JSONObject.NULL)
+            .put("prompt_id", promptId ?: JSONObject.NULL)
+            .put("chyba", chyba ?: JSONObject.NULL)
+            .put("vysledky", JSONArray(vysledek?.vystupy.orEmpty().map {
+                JSONObject().put("soubor", it.soubor).put("podslozka", it.podslozka).put("typ", it.typ)
+                    .put("druh", it.druh).put("uzel", it.uzel)
+            }))
+            .put("texty", JSONArray(vysledek?.texty.orEmpty()))
+            .put("seed", vysledek?.seed ?: JSONObject.NULL)
+            .put("vylepsene_zadani", vysledek?.vylepseneZadani ?: JSONObject.NULL)
+            .put("pocet_kroku", pocetKroku)
+            .put("kroky", kroky?.let { k -> JSONArray(k.map { v ->
+                JSONObject().put("prompt_id", v.promptId).put("seed", v.seed)
+                    .put("vylepsene_zadani", v.vylepseneZadani ?: JSONObject.NULL)
+                    .put("vysledky", JSONArray(v.vystupy.map {
+                        JSONObject().put("soubor", it.soubor).put("podslozka", it.podslozka).put("typ", it.typ)
+                            .put("druh", it.druh).put("uzel", it.uzel)
+                    }))
+            }) } ?: JSONObject.NULL)
+    }
+
+    private val behy = ConcurrentHashMap<String, Beh>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun spust(telo: JSONObject): Beh {
+        val mode = telo.optString("karta").let { k ->
+            Mode.entries.firstOrNull { it.name == k }
+                ?: throw ChybaZadani("Neznámá karta „$k“ (umím ${Mode.entries.joinToString { it.name }}).", "karta")
+        }
+        val karta = KartyBehu.karta(mode)
+        val zadaniJson = telo.optJSONObject("zadani") ?: throw ChybaZadani("Chybí „zadani“ (objekt ZadaniBehu).", "zadani")
+        val (zadaniBehu, vstupy, film) = krok(mode, karta, zadaniJson, telo.optJSONObject("vstupy"), "")
+
+        val retezJson = telo.optJSONArray("retez")
+        if (retezJson != null && film != null) throw ChybaZadani("Film z dialogů / scénáře je jeden běh — „retez“ vynech.", "retez")
+        val kroky: List<cz.promptlab.h3video.beh.RetezUseku.Krok>? = retezJson?.let { a ->
+            if (a.length() == 0) throw ChybaZadani("„retez“ je prázdný — pošli další úseky, nebo pole vynech.", "retez")
+            if (a.length() > MAX_KROKU - 1) throw ChybaZadani("Řetěz má nejvýš $MAX_KROKU úseků.", "retez")
+            val prvni = cz.promptlab.h3video.beh.RetezUseku.Krok(zadaniBehu, vstupy, telo.optBoolean("vylepsit", false))
+            listOf(prvni) + (0 until a.length()).map { i ->
+                val o = a.optJSONObject(i) ?: throw ChybaZadani("retez[$i] není objekt.", "retez")
+                val zj = o.optJSONObject("zadani") ?: throw ChybaZadani("retez[$i]: chybí „zadani“.", "retez")
+                val (z, n, _) = krok(mode, karta, zj, o.optJSONObject("vstupy"), "retez[$i]: ")
+                cz.promptlab.h3video.beh.RetezUseku.Krok(z, n, o.optBoolean("vylepsit", false))
+            }
+        }
+        kroky?.forEachIndexed { i, k ->
+            cz.promptlab.h3video.beh.RetezUseku.chybaKroku(k.zadani, i == 0)?.let { throw ChybaZadani(if (i == 0) it else "retez[${i - 1}]: $it", "retez") }
+        }
+        val beh = Beh(UUID.randomUUID().toString(), mode, System.currentTimeMillis())
+        if (kroky != null) beh.pocetKroku = kroky.size
+        val hlaseni = object : HlaseniBehu {
+            override fun stav(faze: FazeBehu, postup: Float, poznamka: String?) {
+                beh.faze = faze
+                beh.postup = maxOf(beh.postup, postup.coerceIn(0f, 1f))
+                beh.poznamka = poznamka
+            }
+            override fun odeslano(promptId: String, graf: JSONObject) { beh.promptId = promptId }
+            override fun stahovaniModelu(prubeh: cz.promptlab.h3video.comfy.ZajisteniModelu.Prubeh?) { beh.stahovani = prubeh }
+
+            override suspend fun souhlasLicence(licence: List<cz.promptlab.h3video.comfy.ModelyServeru.Licence>): Boolean {
+                val url = modelyUrl ?: return false
+                val klient = cz.promptlab.h3video.comfy.ModelyKlient(url)
+                beh.licence = licence
+                try {
+                    while (true) {
+                        val p = kotlinx.coroutines.withContext(Dispatchers.IO) { klient.prehled() }
+                        if (p is cz.promptlab.h3video.comfy.ModelyServeru.Vysledek.Ok &&
+                            p.prehled.souhlasy.containsAll(licence.map { it.id })) return true
+                        kotlinx.coroutines.delay(intervalSouhlasu)
+                    }
+                } finally {
+                    beh.licence = emptyList()
+                }
+            }
+        }
+        val nahrada = spoustec()
+        val bk: Spoustec = nahrada ?: run {
+            val most = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).", "bez_comfy")
+            val k = BehKarty(
+                most.klient, rozmery = { f -> rozmeryVstupu(most, f) }, obrazy = AwtObrazy,
+                claude = ClaudeVolba.proPozadavek(claude, telo),
+                snimkyVidea = { f -> kotlinx.coroutines.withContext(Dispatchers.IO) { SnimkyVidea.konecAZacatek(f) } },
+                namlouvani = higgsUrl?.let { url -> NamlouvaniHiggs(url) { jmeno, cil -> stahniVstup(most, jmeno, cil) } },
+                modely = modelyUrl?.let { cz.promptlab.h3video.comfy.ZajisteniModelu(cz.promptlab.h3video.comfy.ModelyKlient(it)) },
+            )
+            object : Spoustec {
+                override suspend fun spust(z: ZadaniBehu, n: NahraneSoubory, h: HlaseniBehu) = k.spust(z, n, h)
+                override fun zrus() = k.zrus()
+                override fun most(): cz.promptlab.h3video.beh.RetezUseku.Most = k
+            }
+        }
+        if (kroky != null && bk.most() == null) throw ChybaZadani("Řetěz úseků tady nejde spustit.", "retez")
+        beh.behKarty = bk
+        uklid()
+        behy[beh.id] = beh
+        beh.job = scope.launch {
+            try {
+                if (nahrada == null) higgsUrl?.let { uvolniPoHlasech(it, hlaseni) }
+                if (film != null) {
+
+                    hlaseni.stav(FazeBehu.PRIPRAVA, 0.02f, "Skládám film z replik")
+                    val slozka = java.nio.file.Files.createTempDirectory("film_repliky").toFile()
+                    try {
+                        val (z, n) = film(slozka)
+                        beh.vysledek = bk.spust(z, n, hlaseni)
+                    } finally {
+                        slozka.deleteRecursively()
+                    }
+                } else if (kroky != null) {
+                    val v = cz.promptlab.h3video.beh.RetezUseku.spust(kroky, bk.most()!!, hlaseni)
+                    beh.kroky = v.kroky
+                    beh.vysledek = v.kroky.last()
+                } else beh.vysledek = bk.spust(zadaniBehu, vstupy, hlaseni)
+                beh.faze = FazeBehu.HOTOVO
+                beh.postup = 1f
+                beh.poznamka = null
+            } catch (e: CancellationException) {
+                beh.faze = FazeBehu.ZRUSENO
+            } catch (e: ComfyException) {
+                beh.faze = FazeBehu.CHYBA
+                beh.chyba = e.userMessage
+            } catch (e: Exception) {
+                beh.faze = FazeBehu.CHYBA
+                beh.chyba = e.message ?: e.toString()
+            }
+        }
+        return beh
+    }
+
+    private fun krok(mode: Mode, karta: KartyBehu.Karta, zadaniPuvodni: JSONObject, vstupyJson: JSONObject?, pred: String): Triple<ZadaniBehu, NahraneSoubory, FilmKarty?> {
+
+        val zadaniJson = JSONObject(zadaniPuvodni.toString())
+        val sceny = KartyBehu.SCENY_KARET.keys.filter { zadaniJson.has(it) && !zadaniJson.isNull(it) }
+        if (sceny.size > 1) throw ChybaZadani("${pred}Zadání má víc scén najednou (${sceny.joinToString()}).", "karta")
+        val scenaKarty = sceny.firstOrNull()?.let { jmeno ->
+            if (jmeno !in karta.sceny) throw ChybaZadani("${pred}Scéna „$jmeno“ nepatří ke kartě ${mode.name} (čekám ${karta.sceny.joinToString()}).", "karta")
+            val cls = KartyBehu.SCENY_KARET.getValue(jmeno)
+            val o = zadaniJson.getJSONObject(jmeno)
+            zadaniJson.remove(jmeno)
+            try { jmeno to JsonKodek.zJson(o, cls) } catch (e: JsonKodek.KodekChyba) {
+                throw ChybaZadani("${pred}Zadání: $jmeno: ${e.message}", "zadani")
+            }
+        }
+        val zadani = try {
+            val params = zadaniJson.optJSONObject("params") ?: JSONObject()
+
+            params.put("mode", mode.name)
+            nastaveni?.doplnParams(params)
+            zadaniJson.put("params", cz.promptlab.h3video.beh.PrevodZadani.sProfilem(params))
+            if (!zadaniJson.has("t2i")) zadaniJson.put("t2i", karta.t2i)
+            JsonKodek.zJson(zadaniJson, ZadaniBehu::class.java)
+        } catch (e: JsonKodek.KodekChyba) {
+            throw ChybaZadani("${pred}Zadání: ${e.message}", "zadani")
+        }
+        val vstupy = try {
+            JsonKodek.zJson(vstupyJson ?: JSONObject(), NahraneSoubory::class.java)
+        } catch (e: JsonKodek.KodekChyba) {
+            throw ChybaZadani("${pred}Vstupy: ${e.message}", "vstupy")
+        }
+        KartyBehu.chybaZadani(karta, zadani)?.let { throw ChybaZadani(pred + it, "karta") }
+        if (scenaKarty != null && zadani.talkFilm != null) throw ChybaZadani("${pred}Pošli buď hotový „talkFilm“, nebo scénu „${scenaKarty.first}“.", "karta")
+        val film: FilmKarty? = scenaKarty?.let { (_, scena) ->
+            jmenaScenyKarty(scena).forEach { Spolecne.fotka(it) }
+            filmKarty(scena, zadani.params)
+        }
+
+        val sNahravkami = zadani.sbFilmScene?.let { s -> vstupy.copy(sbNahravky = nahravkyFilmu(s) + vstupy.sbNahravky) } ?: vstupy
+        bezpecneVstupy(sNahravkami)
+
+        return Triple(cz.promptlab.h3video.beh.PrevodZadani.jakoAppka(zadani), sNahravkami, film)
+    }
+
+    private fun vstupy(): VstupySluzby = vstupySluzby ?: run {
+        val m = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).", "bez_comfy")
+        object : VstupySluzby {
+            override suspend fun stahni(jmeno: String, cil: File) { stahniVstup(m, jmeno, cil) }
+            override fun rozmery(f: File): Pair<Int, Int>? = rozmeryVstupu(m, f)
+        }
+    }
+
+    private fun filmKarty(scena: Any, p: cz.promptlab.h3video.data.GenParams): FilmKarty = { slozka ->
+        val zdroj = vstupy()
+        val stahni: suspend (String) -> File = { jmeno -> File(slozka, jmeno.replace('/', '_')).also { zdroj.stahni(jmeno, it) } }
+        when (scena) {
+            is cz.promptlab.h3video.data.TalkScene -> cz.promptlab.h3video.beh.FilmZeSceny.dialogy(scena, p, stahni)
+            is cz.promptlab.h3video.data.ObrazkovyScenar -> cz.promptlab.h3video.beh.FilmZeSceny.scenar(scena, p, stahni) { zdroj.rozmery(it) }
+            else -> throw ChybaZadani("Neznámá scéna karty.", "karta")
+        }
+    }
+
+    private fun jmenaScenyKarty(scena: Any): List<String> = when (scena) {
+        is cz.promptlab.h3video.data.TalkScene -> scena.speakers.mapNotNull { it.image } + listOfNotNull(scena.prostredi) +
+            scena.lines.mapNotNull { it.audio }
+        is cz.promptlab.h3video.data.ObrazkovyScenar -> scena.postavy.mapNotNull { it.image } + scena.mista.mapNotNull { it.image } +
+            scena.sceny.mapNotNull { it.obrazek } + scena.sceny.flatMap { c -> c.repliky.mapNotNull { it.audio } }
+        else -> emptyList()
+    }.map { cz.promptlab.h3video.beh.FilmZeSceny.jmeno(it) }
+
+    private fun nahravkyFilmu(s: cz.promptlab.h3video.data.SbFilmScene): Map<File, String> =
+        s.nahravky.values.mapNotNull { cz.promptlab.h3video.data.SbDialogy.nahravkaZ(it)?.soubor }
+            .filter { !it.isAbsolute && it.path.isNotBlank() }
+            .associateWith { cz.promptlab.h3video.beh.FilmZeSceny.jmeno(it) }
+
+    private suspend fun stahniVstup(most: KomfyMost, jmeno: String, cil: File) = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        most.klient.download(most.klient.viewUrl(jmeno.substringAfterLast('/'), jmeno.substringBeforeLast('/', ""), "input"), cil) { _, _ -> }
+    }
+
+    fun beh(id: String): Beh? = behy[id]
+
+    private fun uvolniPoHlasech(url: String, h: HlaseniBehu) {
+        runCatching {
+            val l = cz.promptlab.h3video.higgs.HiggsLauncher(url)
+            h.stav(FazeBehu.PRIPRAVA, 0.01f, "Uvolňuji grafiku po Higgsi")
+            runCatching { l.stopNicNespoustel() }
+            if (l.dramaStav()?.nacteno == true) {
+                h.stav(FazeBehu.PRIPRAVA, 0.016f, "Uvolňuji paměť po Dramě")
+                l.dramaUvolni()
+            }
+        }
+    }
+
+    fun seznam(): List<Beh> = behy.values.sortedByDescending { it.vytvoreno }
+
+    fun zrus(id: String): Beh? {
+        val b = behy[id] ?: return null
+        if (b.faze in setOf(FazeBehu.HOTOVO, FazeBehu.CHYBA, FazeBehu.ZRUSENO)) return b
+        b.behKarty?.zrus()
+        b.job?.cancel()
+        b.faze = FazeBehu.ZRUSENO
+        return b
+    }
+
+    private fun uklid() {
+        if (behy.size < MAX_BEHU) return
+        behy.values.filter { it.faze in setOf(FazeBehu.HOTOVO, FazeBehu.CHYBA, FazeBehu.ZRUSENO) }
+            .sortedBy { it.vytvoreno }.take(behy.size - MAX_BEHU + 1).forEach { behy.remove(it.id) }
+    }
+
+    private fun bezpecneVstupy(n: NahraneSoubory) {
+        val jmena = n.obrazky + n.talkZvuky + n.sbNahravky.values + listOfNotNull(n.video) + listOf(
+            n.hudbaPredloha, n.danceHudba, n.animateVideo, n.interpVideo, n.hlasVideo, n.hlasUkazka,
+            n.scailVideo, n.cnVideo, n.berniniVideo,
+        )
+        jmena.filter { it.isNotBlank() }.forEach { Spolecne.fotka(it) }
+    }
+
+    private fun rozmeryVstupu(most: KomfyMost, f: File): Pair<Int, Int>? = runCatching {
+        val url = most.klient.viewUrl(f.name, f.parent.orEmpty().replace('\\', '/'), "input")
+        val spojeni = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        spojeni.connectTimeout = 5_000
+        spojeni.readTimeout = 30_000
+        try {
+            if (spojeni.responseCode != 200) return null
+            javax.imageio.ImageIO.createImageInputStream(spojeni.inputStream).use { vstup ->
+                val ctecka = javax.imageio.ImageIO.getImageReaders(vstup).asSequence().firstOrNull() ?: return null
+                try {
+                    ctecka.input = vstup
+                    ctecka.getWidth(0) to ctecka.getHeight(0)
+                } finally {
+                    ctecka.dispose()
+                }
+            }
+        } finally {
+            spojeni.disconnect()
+        }
+    }.getOrNull()
+
+    companion object {
+        const val MAX_BEHU = 200
+
+        const val MAX_KROKU = 7
+    }
+}

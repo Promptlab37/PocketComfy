@@ -1,4 +1,3 @@
-
 import json
 import os
 
@@ -78,7 +77,6 @@ class PocketTitulky:
                 'plan_repliky': ('STRING', {'default': '', 'multiline': True}),
             },
             'optional': {
-
                 'zvuk_koren': ('STRING', {'default': '', 'multiline': False}),
             },
         }
@@ -149,7 +147,6 @@ class PocketRuchy:
         return {
             'required': {'video': ('STRING', {'default': '', 'multiline': False})},
             'optional': {
-
                 'kontext': ('STRING', {'default': '', 'multiline': True}),
                 'seed': ('INT', {'default': 1, 'min': 0, 'max': 2 ** 31 - 1}),
             },
@@ -166,7 +163,6 @@ class PocketRuchy:
         return _otisk(video)
 
     def ruchy(self, video, kontext='', seed=1):
-
         from . import ruchy_uzel_v2
         log = log_tisk('PocketRuchy_v1')
         z = ruchy_uzel_v2.vyrob_ruchy(_cesta_videa(video), vystupni_slozka=_vystupni_slozka(), log=log,
@@ -179,8 +175,6 @@ class PocketRuchy:
 NODE_CLASS_MAPPINGS = {'PocketAkcniStrih_v1': PocketAkcniStrih, 'PocketRuchy_v1': PocketRuchy}
 NODE_DISPLAY_NAME_MAPPINGS = {'PocketAkcniStrih_v1': 'Pocket Akční střih v1 (CPU)', 'PocketRuchy_v1': 'Pocket Ruchy v1 (Stable Audio Open)'}
 if BLENDER or os.name == 'nt':
-
-
     NODE_CLASS_MAPPINGS['PocketTitulky_v1'] = PocketTitulky
     NODE_DISPLAY_NAME_MAPPINGS['PocketTitulky_v1'] = 'Pocket Titulky v1 (Blender)'
 else:

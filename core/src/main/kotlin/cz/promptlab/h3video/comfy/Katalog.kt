@@ -130,10 +130,6 @@ object Katalog {
         "https://github.com/Comfy-Org/ComfyUI",
         "H3 Image"
     )
-    private val LTXV = Balik(
-        "ComfyUI-LTXVideo", "https://github.com/Lightricks/ComfyUI-LTXVideo",
-        "LTX 2.5"
-    )
 
     private val POCKETDUCK = Balik(
         SbHudbaBuilder.DUCK_BALIK, "$REPO/ComfyUI-PocketDuckMix", "Film ze storyboardu — Přidat hudbu a Doostřit"
@@ -179,14 +175,6 @@ object Katalog {
     )
 
     private val UZLY: Map<String, Balik> = mapOf(
-        "LTXVAudioVAEEncode" to LTXV,
-        "LTXVConcatAVLatent" to LTXV,
-        "LTXVSeparateAVLatent" to LTXV,
-        "LTXVLatentUpsampler" to LTXV,
-        "LTXVImgToVideoInplace" to LTXV,
-        "LTXVDualCFGGuider" to LTXV,
-        "LTXVPreprocess" to LTXV,
-        "LatentUpscaleModelLoader" to LTXV,
         "KandinskySRModelLoader" to KSR,
         "KandinskySRUpscale" to KSR,
         "Power Lora Loader (rgthree)" to RGTHREE,
@@ -293,26 +281,6 @@ object Katalog {
         "ar_lora_inst_v3abc_comfyui.safetensors" to Soubor(
             "models/loras/yue2", "Film ze storyboardu — podkresová hudba (213 MB, CC BY-NC)",
             "$HF/Mothersuperior/YuE2-instrumental-cot-full-loras/resolve/main/ar_lora_inst_v3abc_comfyui.safetensors"
-        ),
-        "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors" to Soubor(
-            "models/diffusion_models", "LTX 2.5 (21 GB)",
-            "$HF/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
-        ),
-        "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors" to Soubor(
-            "models/text_encoders", "LTX 2.5 (15 GB)",
-            "$HF/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
-        ),
-        "ltx-2.5-video-vae-bf16.safetensors" to Soubor(
-            "models/vae", "Video ze zvuku",
-            "$HF/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors"
-        ),
-        "ltx-2.5-audio-vae-bf16.safetensors" to Soubor(
-            "models/vae", "LTX 2.5 — bez něj se zvuk nedostane do latentu",
-            "$HF/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors"
-        ),
-        "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors" to Soubor(
-            "models/latent_upscale_models", "LTX 2.5 — druhý průchod",
-            "$HF/Lightricks/LTX-2.5/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors"
         ),
 
         "Sakura-TextEncoder-Qwen3VL-4B-Uncensored-bf16.safetensors" to Soubor(

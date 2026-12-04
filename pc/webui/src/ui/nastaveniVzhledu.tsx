@@ -1,0 +1,100 @@
+import { Check } from "lucide-react";
+import { MOTIVY, nastavVzhled, useVzhled, type MotivAppky } from "../vzhled";
+import { karta, NABIZENE, SKUPINY, type IdKarty } from "../karty/karty";
+import { lzeSkryt, nastavViditelnost, useSkryteKarty, zobrazitVsechny } from "../karty/skryte";
+import { t } from "../i18n";
+
+const prechod = (m: MotivAppky) => (m.cta.length > 1 ? `linear-gradient(to bottom right, ${m.cta.join(", ")})` : m.cta[0]);
+
+export function VolbaVzhledu() {
+  const ted = useVzhled();
+  const zvoleny = MOTIVY.find((m) => m.id === ted) ?? MOTIVY[0];
+  return (
+    <section className="grid gap-3 border-t border-obrys pt-6">
+      <div className="flex items-baseline gap-3">
+        <h2 className="text-[15px] font-semibold text-hi">{t("Vzhled")}</h2>
+        <span className="text-sm text-mid">{t(zvoleny.nazev)}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7" role="radiogroup" aria-label={t("Vzhled")}>
+        {MOTIVY.map((m) => {
+          const vybrany = m.id === ted;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={vybrany}
+              onClick={() => nastavVzhled(m.id)}
+              className={
+                "grid gap-1.5 rounded-vyber border p-1.5 text-center transition-colors " +
+                (vybrany ? "border-2 border-primarni p-[5px]" : "border-obrys hover:border-mid/50")
+              }
+            >
+              {                                                                                                }
+              <span className="relative block h-14 overflow-hidden rounded-[10px] p-1.5" style={{ background: m.bg }} aria-hidden>
+                <span className="block h-[18px] rounded-[5px] border" style={{ background: m.surface1, borderColor: m.outline }} />
+                <span className="absolute inset-x-1.5 bottom-1.5 block h-3.5 rounded-[7px]" style={{ background: prechod(m) }} />
+              </span>
+              <span className={`text-xs font-semibold ${vybrany ? "text-hi" : "text-mid"}`}>{t(m.nazev)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function KartyVAplikaci() {
+  const skryte = useSkryteKarty();
+  const zobrazeno = NABIZENE.filter((k) => !skryte.has(k)).length;
+  return (
+    <section className="grid gap-4 border-t border-obrys pt-6">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="text-[15px] font-semibold text-hi">{t("Karty v aplikaci")}</h2>
+        <span className="text-sm text-mid">{t("Zobrazeno {n} z {celkem}", { n: zobrazeno, celkem: NABIZENE.length })}</span>
+        {skryte.size ? (
+          <button type="button" onClick={zobrazitVsechny} className="ml-auto text-[13px] font-semibold text-akcent hover:text-hi">
+            {t("Zobrazit všechny")}
+          </button>
+        ) : null}
+      </div>
+      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {SKUPINY.map((s) => (
+          <div key={s.id} className="karta grid content-start gap-1 px-3.5 py-3">
+            <div className="nadpis-sekce px-1 pb-1">{t(s.title)}</div>
+            {s.karty.map((id) => (
+              <RadekKarty key={id} id={id} skryta={skryte.has(id)} jdeZmenit={skryte.has(id) || lzeSkryt(id, skryte)} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function RadekKarty({ id, skryta, jdeZmenit }: { id: IdKarty; skryta: boolean; jdeZmenit: boolean }) {
+  const k = karta(id);
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={!skryta}
+      disabled={!jdeZmenit}
+      title={jdeZmenit ? undefined : t("Poslední kartu skrýt nejde")}
+      onClick={() => nastavViditelnost(id, skryta)}
+      className="flex items-center gap-3 rounded-[10px] px-1 py-1.5 text-left transition-colors hover:bg-plocha3/60 disabled:cursor-not-allowed"
+    >
+      <span
+        className={
+          "grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border-2 " +
+          (skryta ? "border-low" : "vypln-cta border-transparent") +
+          (jdeZmenit ? "" : " opacity-50")
+        }
+        aria-hidden
+      >
+        {skryta ? null : <Check size={14} strokeWidth={3} />}
+      </span>
+      <span className={`text-[15px] ${skryta ? "text-mid" : "text-hi"}`}>{t(k.title)}</span>
+    </button>
+  );
+}

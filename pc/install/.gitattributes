@@ -1,0 +1,3 @@
+# Skripty pro Windows: v repu i v pracovní kopii CRLF (cmd.exe s LF čte .bat chybně), .ps1 s BOM beze změny.
+*.bat text eol=crlf
+*.ps1 text eol=crlf

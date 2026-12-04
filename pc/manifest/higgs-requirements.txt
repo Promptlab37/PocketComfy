@@ -1,0 +1,23 @@
+
+torch>=2.8.0
+torchaudio>=2.8.0
+transformers>=5.3.0,<5.6.0
+accelerate
+safetensors
+tokenizers
+huggingface_hub
+numpy
+soundfile
+librosa
+fastapi>=0.110
+uvicorn[standard]
+python-multipart
+tqdm
+num2words          # Czech text normalization (numbers/dates/currency -> words)
+pydub              # audio helpers (MP3/OGG export uses ffmpeg directly)
+requests           # Ollama LLM klient (llm.py, memory.py)
+faster-whisper     # živý přepis v Rozhovoru (live_asr.py)
+cryptography       # self-signed certifikát pro HTTPS na síti (serve_lan.py)
+qrcode[pil]        # QR kód pro vzdálený přístup (serve_remote.py)
+pywebview          # desktopové okno aplikace (desktop.py)
+ddgs               # vyhledávání na webu pro Rozhovor (websearch.py)

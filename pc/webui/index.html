@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#121614" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>PocketComfy</title>
+    <!-- Vzhled z Nastavení (src/vzhled) dřív, než se stránka vykreslí — jinak by problikl výchozí. -->
+    <script>
+      try {
+        var v = localStorage.getItem("pocketcomfy.vzhled");
+        if (v && /^[A-Z_]+$/.test(v)) document.documentElement.setAttribute("data-vzhled", v);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="koren"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,246 @@
+@import "tailwindcss";
+@import "./vzhled/motivy.gen.css";
+
+/* Písma appky (OFL, viz public/pisma/licence_pisma_OFL.txt). */
+@font-face {
+  font-family: "Unbounded";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/pisma/unbounded_600.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/pisma/manrope_400.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/pisma/manrope_500.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/pisma/manrope_600.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/pisma/manrope_700.ttf") format("truetype");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/pisma/jetbrainsmono_500.ttf") format("truetype");
+}
+
+/*
+ * Vzhledy (motivy) appky: 7 sad proměnných, přepíná je atribut <html data-vzhled="…"> (src/vzhled). Hodnoty jsou
+ * vygenerované z appky (skripty/z_appky.mjs ← app/…/ui/theme/Theme.kt), ve stránkách se píší jen třídy z @theme
+ * níž (bg-plocha1, text-mid, vypln-cta…) — nikdy hexa barva.
+ */
+
+/* Společné pro všechny vzhledy — v appce pevné barvy (Theme.kt: Ok, Amber, Danger) a závoj přes fotky a videa. */
+:root {
+  /* Zvýšená plocha (najetí myší, vypnuté tlačítko) — půl cesty mezi plochou a obrysem vzhledu. */
+  --barva-plocha3: color-mix(in srgb, var(--barva-plocha1) 50%, var(--barva-obrys));
+  --barva-ok: #4ade80;
+  --barva-varovani: #ffb86b;
+  --barva-chyba: #ff6b6b;
+  /* Závoj přes náhled fotky/videa (tlačítka a štítky na obrázku): vždy tmavý a písmo na něm bílé, v každém vzhledu. */
+  --barva-zavoj: #000000;
+  --barva-na-zavoji: #ffffff;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-pozadi: var(--barva-pozadi);
+  --color-plocha1: var(--barva-plocha1);
+  --color-plocha2: var(--barva-plocha2);
+  --color-plocha3: var(--barva-plocha3);
+  --color-obrys: var(--barva-obrys);
+  --color-primarni: var(--barva-primarni);
+  --color-akcent: var(--barva-akcent);
+  --color-na-akcentu: var(--barva-na-akcentu);
+  --color-popisek: var(--barva-popisek);
+  --color-hi: var(--barva-text-hi);
+  --color-mid: var(--barva-text-mid);
+  --color-low: var(--barva-text-low);
+  --color-ok: var(--barva-ok);
+  --color-varovani: var(--barva-varovani);
+  --color-chyba: var(--barva-chyba);
+  --color-zavoj: var(--barva-zavoj);
+  --color-na-zavoji: var(--barva-na-zavoji);
+  --font-nadpis: var(--pismo-nadpis);
+  --font-text: var(--pismo-text);
+  --font-kod: "JetBrains Mono", ui-monospace, monospace;
+  /* Zaoblení jako appka (Components.kt): sekce 18, tlačítko a pás karet 16, výběr 14, položka pásu 12. */
+  --radius-karta: 18px;
+  --radius-tlacitko: 16px;
+  --radius-vyber: 14px;
+  --radius-polozka: 12px;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background-color: var(--barva-pozadi);
+  color: var(--barva-text-hi);
+  font-family: var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Záře vzhledu v pozadí (appka: pozadiAplikace) — pevně k oknu, obsah se posouvá přes ni. */
+body {
+  background-image: var(--zare);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+#koren {
+  min-height: 100vh;
+}
+
+/* Karta: jemný přechod ploch (Surface2 → Surface1), obrys, zaoblení sekce appky. */
+.karta {
+  background: linear-gradient(180deg, var(--barva-plocha1) 0%, var(--barva-plocha2) 100%);
+  border: 1px solid var(--barva-obrys);
+  border-radius: var(--radius-karta);
+}
+
+/* Třídy komponent ve vrstvě components — utility (disabled:bg-none, text-…) je smí přebít. */
+@layer components {
+  /*
+   * Výplň hlavního tlačítka a vybrané záložky (appka: AccentBrush = přechod `cta` vzhledu, písmo `naAkcentu`).
+   * Clona je u vzhledů, kde by bílé písmo na části přechodu nemělo kontrast 4,5 : 1 (viz motivy.gen.css).
+   */
+  .vypln-cta {
+    background-image: var(--cta-clona), var(--prechod-cta);
+    color: var(--barva-na-akcentu);
+  }
+  .vypln-cta:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  /* Nadpis sekce (appka: nadpisSekceStyl) — u vzhledů PromptLab technický popisek v mono písmu verzálkami. */
+  .nadpis-sekce {
+    font-family: var(--nadpis-sekce-pismo);
+    font-size: var(--nadpis-sekce-velikost);
+    font-weight: var(--nadpis-sekce-tloustka);
+    letter-spacing: var(--nadpis-sekce-rozestup);
+    text-transform: var(--nadpis-sekce-verzalky);
+    color: var(--barva-popisek);
+    line-height: 1.4;
+  }
+
+  /* Vybraná pilulka (appka: Pill) — obrys v primární barvě a přechod z ní do průhledna. */
+  .pilulka-vybrana {
+    border-color: var(--barva-primarni);
+    background-image: linear-gradient(to bottom right, color-mix(in srgb, var(--barva-primarni) 30%, transparent), transparent);
+    color: var(--barva-text-hi);
+  }
+}
+
+/* Posuvník ve stylu appky: tenká dráha, kulatý jezdec v primární barvě. */
+input[type="range"].posuvnik {
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].posuvnik::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--barva-primarni) 0%,
+    var(--barva-primarni) var(--podil, 0%),
+    var(--barva-obrys) var(--podil, 0%),
+    var(--barva-obrys) 100%
+  );
+}
+input[type="range"].posuvnik::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--barva-akcent);
+  border: 3px solid var(--barva-pozadi);
+  box-shadow: 0 0 0 1px var(--barva-primarni);
+}
+input[type="range"].posuvnik::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--barva-obrys);
+}
+input[type="range"].posuvnik::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--barva-primarni);
+}
+input[type="range"].posuvnik::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--barva-akcent);
+  border: 3px solid var(--barva-pozadi);
+  box-shadow: 0 0 0 1px var(--barva-primarni);
+}
+
+/* Posuvník stránky v barvách motivu. */
+* {
+  scrollbar-color: var(--barva-obrys) transparent;
+  scrollbar-width: thin;
+}
+
+textarea,
+input[type="text"],
+input[type="number"] {
+  font-family: var(--font-text);
+}
+
+/* Viditelné zaměření z klávesnice (myš ho neukazuje). */
+:focus-visible {
+  outline: 2px solid var(--barva-primarni);
+  outline-offset: 2px;
+}
+/* Textová pole: obrys i při kliknutí myší (prohlížeč u nich :focus-visible hlásí vždy). */
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--barva-primarni);
+  outline-offset: 1px;
+}
+/* Pole, kterému fokus kreslí jeho rám (velké pole zadání). */
+.bez-obrysu:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes pulz {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulz {
+  animation: pulz 1.6s ease-in-out infinite;
+}

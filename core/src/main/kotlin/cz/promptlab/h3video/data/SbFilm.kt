@@ -1630,7 +1630,9 @@ data class SbFilmScene(
 
     val sKnihovnou: Boolean get() = seStoryboardem
 
-    fun jmenoFotky(f: File): String? = jmenaFotek[f.absolutePath]?.takeIf { it.isNotBlank() }
+    fun jmenoFotky(f: File): String? =
+
+        (jmenaFotek[f.absolutePath] ?: jmenaFotek[f.path.replace('\\', '/')] ?: jmenaFotek[f.name])?.takeIf { it.isNotBlank() }
 
     val uploadImages: List<File>
         get() = listOfNotNull(storyboard.takeIf { seStoryboardem }) + SbKnihovnaFilm.fotky(this).map { it.soubor } +

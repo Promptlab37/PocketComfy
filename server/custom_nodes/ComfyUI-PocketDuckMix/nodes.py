@@ -1,4 +1,3 @@
-
 import json
 import math
 
@@ -25,7 +24,6 @@ def _db(power):
 
 def _power(x):
     return float(np.mean(np.square(x))) if x.size else 0.0
-
 
 
 
@@ -89,7 +87,6 @@ def _limiter_gain(x, sr, strop_db):
 
 
 
-
 def vad(power_mono, sr):
     f = max(1, int(P['frame_s'] * sr)); n = len(power_mono) // f
     if n == 0:
@@ -143,7 +140,6 @@ def smichej(dlg, mus, sr, pod_reci_db=20.0, fade_in_s=0.5, fade_out_s=2.0, cil_l
     hud_db = _db(pm[:platna].mean())
     rec_okna = [_db(pd[S(a):S(b)].mean()) for a, b in okna]
 
-
     k = max(1, int(P['lokalni_s'] * sr))
     c = np.concatenate([[0.0], np.cumsum(pm)])
     idx = np.arange(n)
@@ -184,7 +180,6 @@ def smichej(dlg, mus, sr, pod_reci_db=20.0, fade_in_s=0.5, fade_out_s=2.0, cil_l
                 korekce[i] -= (pod_reci_db - p)
 
     mix = dlg + hudba
-
     vstup_lufs = lufs(mix, sr)
     zisk_db = (cil_lufs - vstup_lufs) if vstup_lufs > -70 else 0.0
     strop_lim = tp_db - 0.1
@@ -206,7 +201,6 @@ def smichej(dlg, mus, sr, pod_reci_db=20.0, fade_in_s=0.5, fade_out_s=2.0, cil_l
     y = y * lim[None, :]
     l_out = lufs(y, sr); tp = true_peak_db(y)
 
-
     gfin = 10 ** (zisk_db / 20) * lim
     repliky = []
     for (a, b), kor in zip(okna, korekce):
@@ -225,7 +219,6 @@ def smichej(dlg, mus, sr, pod_reci_db=20.0, fade_in_s=0.5, fade_out_s=2.0, cil_l
         prosel=bool(all(r['ok'] for r in repliky) and abs(l_out - cil_lufs) <= 1.0 and tp <= tp_db + 1e-6),
     )
     return y.astype(np.float32), zprava
-
 
 
 

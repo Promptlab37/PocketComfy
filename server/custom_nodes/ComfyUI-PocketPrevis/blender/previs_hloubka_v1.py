@@ -1,4 +1,3 @@
-
 import json
 import math
 import os
@@ -27,7 +26,6 @@ def _f(d, k, v):
         return v
 
 
-
 def objekt(o):
     tvar = o.get('tvar', 'kvadr')
     x, y, z = _f(o, 'x', 0), _f(o, 'y', 0), _f(o, 'z', 0)
@@ -54,7 +52,6 @@ def objekt(o):
 
 for o in S.get('objekty', []):
     objekt(o)
-
 
 
 def figurina(i, vyska):
@@ -115,7 +112,6 @@ for i, p in enumerate(S.get('postavy', [])[:3]):
     root, trup, kycle, kolena, ramena, lokty = figurina(i, vyska)
     smer = cil - start
     if akce == 'stoji':
-
         heading = -math.pi + math.radians(_f(p, 'natoceni', 0))
     else:
         heading = math.atan2(smer.y, smer.x) - math.pi / 2
@@ -152,7 +148,6 @@ def poloha_postavy(idx, f):
     root, vyska = POSTAVY[idx]
     sc.frame_set(f)
     return Vector((root.matrix_world.translation.x, root.matrix_world.translation.y, vyska * 0.75))
-
 
 
 K = S.get('kamera', {})
@@ -213,7 +208,6 @@ sc.render.resolution_percentage = 100
 sc.render.fps = FPS
 sc.frame_start, sc.frame_end = 1, N
 
-
 hloubky = []
 for f in sorted({1, N, *[1 + (N - 1) * i // 5 for i in range(6)]}):
     sc.frame_set(f)
@@ -239,7 +233,6 @@ else:
     NEAR, FAR = 0.5, 20.0
 if FAR - NEAR < 1.0:
     FAR = NEAR + 1.0
-
 
 m = bpy.data.materials.new('Hloubka')
 m.use_nodes = True

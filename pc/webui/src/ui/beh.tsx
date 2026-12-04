@@ -1,0 +1,451 @@
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { FileAudio, FileVideo, ImagePlus, X } from "lucide-react";
+import { hodnotyVyctu, odesliBeh, usePopisKaret, vychoziPole, type PopisKaret, type TeloBehu } from "../api/beh";
+import { nahrajObrazek } from "../api/comfy";
+import { useFormular } from "../stav/formular";
+import { Pilulka, Posuvnik, Prepinac } from "./prvky";
+import { Pokrocile, Sekce } from "./formular";
+import { EditorLor, VolbaSeedu } from "./volby";
+import { t, tk } from "../i18n";
+
+export { usePopisKaret };
+
+export interface ZakladFormulare {
+  params: Record<string, unknown>;
+  seedNahodny: boolean;
+  seed: number;
+}
+
+export const ZAKLAD: ZakladFormulare = { params: {}, seedNahodny: true, seed: 0 };
+
+export function param<T>(popis: PopisKaret | undefined, f: ZakladFormulare, jmeno: string, nahradni: T): T {
+  if (jmeno in f.params) return f.params[jmeno] as T;
+  const v = vychoziPole(popis?.params, jmeno);
+  return (v === undefined || v === null ? nahradni : v) as T;
+}
+
+export type Siroky<T> = T extends string ? string : T extends number ? number : T extends boolean ? boolean : T;
+
+export function poleSceny<T>(popis: PopisKaret | undefined, scena: string, zmenene: Record<string, unknown>, jmeno: string, nahradni: T): Siroky<T> {
+  if (jmeno in zmenene) return zmenene[jmeno] as Siroky<T>;
+  const v = vychoziPole(popis?.sceny[scena], jmeno);
+  return (v === undefined || v === null ? nahradni : v) as Siroky<T>;
+}
+
+export function paramsBehu(f: ZakladFormulare, navic: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    ...f.params,
+    ...navic,
+    randomSeed: f.seedNahodny,
+    ...(f.seedNahodny ? {} : { seed: Math.max(0, Math.floor(f.seed)) }),
+  };
+}
+
+export interface InfoUlohy {
+  zadani: string;
+  nazev: string;
+  pomer: string;
+  sekundy?: number;
+  cesta: string;
+}
+
+const TEXT_BEH_ODESILAM = tk("Odesílám zadání jádru…");
+
+export function useKartaBehu<T extends ZakladFormulare>(klic: string, vychozi: T) {
+  const popis = usePopisKaret();
+  const [f, uprav] = useFormular<T>(klic, vychozi);
+  const [krok, setKrok] = useState<string | null>(null);
+  const odeslani = useMutation({
+    mutationFn: async ({ telo, info }: { telo: TeloBehu; info: InfoUlohy }) => {
+      setKrok(TEXT_BEH_ODESILAM);
+      return odesliBeh(
+        telo,
+        { cesta: info.cesta, zadani: info.zadani, modelTitle: info.nazev, pomer: info.pomer, sekundy: info.sekundy ?? 0 },
+        klic,
+        f as unknown as Record<string, unknown>,
+      );
+    },
+    onSettled: () => setKrok(null),
+  });
+  const upravParams = (zmena: Record<string, unknown>) => uprav((s) => ({ params: { ...s.params, ...zmena } }) as Partial<T>);
+  return { popis, f, uprav, upravParams, odeslani, krok };
+}
+
+export type DruhSouboru = "obrazek" | "video" | "zvuk";
+
+export interface MetaSouboru {
+  sekund: number;
+  sirka: number;
+  vyska: number;
+  snimku: number;
+}
+
+export interface Soubor {
+  jmeno: string;
+  nazev: string;
+  meta: MetaSouboru | null;
+}
+
+function zmerMedia(s: File, druh: DruhSouboru): Promise<MetaSouboru | null> {
+  if (druh === "obrazek") {
+    return new Promise((hotovo) => {
+      const img = new Image();
+      const url = URL.createObjectURL(s);
+      img.addEventListener("load", () => {
+        hotovo({ sekund: 0, sirka: img.naturalWidth, vyska: img.naturalHeight, snimku: 0 });
+        URL.revokeObjectURL(url);
+      });
+      img.addEventListener("error", () => {
+        hotovo(null);
+        URL.revokeObjectURL(url);
+      });
+      img.src = url;
+    });
+  }
+  return new Promise((hotovo) => {
+    const el = document.createElement(druh === "video" ? "video" : "audio");
+    const url = URL.createObjectURL(s);
+    el.preload = "metadata";
+    el.addEventListener("loadedmetadata", () => {
+      const v = el as HTMLVideoElement;
+      const sekund = Number.isFinite(el.duration) ? el.duration : 0;
+      hotovo({ sekund, sirka: v.videoWidth ?? 0, vyska: v.videoHeight ?? 0, snimku: Math.round(sekund * 30) });
+      URL.revokeObjectURL(url);
+    });
+    el.addEventListener("error", () => {
+      hotovo(null);
+      URL.revokeObjectURL(url);
+    });
+    el.src = url;
+  });
+}
+
+export function nahledVstupu(jmeno: string): string {
+  const lomitko = jmeno.lastIndexOf("/");
+  const p = new URLSearchParams({ filename: jmeno.slice(lomitko + 1), subfolder: lomitko >= 0 ? jmeno.slice(0, lomitko) : "", type: "input" });
+  return `/comfy/view?${p}`;
+}
+
+const PRIJIMA: Record<DruhSouboru, string> = { obrazek: "image/*", video: "video/*", zvuk: "audio/*,video/mp4,application/ogg" };
+
+export function SlotSouboru({
+  druh,
+  hodnota,
+  onChange,
+  popisek,
+  ztlumeny,
+}: {
+  druh: DruhSouboru;
+  hodnota: Soubor | null;
+  onChange: (s: Soubor | null) => void;
+  popisek: string;
+  ztlumeny?: boolean;
+}) {
+  const vyber = useRef<HTMLInputElement>(null);
+  const nahrani = useMutation({
+    mutationFn: async (s: File) => {
+      const [jmeno, meta] = await Promise.all([nahrajObrazek(s), zmerMedia(s, druh)]);
+      onChange({ jmeno, nazev: s.name, meta });
+    },
+  });
+  const ikona = druh === "obrazek" ? <ImagePlus size={18} /> : druh === "video" ? <FileVideo size={18} /> : <FileAudio size={18} />;
+  const delka = hodnota?.meta && druh !== "obrazek" ? ` · ${hodnota.meta.sekund.toFixed(1)} s` : "";
+  return (
+    <div className={"grid gap-1.5 " + (ztlumeny ? "opacity-55" : "")}>
+      <span className="text-sm text-mid">{popisek}</span>
+      <div className="flex items-center gap-2">
+        {hodnota && druh === "obrazek" ? (
+          <img src={nahledVstupu(hodnota.jmeno)} alt={popisek} className="h-16 w-16 shrink-0 rounded-xl border border-obrys object-cover" />
+        ) : null}
+        <button
+          type="button"
+          onClick={() => vyber.current?.click()}
+          disabled={nahrani.isPending}
+          className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-dashed border-obrys px-3 text-left text-[13px] font-semibold text-mid hover:border-primarni/60 hover:text-hi disabled:opacity-50"
+        >
+          {ikona}
+          <span className="truncate">{nahrani.isPending ? t("Nahrávám…") : hodnota ? `${hodnota.nazev}${delka}` : t("Vybrat soubor")}</span>
+        </button>
+        {hodnota ? (
+          <button type="button" title={t("Odebrat")} aria-label={t("Odebrat")} onClick={() => onChange(null)} className="rounded-full p-1 text-low hover:text-varovani">
+            <X size={16} />
+          </button>
+        ) : null}
+      </div>
+      {nahrani.isError ? <div className="text-xs text-varovani">{(nahrani.error as Error).message}</div> : null}
+      <input
+        ref={vyber}
+        type="file"
+        accept={PRIJIMA[druh]}
+        hidden
+        onChange={(e) => {
+          const s = e.target.files?.[0];
+          e.target.value = "";
+          if (s) nahrani.mutate(s);
+        }}
+      />
+    </div>
+  );
+}
+
+export function RadaFotek({ fotky, onChange, max, popisek }: { fotky: Soubor[]; onChange: (f: Soubor[]) => void; max: number; popisek: string }) {
+  return (
+    <div className="grid gap-2">
+      {fotky.map((s, i) => (
+        <SlotSouboru
+          key={`${s.jmeno}-${i}`}
+          druh="obrazek"
+          popisek={`${popisek} ${i + 1}`}
+          hodnota={s}
+          onChange={(n) => onChange(n ? fotky.map((x, j) => (j === i ? n : x)) : fotky.filter((_, j) => j !== i))}
+        />
+      ))}
+      {fotky.length < max ? (
+        <SlotSouboru druh="obrazek" popisek={t("Přidat ({pocet}/{max})", { pocet: fotky.length, max })} hodnota={null} onChange={(n) => n && onChange([...fotky, n])} />
+      ) : null}
+    </div>
+  );
+}
+
+export function VolbaVyctu({
+  hodnoty,
+  zvolena,
+  popisky,
+  onChange,
+}: {
+  hodnoty: string[];
+  zvolena: string;
+  popisky: Record<string, string>;
+  onChange: (h: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {hodnoty.map((h) => (
+        <Pilulka key={h} aktivni={h === zvolena} onClick={() => onChange(h)}>
+          {popisky[h] ? t(popisky[h]) : h}
+        </Pilulka>
+      ))}
+    </div>
+  );
+}
+
+export function vyctyAZvolena(popis: PopisKaret | undefined, scena: string, jmeno: string, jen?: string[]): string[] {
+  const vse = hodnotyVyctu(popis?.sceny[scena], jmeno);
+  return jen ? vse.filter((h) => jen.includes(h)) : vse;
+}
+
+export function PoleTextu({ popisek, hodnota, onChange, placeholder, radku = 3 }: { popisek: string; hodnota: string; onChange: (v: string) => void; placeholder?: string; radku?: number }) {
+  return (
+    <label className="grid gap-1.5">
+      <span className="text-sm text-mid">{popisek}</span>
+      {radku > 1 ? (
+        <textarea
+          value={hodnota}
+          rows={radku}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full resize-y rounded-xl border border-obrys bg-pozadi/60 px-3 py-2 text-sm text-hi outline-none placeholder:text-low focus:border-primarni"
+        />
+      ) : (
+        <input
+          value={hodnota}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full rounded-xl border border-obrys bg-pozadi/60 px-3 py-2 text-sm text-hi outline-none placeholder:text-low focus:border-primarni"
+        />
+      )}
+    </label>
+  );
+}
+
+export function KrokBehu({ krok }: { krok: string | null }) {
+  return krok ? <div className="pulz px-1 text-xs text-low">{t(krok)}</div> : null;
+}
+
+export interface Ovlada {
+  profil?: boolean;
+  pomer?: boolean;
+  rozliseni?: boolean;
+  kroky?: boolean;
+  lora?: boolean;
+  shift?: boolean;
+  teaCache?: boolean;
+  shiftZvuku?: boolean;
+  detaily?: boolean;
+  vernost?: boolean;
+}
+
+const PROFILY: Record<string, string> = {
+  TURBO: tk("Turbo"),
+  FULL: tk("Kvalita"),
+  V2_QUALITY: tk("V2 Kvalita"),
+  SINGULARITY: tk("Singularity"),
+  FAST: tk("Fast"),
+};
+const POPIS_PROFILU: Record<string, string> = {
+  TURBO: tk("lightx2v LoRA, 8 kroků – rychlé"),
+  FULL: tk("Plný model bez LoRA, 10 kroků – lepší hlas"),
+  V2_QUALITY: tk("Bez LoRA, res_multistep, 10 kroků – nejvěrnější"),
+  SINGULARITY: tk("Doladěný Ref2VA, 2 průchody – 480P → HD"),
+  FAST: tk("FastH3, 4 kroky – nejrychlejší, ale bez referencí"),
+};
+const POZORNOST: Record<string, string> = { KITCHEN: tk("Comfy Kitchen"), SAGE: tk("Sage Attention"), PLNA: tk("PyTorch") };
+const VELIKOSTI = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.98, 1.0, 1.2, 1.5, 1.8, 2.0];
+export const SAMPLERY = ["euler", "res_multistep", "res_multistep_ancestral", "euler_ancestral", "dpmpp_2m", "dpmpp_2m_sde", "dpmpp_3m_sde", "uni_pc", "ddim", "deis", "lcm"];
+export const PLANOVACE = ["beta", "simple", "normal", "sgm_uniform", "karras", "exponential", "ddim_uniform", "linear_quadratic", "kl_optimal", "bong_tangent", "beta57"];
+
+export function nazevPomeru(h: string): string {
+  const m = /(\d+)_(\d+)$/.exec(h);
+  return m ? `${m[1]}:${m[2]}` : h;
+}
+
+export function VyberZeSeznamu({ popisek, hodnota, moznosti, onChange }: { popisek: string; hodnota: string; moznosti: { id: string; nazev: string }[]; onChange: (v: string) => void }) {
+  return (
+    <label className="grid gap-1.5">
+      <span className="text-sm text-mid">{popisek}</span>
+      <select value={hodnota} onChange={(e) => onChange(e.target.value)} className="w-full rounded-xl border border-obrys bg-pozadi/60 px-3 py-2 text-sm text-hi outline-none focus:border-primarni">
+        {moznosti.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.nazev}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+interface LoraEntry {
+  name: string;
+  enabled: boolean;
+  strength: number;
+}
+
+export function NastaveniVidea({
+  popis,
+  f,
+  upravParams,
+  uprav,
+  ovlada,
+  pokrocileNavic,
+}: {
+  popis: PopisKaret | undefined;
+  f: ZakladFormulare;
+  upravParams: (z: Record<string, unknown>) => void;
+  uprav: (z: Partial<ZakladFormulare>) => void;
+  ovlada: Ovlada;
+  pokrocileNavic?: ReactNode;
+}) {
+  const p = <T,>(jmeno: string, nahradni: T) => param<T>(popis, f, jmeno, nahradni);
+  const profil = p("profile", "TURBO");
+  const pomer = p("aspect", "LANDSCAPE_16_9");
+  const lory = p<LoraEntry[]>("extraLoras", []);
+  const turbo = p("turboLoraOn", true);
+  const souhrn = useMemo(
+    () =>
+      [
+        ovlada.profil ? t(PROFILY[profil] ?? profil) : null,
+        ovlada.rozliseni || ovlada.pomer ? nazevPomeru(pomer) : null,
+        ovlada.rozliseni ? `${p("megapixels", 0.4)} MPx` : null,
+        f.seedNahodny ? t("seed náhodný") : `seed ${f.seed}`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ovlada, profil, pomer, f],
+  );
+  return (
+    <>
+      {ovlada.profil ? (
+        <Sekce nazev={t("Profil")}>
+          <VolbaVyctu hodnoty={hodnotyVyctu(popis?.params, "profile")} zvolena={profil} popisky={PROFILY} onChange={(h) => upravParams({ profile: h })} />
+          {POPIS_PROFILU[profil] ? <div className="text-xs text-low">{t(POPIS_PROFILU[profil])}</div> : null}
+        </Sekce>
+      ) : null}
+      {ovlada.pomer ? (
+        <Sekce nazev={t("Poměr stran")}>
+          <div className="flex flex-wrap gap-1.5">
+            {hodnotyVyctu(popis?.params, "aspect").map((h) => (
+              <Pilulka key={h} aktivni={h === pomer} onClick={() => upravParams({ aspect: h })}>
+                {nazevPomeru(h)}
+              </Pilulka>
+            ))}
+          </div>
+        </Sekce>
+      ) : null}
+      {ovlada.rozliseni ? (
+        <Sekce nazev={t("Velikost")} vpravo={<span className="text-xs tabular-nums text-low">{p("megapixels", 0.4)} MPx</span>}>
+          <div className="flex flex-wrap gap-1.5">
+            {VELIKOSTI.map((v) => (
+              <Pilulka key={v} aktivni={v === p("megapixels", 0.4)} onClick={() => upravParams({ megapixels: v })}>
+                {v}
+              </Pilulka>
+            ))}
+          </div>
+        </Sekce>
+      ) : null}
+      {ovlada.lora ? (
+        <Sekce nazev="LoRA">
+          {ovlada.detaily ? (
+            <div className="grid gap-2">
+              <Prepinac zapnuto={p("detaily", false)} onChange={(v) => upravParams({ detaily: v })} popisek={t("Detaily")} />
+              {p("detaily", false) ? (
+                <Posuvnik popisek={t("Síla")} hodnota={p("detailySila", 1)} min={0} max={2} krok={0.05} onChange={(v) => upravParams({ detailySila: v })} format={(v) => v.toFixed(2)} />
+              ) : null}
+            </div>
+          ) : null}
+          {ovlada.profil ? <Prepinac zapnuto={turbo} onChange={(v) => upravParams({ turboLoraOn: v })} popisek="Turbo LoRA" /> : null}
+          {ovlada.profil && turbo ? (
+            <Posuvnik popisek={t("Síla")} hodnota={p("turboLoraStrength", 1)} min={0} max={2} krok={0.05} onChange={(v) => upravParams({ turboLoraStrength: v })} format={(v) => v.toFixed(2)} />
+          ) : null}
+          <EditorLor
+            lory={lory.map((l) => ({ name: l.name, strength: l.strength }))}
+            onChange={(n) => upravParams({ extraLoras: n.map((l) => ({ name: l.name, enabled: true, strength: l.strength })) })}
+          />
+        </Sekce>
+      ) : null}
+      <Pokrocile souhrn={souhrn}>
+        {pokrocileNavic}
+        {ovlada.kroky ? (
+          <>
+            <Posuvnik popisek={t("Počet kroků")} hodnota={p("steps", 8)} min={4} max={40} krok={1} onChange={(v) => upravParams({ steps: v })} />
+            <VyberZeSeznamu popisek="Sampler" hodnota={p("sampler", "euler")} moznosti={SAMPLERY.map((s) => ({ id: s, nazev: s }))} onChange={(v) => upravParams({ sampler: v })} />
+            <VyberZeSeznamu popisek={t("Plánovač (scheduler)")} hodnota={p("scheduler", "simple")} moznosti={PLANOVACE.map((s) => ({ id: s, nazev: s }))} onChange={(v) => upravParams({ scheduler: v })} />
+          </>
+        ) : null}
+        {ovlada.shift ? (
+          <Posuvnik popisek={t("Sigma shift – obraz")} hodnota={p("shiftVideo", 12)} min={1} max={20} krok={0.5} onChange={(v) => upravParams({ shiftVideo: v })} />
+        ) : null}
+        {ovlada.vernost ? (
+          <Sekce nazev={t("Věrnost referencí")}>
+            <VolbaVyctu hodnoty={["match", "max"]} zvolena={p("refImageSize", "match")} popisky={{ match: tk("Vyvážené"), max: tk("Maximální detail") }} onChange={(h) => upravParams({ refImageSize: h })} />
+          </Sekce>
+        ) : null}
+        <Sekce nazev="Attention">
+          <VolbaVyctu hodnoty={hodnotyVyctu(popis?.params, "pozornost")} zvolena={p("pozornost", "KITCHEN")} popisky={POZORNOST} onChange={(h) => upravParams({ pozornost: h })} />
+        </Sekce>
+        {ovlada.teaCache ? <Prepinac zapnuto={p("teaCache", false)} onChange={(v) => upravParams({ teaCache: v })} popisek="TeaCache" /> : null}
+        {ovlada.shiftZvuku ? (
+          <Posuvnik popisek={t("Sigma shift – zvuk")} hodnota={p("shiftAudio", 3)} min={1} max={10} krok={0.1} onChange={(v) => upravParams({ shiftAudio: v })} format={(v) => v.toFixed(1)} />
+        ) : null}
+        <Prepinac zapnuto={p("livePreview", true)} onChange={(v) => upravParams({ livePreview: v })} popisek={t("Živý náhled")} />
+        <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
+      </Pokrocile>
+    </>
+  );
+}
+
+export function useUnetyH3() {
+  return useQuery({
+    queryKey: ["comfy", "unety"],
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const r = await fetch("/comfy/object_info/UNETLoader");
+      if (!r.ok) return [] as string[];
+      const d = (await r.json()) as Record<string, { input?: { required?: { unet_name?: [string[]] } } }>;
+      const seznam = d.UNETLoader?.input?.required?.unet_name?.[0] ?? [];
+      return seznam.filter((n) => n.toLowerCase().includes("h3"));
+    },
+  });
+}

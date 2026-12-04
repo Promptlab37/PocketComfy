@@ -1,16 +1,3 @@
-# -*- coding: utf-8 -*-
-"""RefMod postavy v navazovani useku (SatoDive Minimax-H3-Latent-Continuation, commit 4142527).
-
-Pouziti:  python patch_refmods.py "<ComfyUI>/custom_nodes/Minimax-H3-Latent-Continuation/nodes.py"
-Po aktualizaci balicku pres Manager spustit znovu a restartovat ComfyUI. Skript je idempotentni (podruhe nic nezmeni)
-a pred upravou ulozi zalohu nodes.py.zaloha_pred_refmods.
-
-Co pridava: uzel MiniMaxH3EasyContextSegments_SatoDive ma volitelny vstup `refmods` (H3_REF_MODS z uzlu
-MiniMaxH3RefModStack balicku ComfyUI-Fantastic-MiniMaxH3-PromptBuilder). Kazdy usek pak dostane RefMod postavy stejne,
-jako je dava RefMod Text Encode: snimky pro textovy enkoder (ulozene v RefModu) a blok reference pro DiT
-(mod.ref_block). Cislovani jako v RefMod Text Encode: nejdriv media (obrazky, videa, zvuky), pak RefMody,
-kazdy druh pokracuje ve svem poradi (<Video N> po videich z medii).
-"""
 import sys
 
 ZNACKA = "# PocketComfy RefMods v1"
@@ -56,20 +43,17 @@ def _pocket_refmod_refs(refmods, video_vae):
 '''
 
 UPRAVY = [
-    # 1) vstup uzlu
     ('''            "seed_latent": ("LATENT",),
             "prompt_optimizer_resources": ("STRING", {"default": "", "hidden": True}),''',
      '''            "seed_latent": ("LATENT",),
             "refmods": ("H3_REF_MODS",),  ''' + ZNACKA + '''
             "prompt_optimizer_resources": ("STRING", {"default": "", "hidden": True}),'''),
-    # 2) RefMody jdou s plánem do každého úseku (stejnou cestou jako síly referencí)
     ('''        "ref_strengths": kwargs.get("ref_strengths", ""),
     }''',
      '''        "ref_strengths": kwargs.get("ref_strengths", ""),
     }
     if kwargs.get("refmods") is not None:  ''' + ZNACKA + '''
         out["refmods"] = kwargs.get("refmods")'''),
-    # 3) podminka useku
     ('''    latent, frame_count = h3._empty_av_latent(width, height, length)
     ref_items = []
     ref_blocks = []''',
@@ -86,7 +70,6 @@ UPRAVY = [
 
     if not ref_items or all(item.get("type") == "audio" for item in ref_items):
         raise ValueError("Reference mode needs at least one image or video")'''),
-    # 3b) kontrola médií: s RefMod postavou smí úsek mít jen nahrávky (postava = video reference z RefModu)
     ('''def _validate_reference_media(items: list[_MediaInput], scope: str = "Reference mode") -> None:''',
      '''def _validate_reference_media(items: list[_MediaInput], scope: str = "Reference mode", allow_audio_only: bool = False) -> None:  ''' + ZNACKA),
     ('''    if counts["image"] == 0 and counts["video"] == 0:
@@ -101,7 +84,6 @@ UPRAVY = [
     ('''        _validate_reference_media(media, "Segment Sample Step")''',
      '''        _validate_reference_media(media, "Segment Sample Step",
                                   allow_audio_only=(plan.get("ref_strength_kwargs") or {}).get("refmods") is not None)  ''' + ZNACKA),
-    # 4) úsek jen s RefMod postavou (bez fotek a nahrávek) jde taky referenční cestou
     ('''            if items:
                 conditioning, latent = _reference_conditioning(''',
      '''            if items or (plan.get("ref_strength_kwargs") or {}).get("refmods") is not None:  ''' + ZNACKA + '''

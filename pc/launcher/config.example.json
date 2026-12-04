@@ -1,0 +1,51 @@
+{
+  "python": "C:\\PocketComfy\\env\\Scripts\\python.exe",
+  "env_root": "C:\\PocketComfy\\env",
+  "comfyui_dir": "C:\\PocketComfy\\ComfyUI",
+  "models_dir": "C:\\PocketComfy\\models",
+  "comfyui_url": "http://127.0.0.1:8188",
+  "python_parametry": [],
+  "comfyui_dalsi_parametry": [],
+  "models_dalsi_dirs": [],
+  "sluzby_dir": "C:\\PocketComfy",
+  "java": "C:\\PocketComfy\\jre\\bin\\java.exe",
+  "core_jar": "C:\\PocketComfy\\jadro\\pocketcomfy-core-server.jar",
+  "zdroje": "C:\\PocketComfy\\jadro\\zdroje",
+  "web_dist": "C:\\PocketComfy\\jadro\\web",
+  "verze_soubor": "C:\\PocketComfy\\jadro\\VERZE",
+  "logy": "C:\\PocketComfy\\logs_server",
+  "listen": "127.0.0.1",
+  "povolene_hosty": [],
+  "povolene_originy": [],
+  "codex_povolen": false,
+  "higgs": {
+    "root": "",
+    "app_dir": "",
+    "python": "",
+    "env_root": "",
+    "studio_port": 7860,
+    "model_dir": "",
+    "proxy_url": ""
+  },
+  "ffmpeg": "",
+  "kompatibilni_porty": true,
+  "listen_kompat": "127.0.0.1",
+  "chat": {
+    "llama_server": "",
+    "modely_dir": "",
+    "model": "",
+    "modely": {},
+    "hra_soubor": ""
+  },
+  "diktat": {
+    "cache_dir": ""
+  },
+  "vlastni_moduly": [],
+  "porty": {
+    "server": 8197,
+    "comfyui": 8188,
+    "core": 8195,
+    "comfyui_launcher": 8190,
+    "higgs_launcher": 8191
+  }
+}

@@ -239,10 +239,12 @@ private fun RootObsah(vm: MainViewModel) {
         }
     }
 
-    val backUsable = opened != null || state is GenState.Done || state is GenState.Failed ||
+    val modelyOtevreno by vm.modelyOtevreno.collectAsStateWithLifecycle()
+    val backUsable = modelyOtevreno != null || opened != null || state is GenState.Done || state is GenState.Failed ||
         (running != null && progressExpanded) || tab != Tab.CREATE
     BackHandler(enabled = backUsable) {
         when {
+            modelyOtevreno != null -> vm.zavriModely()
             opened != null -> opened = null
             (state is GenState.Done && !mezikrok) || state is GenState.Failed -> GenerationEngine.dismissResult()
             running != null && progressExpanded -> progressExpanded = false
@@ -265,6 +267,15 @@ private fun RootObsah(vm: MainViewModel) {
             state = updateOffer,
             onDownload = { (updateOffer as? UpdateState.Available)?.let { vm.downloadUpdate(it.info) } },
             onLater = { updateDialogClosedFor = offerVersion },
+        )
+    }
+
+    val licenceModelu by GenerationEngine.licenceModelu.collectAsStateWithLifecycle()
+    licenceModelu?.let { licence ->
+        cz.promptlab.h3video.ui.LicenceModeluDialog(
+            licence = licence,
+            onSouhlas = { GenerationEngine.odpovezLicence(true) },
+            onZrusit = { GenerationEngine.odpovezLicence(false) },
         )
     }
 
@@ -529,10 +540,6 @@ private fun RootObsah(vm: MainViewModel) {
                             GenerationEngine.dismissResult()
                             vm.posliVideoDoProdlouzeni(s.item)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.ALLINONE in skryteKarty },
-                        onMusicToVideo = {
-                            GenerationEngine.dismissResult()
-                            vm.posliHudbuDoVidea(s.item)
-                        }.takeUnless { cz.promptlab.h3video.data.Mode.LTXAUDIO in skryteKarty },
                         onMusicToDance = {
                             GenerationEngine.dismissResult()
                             vm.posliHudbuDoTance(s.item)
@@ -558,10 +565,25 @@ private fun RootObsah(vm: MainViewModel) {
                         message = s.message,
                         canRetryDownload = s.canRetryDownload,
                         onRetryDownload = { GenerationEngine.retryDownload() },
-                        onClose = { GenerationEngine.dismissResult() }
+                        onClose = { GenerationEngine.dismissResult() },
+                        onStahnoutModely = { GenerationEngine.dismissResult(); vm.otevriModelyProKartu() },
                     )
                 }
             }
+        }
+
+        if (modelyOtevreno != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Ink)
+                    .clickable(
+                        interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                    ) {}
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) { cz.promptlab.h3video.ui.ModelyScreen(vm, onClose = { vm.zavriModely() }) }
         }
 
         val otevreny = opened?.let { selected -> history.firstOrNull { it.id == selected.id } ?: selected }
@@ -690,10 +712,6 @@ private fun RootObsah(vm: MainViewModel) {
                         opened = null
                         vm.posliVideoDoProdlouzeni(open)
                     }.takeUnless { cz.promptlab.h3video.data.Mode.ALLINONE in skryteKarty },
-                    onMusicToVideo = {
-                        opened = null
-                        vm.posliHudbuDoVidea(open)
-                    }.takeUnless { cz.promptlab.h3video.data.Mode.LTXAUDIO in skryteKarty },
                     onMusicToDance = {
                         opened = null
                         vm.posliHudbuDoTance(open)

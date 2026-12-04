@@ -1,0 +1,8 @@
+{
+ "repo": "https://github.com/comfyanonymous/ComfyUI.git",
+ "commit": "e19f5e957964737da3e80fc54cd21f190a9c7ef3",
+ "verze": "0.46.1",
+ "tag": "v0.46.1",
+ "datum": "2026-12-04",
+ "pozn": "Ověřeno na čisté instalaci (Python 3.12, torch z manifest/python.json). ComfyUI se do repa nebalí (GPL-3), instalátor ho stáhne na tento commit. Starší ComfyUI v režimu s existujícím ComfyUI = varování."
+}

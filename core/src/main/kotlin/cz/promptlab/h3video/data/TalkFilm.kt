@@ -57,6 +57,24 @@ object TalkFilm {
 
     fun delka(s: TalkScene): Double? = plan(s).takeIf { it.isNotEmpty() }?.sumOf { it.sekundy }
 
+    fun kontrola(s: TalkScene): String? {
+        if (s.viditelne.isEmpty()) return t("Přidej první postavě fotku.")
+        val written = s.written
+        if (written.isEmpty()) return t("Napiš aspoň jednu repliku.")
+        written.firstOrNull { s.speakerOf(it)?.maPodobu != true }?.let {
+            return t("Repliku říká postava bez fotky – doplň jí fotku.")
+        }
+
+        written.firstOrNull { s.speakerOf(it)?.voice == null && !(s.hlasPlati(it) && it.spokenVoice == VLASTNI_ZVUK) }?.let {
+            return t("Postava, která mluví, potřebuje vybraný hlas.")
+        }
+        written.firstOrNull { !s.hlasPlati(it) }?.let {
+            return if (it.audio == null) t("Nech repliky namluvit.")
+            else t("Replika se změnila – nech ji namluvit znovu.")
+        }
+        return problem(s)
+    }
+
     fun problem(s: TalkScene): String? {
         repliky(s).firstOrNull { it.audioSeconds > MAX_REPLIKA_S }?.let {
 

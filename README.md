@@ -4,17 +4,17 @@
 
 # 🎬 PocketComfy
 
-### Celé AI studio v kapse, poháněné tvým vlastním počítačem
+### Celé AI studio v kapse i v prohlížeči, poháněné tvým vlastním počítačem
 
 **Video · Obrázky · Domalování a rozšíření · Výměna tváře · Zvětšení · Hudba · 3D**
 
-Nativní androidí klient pro tvůj vlastní server ComfyUI. Žádný cloud, žádné
-předplatné, žádná data neopouštějí domov: telefon je dálkové ovládání počítače
-s grafickou kartou.
+Androidí appka a webové rozhraní pro tvůj vlastní počítač s ComfyUI. Žádný cloud, žádné předplatné, žádná data
+neopouštějí domov: počítá tvoje grafická karta, telefon a prohlížeč jsou jen ovládání.
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white)
-![ComfyUI](https://img.shields.io/badge/ComfyUI-client-1a1a2e)
+![Windows](https://img.shields.io/badge/PC-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)
+![ComfyUI](https://img.shields.io/badge/ComfyUI-0.46.1-1a1a2e)
 ![License](https://img.shields.io/badge/license-FSL--1.1--MIT-blue)
 ![Cloud](https://img.shields.io/badge/cloud-0%20%25-success)
 
@@ -27,48 +27,104 @@ s grafickou kartou.
 
 </div>
 
-> **Jazyk:** appka mluví česky a anglicky. Řídí se jazykem telefonu (na
-> jakémkoli jiném než českém je anglicky); vynutit jde kterýkoli z nich
-> v **Nastavení → Aplikace → Jazyk**.
-
 ---
 
-## Stažení
+## 🚀 Rychlý start
 
-**[Nejnovější podepsané APK](https://github.com/Promptlab37/PocketComfy/releases/latest)**.
-Aktualizace nabízí přímo appka (v Nastavení), účet na GitHubu není potřeba.
-Nebo si ji sestav sám z tohoto repozitáře, viz [Rychlý start](#-rychlý-start).
+**Co potřebuješ:** počítač s Windows 10/11 a grafikou NVIDIA (obrázky od 12 GB VRAM, video od 16 GB VRAM, ovladač 580+),
+aspoň 32 GB RAM a volné místo na disku: program asi 15 GB + modely karet, které chceš používat (obrázky asi 17 GB,
+video MiniMax H3 asi 65 GB). K tomu telefon s Androidem 8 a novějším. Práva správce ani předem nainstalovaný Python
+nejsou potřeba.
 
-## ⚠️ Co potřebuješ, než začneš
+1. **Nainstaluj PocketComfy na PC** jedním příkazem v PowerShellu ([níž](#instalace-na-pc)). Instalátor stáhne vše
+   potřebné, server se pak spouští sám po přihlášení do Windows a v prohlížeči se otevře web
+   `http://127.0.0.1:8197` se stránkou **Modely**, kde si vybereš, co stáhnout hned.
+2. **Nainstaluj appku a připoj ji k PC.** APK stáhni z [Releases](https://github.com/Promptlab37/PocketComfy/releases/latest)
+   a otevři v telefonu. Na PC i do telefonu nainstaluj [Tailscale](https://tailscale.com/download) (zdarma) a na obou
+   se přihlas stejným účtem: appka pak funguje doma i na cestách a nic se nevystavuje do internetu. Když má PC
+   Tailscale už při instalaci, instalátor ho nastaví sám; jinak ti web v **Nastavení** ukáže jeden příkaz.
+   Adresu pro appku najdeš ve webu v **Nastavení** (tlačítko Kopírovat). Appka se na ni zeptá při prvním spuštění;
+   vlož ji a klepni na **Otestovat spojení**.
+3. **První obrázek a video.** Karta **Obrázek**: napiš pár slov a klepni na **Vygenerovat obrázek**. Video dělá
+   karta **All in One**. Chybějící modely si appka i web stáhnou samy při prvním použití karty (nebo je stáhneš
+   předem na stránce Modely, kde vidíš i jejich velikost a licenci).
 
-PocketComfy je **klient**; sám nic negeneruje:
+**Claude je volitelný** a ve výchozím stavu vypnutý: bez něj píše storyboard a prompty místní model na tvém PC
+(viz [Claude](#claude-volitelné)).
 
-| | Požadavek | Podrobnosti |
+## Dvě části, jeden projekt
+
+| | Co to je | Kde |
 |---|---|---|
-| 🖥️ | **Počítač s grafikou NVIDIA** (vyvíjeno na 16 GB VRAM) s **[ComfyUI](https://github.com/comfyanonymous/ComfyUI)** | spuštěným s `--listen 0.0.0.0` |
-| 🧩 | **Custom nody a modely** pro karty, které chceš používat | úplný seznam: **[POZADAVKY.md](POZADAVKY.md)** · na Windows nainstaluje balíky nodů **[instalace-serveru.bat](instalace-serveru.bat)** a modely nabídne po kartách · co chybí, ti řekne appka |
-| 📱 | **Telefon s Androidem** (Android 8+) | ve stejné síti jako počítač |
-| 🌍 | **[Tailscale](https://tailscale.com)** (volitelně) | VPN zdarma, aby appka fungovala i mimo domov, [viz INSTALACE.md](INSTALACE.md#přístup-odkudkoli-volitelné-doporučené) |
+| 📱 **Appka pro Android** | Klient s kartami (video, obrázky, zvuk, 3D, chat), frontou úloh a galerií. | `app/`, `core/` |
+| 🖥️ **PocketComfy pro PC** | Server na počítači s grafikou NVIDIA: spouští a hlídá ComfyUI, obsluhuje appku, nabízí **webové rozhraní se stejnými kartami jako appka** a stahuje modely podle karet, které vybereš. | `pc/`, `server/` |
 
-📖 **Kompletní návod od nuly po první video: [INSTALACE.md](INSTALACE.md)**
+Obě části staví grafy ComfyUI **stejným kódem** (`core/`): karta ve webu pošle do ComfyUI přesně tentýž graf jako
+karta v appce. Appka funguje i bez PC části s jakýmkoli ComfyUI v síti; PC část k tomu přidá instalaci, správu
+modelů, hlasy, chat, web a spolehlivé spouštění ComfyUI.
 
-## ✨ Proč se ti může líbit
+## Instalace na PC
 
-- 🏠 **100 % lokálně.** Práci dělá tvůj počítač; appka jen zadává úlohy a stahuje výsledky.
-- 🧠 **Skutečná workflow, žádné improvizace.** Každá karta spouští hotovou šablonu workflow a dosazuje do ní jen tvoje vstupy (fotku, prompt, seed, rozměr…). Unit testy hlídají, že se nic dalšího v grafu nezmění.
-- 🔍 **„Co serveru chybí" na jedno klepnutí.** Appka porovná svá workflow s tvým ComfyUI (`/object_info`) a vypíše, **jaký balík nodů doinstalovat a který model patří do které složky, i s odkazy ke stažení**.
-- 🔗 **Řetězení na jedno klepnutí.** Obrázek → Úprava → Domalovat / Rozšířit → Zvětšit, bez stahování a nahrávání.
-- 📴 **Výpadek sítě úlohu nezabije.** Telefon může usnout, počítač počítá dál a appka se k běhu znovu připojí.
-- 📋 **Fronta úloh.** Další úlohu si připravíš, zatímco jedna běží; běhy startují jeden po druhém.
-- ✨ **Vylepšovač a překladač promptů.** Místní jazykový model ve tvém ComfyUI rozepíše pár slov na plný prompt, nebo přeloží tvůj jazyk do angličtiny.
-- 🖌️ **Masky maluješ prstem.** Zoom dvěma prsty, velikost štětce, zpět, guma.
-- 🗂️ **Galerie** s filtry, hledáním, oblíbenými a hromadným mazáním.
-- 🎨 **Sedm vzhledů** na výběr v Nastavení.
+Windows 10/11 (64bit), grafika NVIDIA s ovladačem 580+, bez práv správce. Otevři **PowerShell** a spusť:
+
+```powershell
+irm https://raw.githubusercontent.com/Promptlab37/PocketComfy/main/pc/install/bootstrap.ps1 -OutFile "$env:TEMP\pocketcomfy.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\pocketcomfy.ps1"
+```
+
+Instalátor se zeptá na jazyk a režim:
+
+- **Nemám ComfyUI:** postaví vše do vlastní složky (Python, Git, ComfyUI 0.46.1, uzly na ověřených verzích,
+  záplaty, Java, jádro, web, hlasy) a nastaví spouštění po přihlášení.
+- **Mám vlastní ComfyUI:** použije ho tak, jak je. Nic v něm nepřeinstaluje, jen doplní chybějící uzly; naše část
+  jde do samostatné složky.
+
+Po instalaci se v prohlížeči otevře stránka **Modely**: vybereš karty a modely se stáhnou přímo od autorů. Co
+nestáhneš předem, si appka i web stáhnou samy při prvním použití karty.
+Podrobný návod, parametry a řešení potíží: **[INSTALACE.md](INSTALACE.md)**. Seznam uzlů a modelů:
+**[POZADAVKY.md](POZADAVKY.md)**.
+
+Kdo má repozitář stažený, může místo příkazů spustit `pc\install\Nainstalovat-PocketComfy.bat`.
+
+### Claude (volitelné)
+
+Storyboard a prompty filmů může místo místního jazykového modelu psát Claude přes tvůj vlastní
+[Claude Code](https://claude.com/claude-code). Nainstaluj ho na PC podle [oficiálního návodu](https://code.claude.com/docs/en/setup), spusť v terminálu
+`claude` a přihlas se svým účtem; pak v appce zapni **Nastavení → Storyboard a prompty píše Claude**. Claude běží pod
+tvým účtem a čerpá limit tvého předplatného (nebo kredit API). Přepínač je ve výchozím stavu vypnutý a jde zapnout, jen když server hlásí nainstalovaný a přihlášený Claude Code. Bez něj appka píše
+místním modelem v ComfyUI.
+
+## Appka pro Android
+
+**[Nejnovější podepsané APK](https://github.com/Promptlab37/PocketComfy/releases/latest)**. Aktualizace nabízí
+přímo appka (v Nastavení), účet na GitHubu není potřeba. Nebo si ji sestav sám, viz [INSTALACE.md](INSTALACE.md#část-b--appka-pro-android).
+
+Appka se připojí k PC části (adresu vypíše instalátor a najdeš ji i ve webu v Nastavení), nebo přímo k jakémukoli
+ComfyUI spuštěnému s `--listen 0.0.0.0`. Mimo domácí síť přes [Tailscale](https://tailscale.com).
+
+> **Jazyk:** appka i web mluví česky a anglicky. Appka se řídí jazykem telefonu; vynutit jde v
+> **Nastavení → Aplikace → Jazyk**, ve webu v Nastavení.
+
+## ✨ Co umí
+
+- 🏠 **100 % lokálně.** Práci dělá tvůj počítač; appka a web jen zadávají úlohy a zobrazují výsledky.
+- 🧠 **Skutečná workflow, žádné improvizace.** Každá karta spouští hotovou šablonu workflow a dosazuje do ní jen tvoje
+  vstupy. Testy hlídají, že se nic dalšího v grafu nezmění.
+- 🖥️ **Web na PC se stejnými kartami jako appka**, se stejným vzhledem a stejnými volbami, frontou úloh, galerií
+  a správou modelů.
+- 🔍 **„Co serveru chybí" na jedno klepnutí.** Appka porovná svá workflow s tvým ComfyUI a vypíše, jaký balík uzlů
+  doinstalovat a který model patří do které složky.
+- 📦 **Modely podle karet.** Stránka Modely na PC ukáže velikost a licenci každé karty a stáhne jen to, co vybereš.
+- 🔗 **Řetězení.** Obrázek → Úprava → Domalovat / Rozšířit → Zvětšit, bez stahování a nahrávání.
+- 📴 **Výpadek sítě úlohu nezabije.** Počítač počítá dál, appka i web se k běhu znovu připojí.
+- ✨ **Vylepšovač a překladač zadání** na místním jazykovém modelu ve tvém ComfyUI.
+- 🔊 **Hlasy a Chat** na tvém počítači: Higgs Audio, Fish Audio Drama 3, llama.cpp.
+- 🎨 **Sedm vzhledů** v appce i ve webu (Šalvěj, Aurora, Neonový kód, Smaragdová, Klidná laboratoř, Nebula, Původní).
 
 ## 🃏 Karty
 
-Karty jsou seskupené do **Video · Obrázek · Zvuk · 3D**, k tomu nástěnka **Projekt**
-na plánování filmu záběr po záběru a karta **Chat**. Kartu, kterou nepoužíváš, můžeš v Nastavení skrýt.
+Karty jsou seskupené do **Video · Obrázek · Zvuk · 3D**, k tomu nástěnka **Projekt** na plánování filmu záběr po
+záběru a karta **Chat**. Stejné karty má appka i web na PC.
 
 **Video**
 
@@ -78,11 +134,10 @@ na plánování filmu záběr po záběru a karta **Chat**. Kartu, kterou nepou�
 | **Dialogy** | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | postavy z fotek řeknou tvoje repliky |
 | **Dlouhé video** | MiniMax H3 | až šest navazujících úseků najednou, každý s vlastním zadáním |
 | **Long MiniMax** | MiniMax H3 | záběr po záběru jedné scény, každý navazuje na latent předchozího |
-| **Film ze storyboardu** | MiniMax H3 + naše SbReader / SbWriter | ze storyboardu jedno souvislé video, délka podle panelů; nebo záběry naplánuje z krátkého děje |
+| **Film ze storyboardu** | MiniMax H3 + SbReader / SbWriter | ze storyboardu jedno souvislé video, délka podle panelů; nebo záběry naplánuje z krátkého děje |
 | **Obrázkový scénář** | MiniMax H3 | scény z obrázků nebo textu za sebou, s postavami a replikami |
 | **Režie scény** | MiniMax H3 | rozestavíš postavy a kameru, video se natočí podle nich |
 | **Rychlé video** | MiniMax H3 + LoRA na 3 kroky | tři kroky v nízkém rozlišení, zvětšení v latentu, dva dotahovací kroky |
-| **LTX 2.5** | LTX 2.5 | video s nativním zvukem z textu nebo obrázku, nebo fotka, která mluví na nahraný zvuk |
 | **Pohyb postavy** | Wan-Dancer / Wan-Animate 2 | postava z fotky tančí do hudby, nebo zopakuje pohyb z videa |
 | **Upravit video** | MiniMax H3 · SCAIL-2 · Wan 2.2 | přemaluje objekt, vymění postavu, řídí se pózou nebo upraví video podle pokynu |
 | **Vylepšit video** | SeedVR2 / RTX Video SR · FILM | zvětší video, nebo ho zplynulí (interpolace snímků) |
@@ -106,92 +161,70 @@ na plánování filmu záběr po záběru a karta **Chat**. Kartu, kterou nepou�
 | Karta | Modely | Co dělá |
 |---|---|---|
 | **Hudba** | YuE2 | celá píseň z textu (styl, text, zpěv), nebo předělání nahrávky |
-| **3D model** | TRELLIS.2 / Pixal3D | otexturovaná síť (`.glb`) z jedné fotky, otáčíš s ní prstem |
-| **Chat** | místní jazykový model (llama.cpp) | rozhovor s modelem na tvém počítači, historie zůstává jen v telefonu |
-
-## 🚀 Rychlý start
-
-> 📖 **Návod krok za krokem: [INSTALACE.md](INSTALACE.md)**: server, nody,
-> modely, sestavení appky, Tailscale a řešení potíží.
-
-1. **Server:** počítač s ComfyUI a grafikou NVIDIA, spuštěný s
-   `--listen 0.0.0.0`. Custom nody a modely podle
-   [POZADAVKY.md](POZADAVKY.md); stačí to, co potřebují karty, které
-   používáš. Co chybí, vypíše appka v **Nastavení → Zkontrolovat server**.
-2. **Instalace appky:** podepsané APK z
-   [Releases](https://github.com/Promptlab37/PocketComfy/releases/latest), nebo si ji sestav:
-
-   ```bash
-   git clone https://github.com/Promptlab37/PocketComfy.git
-   cd PocketComfy
-   ./gradlew assembleDebug
-   # výsledek: app/build/outputs/apk/debug/app-debug.apk
-   ```
-
-3. **První spuštění:** zadej adresu serveru (např. `http://192.168.1.23:8188`),
-   otestuj spojení a tvoř.
+| **3D model** | TRELLIS.2 / Pixal3D | otexturovaná síť (`.glb`) z jedné fotky |
+| **Chat** | místní jazykový model (llama.cpp) | rozhovor s modelem na tvém počítači |
 
 ## 🧭 Jak to funguje uvnitř
 
 ```mermaid
 flowchart LR
-    A[📱 Karta v appce] -->|dosadí jen vstupy| B[Šablona workflow]
-    B -->|/prompt| C[🖥️ Server ComfyUI]
-    C -->|průběh přes WebSocket| A
-    C -->|hotový výsledek| D[Galerie v appce]
-    D -->|jedno klepnutí| E[Úprava → Zvětšit → …]
+    A[📱 Appka] -->|graf karty| C
+    W[🖥️ Web na PC] -->|karta + vstupy| S[PocketComfy server :8197]
+    S -->|jádro core: stejný graf jako appka| C[ComfyUI]
+    A -. volitelně přes server .-> S
+    C -->|průběh a výsledky| A
+    C -->|průběh a výsledky| W
 ```
 
-- `comfy/*Builder.kt`: dosazení hodnot do šablon v `res/raw` (testy hlídají, že se nic jiného nezmění)
-- `engine/GenerationEngine.kt`: nahrání → fronta → sledování → stažení; výpadek sítě běh nezabije
-- `comfy/ServerAudit.kt` + `comfy/Katalog.kt`: porovnání šablon s `/object_info` („co serveru chybí")
+| Složka | Obsah |
+|---|---|
+| `core/` | jádro karet v čistém Kotlinu: šablony workflow, stavitelé grafů (`comfy/*Builder.kt`), běh karet (`beh/`) |
+| `app/` | appka pro Android (Jetpack Compose) |
+| `server/src` | služba jádra pro PC (JAR, HTTP API), kterou volá web; stejné stavitele jako appka |
+| `server/custom_nodes`, `server/patches` | vlastní uzly pro ComfyUI a skripty se záplatami cizích balíků |
+| `pc/launcher` | server na PC (`pocketcomfy_server.py`, port 8197): ComfyUI, jádro, web, hlasy, chat, stahování modelů |
+| `pc/install` | instalátor (PowerShell, bez `.exe`), autostart, odinstalace, ověření |
+| `pc/manifest` | připnuté verze: ComfyUI, uzly, Python balíčky, modely po kartách |
+| `pc/webui` | webové rozhraní (React + Vite + Tailwind) |
 
-Komentáře ve zdrojácích jsou česky; tenhle dokument a [INSTALACE.md](INSTALACE.md)
-pokrývají, co potřebuješ ke zprovoznění a úpravám appky.
-
-## 🔊 Hlasy a Chat: spouštěč na počítači
-
-Higgs Audio, Fish Audio Drama 3 a karta Chat potřebují malou službu na počítači s ComfyUI:
-[server/spoustec](server/spoustec/NAVOD.md). Je volitelná; bez ní fungují všechny ostatní karty.
-Vlastní uzly pro ComfyUI (mix dialogů a hudby, previz) jsou v [server/custom_nodes](server/custom_nodes).
+Dokumentace PC části: [pc/docs](pc/docs) (instalace, bezpečnost, architektura webu, API běhu karet).
 
 ## 🛡️ Pravidla použití
 
-- **Žádné intimní ani sexuální zobrazení skutečných lidí bez jejich výslovného souhlasu.** Appka nesmí sloužit ke
-  „svlékání" lidí z fotek ani k deepfake pornografii.
-- **Nic, co se týká nezletilých** v sexuálním nebo sugestivním smyslu. Appka takové zadání odmítne.
+- **Žádné intimní ani sexuální zobrazení skutečných lidí bez jejich výslovného souhlasu.** PocketComfy nesmí sloužit
+  ke „svlékání" lidí z fotek ani k deepfake pornografii.
+- **Nic, co se týká nezletilých** v sexuálním nebo sugestivním smyslu. Takové zadání se odmítne.
 - **Výměnu tváře, postavy a klonování hlasu používej jen se souhlasem lidí**, kterých se týká, a neklam diváky:
   zveřejněný obsah vytvořený AI označ jako uměle vytvořený (EU AI Act, čl. 50).
-- Za obsah, který vytvoříš a zveřejníš, odpovídáš ty. Zneužití hlas přes Issues tohoto repozitáře.
+- Za obsah, který vytvoříš a zveřejníš, odpovídáš ty. Zneužití nahlas přes Issues tohoto repozitáře.
 
 ## ⚖️ Licence a upozornění
 
-- Kód appky: [Functional Source License 1.1, MIT Future License (FSL-1.1-MIT)](LICENSE.md).
-  Appku smíš používat, upravovat a sdílet, jen ji nesmíš nabízet jako konkurenční komerční produkt.
-  Každá verze se po dvou letech od zveřejnění sama změní na licenci MIT.
+- Kód appky, jádra, služby jádra a PC části (`pc/`: server, instalátor, web):
+  [Functional Source License 1.1, MIT Future License (FSL-1.1-MIT)](LICENSE.md).
+  Smíš ho používat, upravovat a sdílet, jen ho nesmíš nabízet jako konkurenční komerční produkt. Každá verze se po
+  dvou letech od zveřejnění sama změní na licenci MIT.
 - Vlastní uzly pro ComfyUI ve složce `server/custom_nodes`: [MIT](server/custom_nodes/LICENSE).
-- Naše modely pro storyboard SbReader a SbWriter:
+- Modely pro storyboard SbReader a SbWriter:
   [Promptlab37/PocketComfy-storyboard-models](https://huggingface.co/Promptlab37/PocketComfy-storyboard-models), Apache-2.0.
 - Převzaté části a jejich licence: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [NOTICE](NOTICE).
-- **Appka neobsahuje ani nešíří žádné modely ani váhy.** Je to klient: posílá požadavky do ComfyUI
-  (a volitelně do spouštěče), které si instaluješ a provozuješ sám. Licence modelů platí pro tebe jako
-  jejich provozovatele. Systémové prompty vylepšovačů Qwen-Image 2.1 a MiniMax H3 Image si appka stáhne
-  při prvním použití z oficiálních repozitářů autorů.
-- **Licence modelů si zkontroluj sám.** Hlavně: komunitní licence **MiniMax H3** a **MiniMax H3 Image**
-  vylučují použití v EU, Spojeném království, Korejské republice a USA bez povolení od MiniMaxu;
-  **Qwen Image 2.1** je jen pro nekomerční výzkum a vyhodnocování
-  ([licence](https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE)); **Higgs TTS 3** je jen
-  pro nekomerční použití; **Fish Audio Drama 3** má Fish Audio Community License.
-- Šablony workflow jsou funkční grafy odvozené z oficiálních šablon ComfyUI (Comfy Org, MIT)
-  a komunitních workflow; rozšíření obrázku vychází z
-  [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA)
-  a výměna tváře stojí na inpaint workflow ACE++ od
-  [Sebastiana Kampha](https://www.patreon.com/sebastiankamph). Díky všem autorům.
+- **Repozitář neobsahuje žádné modely ani váhy.** ComfyUI, balíky uzlů a modely instalátor a stránka Modely stahují
+  přímo z repozitářů jejich autorů; licence modelů platí pro tebe jako jejich provozovatele. Systémové prompty
+  vylepšovačů Qwen-Image 2.1 a MiniMax H3 Image se stahují při prvním použití z oficiálních repozitářů autorů.
+- **Licence modelů si zkontroluj sám.** Hlavně: komunitní licence **MiniMax H3** a **MiniMax H3 Image** vylučují použití
+  v EU, Spojeném království, Korejské republice a USA bez povolení od MiniMaxu; **Qwen Image 2.1** je jen pro
+  nekomerční výzkum a vyhodnocování ([licence](https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE));
+  **Higgs TTS 3** je jen pro nekomerční použití; **Fish Audio Drama 3** má Fish Audio Community License.
+  Stránka Modely na PC licenci ukáže a stahování spustí až po souhlasu.
+- Šablony workflow jsou funkční grafy odvozené z oficiálních šablon ComfyUI (Comfy Org, MIT) a komunitních workflow;
+  rozšíření obrázku vychází z [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA)
+  a výměna tváře stojí na inpaint workflow ACE++ od [Sebastiana Kampha](https://www.patreon.com/sebastiankamph).
+  Díky všem autorům.
 
 ---
 
 <div align="center">
 
-**Líbí se ti? Nech ⭐ — pomůže to appce dostat se k dalším lidem, kteří provozují vlastní ComfyUI.**
+**Líbí se ti? Nech ⭐ — pomůže to projektu dostat se k dalším lidem, kteří provozují vlastní ComfyUI.**
 
 </div>

@@ -14,9 +14,9 @@ object SbStrihyPodleReci {
             (od + u.odS) to (od + u.delkaS)
         }.sortedBy { it.first }
 
-    fun problemy(s: SbFilmScene): List<String> {
+    fun problemy(s: SbFilmScene, existuje: (java.io.File) -> Boolean = { it.exists() }): List<String> {
         if (!s.dialogyHiggs || s.zadaniUseku.size != s.useky.size) return emptyList()
-        val stopy = runCatching { SbDialogy.planuj(s, s.useky) }.getOrDefault(emptyList())
+        val stopy = runCatching { SbDialogy.planuj(s, s.useky, existuje = existuje) }.getOrDefault(emptyList())
         return s.zadaniUseku.withIndex().flatMap { (i, z) ->
             val stopa = stopy.filter { it.usek == i }.singleOrNull() ?: return@flatMap emptyList()
             vReci(z, stopa).map { (cas, text) ->

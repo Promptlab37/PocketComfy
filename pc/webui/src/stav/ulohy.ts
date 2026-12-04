@@ -1,0 +1,425 @@
+import { useSyncExternalStore } from "react";
+import type { Graf, ObrazekVystupu } from "../api/jadro";
+import { clientId, nactiFrontu, nactiUlohuZHistorie, zrusUlohu, type PolozkaFronty } from "../api/comfy";
+import { sledujComfy } from "../api/wsComfy";
+import { ChybaSluzby } from "../api/jadro";
+import { nactiBeh, zrusBeh, type LicenceBehu, type StavBehu, type ZaznamBehu } from "../api/beh";
+import { t } from "../i18n";
+
+export const KOD_ULOHA_NEZNAMA = "pocketcomfy:uloha-neznama";
+export const KOD_ULOHA_SELHALA = "pocketcomfy:uloha-selhala";
+
+export type DruhUlohy = "obrazek" | "video" | "uprava" | "zvetsit" | "storyboard" | "beh";
+export const CESTA_DRUHU: Record<DruhUlohy, string> = {
+  obrazek: "/obrazek",
+  video: "/video",
+  uprava: "/uprava",
+  zvetsit: "/zvetsit",
+  storyboard: "/storyboard",
+  beh: "/obrazek",
+};
+export type Faze = "ceka" | "bezi" | "hotovo" | "chyba" | "zruseno";
+
+export interface Uloha {
+  promptId: string;
+  behId?: string;
+  cesta?: string;
+  stitek?: string;
+  druh: DruhUlohy;
+  tridyUzlu: Record<string, string>;
+  odeslano: number;
+  zadani: string;
+  modelTitle: string;
+  pomer: string;
+  kroky: number;
+  seed: number;
+  poznamky: string[];
+  sekundy?: number;
+  pozadavek: unknown;
+}
+
+export function cestaUlohy(u: Uloha): string {
+  return u.cesta ?? CESTA_DRUHU[u.druh] ?? "/obrazek";
+}
+
+export interface ZivyStav {
+  faze: Faze;
+  procenta: number;
+  krokFaze: string | null;
+  krok: number;
+  celkem: number;
+  poradi: number | null;
+  nahled: string | null;
+  vylepseneZadani: string | null;
+  chyba: string | null;
+  poznamka: string | null;
+  vystupy: ObrazekVystupu[];
+  konec: number | null;
+  stahovaniModelu: { stazeno: number; celkem: number } | null;
+  licence: LicenceBehu[];
+}
+
+const KLIC = "pocketcomfy.ulohy";
+const MAX_ULOH = 30;
+const VZORKOVACE = new Set(["SamplerCustomAdvanced", "SamplerCustom", "KSampler", "KSamplerAdvanced"]);
+
+const PRAZDNY: ZivyStav = {
+  faze: "ceka", procenta: 0, krokFaze: null, krok: 0, celkem: 0, poradi: null,
+  nahled: null, vylepseneZadani: null, chyba: null, poznamka: null, vystupy: [], konec: null,
+  stahovaniModelu: null, licence: [],
+};
+
+let ulohy: Uloha[] = nacti();
+let stavy: Record<string, ZivyStav> = {};
+let cizi = { celkem: 0, bezi: false };
+const poradiVzorkovacu = new Map<string, string[]>();
+let aktualneBezi: string | null = null;
+let verze = 0;
+const posluchaci = new Set<() => void>();
+
+function nacti(): Uloha[] {
+  try {
+    const ulozene = localStorage.getItem(KLIC);
+    const s = ulozene ? (JSON.parse(ulozene) as Uloha[]) : [];
+    return Array.isArray(s) ? s.filter((u) => u && typeof u.promptId === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function uloz() {
+  try {
+    localStorage.setItem(KLIC, JSON.stringify(ulohy));
+  } catch {
+  }
+}
+
+function oznam() {
+  verze++;
+  for (const p of posluchaci) p();
+}
+
+function stav(id: string): ZivyStav {
+  return stavy[id] ?? PRAZDNY;
+}
+
+function zmen(id: string, zmena: Partial<ZivyStav>) {
+  const pred = stav(id);
+  const novy = { ...pred, ...zmena };
+  if (novy.nahled !== pred.nahled && pred.nahled?.startsWith("blob:")) URL.revokeObjectURL(pred.nahled);
+  stavy = { ...stavy, [id]: novy };
+  if ((novy.faze === "hotovo" || novy.faze === "chyba") && pred.faze !== novy.faze) oznamDokonceni(id, novy.faze);
+  oznam();
+}
+
+const jeMoje = (id: string | null | undefined) => !!id && ulohy.some((u) => u.promptId === id);
+const skoncila = (f: Faze) => f === "hotovo" || f === "chyba" || f === "zruseno";
+
+export function pridejUlohu(u: Uloha) {
+  ulohy = [u, ...ulohy.filter((x) => x.promptId !== u.promptId)].slice(0, MAX_ULOH);
+  uloz();
+  zmen(u.promptId, { ...PRAZDNY });
+  spust();
+  void synchronizuj();
+}
+
+export function odeberUlohu(id: string) {
+  ulohy = ulohy.filter((u) => u.promptId !== id);
+  uloz();
+  const { [id]: pryc, ...zbytek } = stavy;
+  if (pryc?.nahled?.startsWith("blob:")) URL.revokeObjectURL(pryc.nahled);
+  stavy = zbytek;
+  oznam();
+}
+
+export async function zrusMojiUlohu(id: string) {
+  const beh = ulohy.find((u) => u.promptId === id)?.behId;
+  if (beh) {
+    prevezmiBeh(id, await zrusBeh(beh));
+    return;
+  }
+  const bezi = stav(id).faze === "bezi";
+  await zrusUlohu(id, bezi);
+  if (!bezi) zmen(id, { faze: "zruseno", poradi: null, konec: Date.now() });
+  void synchronizuj();
+}
+
+export function zavriSkoncene() {
+  for (const u of ulohy) if (skoncila(stav(u.promptId).faze)) odeberUlohu(u.promptId);
+}
+
+interface Snimek {
+  ulohy: Uloha[];
+  stavy: Record<string, ZivyStav>;
+  cizi: { celkem: number; bezi: boolean };
+}
+let snimek: Snimek = { ulohy, stavy, cizi };
+let snimekVerze = -1;
+function vezmiSnimek(): Snimek {
+  if (snimekVerze !== verze) {
+    snimek = { ulohy, stavy, cizi };
+    snimekVerze = verze;
+  }
+  return snimek;
+}
+
+export function useUlohy(): Snimek & { stav: (id: string) => ZivyStav } {
+  const s = useSyncExternalStore(
+    (cb) => {
+      posluchaci.add(cb);
+      spust();
+      return () => posluchaci.delete(cb);
+    },
+    vezmiSnimek,
+    vezmiSnimek,
+  );
+  return { ...s, stav: (id: string) => s.stavy[id] ?? PRAZDNY };
+}
+
+export function pocetBezicich(s: Snimek): number {
+  return s.ulohy.filter((u) => !skoncila((s.stavy[u.promptId] ?? PRAZDNY).faze)).length;
+}
+
+let spusteno = false;
+let smycka: ReturnType<typeof setTimeout> | null = null;
+let probiha = false;
+
+function spust() {
+  if (spusteno) return;
+  spusteno = true;
+  sledujComfy(naUdalost);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      document.title = TITULEK;
+      void synchronizuj();
+    }
+  });
+  void synchronizuj();
+}
+
+function naplanuj() {
+  if (smycka) clearTimeout(smycka);
+  const nekoncene = ulohy.some((u) => !skoncila(stav(u.promptId).faze));
+  smycka = setTimeout(() => void synchronizuj(), nekoncene ? 3_000 : 15_000);
+}
+
+export async function synchronizuj() {
+  if (probiha) return;
+  probiha = true;
+  try {
+    const fronta = await nactiFrontu();
+    const bezi = new Set(fronta.queue_running.map((p) => p[1]));
+    const cekajici = fronta.queue_pending.toSorted((a, b) => a[0] - b[0]);
+    const moje = new Set(ulohy.map((u) => u.promptId));
+    const ja = clientId();
+    const jeCizi = (p: PolozkaFronty) => !moje.has(p[1]) && p[3]?.client_id !== ja;
+    cizi = {
+      celkem: fronta.queue_running.filter(jeCizi).length + cekajici.filter(jeCizi).length,
+      bezi: fronta.queue_running.some(jeCizi),
+    };
+    for (const u of ulohy) {
+      const s = stav(u.promptId);
+      if (skoncila(s.faze)) continue;
+      if (u.behId) {
+        await dotahniBeh(u);
+        continue;
+      }
+      if (bezi.has(u.promptId)) {
+        if (s.faze !== "bezi" || s.poradi !== null) zmen(u.promptId, { faze: "bezi", poradi: null });
+        continue;
+      }
+      const index = cekajici.findIndex((p) => p[1] === u.promptId);
+      if (index >= 0) {
+        const poradi = index + 1 + fronta.queue_running.length;
+        if (s.faze !== "ceka" || s.poradi !== poradi) zmen(u.promptId, { faze: "ceka", poradi });
+        continue;
+      }
+      await dotahniZHistorie(u);
+    }
+    oznam();
+  } catch {
+  } finally {
+    probiha = false;
+    naplanuj();
+  }
+}
+
+export const JE_ZVUK = /\.(mp3|wav|flac|ogg|m4a|opus)$/i;
+export const JE_MODEL_3D = /\.(glb|gltf|obj|ply|fbx)$/i;
+
+function fazeBehu(s: StavBehu): Faze {
+  switch (s) {
+    case "BEZI":
+      return "bezi";
+    case "HOTOVO":
+      return "hotovo";
+    case "CHYBA":
+      return "chyba";
+    case "ZRUSENO":
+      return "zruseno";
+    default:
+      return "ceka";
+  }
+}
+
+function prevezmiBeh(id: string, z: ZaznamBehu) {
+  const faze = fazeBehu(z.stav);
+  const u = ulohy.find((x) => x.promptId === id);
+  if (u && typeof z.seed === "number" && z.seed !== u.seed) {
+    ulohy = ulohy.map((x) => (x.promptId === id ? { ...x, seed: z.seed as number } : x));
+    uloz();
+  }
+  zmen(id, {
+    faze,
+    procenta: faze === "hotovo" ? 100 : Math.min(99, Math.round((z.postup ?? 0) * 100)),
+    poradi: null,
+    poznamka: skoncila(faze) ? null : z.poznamka,
+    vylepseneZadani: z.vylepsene_zadani ?? z.texty?.find((x) => x.trim()) ?? stav(id).vylepseneZadani,
+    chyba: faze === "chyba" ? (z.chyba ?? KOD_ULOHA_SELHALA) : null,
+    vystupy: (z.vysledky ?? [])
+      .toSorted((a, b) => Number(a.typ !== "output") - Number(b.typ !== "output"))
+      .map((v) => ({ filename: v.soubor, subfolder: v.podslozka ?? "", type: v.typ || "output" })),
+    konec: skoncila(faze) ? (stav(id).konec ?? Date.now()) : null,
+    stahovaniModelu: !skoncila(faze) && z.stahovani_modelu ? { stazeno: z.stahovani_modelu.stazeno, celkem: z.stahovani_modelu.celkem } : null,
+    licence: skoncila(faze) ? [] : (z.licence ?? []),
+  });
+}
+
+async function dotahniBeh(u: Uloha) {
+  try {
+    prevezmiBeh(u.promptId, await nactiBeh(u.behId!));
+  } catch (e) {
+    if (e instanceof ChybaSluzby && e.kod === 404) zmen(u.promptId, { faze: "chyba", chyba: KOD_ULOHA_NEZNAMA, konec: Date.now() });
+  }
+}
+
+async function dotahniZHistorie(u: Uloha) {
+  const z = await nactiUlohuZHistorie(u.promptId);
+  if (!z) {
+    if (Date.now() - u.odeslano > 120_000) zmen(u.promptId, { faze: "chyba", chyba: KOD_ULOHA_NEZNAMA, konec: Date.now() });
+    return;
+  }
+  const vystupy: ObrazekVystupu[] = [];
+  let text: string | null = null;
+  for (const [uzel, vystup] of Object.entries(z.outputs ?? {})) {
+    if (u.tridyUzlu[uzel] === "PreviewAny") text = textZVystupu(vystup as Record<string, unknown>) ?? text;
+    for (const o of vystup.images ?? []) if (o.type === "output") vystupy.push(o);
+  }
+  const status = z.status?.status_str;
+  if (status === "error") {
+    const zprava = (z.status?.messages ?? []).find((m) => Array.isArray(m) && m[0] === "execution_error") as
+      | [string, { node_type?: string; exception_message?: string }]
+      | undefined;
+    zmen(u.promptId, {
+      faze: "chyba",
+      chyba: zprava ? `${t("Chyba v uzlu {uzel}:", { uzel: zprava[1].node_type ?? "?" })}\n${zprava[1].exception_message ?? ""}` : KOD_ULOHA_SELHALA,
+      vylepseneZadani: text ?? stav(u.promptId).vylepseneZadani,
+      konec: Date.now(),
+    });
+    return;
+  }
+  const preruseno = (z.status?.messages ?? []).some((m) => Array.isArray(m) && m[0] === "execution_interrupted");
+  if (preruseno) {
+    zmen(u.promptId, { faze: "zruseno", konec: Date.now() });
+    return;
+  }
+  if (z.status?.completed) {
+    zmen(u.promptId, {
+      faze: "hotovo", procenta: 100, vystupy, poradi: null, nahled: null,
+      vylepseneZadani: text ?? stav(u.promptId).vylepseneZadani, konec: Date.now(),
+    });
+  }
+}
+
+export function textZVystupu(output: Record<string, unknown> | null): string | null {
+  const casti = output?.text;
+  if (!Array.isArray(casti)) return null;
+  const text = casti.map((x) => String(x)).join("").trim();
+  return text ? text.replace(/\\n/g, "\n").replace(/\\"/g, '"') : null;
+}
+
+function naUdalost(udalost: import("../api/wsComfy").UdalostComfy) {
+  if (udalost.druh === "nahled") {
+    if (jeMoje(aktualneBezi)) zmen(aktualneBezi!, { nahled: URL.createObjectURL(udalost.blob) });
+    return;
+  }
+  const z = udalost.zprava;
+  const d = (z.data ?? {}) as Record<string, unknown>;
+  const pid = typeof d.prompt_id === "string" ? d.prompt_id : null;
+  switch (z.type) {
+    case "status":
+      void synchronizuj();
+      break;
+    case "execution_start":
+      aktualneBezi = pid;
+      if (jeMoje(pid)) zmen(pid!, { faze: "bezi", poradi: null });
+      break;
+    case "executing":
+      if (pid) aktualneBezi = d.node === null ? null : pid;
+      break;
+    case "progress": {
+      const id = pid ?? aktualneBezi;
+      if (!jeMoje(id)) break;
+      const u = ulohy.find((x) => x.promptId === id)!;
+      const value = Number(d.value ?? 0);
+      const max = Number(d.max ?? 0);
+      const uzel = typeof d.node === "string" ? d.node : null;
+      const vzorkovace = Object.entries(u.tridyUzlu).filter(([, c]) => VZORKOVACE.has(c)).map(([k]) => k);
+      const poradi = poradiVzorkovacu.get(id!) ?? [];
+      if (uzel && VZORKOVACE.has(u.tridyUzlu[uzel] ?? "") && !poradi.includes(uzel)) {
+        poradi.push(uzel);
+        poradiVzorkovacu.set(id!, poradi);
+      }
+      const pocetFazi = Math.max(1, vzorkovace.length);
+      const faze = uzel && poradi.includes(uzel) ? poradi.indexOf(uzel) : Math.max(0, poradi.length - 1);
+      const podil = max > 0 ? value / max : 0;
+      zmen(id!, {
+        faze: "bezi",
+        poradi: null,
+        krok: value,
+        celkem: max,
+        procenta: Math.min(99, Math.round(((faze + podil) / pocetFazi) * 100)),
+        krokFaze: pocetFazi > 1 ? `${faze + 1}/${pocetFazi}` : null,
+      });
+      break;
+    }
+    case "executed":
+      if (jeMoje(pid) && typeof d.node === "string") {
+        const u = ulohy.find((x) => x.promptId === pid)!;
+        if (u.tridyUzlu[d.node] === "PreviewAny") {
+          const text = textZVystupu((d.output as Record<string, unknown>) ?? null);
+          if (text) zmen(pid!, { vylepseneZadani: text });
+        }
+      }
+      break;
+    case "execution_success":
+    case "execution_error":
+    case "execution_interrupted":
+      if (pid === aktualneBezi) aktualneBezi = null;
+      if (jeMoje(pid)) void synchronizuj();
+      break;
+  }
+}
+
+const TITULEK = document.title || "PocketComfy";
+
+function oznamDokonceni(id: string, faze: Faze) {
+  if (!document.hidden) return;
+  const u = ulohy.find((x) => x.promptId === id);
+  if (!u) return;
+  const video = u.druh === "video";
+  document.title =
+    faze === "hotovo"
+      ? video
+        ? t("✓ Hotovo – video · PocketComfy")
+        : t("✓ Hotovo – obrázek · PocketComfy")
+      : video
+        ? t("✗ Chyba – video · PocketComfy")
+        : t("✗ Chyba – obrázek · PocketComfy");
+}
+
+export function tridyZGrafu(graf: Graf): Record<string, string> {
+  const tridy: Record<string, string> = {};
+  for (const [id, uzel] of Object.entries(graf)) tridy[id] = uzel.class_type;
+  return tridy;
+}

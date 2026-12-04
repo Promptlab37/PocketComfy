@@ -1,4 +1,3 @@
-
 import re
 
 import numpy as np
@@ -49,7 +48,6 @@ def pauza_za(slovo):
 
 
 
-
 def obalka_db(pcm):
     hop, win = int(HOP * SR), int(WIN * SR)
     if len(pcm) < win:
@@ -68,7 +66,6 @@ def _znele(env, a, b, prah_rel=-28.0, prah_abs=-50.0):
     e = env[a:b]
     prah = max(float(np.percentile(e, 98)) + prah_rel, prah_abs)
     m = e > prah
-
     mez = int(MIN_PAUZA / HOP)
     i = 0
     while i < len(m):
@@ -81,7 +78,6 @@ def _znele(env, a, b, prah_rel=-28.0, prah_abs=-50.0):
             i = j
         else:
             i += 1
-
     kr = int(0.05 / HOP)
     i = 0
     while i < len(m):
@@ -95,7 +91,6 @@ def _znele(env, a, b, prah_rel=-28.0, prah_abs=-50.0):
         else:
             i += 1
     return a, m
-
 
 
 
@@ -115,7 +110,6 @@ def _rozloz(slova, t0, t1, cas_znely=None):
     tot = kum[-1]
     res = []
     for w, a, b in out:
-
         i0 = min(int(np.searchsorted(kum, a * tot, side='right')), len(ts) - 1)
         i1 = min(int(np.searchsorted(kum, b * tot, side='left')), len(ts) - 1)
         res.append(dict(text=w, t0=float(ts[max(0, i0 - 1)] if a > 0 else ts[0]), t1=float(ts[i1])))
@@ -162,7 +156,6 @@ def casy_plan_a_zvuk(repliky, video, log=None):
         a, m = _znele(env, int(lo / HOP), int(hi / HOP) + 1)
         sl = r['text'].split()
         if m.size == 0 or m.sum() * HOP < 0.25 * (r['end'] - r['start']):
-
             w = _uklid(_rozloz(sl, r['start'], r['end']), r['start'], r['end'])
             out.append(dict(r, words=w, zdroj_casu='plan'))
             continue
@@ -176,7 +169,6 @@ def casy_plan_a_zvuk(repliky, video, log=None):
         out.append(dict(r, start=round(s0, 3), end=round(s1, 3), words=w, zdroj_casu='plan+zvuk',
                         posun_nastupu=round(s0 - r['start'], 3), posun_konce=round(s1 - r['end'], 3)))
     return out
-
 
 
 

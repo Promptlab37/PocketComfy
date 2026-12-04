@@ -1,4 +1,3 @@
-
 import json
 import math
 import os
@@ -29,9 +28,6 @@ MIN_PRES_STRIH = 0.5
 BLIZKE_TVARE = 0.15
 SMYK_OD_RECI = 0.35
 NARAZ_OD_SMYKU = 0.5
-
-
-
 STYLY = ('naraz', 'swipe', 'jemny')
 SMERY = ('vlevo', 'vpravo', 'stridat')
 SWIPE_S = 0.125
@@ -45,7 +41,6 @@ def _vlakna():
 
 
 ease = lambda x: 1 - (1 - min(max(x, 0), 1)) ** 3
-
 
 
 
@@ -107,9 +102,6 @@ def _posun_stredu_pro_naraz(c, W, H, fps, S):
         if ok:
             return [round(float(cc[0]), 1), round(float(cc[1]), 1)], k > 0
     return [W / 2, H / 2], True
-
-
-
 
 
 ZVUK_OD_RECI = 0.3
@@ -194,14 +186,12 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
             if a / fps < r['end'] and r['start'] < b / fps:
                 guard.append((round(max(r['start'] - GUARD, a / fps), 3), round(min(r['end'] + GUARD, b / fps), 3)))
 
-
     oznacene = [i for i, r in enumerate(repliky) if r.get('pointa')]
     i_pointa = oznacene[-1] if oznacene else (len(repliky) - 1 if repliky else None)
     if styl != 'naraz':
         i_pointa = None
     zvuk = zvukova_pointa(film, repliky, zab, fps, T) if styl == 'naraz' else None
     if zvuk:
-
         if log:
             log(f'pointa beze slov: zvuk v {zvuk["zvuk_t"]} s ({zvuk["db"]} dB, skok {zvuk["skok_db"]} dB) -> naraz v {zvuk["t"]} s')
 
@@ -241,7 +231,6 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
         je_pointa = (i == i_pointa)
         drzi = aktivni is not None and ramy and ramy[-1]['do'] is None
         if not drzi:
-
             stred, popis, _ = stred_v(fa, fb)
             if je_pointa or r['start'] - posledni_zmena >= ROZESTUP:
                 pridej(r['start'], ZOOM, stred, NABEH, r['text'], 'punch-in (' + popis + ')')
@@ -260,13 +249,11 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
                 naraz = dict(typ='naraz', t=r['start'], zablesk=ZABLESK, otres_px=round(OTRES_S * S, 1), replika=r['text'])
             else:
                 ramy[-1]['duvod'] = 'ostre priblizeni na slovni pointe (naraz dostane rana)'
-
         dalsi = repliky[ucinne[k + 1]] if k + 1 < len(ucinne) else None
         if aktivni is None:
             continue
         konec_zaberu = z[1] / fps
         if r['end'] > konec_zaberu + 1e-6:
-
             ukonci(konec_zaberu, 'do_strihu')
             z2 = zaber_v(z[1])
             if r['end'] - konec_zaberu >= MIN_PRES_STRIH:
@@ -306,8 +293,6 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
             ukonci(t, 'do_strihu')
         f = min(int(round(t * fps)), n - 1)
         z = zaber_v(f)
-
-
         c0 = _stred_pohybu(sede, meritko, f, min(z[1], f + int(1.2 * fps))) or [W / 2, H / 2]
         c, posunut = _posun_stredu_pro_naraz(c0, W, H, fps, S)
         pridej(t, ZOOM_POINTA, c, 0.0, None, 'naraz na rane po posledni replice (stred na pohybu po rane)')
@@ -317,7 +302,6 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
     if ramy and ramy[-1]['do'] is None:
         ukonci(T, 'konec_filmu')
 
-
     smyky = []
     K = max(1, min(3, int(round(SWIPE_S * fps))))
     for a, b in zab[1:]:
@@ -325,8 +309,6 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
         if styl == 'jemny':
             break
         if styl == 'swipe':
-
-
             if any(r['start'] < t < r['end'] for r in repliky):
                 continue
             pred = next(z for z in zab if z[1] == a)
@@ -335,8 +317,6 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
             if smer == 'stridat':
                 znam = -1 if sum(1 for s in smyky if s['typ'] == 'swipe') % 2 == 0 else 1
             else:
-
-
                 znam = 1 if smer == 'vlevo' else -1
             smyky.append(dict(typ='swipe', t=round(t, 3), strih_snimek=a, snimku=K, smer=znam))
             continue
@@ -356,7 +336,6 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
                 snimku=n, zabery=zab, ochrana_reci=guard, udalosti=U, bez_efektu=bez_efektu,
                 pointa=('(zvuk po posledni replice)' if zvuk else (repliky[i_pointa]['text'] if i_pointa is not None else None)),
                 mluvci=plan.get('mluvci'))
-
 
 
 
@@ -383,9 +362,6 @@ def parametry(E, i):
             if abs(d) < 3.5:
                 whip = math.copysign(u['sila_px'] * (1 - abs(d) / 3.5), d)
     if abs(whip) > 0.5:
-
-
-
         posun = abs(whip) * 0.6
         okraj = min(c[0], W - 1 - c[0])
         if okraj < W * 0.25:
@@ -394,7 +370,6 @@ def parametry(E, i):
         z = max(z, 1 + (posun + 1) / okraj)
         dx += -whip * 0.6
     return z, c, dx, dy, rot, fl, whip
-
 
 
 
@@ -534,7 +509,6 @@ def render(E, docasny, log=None):
 
 
 
-
 def _psnr_tichych(E, vystup, tiche):
     ff, _ = najdi_ffmpeg()
     W, H = E['W'], E['H']
@@ -570,7 +544,6 @@ def kontroly_akce(E, zaznam, docasny):
     v_reci = [i for i in range(E['snimku']) if any(a <= i / fps < b for a, b in E['ochrana_reci'])]
     k.append(('casova mapa v ochrane reci identicka', all(zaznam[i]['zdroj'] == i for i in v_reci), f'{len(v_reci)} snimku'))
     tiche = [z for z in E['zabery'] if not any(a < z[1] / fps and z[0] / fps < b for a, b in E['ochrana_reci'])]
-
     rany = [u['t'] for u in E['udalosti'] if u['typ'] == 'naraz' and u.get('zvuk')]
     tiche = [z for z in tiche if not any(z[0] / fps - 1e-6 <= t < z[1] / fps for t in rany)]
     neid = [s['i'] for a, b in tiche for s in zaznam[a + 3:b - 3] if not s['identita']]
@@ -584,7 +557,6 @@ def kontroly_akce(E, zaznam, docasny):
     zabl = [s['i'] for s in zaznam if s['zablesk'] > 0.3]
     max_s = 0
     if zabl:
-
         zac = [i for i in zabl if i - 1 not in zabl]
         max_s = max(sum(1 for j in zac if a <= j < a + fps) for a in zac)
     k.append(('<= 3 zablesky za sekundu', max_s <= 3, f'max {max_s}/s'))
@@ -593,7 +565,6 @@ def kontroly_akce(E, zaznam, docasny):
     zak = [u['typ'] for u in E['udalosti'] if u['typ'] in ('beat_puls', 'rampa', 'zmrazeni')]
     k.append(('zadne pulzy, rampy, zmrazeni', not zak, ','.join(zak)))
     return k, tiche, psnr
-
 
 
 
@@ -633,8 +604,6 @@ def vyrob_akcni_strih(video, plan_json, vystupni_slozka=None, log=print, ulozit_
     plan = nacti_plan(plan_json, info['delka'])
     if not plan['repliky']:
         raise PostprodukceChyba('Plan replik je prazdny - akcni strih stavi na replikach.')
-
-
     plan['posun_na_rec'] = _posun_na_rec(plan, plan_json, video, log)
     vystup = vystupni_cesta(video, KROK, vystupni_slozka)
     docasny = vystup + '.castecny.mp4'

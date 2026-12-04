@@ -96,8 +96,12 @@ class AppSettings(ctx: Context) {
         set(v) = sp.edit().putBoolean("doplnkovyPrepisovac", v).apply()
 
     var claudePise: Boolean
-        get() = false
-        set(@Suppress("UNUSED_PARAMETER") v) {}
+        get() = sp.getBoolean("claudePise", false)
+        set(v) = sp.edit().putBoolean("claudePise", v).apply()
+
+    var claudePokyny: String
+        get() = sp.getString("claudePokyny", "")!!
+        set(v) = sp.edit().putString("claudePokyny", v.take(cz.promptlab.h3video.data.ClaudePisar.POKYNY_MAX)).apply()
 
     var hledatNaInternetu: Boolean
         get() = sp.getBoolean("hledat_na_internetu", true)
@@ -231,10 +235,6 @@ class AppSettings(ctx: Context) {
     var activeDruh: String
         get() = sp.getString("activeDruh", "") ?: ""
         set(v) = sp.edit().putString("activeDruh", v).apply()
-
-    var activeLtx: Boolean
-        get() = sp.getBoolean("activeLtx", false)
-        set(v) = sp.edit().putBoolean("activeLtx", v).apply()
 
     fun promptFor(mode: Mode): String = sp.getString("prompt_${mode.name}", "")!!
 
@@ -455,7 +455,7 @@ class AppSettings(ctx: Context) {
         }
 
         fun normalizeUrl(raw: String, default: String = DEFAULT_SERVER): String {
-            var s = raw.trim().trimEnd('/')
+            var s = bezPriponyComfy(raw.trim().trimEnd('/'))
             if (s.isEmpty()) return ""
             if (!s.startsWith("http://") && !s.startsWith("https://")) s = "http://$s"
             if (!s.substringAfter("://").contains(':')) {
@@ -466,5 +466,22 @@ class AppSettings(ctx: Context) {
             }
             return s
         }
+
+        const val POCKET_PORT = 8197
+
+        fun bezPortu(raw: String): Boolean {
+            val s = bezPriponyComfy(raw.trim().trimEnd('/'))
+            if (s.isEmpty()) return false
+            return !s.substringAfter("://").substringBefore('/').contains(':')
+        }
+
+        fun sPortemPocket(raw: String): String {
+            val s = normalizeUrl(raw, default = "")
+            if (s.isEmpty()) return ""
+            return s.substringBeforeLast(':') + ":$POCKET_PORT"
+        }
+
+        private fun bezPriponyComfy(s: String): String =
+            if (s.endsWith("/comfy", ignoreCase = true)) s.dropLast("/comfy".length).trimEnd('/') else s
     }
 }

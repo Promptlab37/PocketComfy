@@ -1,0 +1,139 @@
+# Installing PocketComfy on a PC
+
+PocketComfy for PC is the server that the phone app and the web interface connect to. It installs without admin
+rights and without any `.exe` from us: everything is done by readable PowerShell scripts in `pc/install`.
+Česky: [INSTALACE.md](INSTALACE.md).
+
+## Requirements
+
+- Windows 10 (2004 or newer) or Windows 11, 64-bit.
+- An NVIDIA GPU with driver 580 or newer. Video cards need at least 16 GB VRAM; images work with less.
+- Free space: about 15 GB for the program (with its own ComfyUI) plus the models of the cards you want.
+  The installer calculates the space first and stops if there is not enough.
+
+## One-command install
+
+In PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/Promptlab37/PocketComfy/main/pc/install/bootstrap.ps1 -OutFile "$env:TEMP\pocketcomfy.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\pocketcomfy.ps1"
+```
+
+The file is saved first and then run. Do not use `irm … | iex`: the script is saved with a BOM (for PowerShell 5.1)
+and `iex` would not run it correctly.
+
+If you already have the repository, run `pc\install\Nainstalovat-PocketComfy.bat` (double-click) instead.
+
+Without parameters a **guide** starts (Czech / English). It asks for:
+
+1. the language,
+2. the mode: **1** = I don't have ComfyUI (install everything), **2** = I have my own ComfyUI,
+3. in mode 2, your ComfyUI folder (the one with `main.py`) and optionally its Python,
+4. the folder for PocketComfy (default: the drive with the most free space, `X:\PocketComfy`).
+
+## Mode A: no ComfyUI yet
+
+Everything goes into the chosen folder (`-Root`, e.g. `D:\PocketComfy`):
+
+| Step | What happens |
+|---|---|
+| tools | git (system, otherwise MinGit into `tools\git`), Python 3.12 (system, otherwise via uv into `tools\python`); both pinned and SHA-256 checked |
+| 1–2 | Python environment `env`, torch per `pc/manifest/python.json`, all other packages exactly per the lock `requirements-lock.txt` |
+| 3 | ComfyUI 0.46.1 (`pc/manifest/comfyui.json`), cloned from GitHub at the pinned commit |
+| 4 | 32 node packages at pinned commits (`pc/manifest/custom_nodes.json`) and our 6 nodes from `server/custom_nodes` |
+| 5 | node patches from `server/patches` (each script checks the file is the version it was written for) |
+| 6 | the `models` folder and `extra_model_paths.yaml` |
+| 7–10 | launcher config, Java (Temurin 21), server core and web |
+| 12 | Higgs Audio Studio voices (own environment; skip with `-BezHiggs`) |
+
+pip always runs without user or system `pip.ini` files (`PIP_CONFIG_FILE=nul`). Temporary files and the pip cache
+go to the install drive, not to C:.
+
+## Mode B: I have my own ComfyUI
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\pocketcomfy.ps1" -ExistujiciComfy D:\ComfyUI [-Python D:\ComfyUI\venv\Scripts\python.exe]
+```
+
+- **Nothing is reinstalled:** ComfyUI, its Python, torch and installed package versions stay as they are
+  (pip gets `pip freeze` of your environment as a constraint).
+- Only **missing** node packages are added, at the pinned commit. A package you already have in another version is
+  not switched; the installer only warns.
+- Patches go only into packages the installer added itself or that are at the tested commit.
+- If your ComfyUI is older than 0.46.1 the installer warns (it does not change the version).
+- Models go into your ComfyUI's models folder; folders from its `extra_model_paths.yaml` are respected (files already
+  there are not downloaded). `extra_model_paths.yaml` is not changed.
+- Java, the core, the web and the launcher go into the separate `-Root` folder, not into ComfyUI.
+- What the installer added to your ComfyUI is listed in `<Root>\instalace.json`; uninstall removes only that.
+
+The installer looks for your ComfyUI's Python in `python_embeded`, `venv` and `.venv` (in the ComfyUI folder and one
+level up) and, if ComfyUI is running, from the process on its port. Otherwise pass `-Python`.
+
+## Models
+
+Models are chosen by app card. Default: after the install the **Models** page opens in the web interface
+(`http://127.0.0.1:8197/sprava-modelu`); pick the cards, accept the licences, and models download in the background.
+
+They can also be downloaded during the install:
+
+```powershell
+… -Karty image,talk -Modely ted -SouhlasLicence
+```
+
+- `-Karty` = card ids separated by commas, `vse` (all) or `zadne` (none). Without it the default cards are counted.
+- `-Modely ted` downloads the required files of the cards (`-ModelyVolitelne` also the optional ones),
+  `-Modely overit` only checks the links.
+- Without `-SouhlasLicence`, files whose licence needs consent (MiniMax H3, Qwen, FLUX…) are skipped and the
+  Models page downloads them later.
+- Some Hugging Face repos are gated (FLUX 3): you need an account, accept the licence on the model page,
+  and a token (`-HfToken`, or in the web Settings).
+
+The model list is `pc/manifest/modely.json` (generated by `pc/install/manifest_modely.py` straight from the app's
+catalogue).
+
+## Installer parameters
+
+| Parameter | Meaning |
+|---|---|
+| `-Root <folder>` | where to install |
+| `-ExistujiciComfy <folder>`, `-Python <python.exe>` | mode B |
+| `-ComfyAdresa http://127.0.0.1:<port>`, `-NespoustetComfy`, `-ComfyParametry "…"` | mode B: port, don't start ComfyUI automatically, extra arguments |
+| `-Karty`, `-Modely`, `-ModelyVolitelne`, `-SouhlasLicence` | models (see above) |
+| `-Nasucho` | dry run: installs nothing, prints the plan (what, where, how many GB) |
+| `-BezHiggs` | no Higgs voices |
+| `-BezAutostartu` | (bootstrap) no automatic start at sign-in |
+| `-Jazyk cs/en`, `-BezDotazu` | (bootstrap) guide language, install without questions |
+| `-BezKontroly` | (bootstrap) skip the GPU and disk checks |
+
+## Claude (optional)
+
+Instead of the local model, Claude can write the storyboard, script and film prompts — your own Claude Code on
+this computer. Without it everything keeps working and the local model writes for free.
+
+1. Install Claude Code following the official guide: https://code.claude.com/docs/en/setup
+2. Run `claude` in a terminal and sign in with your own account (Claude subscription or API key).
+3. In the app (Settings) or the web interface (Settings) turn on **Claude writes the storyboard and prompts**. The
+   server checks that Claude Code is installed and signed in; otherwise the switch stays off.
+
+The switch is off by default: it uses your Claude subscription limit (or API credit). Claude only gets the request
+and pictures of the task and may only read files in a temporary folder. If it does not answer, the task carries on
+with the local model.
+
+## After the install
+
+- Web: `http://127.0.0.1:8197`.
+- The server starts at sign-in (scheduled task "PocketComfy Server", hidden). One process serves port 8197 and,
+  for older apps, also 8190/8191.
+- Phone app: APK from [Releases](https://github.com/Promptlab37/PocketComfy/releases/latest). Connect via
+  Tailscale (at home and on the go): install [Tailscale](https://tailscale.com/download) on the PC and the phone,
+  sign in with the same account on both and run `pc\install\autostart.ps1 -Root <Root> -Tailscale` (the installer
+  does it by itself when it finds Tailscale on the PC). The web shows the address for the app
+  (`http://<Tailscale IP>:8197`) under **Settings** with a Copy button; paste it in the app into
+  **Settings → ComfyUI server** and tap **Save and test**. The bare IP also works, the app finds the port.
+- The app and the web download missing models by themselves the first time you use a card; the Models page lets
+  you download them in advance (and see sizes and licences).
+- Install summary: `<Root>\instalace-souhrn.txt`, log: `<Root>\install.log`.
+- Uninstall: `pc\install\odinstalovat.ps1 -Root <Root>` (with `-Nasucho` it only lists what it would remove).
+
+The installer's own messages are in Czech; the guide and the step headlines are in both languages.

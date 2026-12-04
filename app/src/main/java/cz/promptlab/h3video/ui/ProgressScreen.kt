@@ -324,7 +324,15 @@ fun ProgressScreen(
             )
             Oddelovac()
 
-            if (state.stage == Stage.DOWNLOADING && state.transferTotal > 0) {
+            if (state.modelyCelkem > 0) {
+
+                StatTile(
+                    t("Modely"),
+                    "%.1f GB".format(java.util.Locale.ROOT, state.modelyStazeno / 1e9),
+                    Modifier.weight(1f),
+                    hint = t("z %.1f GB").format(java.util.Locale.ROOT, state.modelyCelkem / 1e9)
+                )
+            } else if (state.stage == Stage.DOWNLOADING && state.transferTotal > 0) {
                 StatTile(
                     t("Přeneseno"),
                     "%.1f MB".format(state.transferDone / 1_048_576f),
@@ -354,6 +362,7 @@ fun ProgressScreen(
             filmUseky = state.filmUseky, krokySegmentu = state.krokySegmentu,
 
             uvnitr = when {
+                state.modelyCelkem > 0 -> (state.modelyStazeno.toFloat() / state.modelyCelkem).coerceIn(0f, 1f)
                 state.stage == Stage.SAMPLING && state.totalSteps > 0 -> state.step.toFloat() / state.totalSteps
                 state.stage == Stage.DOWNLOADING && state.transferTotal > 0 -> state.transferDone.toFloat() / state.transferTotal
                 else -> null

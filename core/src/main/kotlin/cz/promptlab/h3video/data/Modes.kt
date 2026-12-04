@@ -103,12 +103,6 @@ enum class Mode(
         detailCs = "YuE2 — celá píseň z textu"
     ),
 
-    LTXAUDIO(
-        titleCs = "LTX 2.5",
-        shortCs = "LTX",
-        detailCs = "Video ze zadání, z fotky nebo na hotový zvuk — s nativním zvukem"
-    ),
-
     DANCE(
         titleCs = "Dance",
         shortCs = "Dance",
@@ -190,7 +184,7 @@ enum class Mode(
 
     val isVideo: Boolean
         get() = this == ALLINONE || this == TALK ||
-            this == LONG || this == LTXAUDIO || this == DANCE || this == LONGMM || this == SBFILM || this == SCENAR ||
+            this == LONG || this == DANCE || this == LONGMM || this == SBFILM || this == SCENAR ||
             this == ANIMATE || this == THREESTEP || this == POHYB || this == PREVIS ||
             this == UPRAVA_VIDEA || this == VYLEPSENI_VIDEA
 }
@@ -201,7 +195,7 @@ enum class Skupina(private val titleCs: String, val karty: List<Mode>) {
         "Video",
         listOf(
             Mode.ALLINONE, Mode.TALK, Mode.LONGMM, Mode.SBFILM, Mode.SCENAR, Mode.PREVIS,
-            Mode.THREESTEP, Mode.LTXAUDIO, Mode.POHYB,
+            Mode.THREESTEP, Mode.POHYB,
             Mode.UPRAVA_VIDEA, Mode.VYLEPSENI_VIDEA,
         ),
     ),
@@ -309,8 +303,6 @@ fun ovladaProKartu(
     Mode.CHAT -> Ovlada.NIC
 
     Mode.H3IMAGE -> Ovlada.NIC
-
-    Mode.LTXAUDIO -> Ovlada.NIC
     Mode.DANCE -> Ovlada.NIC
 
     Mode.ANIMATE -> Ovlada.NIC

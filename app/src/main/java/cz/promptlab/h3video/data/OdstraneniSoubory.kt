@@ -1,44 +1,45 @@
 package cz.promptlab.h3video.data
 
+import cz.promptlab.h3video.beh.Obrazy
+import cz.promptlab.h3video.beh.Pixely
+import cz.promptlab.h3video.beh.PredkrokyObrazu
 import java.io.File
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
+
+object AndroidObrazy : Obrazy {
+    override fun nacti(bajty: ByteArray): Pixely? {
+        val b = android.graphics.BitmapFactory.decodeByteArray(bajty, 0, bajty.size) ?: return null
+        val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+        return Pixely(b.width, b.height, px).also { b.recycle() }
+    }
+
+    override fun png(p: Pixely): ByteArray {
+        val b = android.graphics.Bitmap.createBitmap(p.px, p.w, p.h, android.graphics.Bitmap.Config.ARGB_8888)
+        return java.io.ByteArrayOutputStream().use { o ->
+            b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o)
+            b.recycle()
+            o.toByteArray()
+        }
+    }
+
+    override fun zmen(p: Pixely, w: Int, h: Int): Pixely {
+        val b = android.graphics.Bitmap.createBitmap(p.px, p.w, p.h, android.graphics.Bitmap.Config.ARGB_8888)
+        val s = android.graphics.Bitmap.createScaledBitmap(b, w, h, false)
+        val px = IntArray(w * h).also { s.getPixels(it, 0, w, 0, 0, w, h) }
+        if (s !== b) s.recycle()
+        b.recycle()
+        return Pixely(w, h, px)
+    }
+}
 
 object OdstraneniSoubory {
 
     fun priprav(vstup: List<File>): List<File> {
         val fotka = vstup.getOrNull(0) ?: error("chybí fotka")
         val stetec = vstup.getOrNull(1) ?: error("chybí maska")
-        val bmp = android.graphics.BitmapFactory.decodeFile(fotka.absolutePath)
-            ?: error("fotku nejde načíst")
-        val w = bmp.width
-        val h = bmp.height
-        val pixely = IntArray(w * h).also { bmp.getPixels(it, 0, w, 0, 0, w, h) }
-        bmp.recycle()
-        val m = android.graphics.BitmapFactory.decodeFile(stetec.absolutePath)
-            ?: error("masku nejde načíst")
-
-        val ms = if (m.width == w && m.height == h) m
-        else android.graphics.Bitmap.createScaledBitmap(m, w, h, false)
-        val mp = IntArray(w * h).also { ms.getPixels(it, 0, w, 0, 0, w, h) }
-        if (ms !== m) ms.recycle()
-        m.recycle()
-        val ramecky = OdstraneniPredmetu.obdelniky(
-            BooleanArray(w * h) { OdstraneniPredmetu.zacmarano(mp[it]) }, w, h,
-        )
-        require(ramecky.isNotEmpty()) { "maska je prázdná" }
+        val v = PredkrokyObrazu.odstraneni(fotka.readBytes(), stetec.readBytes(), AndroidObrazy)
         val dir = fotka.parentFile ?: error("bez složky")
-        val vyznacena = File(dir, "odstranit_fotka.png")
-        val maska = File(dir, "odstranit_maska.png")
-        uloz(OdstraneniPredmetu.vyznac(pixely, w, h, ramecky), w, h, vyznacena)
-        uloz(OdstraneniPredmetu.maska(w, h, ramecky), w, h, maska)
+        val vyznacena = File(dir, "odstranit_fotka.png").apply { writeBytes(v.fotka) }
+        val maska = File(dir, "odstranit_maska.png").apply { writeBytes(v.maska) }
         return listOf(vyznacena, maska)
-    }
-
-    private fun uloz(px: IntArray, w: Int, h: Int, f: File) {
-        val b = android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-        b.recycle()
     }
 }

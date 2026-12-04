@@ -39,7 +39,7 @@ enum class TypKroku(
                 "llama_cpp_instruct_adv" in tridy -> if (sFotkou) ODVAZANY_FOTO else ODVAZANY
                 "MiniMaxH3UniversalWriter" in tridy -> VYLEPSENI_H3
                 "MiniMaxH3PromptWriter8B" in tridy -> VYLEPSENI_MINIMAX
-                "TextGenerate" in tridy || "TextGenerateV2" in tridy || "TextGenerateLTX2Prompt" in tridy -> QWEN_PE
+                "TextGenerate" in tridy || "TextGenerateV2" in tridy -> QWEN_PE
                 else -> null
             }
         }

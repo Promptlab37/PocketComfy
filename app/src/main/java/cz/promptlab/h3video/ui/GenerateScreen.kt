@@ -358,10 +358,6 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
             MusicSection(vm)
         }
 
-        if (mode == Mode.LTXAUDIO) {
-            LtxSection(vm)
-        }
-
         if (mode == Mode.DANCE) {
             DanceSection(vm)
         }
@@ -788,7 +784,6 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
                 mode == Mode.SBLIST -> t("Nakreslit storyboard")
                 mode == Mode.THREESTEP -> t("Vygenerovat video")
                 mode == Mode.MUSIC -> t("Vygenerovat skladbu")
-                mode == Mode.LTXAUDIO -> t("Vygenerovat video ze zvuku")
                 mode == Mode.RESTORE -> t("Opravit fotku")
                 mode == Mode.ANGLE -> t("Otočit pohled")
                 mode == Mode.FACESWAP ->

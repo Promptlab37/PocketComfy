@@ -1,4 +1,3 @@
-
 import glob
 import hashlib
 import json
@@ -129,7 +128,6 @@ def vyrob_hloubku(text, pracovni=None, nahled=False):
     if not blender:
         raise PrevisChyba('Na serveru chybí Blender 5.x (nastav POCKET_BLENDER=cesta\\blender.exe).')
     if not nahled:
-
         _uvolni_grafiku()
     d = tempfile.mkdtemp(prefix='previs_', dir=pracovni)
     try:
@@ -198,7 +196,6 @@ class PocketPrevis:
 
 NODE_CLASS_MAPPINGS = {'PocketPrevis_v1': PocketPrevis}
 NODE_DISPLAY_NAME_MAPPINGS = {'PocketPrevis_v1': 'Pocket Previs v1 (Blender → hloubka)'}
-
 
 from .zvuk_v1 import NODE_CLASS_MAPPINGS as _ZVUK_UZLY, NODE_DISPLAY_NAME_MAPPINGS as _ZVUK_NAZVY
 NODE_CLASS_MAPPINGS.update(_ZVUK_UZLY)

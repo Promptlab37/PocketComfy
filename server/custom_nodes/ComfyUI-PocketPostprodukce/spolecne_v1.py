@@ -1,4 +1,3 @@
-
 import ctypes
 import json
 import os
@@ -13,7 +12,6 @@ import unicodedata
 BALIK = os.path.dirname(os.path.abspath(__file__))
 YUNET = os.path.join(BALIK, 'modely', 'face_detection_yunet_2023mar.onnx')
 
-
 _BELOW_NORMAL = 0x00004000
 _NO_WINDOW = 0x08000000
 CREATIONFLAGS = (_BELOW_NORMAL | _NO_WINDOW) if os.name == 'nt' else 0
@@ -21,7 +19,6 @@ CREATIONFLAGS = (_BELOW_NORMAL | _NO_WINDOW) if os.name == 'nt' else 0
 
 class PostprodukceChyba(RuntimeError):
     pass
-
 
 
 
@@ -49,18 +46,14 @@ def najdi_blender():
                 m = re.search(r'(\d+)\.(\d+)', d)
                 if os.path.isfile(exe) and m:
                     kand.append(((int(m.group(1)), int(m.group(2))), exe))
-
         kand = [k for k in kand if k[0] >= (5, 0)]
         if kand:
             return max(kand)[1]
     exe = shutil.which('blender')
     if exe:
         return exe
-
     prenosny = os.path.join(PRENOSNY_BLENDER_DIR, PRENOSNY_BLENDER_SLOZKA, 'blender.exe')
     return prenosny if os.path.isfile(prenosny) else None
-
-
 
 
 PRENOSNY_BLENDER_URL = 'https://download.blender.org/release/Blender5.2/blender-5.2.1-windows-x64.zip'
@@ -81,7 +74,6 @@ def zajisti_blender(log=None):
     if log:
         log('Blender na serveru chybi - stahuji prenosny Blender 5.2.1 (~350 MB, jednou)')
     castecny = zip_cesta + '.part'
-
     pozadavek = urllib.request.Request(PRENOSNY_BLENDER_URL, headers={'User-Agent': 'Mozilla/5.0 (ComfyUI-PocketPostprodukce)'})
     with urllib.request.urlopen(pozadavek, timeout=60) as r, open(castecny, 'wb') as f:
         shutil.copyfileobj(r, f, 1 << 20)
@@ -172,7 +164,6 @@ def spust(cmd, limit_s, popis, cwd=None, env=None, log=None):
                 pass
         raise PostprodukceChyba(duvod)
     return p.returncode, text
-
 
 
 
@@ -289,14 +280,9 @@ def md5_souboru(cesta):
     return h.hexdigest()
 
 
-
-
-
-
 X264 = ['-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-profile:v', 'high',
         '-bsf:v', 'h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0',
         '-movflags', '+faststart']
-
 
 
 
@@ -345,10 +331,8 @@ def nacti_plan(text, delka_videa=None):
             raise PostprodukceChyba(f'Replika {i + 1} ("{t[:30]}"): "do" musi byt vetsi nez "od".')
         kdo = str(_prvni(r, 'kdo', 'mluvci', 'speaker') or '').strip()
         S = str(r.get('S') or '').strip()
-
         rep.append(dict(start=s, end=e, text=t, mluvci=kdo, S=S if re.fullmatch(r'S\d|#[0-9A-Fa-f]{6}', S) else '',
                         pointa=bool(r.get('pointa', False)), panel=r.get('panel'),
-
                         pevny=bool(r.get('pevny', False))))
     rep.sort(key=lambda r: r['start'])
     for a, b in zip(rep, rep[1:]):
@@ -360,7 +344,6 @@ def nacti_plan(text, delka_videa=None):
         rep = [r for r in rep if r['start'] < delka_videa]
         for r in rep:
             r['end'] = min(r['end'], delka_videa)
-
     mapa = {}
     for r in rep:
         if r['S']:

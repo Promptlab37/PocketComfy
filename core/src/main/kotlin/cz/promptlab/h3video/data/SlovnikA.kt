@@ -118,10 +118,6 @@ val SLOVNIK_A: Map<String, String> = mapOf(
         "The server has no llama.cpp nodes — the continuation prompt can't be rewritten without them.",
     "V models/LLM není žádný jazykový model, kterým by se zadání přepsalo." to
         "There is no language model in models/LLM to rewrite the prompt with.",
-    "Server nemá uzel %s — potřebuje ComfyUI, " +
-        "které zná LTX 2. Odvázaný přepisovač jede i bez něj." to
-        "The server has no %s node — it needs a ComfyUI version " +
-        "that knows LTX 2. The unfiltered rewriter works without it.",
     "Nový projekt" to "New project",
     "Doostření je ve frontě." to "Sharpening is in the queue.",
     "Doostření filmu" to "Film sharpening",

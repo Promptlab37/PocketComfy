@@ -32,8 +32,6 @@ def nastup_reci(maska, t):
     b = min(len(maska), int((t + NASTUP_HLEDANI) / HOP) + 1)
     zpet = max(0, a - int(0.1 / HOP))
     if a < len(maska) and maska[a] and maska[zpet:a].all() and a > zpet:
-
-
         i = a
         while i < b and maska[i]:
             i += 1
@@ -54,8 +52,6 @@ def whisper_slova(zvuk_cesta, log=None):
             log('faster-whisper neni -> casy slov z v2')
         return None
     m = WhisperModel(MODEL, device='cpu', compute_type='int8')
-
-
     seg, _ = m.transcribe(zvuk_cesta, language='cs', word_timestamps=True, beam_size=5, vad_filter=True,
                           temperature=0)
     return [(w.word.strip(), float(w.start), float(w.end)) for s in seg
@@ -97,7 +93,6 @@ def zpresni(lines, zvuk_cesta, log=None):
         maska = None
         if log:
             log(f'maska znelych ramcu: {e}')
-
     for i, c in enumerate(casy):
         if c is None:
             p = next((casy[j] for j in range(i - 1, -1, -1) if casy[j]), None)
@@ -117,9 +112,6 @@ def zpresni(lines, zvuk_cesta, log=None):
             out.append(L)
             continue
         words = []
-
-
-
         plan_od = L['words'][0]['t0'] - float(L.get('posun_planu', 0.0) or 0.0)
         plan_do = L['words'][-1]['t1'] - float(L.get('posun_planu', 0.0) or 0.0)
         od = min(L['words'][0]['t0'], plan_od) - 1.0
@@ -128,13 +120,6 @@ def zpresni(lines, zvuk_cesta, log=None):
             c = casy[i] if casy[i] and od <= casy[i][0] <= do else None
             t0, t1 = c if c else (w['t0'], w['t1'])
             words.append(dict(w, t0=round(max(0.0, t0 - PREDSTIH), 3), t1=round(max(t0 + 0.05, t1), 3)))
-
-
-
-
-
-
-
         w0 = min(w['t0'] for w in words)
         zacatek_reci = nastup_reci(maska, w0)
         if zacatek_reci > w0:
@@ -149,8 +134,6 @@ def zpresni(lines, zvuk_cesta, log=None):
                 for w in words:
                     w['t0'] = round(w['t0'] + posun, 3)
                     w['t1'] = round(w['t1'] + posun, 3)
-
-
         k = 0
         while k < len(words):
             j = k
@@ -165,7 +148,6 @@ def zpresni(lines, zvuk_cesta, log=None):
                     t += (b - a) * d / sum(delky)
                     w['t1'] = round(t, 3)
             k = j + 1
-
         for k in range(1, len(words)):
             if words[k]['t0'] < words[k - 1]['t0']:
                 words[k]['t0'] = words[k - 1]['t0']

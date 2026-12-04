@@ -1,4 +1,3 @@
-
 import json
 import os
 import subprocess
@@ -108,7 +107,6 @@ def vyrob_ruchy(video, vystupni_slozka=None, log=print, kontext='', seed=1, vstu
     ff, _ = najdi_ffmpeg()
     fps, T = info['fps'], info['delka']
     zab = [(a / fps, b / fps) for a, b in _na_zabery(najdi_zabery(video, fps, info['snimku']), info['snimku'])]
-
     vstup = vstupni_slozka or os.path.join(os.path.dirname(video), '..', 'input')
     os.makedirs(os.path.join(vstup, 'h3app'), exist_ok=True)
     znacka = f"ruchy_{int(t0)}"
@@ -126,7 +124,6 @@ def vyrob_ruchy(video, vystupni_slozka=None, log=print, kontext='', seed=1, vstu
             pass
     if log:
         log('podklady: ' + json.dumps(beds, ensure_ascii=False))
-
     import comfy.model_management as mm
     mm.unload_all_models()
     mm.soft_empty_cache()
@@ -145,13 +142,9 @@ def vyrob_ruchy(video, vystupni_slozka=None, log=print, kontext='', seed=1, vstu
             x = _stable_audio(bed['prompt'], delka, seed + 1000 * bi + pokus)
             if not _ma_rec(x, log):
                 break
-
         while len(x) < potreba * SR:
             p = SR
             x = np.concatenate([x[:-p], x[-p:] * np.linspace(1, 0, p) + x[:p] * np.linspace(0, 1, p), x[p:]])
-
-
-
         l_mista = _lufs(x[:int(potreba * SR)], SR)
         if l_mista > -70:
             x = x * 10 ** ((-30.0 - l_mista) / 20)
@@ -169,7 +162,6 @@ def vyrob_ruchy(video, vystupni_slozka=None, log=print, kontext='', seed=1, vstu
             z = int(round(a2 * SR))
             stopa[z:z + len(kus)] += kus[:len(stopa) - z]
         zpravy.append(dict(prompt=bed['prompt'], zabery=bed['zabery'], pokusu=pokusu))
-
     o = subprocess.run([ff, '-hide_banner', '-i', video, '-vf', 'blackdetect=d=0.2:pix_th=0.10', '-an', '-f', 'null', '-'],
                        capture_output=True, text=True).stderr
     cerne = [(float(x), float(y)) for x, y in __import__('re').findall(r'black_start:([0-9.]+) black_end:([0-9.]+)', o)]
@@ -178,7 +170,6 @@ def vyrob_ruchy(video, vystupni_slozka=None, log=print, kontext='', seed=1, vstu
         p = min(int(0.05 * SR), za)
         stopa[za - p:za] *= np.linspace(1, 0, p) if p else 1
         stopa[za:zb] = 0
-
     dialog = nacti_zvuk_mono(video, SR)
     l_dialog, l_podklad = _lufs(dialog, SR), _lufs(stopa, SR)
     zisk_db = (l_dialog - POD_DIALOGEM_LU) - l_podklad if l_podklad > -60 else 0.0

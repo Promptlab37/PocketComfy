@@ -24,3 +24,5 @@ rootProject.name = "H3 Video"
 include(":app")
 
 include(":core")
+
+include(":server")

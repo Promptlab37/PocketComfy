@@ -32,8 +32,13 @@ object UpdateChecker {
 
     internal val PRIVATE_REPOS = listOf("PocketComfy-vydani", "H3Video")
 
-    internal fun repozitare(token: String): List<String> =
-        if (token.isBlank()) listOf(REPO) else PRIVATE_REPOS
+    const val VEREJNA_VERZE = true
+
+    internal fun repozitare(token: String, verejna: Boolean = VEREJNA_VERZE): List<String> = when {
+        verejna -> listOf(REPO)
+        token.isBlank() -> emptyList()
+        else -> PRIVATE_REPOS
+    }
 
     internal fun latestRequest(token: String, repo: String = repozitare(token).first()): Request = Request.Builder()
         .url("https://api.github.com/repos/$OWNER/$repo/releases/latest")
@@ -66,8 +71,11 @@ object UpdateChecker {
         val jmeno: String get() = json.optString("name")
     }
 
-    internal fun najdiVydani(token: String, dotaz: (Request) -> Odpoved): Vydani {
-        val repos = repozitare(token)
+    internal fun najdiVydani(token: String, verejna: Boolean = VEREJNA_VERZE, dotaz: (Request) -> Odpoved): Vydani {
+        val repos = repozitare(token, verejna)
+        if (repos.isEmpty()) throw IllegalStateException(
+            t("Aktualizace soukromé verze potřebují GitHub token. Zadej ho v Nastavení → Soukromá vydání.")
+        )
         val nalezena = mutableListOf<Vydani>()
         var posledniChyba: Int? = null
         for (repo in repos) {
@@ -153,7 +161,9 @@ object UpdateChecker {
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "?"
     }.getOrDefault("?")
 
-    fun check(ctx: Context, token: String): UpdateInfo? {
+    fun check(ctx: Context, tokenNastaveni: String): UpdateInfo? {
+
+        val token = if (VEREJNA_VERZE) "" else tokenNastaveni
         val vydani = najdiVydani(token) { req ->
             checkHttp.newCall(req).execute().use { r -> Odpoved(r.code, if (r.isSuccessful) r.body?.string() else null) }
         }

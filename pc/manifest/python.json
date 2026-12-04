@@ -1,0 +1,11 @@
+{
+ "python": "3.12",
+ "torch": "2.11.0+cu130",
+ "torchvision": "0.26.0+cu130",
+ "torchaudio": "2.11.0+cu130",
+ "cuda": "13.0",
+ "torch_index": "https://download.pytorch.org/whl/cu130",
+ "min_ovladac": 580,
+ "lock": "requirements-lock.txt",
+ "pozn": "Ověřené prostředí čisté instalace (Python 3.12.9, ComfyUI 0.46.1), zámek vyrábí install/manifest_python.py. sageattention ani llama-cpp s CUDA se neinstalují zvlášť: llama_cpp_python je v zámku jako wheel s CUDA 12.8 (jde i bez grafiky), sageattention je volitelné zrychlení, které si uživatel může doinstalovat."
+}

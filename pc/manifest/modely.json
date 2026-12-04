@@ -1,0 +1,4023 @@
+{
+ "verze": 2,
+ "vytvoreno": "2026-12-04",
+ "licence": {
+  "minimax-h3": {
+   "nazev": "MiniMax H3 Community License",
+   "souhlas": true,
+   "mimo_uzemi": [
+    "EU",
+    "UK",
+    "KR",
+    "US"
+   ],
+   "odkaz": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE"
+  },
+  "qwen-research": {
+   "nazev": "Qwen Research License (jen nekomerční výzkum)",
+   "souhlas": true,
+   "odkaz": "https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE"
+  },
+  "flux-klein": {
+   "nazev": "FLUX Klein (BFL, licenci je potřeba odklepnout na Hugging Face)",
+   "souhlas": true,
+   "odkaz": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy"
+  },
+  "higgs-v3": {
+   "nazev": "Boson Higgs TTS 3 — Research and Non-Commercial License",
+   "souhlas": true,
+   "odkaz": "https://huggingface.co/bosonai/higgs-tts-3-4b/blob/main/LICENSE"
+  },
+  "cc-by-nc": {
+   "nazev": "CC BY-NC 4.0 (jen nekomerčně)",
+   "souhlas": true
+  },
+  "apache-2.0": {
+   "nazev": "Apache 2.0",
+   "souhlas": false
+  },
+  "mit": {
+   "nazev": "MIT",
+   "souhlas": false
+  },
+  "neuvedeno": {
+   "nazev": "Viz stránka modelu",
+   "souhlas": false
+  }
+ },
+ "karty": {
+  "projekt": {
+   "nazev": "Projekt",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [],
+   "sluzby": []
+  },
+  "allinone": {
+   "nazev": "All in One",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_video_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "taeh3.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2va_fasth3_preview_v0.2_lora_pruned_rank128_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "sam3.1_multiplex_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "talk": {
+   "nazev": "Dialogy",
+   "vychozi": true,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_video_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "taeh3.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": [
+    "higgs"
+   ]
+  },
+  "long": {
+   "nazev": "Dlouhé video",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_video_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "taeh3.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_latent_upscaler_3d_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "threestep": {
+   "nazev": "Rychlé video",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_video_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "TaoMate-H3-3step-ComfyUI.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_latent_upscaler_3d_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "image": {
+   "nazev": "Obrázek",
+   "vychozi": true,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "qwen_image_2.1_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_8b_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "TAEQwenImage21_AcademiaSD.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "elusarcas-qwen2-1-detailer-v1.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_image_pruned_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_image_vae_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux3_image_klein_sd_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3vl_4b_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux3-vae.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux-2-klein-9b.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen_3_8b_fp8mixed.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux2-vae.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "sensenova_u1.6_8b_mot_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ming_image_0.2_design_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ming_image_vae_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ernie-image-turbo-Q8_0.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "ministral-3-3b.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "h3image": {
+   "nazev": "H3 Image",
+   "vychozi": false,
+   "skryta": true,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_image_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_image_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+     "nutny": true
+    }
+   ],
+   "sluzby": []
+  },
+  "sblist": {
+   "nazev": "Storyboard",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "qwen_image_2.1_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_8b_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "TAEQwenImage21_AcademiaSD.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_image_pruned_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_image_vae_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "edit": {
+   "nazev": "Úprava obrázku",
+   "vychozi": true,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "qwen_image_2.1_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_8b_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "TAEQwenImage21_AcademiaSD.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "elusarcas-qwen2-1-detailer-v1.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_image_pruned_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_image_vae_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux3_image_klein_sd_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3vl_4b_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux3-vae.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux-2-klein-9b.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen_3_8b_fp8mixed.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux2-vae.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "full_encoder_small_decoder.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "sensenova_u1.6_8b_mot_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ming_image_0.2_design_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ming_image_vae_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "angle": {
+   "nazev": "Úhel kamery",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "qwen_image_edit_2511_fp8_e4m3fn.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen-image-edit-2511-multiple-angles-lora.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen_image_vae.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "Qwen-Image-Edit-2511-Lightning-8steps-V1.0-fp32.safetensors",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "restore": {
+   "nazev": "Oprava fotky",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "qwen_image_2.1_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_8b_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "TAEQwenImage21_AcademiaSD.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "elusarcas-qwen2-1-detailer-v1.safetensors",
+     "nutny": true
+    }
+   ],
+   "sluzby": []
+  },
+  "faceswap": {
+   "nazev": "Výměna tváře",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "qwen_image_2.1_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_8b_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "TAEQwenImage21_AcademiaSD.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "bfs_head_v1.1_qwen_2.1.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "p_qwen_image_2.1_8step_v0.1.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "bfs_body_swap_v1.0_qwen_2.1.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux1-Fill-Dev_FP8.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "clip_l.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "t5xxl_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ae.sft",
+     "nutny": false
+    },
+    {
+     "soubor": "comfyui_portrait_lora64.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "FLUX.1-Turbo-Alpha.safetensors",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "inpaint": {
+   "nazev": "Domalovat",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "qwen_image_2.1_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_8b_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "TAEQwenImage21_AcademiaSD.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen-image-2.1-outpaint-v2.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux1-Fill-Dev_FP8.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "clip_l.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "t5xxl_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ae.sft",
+     "nutny": false
+    },
+    {
+     "soubor": "flux-2-klein-9b.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen_3_8b_fp8mixed.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flux2-vae.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "full_encoder_small_decoder.safetensors",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "model3d": {
+   "nazev": "3D model",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "trellis_2_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "trellis_2_shape_vae_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "trellis_2_texture_vae_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "dino_v3_vit_l.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "birefnet.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "pixal3d_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "pixal3d_multiview_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "dino_v3_L_naf_fp32.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "moge_2_vitl_normal_fp16.safetensors",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "upscale": {
+   "nazev": "Zvětšit fotku",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "kandinsky_imagesr_2.0.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ae.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3vl_4b_fp8_scaled.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "depth_anything_3_mono_large.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen_image_2.1_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3vl_8b_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "TAEQwenImage21_AcademiaSD.safetensors",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "music": {
+   "nazev": "Hudba",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "yue2_3b_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "sheetsage2_bf16.safetensors",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "dance": {
+   "nazev": "Dance",
+   "vychozi": false,
+   "skryta": true,
+   "soubory": [
+    {
+     "soubor": "wan2.2_dancer_14b_global_fp8_scaled.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "wan2.2_dancer_14b_local_fp8_scaled.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "umt5_xxl_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Wan2_1_VAE_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "clip_vision_h.safetensors",
+     "nutny": true
+    }
+   ],
+   "sluzby": []
+  },
+  "animate": {
+   "nazev": "Wan Animate",
+   "vychozi": false,
+   "skryta": true,
+   "soubory": [
+    {
+     "soubor": "wan_animate_2_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Wan2_1_VAE_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "clip_vision_h.safetensors",
+     "nutny": true
+    }
+   ],
+   "sluzby": []
+  },
+  "longmm": {
+   "nazev": "Long MiniMax",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_video_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "taeh3.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "10Eros_Max_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "10Eros_Max_H3_test2_pruned_r128.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "10Eros_Max_h3_TURBO-hybrid_beta5_int8.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "TaoMate-H3-3step-ComfyUI.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_latent_upscaler_3d_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "h3-realism-people-t2v-i2v-r2v.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "sbfilm": {
+   "nazev": "Film ze storyboardu",
+   "vychozi": true,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_video_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "taeh3.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "TaoMate-H3-3step-ComfyUI.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "open_h3_regenerate_2k_comfyui_bf16_v1.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "yue2_3b_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ar_lora_inst_v3abc_comfyui.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "h3-realism-people-t2v-i2v-r2v.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "SbReader-v1-Q6_K.gguf",
+     "nutny": true
+    },
+    {
+     "soubor": "mmproj-SbReader-v1.gguf",
+     "nutny": true
+    },
+    {
+     "soubor": "SbWriter-v6-Q6_K.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": [
+    "higgs"
+   ]
+  },
+  "scenar": {
+   "nazev": "Obrázkový scénář",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_video_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "taeh3.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "TaoMate-H3-3step-ComfyUI.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "open_h3_regenerate_2k_comfyui_bf16_v1.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "yue2_3b_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ar_lora_inst_v3abc_comfyui.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "h3-realism-people-t2v-i2v-r2v.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": [
+    "higgs"
+   ]
+  },
+  "previs": {
+   "nazev": "Režie scény",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_video_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "taeh3.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_video_vae_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "pohyb": {
+   "nazev": "Pohyb postavy",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "wan2.2_dancer_14b_global_fp8_scaled.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "wan2.2_dancer_14b_local_fp8_scaled.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "umt5_xxl_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Wan2_1_VAE_bf16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "clip_vision_h.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "wan_animate_2_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  },
+  "uprava_videa": {
+   "nazev": "Upravit video",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_video_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "taeh3.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "sam3.1_multiplex_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "wan2.1_14B_SCAIL_2_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "wan2.1_SCAIL_2_DPO_lora_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "h3_character_swap_pro4500_1000.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "sdpose_wholebody_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "rt_detr_v4-x-hgnet_fp16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "minimax_h3_video_vae_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "wan2.2_bernini_r_high_noise_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "wan2.2_bernini_r_low_noise_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Wan2_1_VAE_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "nutny": false
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": [
+    "seedvc"
+   ]
+  },
+  "vylepseni_videa": {
+   "nazev": "Vylepšit video",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "film_net_fp16.safetensors",
+     "nutny": true
+    }
+   ],
+   "sluzby": []
+  },
+  "chat": {
+   "nazev": "Chat",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "nutny": true
+    },
+    {
+     "soubor": "gemma-4-26B-A4B-it-mmproj-BF16.gguf",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
+  }
+ },
+ "modely": {
+  "10Eros_Max_H3_test2_pruned_r128.safetensors": {
+   "soubor": "10Eros_Max_H3_test2_pruned_r128.safetensors",
+   "slozka": "loras",
+   "popis": "Long MiniMax — volba Eros Max",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "QrusherZA/10Eros-Max-int8-convrot",
+     "cesta": "10Eros_Max_H3_test2_pruned_r128.safetensors",
+     "rev": "1ddf24f3f339a441aa4e94744e725a0e9a1055dc",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "longmm": "volitelny"
+   },
+   "velikost": 1334534544,
+   "sha256": "8e03c1c78f80247ba854b7c27329bb5561fd3bb7731e5efbd4915a533a925f6c"
+  },
+  "10Eros_Max_h3_TURBO-hybrid_beta5_int8.safetensors": {
+   "soubor": "10Eros_Max_h3_TURBO-hybrid_beta5_int8.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Long MiniMax — volba Eros Turbo (21 GB, nepovinné)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "TenStrip/10Eros-Max",
+     "cesta": "10Eros_Max_h3_TURBO-hybrid_beta5_int8.safetensors",
+     "rev": "e2411fbe43e7a4629e271aba9aad68fe3a5c0137",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "longmm": "volitelny"
+   },
+   "velikost": 20970414464,
+   "sha256": "4dd965496e5b1b83cd13c65cbe7a535b8a4d94ae768a7646b4e336d52c4781cf"
+  },
+  "10Eros_Max_h3_fl2va_pruned_int8_convrot.safetensors": {
+   "soubor": "10Eros_Max_h3_fl2va_pruned_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Long MiniMax — volba Eros Max",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "QrusherZA/10Eros-Max-int8-convrot",
+     "cesta": "10Eros_Max_h3_fl2va_pruned_int8_convrot.safetensors",
+     "rev": "1ddf24f3f339a441aa4e94744e725a0e9a1055dc",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "longmm": "volitelny"
+   },
+   "velikost": 20967591368,
+   "sha256": "205a5d7a56c128a678cda1147d22b6f213b4623437aab60c5e7889316990e5a0"
+  },
+  "FLUX.1-Turbo-Alpha.safetensors": {
+   "soubor": "FLUX.1-Turbo-Alpha.safetensors",
+   "slozka": "loras",
+   "popis": "Výměna tváře",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "alimama-creative/FLUX.1-Turbo-Alpha",
+     "cesta": "diffusion_pytorch_model.safetensors",
+     "rev": "7b29bf041b413949089d78b826a5c9726e3c8e50",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "faceswap": "volitelny"
+   },
+   "velikost": 694082424,
+   "sha256": "77f7523a5e9c3da6cfc730c6b07461129fa52997ea06168e9ed5312228aa0bff"
+  },
+  "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf": {
+   "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+   "slozka": "LLM",
+   "popis": "✨ Vylepšit, překlad, návrh záběrů",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "noctrex/Huihui-Qwen3-VL-8B-Instruct-abliterated-GGUF",
+     "cesta": "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+     "rev": "97426eb428c5c67d117aaba47d924af9209ee824",
+     "gated": false
+    }
+   ],
+   "licence": "apache-2.0",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "talk": "volitelny",
+    "long": "volitelny",
+    "threestep": "volitelny",
+    "image": "volitelny",
+    "sblist": "volitelny",
+    "edit": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny",
+    "previs": "volitelny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 5027785248,
+   "sha256": "9b0b1e2f0e3594323fbae69e6f5847e7d7c633a2ef6c7358991d4d65efe741fc"
+  },
+  "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf": {
+   "soubor": "Huihui-Qwen3-VL-8B-Instruct-abliterated-mmproj-F16.gguf",
+   "slozka": "LLM",
+   "popis": "✨ Vylepšit — vidění fotek",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "noctrex/Huihui-Qwen3-VL-8B-Instruct-abliterated-GGUF",
+     "cesta": "mmproj-F16.gguf",
+     "rev": "97426eb428c5c67d117aaba47d924af9209ee824",
+     "gated": false
+    }
+   ],
+   "licence": "apache-2.0",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "talk": "volitelny",
+    "long": "volitelny",
+    "threestep": "volitelny",
+    "image": "volitelny",
+    "sblist": "volitelny",
+    "edit": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny",
+    "previs": "volitelny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 1159030272,
+   "sha256": "88b7d61987b89b820e9acbe4cb75233d063e5847aaeddc87783fee1f1b6782ef"
+  },
+  "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf": {
+   "soubor": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+   "slozka": "LLM",
+   "popis": "✨ Vylepšit u videa — adaptér",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "pytraveler/MiniMax-H3-Prompt-Rewriter-LoRA-8B-GGUF",
+     "cesta": "MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf",
+     "rev": "7accb5d36804ddffe8a92ceb7e02c6a32e662b22",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "talk": "volitelny",
+    "long": "volitelny",
+    "threestep": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny",
+    "previs": "volitelny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 1396737792,
+   "sha256": "a47f1b79dbf13036bc0d69a5866cee29adc07694f8331d8273b3f78c8fa0c3ae"
+  },
+  "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors": {
+   "soubor": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Film ze storyboardu (volba modelu) a Long MiniMax — Singularity V2 (21 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "WarmBloodAban/Minimax-h3_Singularity",
+     "cesta": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+     "rev": "1259cf16cd0b655ba691a32fb46a409142762972",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 20967647456,
+   "sha256": "d7637c2c35cd30facd9e93778c491f6d82f91c4a441aecbdb4c384a62a5f3d9f"
+  },
+  "Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors": {
+   "soubor": "Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors",
+   "slozka": "loras",
+   "popis": "Domalovat — Odstranit předmět, Qwen 2.1 (80 MB, nepovinné)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "prithivMLmods/Qwen-Image-2.1-Object-Remover-Bbox-turbo",
+     "cesta": "Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors",
+     "rev": "90f708f53feb896a2873378629ffe414e0e584c0",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "inpaint": "volitelny"
+   },
+   "velikost": 83943952,
+   "sha256": "7035eba6f25cdbd0c780027372710c9bebebdd814baaa79d48ce9d5ca80d6449"
+  },
+  "Qwen-Image-Edit-2511-Lightning-8steps-V1.0-fp32.safetensors": {
+   "soubor": "Qwen-Image-Edit-2511-Lightning-8steps-V1.0-fp32.safetensors",
+   "slozka": "loras",
+   "popis": "Úhel kamery — zrychlení na 8 kroků",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "lightx2v/Qwen-Image-Edit-2511-Lightning",
+     "cesta": "Qwen-Image-Edit-2511-Lightning-8steps-V1.0-fp32.safetensors",
+     "rev": "107d238d68b8387e32843d0b4a2e24ceb0d3ad86",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "angle": "volitelny"
+   },
+   "velikost": 1698951104,
+   "sha256": "e2e24eda6295bf08222638b0b8278628461e86e8e1bc1b10411c7def13451262"
+  },
+  "Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors": {
+   "soubor": "Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors",
+   "slozka": "loras",
+   "popis": "Long MiniMax a Film ze storyboardu — volba Detaily",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Jacob121294/h3-restore-enhance-improve-lora",
+     "cesta": "Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors",
+     "rev": "1bbfa41a7c32842f7427e4c6edea1d54db719d27",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 149165944,
+   "sha256": "04068fccc4f7c14c3f42d0c1dc1a408eb335fa9c31149d068174e702eab47296"
+  },
+  "SbReader-v1-Q6_K.gguf": {
+   "soubor": "SbReader-v1-Q6_K.gguf",
+   "slozka": "LLM/sbreader",
+   "popis": "Film ze storyboardu — čtení listu",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Promptlab37/PocketComfy-storyboard-models",
+     "cesta": "sbreader/SbReader-v1-Q6_K.gguf",
+     "rev": "1317f9c8efd42b89bf63d9f6318756101e790dde",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "sbfilm": "nutny"
+   },
+   "velikost": 6725900576,
+   "sha256": "6fc0f200262f6fb4e3100ab69a0bfded495b93b3f62ec496378129b2a99bb90e"
+  },
+  "SbWriter-v6-Q6_K.gguf": {
+   "soubor": "SbWriter-v6-Q6_K.gguf",
+   "slozka": "LLM/sbwriter",
+   "popis": "Film ze storyboardu — prompty záběrů",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Promptlab37/PocketComfy-storyboard-models",
+     "cesta": "sbwriter/SbWriter-v6-Q6_K.gguf",
+     "rev": "1317f9c8efd42b89bf63d9f6318756101e790dde",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "sbfilm": "volitelny"
+   },
+   "velikost": 6725900608,
+   "sha256": "1126a5e6698d1e4724ccb2d86db51904059d8e82d578ff248db62137db7a4c06"
+  },
+  "TAEQwenImage21_AcademiaSD.safetensors": {
+   "soubor": "TAEQwenImage21_AcademiaSD.safetensors",
+   "slozka": "vae_approx",
+   "popis": "živý náhled Qwen Image 2.1",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "AcademiaSD/TAE-Qwen-Image-2.1",
+     "cesta": "TAEQwenImage21_AcademiaSD.safetensors",
+     "rev": "5ad0d1d94fa8a3a090656b4d1cbbea29296f223b",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "sblist": "volitelny",
+    "edit": "volitelny",
+    "restore": "volitelny",
+    "faceswap": "volitelny",
+    "inpaint": "volitelny",
+    "upscale": "volitelny"
+   },
+   "velikost": 3259798,
+   "sha256": "73fa2ed8e1bf9609ac0e876e4ad89aa00a6c5708021d0c843a2b58d35db84ad4"
+  },
+  "TaoMate-H3-3step-ComfyUI.safetensors": {
+   "soubor": "TaoMate-H3-3step-ComfyUI.safetensors",
+   "slozka": "loras/h3",
+   "popis": "Long MiniMax, Film ze storyboardu — volba 3 + 2 a karta Rychlé video (v repu se jmenuje minimax_h3_taomate_fl2va_3step_ema_comfyui, ulož pod tímto názvem)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "drbaph/MiniMax-H3-Turbo-Lora-ComfyUI",
+     "cesta": "experimental/minimax_h3_taomate_fl2va_3step_ema_comfyui.safetensors",
+     "rev": "bb2bc497cbaca89dadd0bcf1856eed4f8275be20",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "threestep": "nutny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 2480997424,
+   "sha256": "6b119983683b265ad65224a9a643eea1714efe5b8bcb93799999635ccc455c73"
+  },
+  "Wan2_1_VAE_bf16.safetensors": {
+   "soubor": "Wan2_1_VAE_bf16.safetensors",
+   "slozka": "vae",
+   "popis": "Pohyb postavy — VAE Wan 2.1",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Kijai/WanVideo_comfy",
+     "cesta": "Wan2_1_VAE_bf16.safetensors",
+     "rev": "8260d429d19fd7a72304cad059160b95d843913f",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "dance": "nutny",
+    "animate": "nutny",
+    "pohyb": "nutny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 253806278,
+   "sha256": "1ab9a32cc2c740f6e39d80d367ce5dcc28db8c71b79b28670546b8973e9d75f9"
+  },
+  "ae.safetensors": {
+   "soubor": "ae.safetensors",
+   "slozka": "vae",
+   "popis": "Zvětšit — Kandinsky ImageSR, VAE FLUX.1 (0,3 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/z_image_turbo",
+     "cesta": "split_files/vae/ae.safetensors",
+     "rev": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "upscale": "volitelny"
+   },
+   "velikost": 335304388,
+   "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+  },
+  "ae.sft": {
+   "soubor": "ae.sft",
+   "slozka": "vae",
+   "popis": "Výměna tváře a Domalovat",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/z_image_turbo",
+     "cesta": "split_files/vae/ae.safetensors",
+     "rev": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "faceswap": "volitelny",
+    "inpaint": "volitelny"
+   },
+   "velikost": 335304388,
+   "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+  },
+  "ar_lora_inst_v3abc_comfyui.safetensors": {
+   "soubor": "ar_lora_inst_v3abc_comfyui.safetensors",
+   "slozka": "loras/yue2",
+   "popis": "Film ze storyboardu — podkresová hudba (213 MB, CC BY-NC)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Mothersuperior/YuE2-instrumental-cot-full-loras",
+     "cesta": "ar_lora_inst_v3abc_comfyui.safetensors",
+     "rev": "947f2f4b28978b2b6c3e316e6a87925c76bf3c4b",
+     "gated": false
+    }
+   ],
+   "licence": "cc-by-nc",
+   "soukromy": false,
+   "karty": {
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 212891736,
+   "sha256": "de6a11d5701df103a191c87dc73115266e2420f3834739319dec5c24d2119f31"
+  },
+  "bfs_body_swap_v1.0_qwen_2.1.safetensors": {
+   "soubor": "bfs_body_swap_v1.0_qwen_2.1.safetensors",
+   "slozka": "loras",
+   "popis": "Výměna tváře — Celé tělo, Qwen 2.1, BFS Body (0,21 GB, nepovinné)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Alissonerdx/BFS-Best-Face-Swap",
+     "cesta": "bfs_body_swap_v1.0_qwen_2.1.safetensors",
+     "rev": "2209ae537ac5e883d6ec7db5b7bd6dccf1a0eba7",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "faceswap": "volitelny"
+   },
+   "velikost": 209753576,
+   "sha256": "7dc0a53aba4dbc70c204f498936a619d226559da11011f748c389189af46b664"
+  },
+  "bfs_head_v1.1_qwen_2.1.safetensors": {
+   "soubor": "bfs_head_v1.1_qwen_2.1.safetensors",
+   "slozka": "loras",
+   "popis": "Výměna tváře — Qwen 2.1, BFS Head (0,26 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Alissonerdx/BFS-Best-Face-Swap",
+     "cesta": "bfs_head_v1.1_qwen_2.1.safetensors",
+     "rev": "2209ae537ac5e883d6ec7db5b7bd6dccf1a0eba7",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "faceswap": "nutny"
+   },
+   "velikost": 260096144,
+   "sha256": "d1d748d5601077f3b6d05766f6823510e901970d916afa404a97e85dc92fa88e"
+  },
+  "birefnet.safetensors": {
+   "soubor": "birefnet.safetensors",
+   "slozka": "background_removal",
+   "popis": "3D model (odstran\\u011bn\\u00ed pozad\\u00ed)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/BiRefNet",
+     "cesta": "background_removal/birefnet.safetensors",
+     "rev": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "model3d": "nutny"
+   },
+   "velikost": 444473596,
+   "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154"
+  },
+  "clip_l.safetensors": {
+   "soubor": "clip_l.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Výměna tváře",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "comfyanonymous/flux_text_encoders",
+     "cesta": "clip_l.safetensors",
+     "rev": "6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "faceswap": "volitelny",
+    "inpaint": "volitelny"
+   },
+   "velikost": 246144152,
+   "sha256": "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd"
+  },
+  "clip_vision_h.safetensors": {
+   "soubor": "clip_vision_h.safetensors",
+   "slozka": "clip_vision",
+   "popis": "Pohyb postavy — obrazový enkodér (1,2 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+     "cesta": "split_files/clip_vision/clip_vision_h.safetensors",
+     "rev": "d6258323e18f14c60d37899da97ca555f3118259",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "dance": "nutny",
+    "animate": "nutny",
+    "pohyb": "nutny"
+   },
+   "velikost": 1264219396,
+   "sha256": "64a7ef761bfccbadbaa3da77366aac4185a6c58fa5de5f589b42a65bcc21f161"
+  },
+  "comfyui_portrait_lora64.safetensors": {
+   "soubor": "comfyui_portrait_lora64.safetensors",
+   "slozka": "loras",
+   "popis": "Výměna tváře",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "ali-vilab/ACE_Plus",
+     "cesta": "portrait/comfyui_portrait_lora64.safetensors",
+     "rev": "b1ba14af105f5cd7c1f7e6a896ce459c1bf334e4",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "faceswap": "volitelny"
+   },
+   "velikost": 612742344,
+   "sha256": "125c5d8474b4f2a9808767ca467d8622807b47762533fb483db1b1a6295465b2"
+  },
+  "depth_anything_3_mono_large.safetensors": {
+   "soubor": "depth_anything_3_mono_large.safetensors",
+   "slozka": "geometry_estimation",
+   "popis": "Zvětšit — realistická fotka, hloubka (1,3 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Depth-Anything-3",
+     "cesta": "geometry_estimation/depth_anything_3_mono_large.safetensors",
+     "rev": "8265be070134dc7459217308cdc03109bde199b0",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "upscale": "volitelny"
+   },
+   "velikost": 1336748056,
+   "sha256": "9b44eda5bedba5b4e125686fdb79d1db309c1b9785277576eb930f885b008f96"
+  },
+  "dino_v3_L_naf_fp32.safetensors": {
+   "soubor": "dino_v3_L_naf_fp32.safetensors",
+   "slozka": "clip_vision",
+   "popis": "3D model — motor Pixal3D",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Pixal3D",
+     "cesta": "clip_vision/dino_v3_L_naf_fp32.safetensors",
+     "rev": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "model3d": "volitelny"
+   },
+   "velikost": 1215214176,
+   "sha256": "4ad2ec4e0879a5b5b04cd97325cc37da954a7b6edca5170b86510f17f2b2290f"
+  },
+  "dino_v3_vit_l.safetensors": {
+   "soubor": "dino_v3_vit_l.safetensors",
+   "slozka": "clip_vision",
+   "popis": "3D model",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/TRELLIS.2",
+     "cesta": "clip_vision/dino_v3_vit_l.safetensors",
+     "rev": "430a9d09b2416687018c8fe8edced2ad4858a439",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "model3d": "nutny"
+   },
+   "velikost": 1212559776,
+   "sha256": "5cb785e458de7c460579082418af81f5c62380c181599344bdc60898c63468ee"
+  },
+  "elusarcas-qwen2-1-detailer-v1.safetensors": {
+   "soubor": "elusarcas-qwen2-1-detailer-v1.safetensors",
+   "slozka": "loras",
+   "popis": "Oprava fotky (vždy), Detailer v Úpravě a Obrázku — Qwen 2.1 (80 MB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora",
+     "cesta": "elusarcas-qwen2-1-detailer-v1.safetensors",
+     "rev": "aedadc6b65a15e6b261c0ec61a4587c3e7119514",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny",
+    "restore": "nutny"
+   },
+   "velikost": 79744352,
+   "sha256": "c1298f51eb090473f924314475952710a2f0322f1df65c0290f3e14997244f96"
+  },
+  "ernie-image-turbo-Q8_0.gguf": {
+   "soubor": "ernie-image-turbo-Q8_0.gguf",
+   "slozka": "diffusion_models",
+   "popis": "Obrázek — ERNIE Image Turbo",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "unsloth/ERNIE-Image-Turbo-GGUF",
+     "cesta": "ernie-image-turbo-Q8_0.gguf",
+     "rev": "a38270280633a5d318a9f51c18ef95eefb07c423",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny"
+   },
+   "velikost": 8694907584,
+   "sha256": "c90af9c9a2cf6f7d0404c3fb17e84391c59b240362284f702168f8d71cfeba5d"
+  },
+  "film_net_fp16.safetensors": {
+   "soubor": "film_net_fp16.safetensors",
+   "slozka": "frame_interpolation",
+   "popis": "Vylepšit video — zplynulení (0,07 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/frame_interpolation",
+     "cesta": "frame_interpolation/film_net_fp16.safetensors",
+     "rev": "aa7009be4d1471ea0bac91d6fe4d7e4b637cbbfc",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "vylepseni_videa": "nutny"
+   },
+   "velikost": 68882302,
+   "sha256": "f226e51375dc839d4b40e5c3d63da560dd1ea1c962364ec78f5adf2d05db05c0"
+  },
+  "flux-2-klein-9b.safetensors": {
+   "soubor": "flux-2-klein-9b.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Domalovat a Obrázek (volba FLUX.2 Klein)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "black-forest-labs/FLUX.2-klein-9b-fp8",
+     "cesta": "flux-2-klein-9b-fp8.safetensors",
+     "rev": "4d7225e69b516f7dc74779d1f6602abbe6ab4647",
+     "gated": true
+    }
+   ],
+   "licence": "flux-klein",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny",
+    "inpaint": "volitelny"
+   },
+   "velikost": 9433061528,
+   "sha256": "865ba09f5b4c3cbd3468a4bd3acb9fcb2f8740c54317482f0bcd4ed1d3655cee"
+  },
+  "flux1-Fill-Dev_FP8.safetensors": {
+   "soubor": "flux1-Fill-Dev_FP8.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Výměna tváře a Domalovat (volba Flux Fill)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Academia-SD/flux1-Fill-Dev-FP8",
+     "cesta": "flux1-Fill-Dev_FP8.safetensors",
+     "rev": "63e4e58e00d7081d6ed20e31b671d17e3688c60d",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "faceswap": "volitelny",
+    "inpaint": "volitelny"
+   },
+   "velikost": 11902479848,
+   "sha256": "34ec52e2983d8a657215dfe7bdfed0d691496638568a0937c5bb4ba9bd4d9b94"
+  },
+  "flux2-vae.safetensors": {
+   "soubor": "flux2-vae.safetensors",
+   "slozka": "vae",
+   "popis": "Domalovat a Obrázek (FLUX.2 Klein, ERNIE)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/vae-text-encorder-for-flux-klein-9b",
+     "cesta": "split_files/vae/flux2-vae.safetensors",
+     "rev": "1138ce884c8e977cdacacbe779784fec4426bb3f",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny",
+    "inpaint": "volitelny"
+   },
+   "velikost": 336211292,
+   "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+  },
+  "flux3-vae.safetensors": {
+   "soubor": "flux3-vae.safetensors",
+   "slozka": "vae",
+   "popis": "Obrázek a Úprava — FLUX 3 Klein (v repu se jmenuje flux2-vae, ulož pod tímto názvem)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "black-forest-labs/flux-3-image-klein-comfy",
+     "cesta": "vae/flux2-vae.safetensors",
+     "rev": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+     "gated": true
+    }
+   ],
+   "licence": "flux-klein",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 336211292,
+   "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+  },
+  "flux3_image_klein_sd_int8_convrot.safetensors": {
+   "soubor": "flux3_image_klein_sd_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Obrázek a Úprava — FLUX 3 Klein (5,8 GB; v repu se jmenuje flux3-image-klein-int8-convrot, ulož pod tímto názvem)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "black-forest-labs/flux-3-image-klein-comfy",
+     "cesta": "diffusion_models/flux3-image-klein-int8-convrot.safetensors",
+     "rev": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+     "gated": true
+    }
+   ],
+   "licence": "flux-klein",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 5827874779,
+   "sha256": "847d8933548afd93df4af2cac2498e70891bf28d9dae06d695f536992e168fe2"
+  },
+  "full_encoder_small_decoder.safetensors": {
+   "soubor": "full_encoder_small_decoder.safetensors",
+   "slozka": "vae",
+   "popis": "Domalovat — úprava přes FLUX.2 Klein",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "black-forest-labs/FLUX.2-small-decoder",
+     "cesta": "full_encoder_small_decoder.safetensors",
+     "rev": "a3efc24f613ef42d9428af62fdbd6f5fd8856c4a",
+     "gated": false
+    }
+   ],
+   "licence": "flux-klein",
+   "soukromy": false,
+   "karty": {
+    "edit": "volitelny",
+    "inpaint": "volitelny"
+   },
+   "velikost": 249519092,
+   "sha256": "ea4273f02d1fafbf8e1d1c2cf6018ed8748652eb0bf34f2dd91171f16f15ab62"
+  },
+  "gemma-4-26B-A4B-it-mmproj-BF16.gguf": {
+   "soubor": "gemma-4-26B-A4B-it-mmproj-BF16.gguf",
+   "slozka": "LLM/gemma-4-26B-heretic",
+   "popis": "Chat — vidění fotek",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic-GGUF",
+     "cesta": "gemma-4-26B-A4B-it-mmproj-BF16.gguf",
+     "rev": "382b5e6e0009dcb51be50c8301aeb1512442c449",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "chat": "volitelny"
+   },
+   "velikost": 1194828000,
+   "sha256": "b3ee6c97d5a5bb1ae9eb93bf14c1d1b51a0179a45ac1076b195931814c759e1e"
+  },
+  "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf": {
+   "soubor": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+   "slozka": "LLM/gemma-4-26B-heretic",
+   "popis": "Chat a překlad zadání u videa",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic-GGUF",
+     "cesta": "gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
+     "rev": "382b5e6e0009dcb51be50c8301aeb1512442c449",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "talk": "volitelny",
+    "long": "volitelny",
+    "threestep": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny",
+    "previs": "volitelny",
+    "uprava_videa": "volitelny",
+    "chat": "nutny"
+   },
+   "velikost": 16796015136,
+   "sha256": "acae52237b2abba49223a346ff8154fa15489f103676e6d10107cfa099720e38"
+  },
+  "h3-realism-people-t2v-i2v-r2v.safetensors": {
+   "soubor": "h3-realism-people-t2v-i2v-r2v.safetensors",
+   "slozka": "loras",
+   "popis": "Long MiniMax a Film ze storyboardu — volba Realističtější podání",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "fal/MiniMax-H3-Realism-People-LoRA",
+     "cesta": "h3-realism-people-t2v-i2v-r2v.safetensors",
+     "rev": "039cc8579d7aa357a882d7f4111b25da4f72dccc",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 131229656,
+   "sha256": "acc529601d2da117fb81179e76c56e488a3beab1171659d305f04fa3655b787e"
+  },
+  "h3_character_swap_pro4500_1000.safetensors": {
+   "soubor": "h3_character_swap_pro4500_1000.safetensors",
+   "slozka": "loras",
+   "popis": "Upravit video — vyměnit postavu, motor MiniMax H3 (0,16 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "akatz-ai/MiniMax-H3-Character-Swap-LoRA",
+     "cesta": "h3_character_swap_pro4500_1000.safetensors",
+     "rev": "96ea3407b230b6f7df71c58c70e31df96bd7e533",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 155110320,
+   "sha256": "4b2a3f420ae804c0aa3422761ff84dbd1bf52eef6900ffab6d2e66df63cb4e79"
+  },
+  "kandinsky_imagesr_2.0.safetensors": {
+   "soubor": "kandinsky_imagesr_2.0.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Zvětšit — Kandinsky ImageSR (10,3 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI-Unofficial",
+     "cesta": "kandinsky_imagesr_2.0.safetensors",
+     "rev": "42c2565e8a03ba0ae5d9d496e6714170710eddd0",
+     "gated": false
+    }
+   ],
+   "licence": "mit",
+   "soukromy": false,
+   "karty": {
+    "upscale": "volitelny"
+   },
+   "velikost": 10250310160,
+   "sha256": "56e2a496735be188faf8750a21e5221281e0ddf639ae15bf9947d6942c84fc3c"
+  },
+  "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors": {
+   "soubor": "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "Pohyb postavy — zrychlení na 6 kroků",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Kijai/WanVideo_comfy",
+     "cesta": "Lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors",
+     "rev": "8260d429d19fd7a72304cad059160b95d843913f",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "dance": "volitelny",
+    "animate": "volitelny",
+    "pohyb": "volitelny"
+   },
+   "velikost": 738005744,
+   "sha256": "85c4a61c30e0497aa44b91d93a893b624708461a56fe5485183b28fa07e2dfb3"
+  },
+  "lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors": {
+   "soubor": "lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "Upravit video — podle zadání, zrychlení na 6 kroků",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Kijai/WanVideo_comfy",
+     "cesta": "Lightx2v/lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors",
+     "rev": "8260d429d19fd7a72304cad059160b95d843913f",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 630697104,
+   "sha256": "37d49218544b9e0bfb8e831d1399f451fbc5068aff6474f42a90c928363c3573"
+  },
+  "ming_image_0.2_design_int8_convrot.safetensors": {
+   "soubor": "ming_image_0.2_design_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Obrázek a Úprava — Ming-Image 0.2",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Ming-Image",
+     "cesta": "diffusion_models/ming_image_0.2_design_int8_convrot.safetensors",
+     "rev": "6d403d8d73dcad7de33d60c856ceeb1e6a90e591",
+     "gated": false
+    }
+   ],
+   "licence": "mit",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 6175239953,
+   "sha256": "40732a86d99e47df8decc99acdee45ee42fd5d7ea6d3c70d5b6d40ec999a55a1"
+  },
+  "ming_image_0.2_ling_mini_2.0_w4a8.safetensors": {
+   "soubor": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Obrázek a Úprava — Ming-Image 0.2",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Ming-Image",
+     "cesta": "text_encoders/ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
+     "rev": "6d403d8d73dcad7de33d60c856ceeb1e6a90e591",
+     "gated": false
+    }
+   ],
+   "licence": "mit",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 12813574339,
+   "sha256": "568f398909e5333877f8eae6167f97550541b6b568cf130da7b6900083c20cb0"
+  },
+  "ming_image_vae_bf16.safetensors": {
+   "soubor": "ming_image_vae_bf16.safetensors",
+   "slozka": "vae",
+   "popis": "Obrázek a Úprava — Ming-Image 0.2",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Ming-Image",
+     "cesta": "vae/ming_image_vae_bf16.safetensors",
+     "rev": "6d403d8d73dcad7de33d60c856ceeb1e6a90e591",
+     "gated": false
+    }
+   ],
+   "licence": "mit",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 253816696,
+   "sha256": "7f5bed402dc8c77dc2e0ab1929a85d4df433b7cf7b599dfa8c353da98db0b90a"
+  },
+  "minimax_h3_audio_vae_fp32.safetensors": {
+   "soubor": "minimax_h3_audio_vae_fp32.safetensors",
+   "slozka": "vae",
+   "popis": "video karty",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3",
+     "cesta": "vae/minimax_h3_audio_vae_fp32.safetensors",
+     "rev": "4b53a35191437de05370da548e59aeabe2a5a09a",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "nutny",
+    "talk": "nutny",
+    "long": "nutny",
+    "threestep": "nutny",
+    "longmm": "nutny",
+    "sbfilm": "nutny",
+    "scenar": "nutny",
+    "previs": "nutny",
+    "uprava_videa": "nutny"
+   },
+   "velikost": 605254808,
+   "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48"
+  },
+  "minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors": {
+   "soubor": "minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Long MiniMax — volba FastVideo VSA",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Jackxuanxuan/MiniMax-H3-experimental",
+     "cesta": "minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors",
+     "rev": "831d1e48daa945500e4af624858863df107c7627",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "longmm": "volitelny"
+   },
+   "velikost": 22898594920,
+   "sha256": "7221ae65d78780354d51e5048d29728d9f1f8fb9baf50b1dd3df85f5101413d3"
+  },
+  "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors": {
+   "soubor": "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "Turbo LoRA 4step v1.0",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "lightx2v/Minimax-h3-Turbo",
+     "cesta": "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+     "rev": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 1956192992,
+   "sha256": "c396a9a06f58399e9df9754b18299818d84a2ddd371724ba48fe4a41221437dc"
+  },
+  "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors": {
+   "soubor": "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "Turbo LoRA 4step v1.2",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "lightx2v/Minimax-h3-Turbo",
+     "cesta": "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors",
+     "rev": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 1956193000,
+   "sha256": "c8168ebc17bbacc4296103dda2fec1ba85b24392fa08cf2bfbcef0cff0dc3cc8"
+  },
+  "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors": {
+   "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "Turbo bez referencí (All in One)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "lightx2v/Minimax-h3-Turbo",
+     "cesta": "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "rev": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 1956193000,
+   "sha256": "08cfe946033af7d27719b964b6e0a0e50c32138daabbd6ce4137e23df6bf9980"
+  },
+  "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors": {
+   "soubor": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "Turbo LoRA 8step v1.0 (544p)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "lightx2v/Minimax-h3-Turbo",
+     "cesta": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+     "rev": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 1956193000,
+   "sha256": "2339acdf19bfe123f46b971ea35d367a84adb85de43627e1eceafa5a5b2b111e"
+  },
+  "minimax_h3_fl2va_fasth3_preview_v0.2_lora_pruned_rank128_fp16.safetensors": {
+   "soubor": "minimax_h3_fl2va_fasth3_preview_v0.2_lora_pruned_rank128_fp16.safetensors",
+   "slozka": "loras",
+   "popis": "All in One — profil Fast",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "drozbay/MiniMax-H3-FastH3-Preview-LoRA",
+     "cesta": "loras/minimax_h3_fl2va_fasth3_preview_v0.2_lora_pruned_rank128_fp16.safetensors",
+     "rev": "4f95050e9f28a761ed8408654de1d808f715eb07",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny"
+   },
+   "velikost": 1333483008,
+   "sha256": "260616f7f60f698eb601dec376de00e3a0ba4e8c6cdc85673a5808b8bda4594c"
+  },
+  "minimax_h3_fl2va_pruned_int8_convrot.safetensors": {
+   "soubor": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "video karty",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3",
+     "cesta": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+     "rev": "4b53a35191437de05370da548e59aeabe2a5a09a",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "nutny",
+    "talk": "nutny",
+    "long": "nutny",
+    "threestep": "nutny",
+    "longmm": "nutny",
+    "sbfilm": "nutny",
+    "scenar": "nutny",
+    "previs": "nutny",
+    "uprava_videa": "nutny"
+   },
+   "velikost": 20970379616,
+   "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a"
+  },
+  "minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors": {
+   "soubor": "minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors",
+   "slozka": "model_patches",
+   "popis": "Upravit video — podle předlohy (2,3 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3",
+     "cesta": "model_patches/minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors",
+     "rev": "4b53a35191437de05370da548e59aeabe2a5a09a",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "previs": "nutny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 2296635360,
+   "sha256": "9c645c0a308c8af361efd43b409710f6f8fec0db297c29503e141a84991fed0c"
+  },
+  "minimax_h3_image_pruned_int8_convrot.safetensors": {
+   "soubor": "minimax_h3_image_pruned_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "H3 Image (21 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3-Image",
+     "cesta": "diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+     "rev": "a70325ac34ca5c0c83df578bb5e02237460c1d8d",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "h3image": "nutny",
+    "sblist": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 20979314802,
+   "sha256": "83eb140f1ff95c068f8a6886e6d3f3d0d4ab2e07bb2fe6d2ef992a51146ee622"
+  },
+  "minimax_h3_image_vae_fp16.safetensors": {
+   "soubor": "minimax_h3_image_vae_fp16.safetensors",
+   "slozka": "vae",
+   "popis": "H3 Image (1,2 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3-Image",
+     "cesta": "vae/minimax_h3_image_vae_fp16.safetensors",
+     "rev": "a70325ac34ca5c0c83df578bb5e02237460c1d8d",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "h3image": "nutny",
+    "sblist": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 1168505312,
+   "sha256": "d80e9c2e5cfc9844869961ff5a58c9a9e52182df6bfb30b26018dd7f348721af"
+  },
+  "minimax_h3_latent_upscaler_3d_fp16.safetensors": {
+   "soubor": "minimax_h3_latent_upscaler_3d_fp16.safetensors",
+   "slozka": "latent_upscale_models",
+   "popis": "Dlouh\\u00e9 video \\u2014 rychl\\u00fd prvn\\u00ed z\\u00e1b\\u011br",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "LBH-123-AI/Minimax_h3_latent_Upscaler",
+     "cesta": "minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+     "rev": "85a0187096046badc0a71ab6bd6be182ab06c0f4",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "long": "volitelny",
+    "threestep": "nutny",
+    "longmm": "volitelny"
+   },
+   "velikost": 690592672,
+   "sha256": "043e5a48e161610ef6c3ea974645220354d06fa618abca15f76d084812eb55c2"
+  },
+  "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors": {
+   "soubor": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "Film ze storyboardu (Singularity) a Long MiniMax",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3",
+     "cesta": "loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+     "rev": "4b53a35191437de05370da548e59aeabe2a5a09a",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "longmm": "nutny",
+    "sbfilm": "nutny",
+    "scenar": "nutny"
+   },
+   "velikost": 1956193000,
+   "sha256": "5b9ab5ade15d0775676d01a907268a69a1468dc6033b3b0d3ded5502f3ebb84c"
+  },
+  "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors": {
+   "soubor": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "Turbo s referencemi (All in One, Film ze storyboardu)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "lightx2v/Minimax-h3-Turbo",
+     "cesta": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+     "rev": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "talk": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 1956193000,
+   "sha256": "6a56f41ab4229c9dd845b9501bbd475ee57e112d846cf2e819d534a1ae928c5a"
+  },
+  "minimax_h3_ref2va_pruned_int8_convrot.safetensors": {
+   "soubor": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "video karty s referencemi a Dialogy",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3",
+     "cesta": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+     "rev": "4b53a35191437de05370da548e59aeabe2a5a09a",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "nutny",
+    "talk": "nutny",
+    "longmm": "nutny",
+    "sbfilm": "nutny",
+    "scenar": "nutny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 20970379616,
+   "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779"
+  },
+  "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors": {
+   "soubor": "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors",
+   "slozka": "loras",
+   "popis": "Obnovit detaily, Turbo v4",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "drbaph/MiniMax-H3-Turbo-Lora-ComfyUI",
+     "cesta": "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors",
+     "rev": "bb2bc497cbaca89dadd0bcf1856eed4f8275be20",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 620285592,
+   "sha256": "7098acf3ee75028fd9fcd948f50fcc8d995057fabb76f86bd3ca2c0ffc58e409"
+  },
+  "minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors": {
+   "soubor": "minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors",
+   "slozka": "loras",
+   "popis": "Obnovit detaily, Turbo v4",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "drbaph/MiniMax-H3-Turbo-Lora-ComfyUI",
+     "cesta": "minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors",
+     "rev": "bb2bc497cbaca89dadd0bcf1856eed4f8275be20",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 620285592,
+   "sha256": "4f95afb2ab503eac876ae5571f4d78b0e0fd0198b626a89f4b7727018ed198a9"
+  },
+  "minimax_h3_video_vae_fp16.safetensors": {
+   "soubor": "minimax_h3_video_vae_fp16.safetensors",
+   "slozka": "vae",
+   "popis": "video karty",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3",
+     "cesta": "vae/minimax_h3_video_vae_fp16.safetensors",
+     "rev": "4b53a35191437de05370da548e59aeabe2a5a09a",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "nutny",
+    "talk": "nutny",
+    "long": "nutny",
+    "threestep": "nutny",
+    "longmm": "nutny",
+    "sbfilm": "nutny",
+    "scenar": "nutny",
+    "previs": "nutny",
+    "uprava_videa": "nutny"
+   },
+   "velikost": 5207808496,
+   "sha256": "7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522"
+  },
+  "minimax_h3_video_vae_int8_convrot.safetensors": {
+   "soubor": "minimax_h3_video_vae_int8_convrot.safetensors",
+   "slozka": "vae",
+   "popis": "Upravit video — Podle předlohy",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3",
+     "cesta": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+     "rev": "4b53a35191437de05370da548e59aeabe2a5a09a",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "previs": "nutny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 2811065184,
+   "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e"
+  },
+  "ministral-3-3b.safetensors": {
+   "soubor": "ministral-3-3b.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Obrázek — ERNIE Image Turbo",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/ERNIE-Image",
+     "cesta": "text_encoders/ministral-3-3b.safetensors",
+     "rev": "50509a88bc4fb9e89583a98605f4c81dc221eb8c",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny"
+   },
+   "velikost": 7717637511,
+   "sha256": "49a750a128863854eac7d85e1a277a7b44bf6ec3646405b84686dfeeca3708ca"
+  },
+  "mmproj-SbReader-v1.gguf": {
+   "soubor": "mmproj-SbReader-v1.gguf",
+   "slozka": "LLM/sbreader",
+   "popis": "Film ze storyboardu — čtení listu",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Promptlab37/PocketComfy-storyboard-models",
+     "cesta": "sbreader/mmproj-SbReader-v1.gguf",
+     "rev": "1317f9c8efd42b89bf63d9f6318756101e790dde",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "sbfilm": "nutny"
+   },
+   "velikost": 1159030272,
+   "sha256": "88b7d61987b89b820e9acbe4cb75233d063e5847aaeddc87783fee1f1b6782ef"
+  },
+  "moge_2_vitl_normal_fp16.safetensors": {
+   "soubor": "moge_2_vitl_normal_fp16.safetensors",
+   "slozka": "geometry_estimation",
+   "popis": "3D model — Pixal3D odhaduje úhel objektivu",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MoGe",
+     "cesta": "geometry_estimation/moge_2_vitl_normal_fp16.safetensors",
+     "rev": "1484985258ba7ef45c314144fcf0e90924ffbf44",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "model3d": "volitelny"
+   },
+   "velikost": 661859924,
+   "sha256": "cb1a692d03235671e959e81360d7b4d9f44aefadb1f852d6ca6aa17799d5e31f"
+  },
+  "open_h3_regenerate_2k_comfyui_bf16_v1.safetensors": {
+   "soubor": "open_h3_regenerate_2k_comfyui_bf16_v1.safetensors",
+   "slozka": "loras/h3",
+   "popis": "Dokončení filmu — Regenerovat 2K",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Rkss/Open-H3-Regenerate-2K-lora",
+     "cesta": "minimax_h3_open_regenerate_2k_rank576_comfyui_bf16.safetensors",
+     "rev": "a683256ec39c0ca3fa91a5f9b1b224f8703eed14",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 8802587464,
+   "sha256": "777f0afd29f95c0f646cd9d1431bbe10c942dbfbc2a6cec98321806197325efe"
+  },
+  "p_qwen_image_2.1_8step_v0.1.safetensors": {
+   "soubor": "p_qwen_image_2.1_8step_v0.1.safetensors",
+   "slozka": "loras",
+   "popis": "Výměna tváře — Qwen 2.1, zrychlení na 8 kroků (0,34 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "ameno-tech/Pruna-Qwen-Image-2.1",
+     "cesta": "p_qwen_image_2.1_8step_v0.1.safetensors",
+     "rev": "dfdb74cfdca9d601223830826c17656b66173a51",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "faceswap": "volitelny"
+   },
+   "velikost": 335606104,
+   "sha256": "f0865d68b02511a3a0ed232d9d1aa99cac3a94166f574b38bcbab1a7a297bb15"
+  },
+  "pixal3d_int8_convrot.safetensors": {
+   "soubor": "pixal3d_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "3D model — motor Pixal3D",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Pixal3D",
+     "cesta": "diffusion_models/pixal3d_int8_convrot.safetensors",
+     "rev": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "model3d": "volitelny"
+   },
+   "velikost": 5584555824,
+   "sha256": "4621eac3b715484f79303c7152af641fe0b2b14f4d0e3d394fd6922d00f955ec"
+  },
+  "pixal3d_multiview_int8_convrot.safetensors": {
+   "soubor": "pixal3d_multiview_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "3D model — motor 4 pohledy",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Pixal3D",
+     "cesta": "diffusion_models/pixal3d_multiview_int8_convrot.safetensors",
+     "rev": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "model3d": "volitelny"
+   },
+   "velikost": 5584555824,
+   "sha256": "6b1eb3328930d921d3b57508d9c46cceec1c174dcedeebc14f176ab67d49f477"
+  },
+  "qwen-image-2.1-outpaint-v2.safetensors": {
+   "soubor": "qwen-image-2.1-outpaint-v2.safetensors",
+   "slozka": "loras",
+   "popis": "Domalovat — rozšíření obrázku, Qwen 2.1 (0,16 GB, bez ní se fotka posune nebo zůstane šedá)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "ausboss/Qwen-Image-2.1-Outpaint-LoRA",
+     "cesta": "qwen-image-2.1-outpaint-v2.safetensors",
+     "rev": "dca5bdc7eb328f6021f330140f64b00a820ae5cd",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "inpaint": "nutny"
+   },
+   "velikost": 159436576,
+   "sha256": "3611a5ccae5f790405eeacf1dfb2c89285c1e4f2987b9abc88cd0161a60eca28"
+  },
+  "qwen-image-edit-2511-multiple-angles-lora.safetensors": {
+   "soubor": "qwen-image-edit-2511-multiple-angles-lora.safetensors",
+   "slozka": "loras",
+   "popis": "Úhel kamery — 96 póz z jedné fotky (bez ní se pohled nezmění)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA",
+     "cesta": "qwen-image-edit-2511-multiple-angles-lora.safetensors",
+     "rev": "e3066224ab74263f4a5b6179cd1a3b0a15577e44",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "angle": "nutny"
+   },
+   "velikost": 295140688,
+   "sha256": "42426ded4e25fd22879d9e198b857556445ef4ca56e8da3246d0345155bb6765"
+  },
+  "qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors": {
+   "soubor": "qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors",
+   "slozka": "text_encoders",
+   "popis": "✨ Vylepšit u FLUX 3",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "black-forest-labs/flux-3-image-klein-comfy",
+     "cesta": "text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors",
+     "rev": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+     "gated": true
+    }
+   ],
+   "licence": "flux-klein",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 9748113996,
+   "sha256": "cb8cb9b9dcd2569509de755dca54d96fd93a16a7aabfd2f4051f0a144230620f"
+  },
+  "qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors": {
+   "soubor": "qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors",
+   "slozka": "text_encoders",
+   "popis": "✨ Vylepšit zadání u úprav — Qwen 2.1 PE-I2I (9,5 GB, nepovinné)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Qwen-Image-2.1",
+     "cesta": "text_encoders/qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors",
+     "rev": "aacf31a6d48e707f352ecba714cee0680da3479b",
+     "gated": false
+    }
+   ],
+   "licence": "qwen-research",
+   "soukromy": false,
+   "karty": {
+    "edit": "volitelny"
+   },
+   "velikost": 9471072252,
+   "sha256": "32707d01b427e488af252b95c551989aad59f9fec611a694f5db6bde7f0f1f6c"
+  },
+  "qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors": {
+   "soubor": "qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors",
+   "slozka": "text_encoders",
+   "popis": "✨ Vylepšit zadání na kartě Obrázek — Qwen 2.1 PE-T2I (9,5 GB, nepovinné)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Qwen-Image-2.1",
+     "cesta": "text_encoders/qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors",
+     "rev": "aacf31a6d48e707f352ecba714cee0680da3479b",
+     "gated": false
+    }
+   ],
+   "licence": "qwen-research",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny"
+   },
+   "velikost": 9471072252,
+   "sha256": "9182abae56fe05459840a86d22abd21f972061c92fce032630af680c8c5178d3"
+  },
+  "qwen3vl_32b_minimax_h3_int8_convrot.safetensors": {
+   "soubor": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Rychlé video (předloha má enkodér napevno) a H3 Image",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3",
+     "cesta": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+     "rev": "4b53a35191437de05370da548e59aeabe2a5a09a",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "threestep": "nutny",
+    "image": "volitelny",
+    "h3image": "nutny",
+    "sblist": "volitelny",
+    "edit": "volitelny",
+    "previs": "nutny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 27141342152,
+   "sha256": "bc2ced0fbea64757fa9acddccfc0b3f4819d1dcf1da6c124d690d368be283923"
+  },
+  "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors": {
+   "soubor": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Long MiniMax",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/MiniMax-H3",
+     "cesta": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "rev": "4b53a35191437de05370da548e59aeabe2a5a09a",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "nutny",
+    "talk": "nutny",
+    "long": "nutny",
+    "longmm": "nutny",
+    "sbfilm": "nutny",
+    "scenar": "nutny",
+    "previs": "nutny",
+    "uprava_videa": "nutny"
+   },
+   "velikost": 15687142551,
+   "sha256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6"
+  },
+  "qwen3vl_4b_fp8_scaled.safetensors": {
+   "soubor": "qwen3vl_4b_fp8_scaled.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Zvětšit — chytré zvětšení (4,9 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Krea-2",
+     "cesta": "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+     "rev": "588feaf955b08b9ac4723eeb751752ab045dba71",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "upscale": "volitelny"
+   },
+   "velikost": 5242467968,
+   "sha256": "54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094"
+  },
+  "qwen3vl_4b_int8_convrot.safetensors": {
+   "soubor": "qwen3vl_4b_int8_convrot.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Obrázek a Úprava — FLUX 3 Klein",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "black-forest-labs/flux-3-image-klein-comfy",
+     "cesta": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+     "rev": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+     "gated": true
+    }
+   ],
+   "licence": "flux-klein",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 4858559240,
+   "sha256": "32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c"
+  },
+  "qwen3vl_8b_int8_convrot.safetensors": {
+   "soubor": "qwen3vl_8b_int8_convrot.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Obrázek, Úprava, Oprava fotky, Domalovat, Výměna tváře a Zvětšit — Qwen Image 2.1 (9,4 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Qwen-Image-2.1",
+     "cesta": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+     "rev": "aacf31a6d48e707f352ecba714cee0680da3479b",
+     "gated": false
+    }
+   ],
+   "licence": "qwen-research",
+   "soukromy": false,
+   "karty": {
+    "image": "nutny",
+    "sblist": "nutny",
+    "edit": "nutny",
+    "restore": "nutny",
+    "faceswap": "nutny",
+    "inpaint": "nutny",
+    "upscale": "volitelny"
+   },
+   "velikost": 9350798360,
+   "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f"
+  },
+  "qwen_2.5_vl_7b_fp8_scaled.safetensors": {
+   "soubor": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Úhel kamery — textový enkodér k 2511",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Qwen-Image_ComfyUI",
+     "cesta": "split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
+     "rev": "1f12b17be14c89b026c51a91d67c32f84bb047bc",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "angle": "nutny"
+   },
+   "velikost": 9384670680,
+   "sha256": "cb5636d852a0ea6a9075ab1bef496c0db7aef13c02350571e388aea959c5c0b4"
+  },
+  "qwen_3_8b_fp8mixed.safetensors": {
+   "soubor": "qwen_3_8b_fp8mixed.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Domalovat a Obrázek (volba FLUX.2 Klein)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/vae-text-encorder-for-flux-klein-9b",
+     "cesta": "split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors",
+     "rev": "1138ce884c8e977cdacacbe779784fec4426bb3f",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny",
+    "inpaint": "volitelny"
+   },
+   "velikost": 8664848742,
+   "sha256": "abad16806e0cbabc54e0325d6565847443fe396d5f0be38bb3cd3fe75a1201d6"
+  },
+  "qwen_image_2.1_int8_convrot.safetensors": {
+   "soubor": "qwen_image_2.1_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Obrázek, Úprava, Oprava fotky, Domalovat, Výměna tváře a Zvětšit — Qwen Image 2.1 (7,3 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Qwen-Image-2.1",
+     "cesta": "diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+     "rev": "aacf31a6d48e707f352ecba714cee0680da3479b",
+     "gated": false
+    }
+   ],
+   "licence": "qwen-research",
+   "soukromy": false,
+   "karty": {
+    "image": "nutny",
+    "sblist": "nutny",
+    "edit": "nutny",
+    "restore": "nutny",
+    "faceswap": "nutny",
+    "inpaint": "nutny",
+    "upscale": "volitelny"
+   },
+   "velikost": 7256783064,
+   "sha256": "cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d"
+  },
+  "qwen_image_edit_2511_fp8_e4m3fn.safetensors": {
+   "soubor": "qwen_image_edit_2511_fp8_e4m3fn.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Úhel kamery — Qwen Image Edit 2511 (20,4 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "drbaph/Qwen-Image-Edit-2511-FP8",
+     "cesta": "qwen_image_edit_2511_fp8_e4m3fn.safetensors",
+     "rev": "a0e0b1e63b339cfb14e87d680897921031b29287",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "angle": "nutny"
+   },
+   "velikost": 20430635216,
+   "sha256": "0e5d929c7e7a970170e1655b058d7c28961c4b86c847367a9499e94605e391a5"
+  },
+  "qwen_image_vae.safetensors": {
+   "soubor": "qwen_image_vae.safetensors",
+   "slozka": "vae",
+   "popis": "Úprava obrázku",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Qwen-Image_ComfyUI",
+     "cesta": "split_files/vae/qwen_image_vae.safetensors",
+     "rev": "1f12b17be14c89b026c51a91d67c32f84bb047bc",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "angle": "nutny"
+   },
+   "velikost": 253806246,
+   "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+  },
+  "rt_detr_v4-x-hgnet_fp16.safetensors": {
+   "soubor": "rt_detr_v4-x-hgnet_fp16.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Upravit video — podle předlohy, hledání lidí (0,12 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/SDPose",
+     "cesta": "diffusion_models/rt_detr_v4-x-hgnet_fp16.safetensors",
+     "rev": "acb43fbe8142b54d9ebd52b720b81dd4e14c8d81",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 123968978,
+   "sha256": "581f9af9bbabb664d1891cbccd823308b176ecd409146f954dfa39af3bec2476"
+  },
+  "sam3.1_multiplex_fp16.safetensors": {
+   "soubor": "sam3.1_multiplex_fp16.safetensors",
+   "slozka": "checkpoints",
+   "popis": "All in One \\u2192 P\\u0159emalovat ve videu",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/sam3.1",
+     "cesta": "checkpoints/sam3.1_multiplex_fp16.safetensors",
+     "rev": "7bb8374780a725b4353ed31f3a9395c9742b5621",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "uprava_videa": "nutny"
+   },
+   "velikost": 1745546848,
+   "sha256": "9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03"
+  },
+  "sdpose_wholebody_fp16.safetensors": {
+   "soubor": "sdpose_wholebody_fp16.safetensors",
+   "slozka": "checkpoints",
+   "popis": "Upravit video — podle předlohy, póza (1,9 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/SDPose",
+     "cesta": "checkpoints/sdpose_wholebody_fp16.safetensors",
+     "rev": "acb43fbe8142b54d9ebd52b720b81dd4e14c8d81",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 1916645792,
+   "sha256": "63d01f9a7494560693b24767f4469d59c9d3266b31ff0a253e74d1e611442721"
+  },
+  "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors": {
+   "soubor": "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "SenseNova U1.6 Turbo (8 kroků)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/SenseNova-U1",
+     "cesta": "loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
+     "rev": "1945bcc8fbd56b9ed09aee3e207ea269ad64858d",
+     "gated": false
+    }
+   ],
+   "licence": "apache-2.0",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 814855596,
+   "sha256": "e37315e45125c53b3aeccaf99a58343409a0b7b344454a8978d29d993bb9b2c5"
+  },
+  "sensenova_u1.6_8b_mot_int8_convrot.safetensors": {
+   "soubor": "sensenova_u1.6_8b_mot_int8_convrot.safetensors",
+   "slozka": "checkpoints",
+   "popis": "Model SenseNova U1.6 — karta Obrázek a Úprava obrázku (17,6 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/SenseNova-U1",
+     "cesta": "checkpoints/sensenova_u1.6_8b_mot_int8_convrot.safetensors",
+     "rev": "1945bcc8fbd56b9ed09aee3e207ea269ad64858d",
+     "gated": false
+    }
+   ],
+   "licence": "apache-2.0",
+   "soukromy": false,
+   "karty": {
+    "image": "volitelny",
+    "edit": "volitelny"
+   },
+   "velikost": 17628895236,
+   "sha256": "f6e5dc3bfb2023c3d009a8134b8dea8481551afb21b4a03b0e40ce7c651b6f78"
+  },
+  "sheetsage2_bf16.safetensors": {
+   "soubor": "sheetsage2_bf16.safetensors",
+   "slozka": "audio_encoders",
+   "popis": "Hudba — Předělat nahrávku (1,3 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/YuE2",
+     "cesta": "audio_encoders/sheetsage2_bf16.safetensors",
+     "rev": "2f76ca75e6ee094169de899cc7fc99d6887e2196",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "music": "volitelny"
+   },
+   "velikost": 1386868122,
+   "sha256": "5fd960ce3df281e3f3a889d174584d88f96247711480cf96377b12d7e8b6adc5"
+  },
+  "t5xxl_fp16.safetensors": {
+   "soubor": "t5xxl_fp16.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Výměna tváře",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "comfyanonymous/flux_text_encoders",
+     "cesta": "t5xxl_fp16.safetensors",
+     "rev": "6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "faceswap": "volitelny",
+    "inpaint": "volitelny"
+   },
+   "velikost": 9787841024,
+   "sha256": "6e480b09fae049a72d2a8c5fbccb8d3e92febeb233bbe9dfe7256958a9167635"
+  },
+  "taeh3.safetensors": {
+   "soubor": "taeh3.safetensors",
+   "slozka": "vae_approx",
+   "popis": "živý náhled u videa",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Kijai/MiniMax-H3-TAE",
+     "cesta": "vae_approx/taeh3.safetensors",
+     "rev": "bcec7bc2b0e0a277bd0d5c028605590de711bfb6",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "allinone": "volitelny",
+    "talk": "volitelny",
+    "long": "volitelny",
+    "longmm": "volitelny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny",
+    "previs": "volitelny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 9791388,
+   "sha256": "f0f60fa072089997f817402098c2fd90777cb2660dd79cf5df42fc1e3e08e527"
+  },
+  "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors": {
+   "soubor": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+   "slozka": "vae",
+   "popis": "Obrázek, Úprava, Oprava fotky, Domalovat, Výměna tváře a Zvětšit — Qwen Image 2.1, texture-fix VAE (0,68 GB, RGBA)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "madebyollin/texture-fix-vae-for-qwen-image-2.1",
+     "cesta": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+     "rev": "9a10df811f183323e4e94d255c18add1924ce340",
+     "gated": false
+    }
+   ],
+   "licence": "qwen-research",
+   "soukromy": false,
+   "karty": {
+    "image": "nutny",
+    "sblist": "nutny",
+    "edit": "nutny",
+    "restore": "nutny",
+    "faceswap": "nutny",
+    "inpaint": "nutny",
+    "upscale": "volitelny"
+   },
+   "velikost": 675509688,
+   "sha256": "36f56608b02077a50a08ea3dbcdb88351298ceba49948f41f9f87186378e6908"
+  },
+  "trellis_2_int8_convrot.safetensors": {
+   "soubor": "trellis_2_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "3D model",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/TRELLIS.2",
+     "cesta": "diffusion_models/trellis_2_int8_convrot.safetensors",
+     "rev": "430a9d09b2416687018c8fe8edced2ad4858a439",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "model3d": "nutny"
+   },
+   "velikost": 5253048192,
+   "sha256": "d01952ad137213f6a868f86b6b877026276f84af5eec23069217475a0bad3a31"
+  },
+  "trellis_2_shape_vae_bf16.safetensors": {
+   "soubor": "trellis_2_shape_vae_bf16.safetensors",
+   "slozka": "vae",
+   "popis": "3D model",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/TRELLIS.2",
+     "cesta": "vae/trellis_2_shape_vae_bf16.safetensors",
+     "rev": "430a9d09b2416687018c8fe8edced2ad4858a439",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "model3d": "nutny"
+   },
+   "velikost": 1095844024,
+   "sha256": "de0cb4949a76c59ee5c091a995a69bcc8c51d5aeda939f0c641a50d2a72341f4"
+  },
+  "trellis_2_texture_vae_bf16.safetensors": {
+   "soubor": "trellis_2_texture_vae_bf16.safetensors",
+   "slozka": "vae",
+   "popis": "3D model",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/TRELLIS.2",
+     "cesta": "vae/trellis_2_texture_vae_bf16.safetensors",
+     "rev": "430a9d09b2416687018c8fe8edced2ad4858a439",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "model3d": "nutny"
+   },
+   "velikost": 948461364,
+   "sha256": "714e5ebf094a610e12a8e3b5175c18a62f37f6ea4218acb6073644456b73ab0e"
+  },
+  "umt5_xxl_fp16.safetensors": {
+   "soubor": "umt5_xxl_fp16.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Pohyb postavy — textový enkodér Wan (11,4 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+     "cesta": "split_files/text_encoders/umt5_xxl_fp16.safetensors",
+     "rev": "d6258323e18f14c60d37899da97ca555f3118259",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "dance": "nutny",
+    "pohyb": "nutny"
+   },
+   "velikost": 11366399385,
+   "sha256": "7b8850f1961e1cf8a77cca4c964a358d303f490833c6c087d0cff4b2f99db2af"
+  },
+  "umt5_xxl_fp8_e4m3fn_scaled.safetensors": {
+   "soubor": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+   "slozka": "text_encoders",
+   "popis": "Pohyb postavy (podle videa) — textový enkodér Wan (6,7 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Wan-Animate-2",
+     "cesta": "text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+     "rev": "e7181fe1896b7f2ce34120d1a3663413548240d7",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "animate": "nutny",
+    "pohyb": "volitelny",
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 6735906897,
+   "sha256": "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68"
+  },
+  "wan2.1_14B_SCAIL_2_int8_convrot.safetensors": {
+   "soubor": "wan2.1_14B_SCAIL_2_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Upravit video — vyměnit postavu (16,7 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/SCAIL-2",
+     "cesta": "diffusion_models/wan2.1_14B_SCAIL_2_int8_convrot.safetensors",
+     "rev": "fe3c728bc793ba21ca674688f822afb709ad44fb",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 16654506256,
+   "sha256": "a2114c18a811243185f103765cd5004b61652141aa55a9016d3bdceebceb5ac0"
+  },
+  "wan2.1_SCAIL_2_DPO_lora_bf16.safetensors": {
+   "soubor": "wan2.1_SCAIL_2_DPO_lora_bf16.safetensors",
+   "slozka": "loras",
+   "popis": "Upravit video — vyměnit postavu, LoRA (1,2 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/SCAIL-2",
+     "cesta": "loras/wan2.1_SCAIL_2_DPO_lora_bf16.safetensors",
+     "rev": "fe3c728bc793ba21ca674688f822afb709ad44fb",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 1226936552,
+   "sha256": "b106522036f64e50f5f8ae3b808973515ff442cc2fac27b65d875eafb95b89e2"
+  },
+  "wan2.2_bernini_r_high_noise_int8_convrot.safetensors": {
+   "soubor": "wan2.2_bernini_r_high_noise_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Upravit video — podle zadání, první půlka (14,5 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Bernini-R",
+     "cesta": "diffusion_models/wan2.2_bernini_r_high_noise_int8_convrot.safetensors",
+     "rev": "f7fd9812e54095d0c511d5e7429e6d8f6acc381a",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 14535868680,
+   "sha256": "9d9a84f6e70032bd8f1dab40f5b0270fefd259ac5111a52b4acb752773c119b3"
+  },
+  "wan2.2_bernini_r_low_noise_int8_convrot.safetensors": {
+   "soubor": "wan2.2_bernini_r_low_noise_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Upravit video — podle zadání, druhá půlka (14,5 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Bernini-R",
+     "cesta": "diffusion_models/wan2.2_bernini_r_low_noise_int8_convrot.safetensors",
+     "rev": "f7fd9812e54095d0c511d5e7429e6d8f6acc381a",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "uprava_videa": "volitelny"
+   },
+   "velikost": 14535868680,
+   "sha256": "98fe00c6e38a745929cd7770a84ae3814c834d2ed7bef6b8a0a526c896fe8e5c"
+  },
+  "wan2.2_dancer_14b_global_fp8_scaled.safetensors": {
+   "soubor": "wan2.2_dancer_14b_global_fp8_scaled.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Pohyb postavy — Wan-Dancer, 1. fáze (17,1 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Wan-Dancer",
+     "cesta": "diffusion_models/wan2.2_dancer_14b_global_fp8_scaled.safetensors",
+     "rev": "507e392c8e99885c2c387bf2cdef083ec05244b0",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "dance": "nutny",
+    "pohyb": "nutny"
+   },
+   "velikost": 18342596856,
+   "sha256": "e6590802f488979209cb416dee711e55d44f1e651d4dbf7e92b2358fe74a2143"
+  },
+  "wan2.2_dancer_14b_local_fp8_scaled.safetensors": {
+   "soubor": "wan2.2_dancer_14b_local_fp8_scaled.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Pohyb postavy — Wan-Dancer, 2. fáze (17,1 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Wan-Dancer",
+     "cesta": "diffusion_models/wan2.2_dancer_14b_local_fp8_scaled.safetensors",
+     "rev": "507e392c8e99885c2c387bf2cdef083ec05244b0",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "dance": "nutny",
+    "pohyb": "nutny"
+   },
+   "velikost": 18342596856,
+   "sha256": "744b93871a4ca8d9645790dd9a52fe8b2e6876557aac94c930906270d3d9bd60"
+  },
+  "wan_animate_2_int8_convrot.safetensors": {
+   "soubor": "wan_animate_2_int8_convrot.safetensors",
+   "slozka": "diffusion_models",
+   "popis": "Pohyb postavy (podle videa) — Wan-Animate 2 (16,7 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/Wan-Animate-2",
+     "cesta": "diffusion_models/wan_animate_2_int8_convrot.safetensors",
+     "rev": "e7181fe1896b7f2ce34120d1a3663413548240d7",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "animate": "nutny",
+    "pohyb": "volitelny"
+   },
+   "velikost": 16653175528,
+   "sha256": "0580ecdd65e47e97c30df9670d13a6c4a131d26de5a1faf2ccc78392d5167584"
+  },
+  "yue2_3b_int8_convrot.safetensors": {
+   "soubor": "yue2_3b_int8_convrot.safetensors",
+   "slozka": "checkpoints",
+   "popis": "Hudba — volba YuE2 (3,9 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/YuE2",
+     "cesta": "checkpoints/yue2_3b_int8_convrot.safetensors",
+     "rev": "2f76ca75e6ee094169de899cc7fc99d6887e2196",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "music": "nutny",
+    "sbfilm": "volitelny",
+    "scenar": "volitelny"
+   },
+   "velikost": 3960938800,
+   "sha256": "96fe199377309001ed8cd26a944baeee8cc31a20ba7c36d1d3c0a7e1f4149db6"
+  }
+ },
+ "sluzby": {
+  "higgs": {
+   "nazev": "Hlasy — Higgs Audio (Dialogy, Film ze storyboardu)",
+   "velikost": 9320000000,
+   "licence": "higgs-v3",
+   "cil": "higgs/models/higgs-audio-v3-tts-4b",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "bosonai/higgs-tts-3-4b",
+     "cesta": "*"
+    }
+   ]
+  },
+  "whisper": {
+   "nazev": "Whisper large-v3 (titulky, kontrola řeči)",
+   "velikost": 3100000000,
+   "licence": "apache-2.0",
+   "cil": "higgs/models/whisper",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Systran/faster-whisper-large-v3",
+     "cesta": "*"
+    }
+   ]
+  },
+  "seedvc": {
+   "nazev": "Změnit hlas — Seed-VC",
+   "velikost": 1400000000,
+   "licence": "neuvedeno",
+   "cil": "models/TTS/Seed-VC",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Plachta/Seed-VC",
+     "cesta": "*"
+    }
+   ]
+  }
+ }
+}

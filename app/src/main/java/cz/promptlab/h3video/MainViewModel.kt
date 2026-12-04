@@ -16,8 +16,6 @@ import cz.promptlab.h3video.comfy.ComfyException
 import cz.promptlab.h3video.data.t
 import cz.promptlab.h3video.comfy.H3RefWriteBuilder
 import cz.promptlab.h3video.comfy.ImagePromptBuilder
-import cz.promptlab.h3video.comfy.Ltx25Builder
-import cz.promptlab.h3video.comfy.Ltx25PromptBuilder
 import cz.promptlab.h3video.comfy.PromptRewriteBuilder
 import cz.promptlab.h3video.comfy.Qwen21PeBuilder
 import cz.promptlab.h3video.comfy.ZImageBuilder
@@ -55,10 +53,6 @@ import cz.promptlab.h3video.data.Model3dStore
 import cz.promptlab.h3video.data.model3dHints
 import cz.promptlab.h3video.data.model3dProblem
 import cz.promptlab.h3video.data.MusicScene
-import cz.promptlab.h3video.data.LtxScene
-import cz.promptlab.h3video.data.LtxStore
-import cz.promptlab.h3video.data.ltxHints
-import cz.promptlab.h3video.data.ltxProblem
 import cz.promptlab.h3video.data.MusicStore
 import cz.promptlab.h3video.data.musicHints
 import cz.promptlab.h3video.data.musicProblem
@@ -121,7 +115,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import cz.promptlab.h3video.data.file
 import cz.promptlab.h3video.data.naServeru
-import cz.promptlab.h3video.comfy.encoderZPredlohy
 import cz.promptlab.h3video.comfy.build
 import cz.promptlab.h3video.comfy.system
 import cz.promptlab.h3video.comfy.systemovy
@@ -985,7 +978,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             Mode.THREESTEP ->
                 if (p.prompt.isBlank()) t("Napiš, co se má ve videu dít.") else null
             Mode.MUSIC -> musicProblem(_music.value)
-            Mode.LTXAUDIO -> ltxProblem(_ltx.value)
             Mode.DANCE -> cz.promptlab.h3video.data.danceProblem(_dance.value)
             Mode.ANIMATE -> cz.promptlab.h3video.data.animateProblem(_animate.value)
             Mode.POHYB -> when (_pohyb.value) {
@@ -1006,28 +998,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun validateScene(s: TalkScene): String? {
-        if (s.viditelne.isEmpty()) return t("Přidej první postavě fotku.")
-        val written = s.written
-        if (written.isEmpty()) return t("Napiš aspoň jednu repliku.")
-        written.firstOrNull { s.speakerOf(it)?.maPodobu != true }?.let {
-            return t("Repliku říká postava bez fotky – doplň jí fotku.")
-        }
-
-        written.firstOrNull { s.speakerOf(it)?.voice == null && !(s.hlasPlati(it) && it.spokenVoice == cz.promptlab.h3video.data.VLASTNI_ZVUK) }?.let {
-            return t("Postava, která mluví, potřebuje vybraný hlas.")
-        }
-        written.firstOrNull { !s.hlasPlati(it) }?.let {
-            return if (it.audio == null) t("Nech repliky namluvit.")
-            else t("Replika se změnila – nech ji namluvit znovu.")
-        }
-        cz.promptlab.h3video.data.TalkFilm.problem(s)?.let { return it }
-        return null
-    }
+    fun validateScene(s: TalkScene): String? = cz.promptlab.h3video.data.TalkFilm.kontrola(s)
 
     private val vsechnySceny: List<StateFlow<Any?>> get() = listOf(
         _params, _scene, _aio, _edit, _upscale, _music,
-        _restore, _angle, _swap, _inpaint, _long, _model3d, _ltx, _dance, _animate, _longMm, _sbFilm, _projekt,
+        _restore, _angle, _swap, _inpaint, _long, _model3d, _dance, _animate, _longMm, _sbFilm, _projekt,
         _uprava, _vylepseni, _pohyb, _previs, _scenar, _h3image,
         _aioAvailable, _inpaintLoras,
     )
@@ -1052,7 +1027,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         if (p.mode == Mode.IMAGE || p.mode == Mode.SBLIST || p.mode == Mode.H3IMAGE) return emptyList()
         if (p.mode == Mode.MUSIC) return musicHints(_music.value)
-        if (p.mode == Mode.LTXAUDIO) return ltxHints(_ltx.value)
         if (p.mode == Mode.DANCE) return cz.promptlab.h3video.data.danceHints(_dance.value)
         if (p.mode == Mode.ANIMATE) return emptyList()
         if (p.mode == Mode.POHYB) return hints(p.copy(mode = _pohyb.value.karta))
@@ -1530,20 +1504,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
 
-            Mode.LTXAUDIO -> {
-                val s = _ltx.value
-                QueuedRun(id, p.mode.title, s.popis) {
-                    GenerationEngine.start(
-                        p.copy(
-                            prompt = s.popis,
-                            steps = cz.promptlab.h3video.comfy.Ltx25Builder.STEPS,
-                        ),
-                        if (s.rezim.chceObrazek) listOfNotNull(s.obrazek) else emptyList(),
-                        ltxScene = s,
-                    )
-                }
-            }
-
             Mode.RESTORE -> {
                 val s = _restore.value
                 QueuedRun(id, p.mode.title, "") {
@@ -1995,7 +1955,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val higgsNote: StateFlow<String> = _higgsNote.asStateFlow()
 
     private fun higgsClient() = HiggsClient(settings.higgsUrl, settings.higgsToken)
-    private fun higgsLauncher() = HiggsLauncher(settings.higgsUrl)
+    private fun higgsLauncher() = HiggsLauncher(settings.higgsUrl, claudePokyny = settings.claudePokyny)
 
     private val _higgsServer = MutableStateFlow(settings.higgsUrlRaw)
     val higgsServer: StateFlow<String> = _higgsServer.asStateFlow()
@@ -2598,30 +2558,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         podani: String = "",
         prubeh: (Float) -> Unit,
     ): File {
-        val client = higgsClient()
 
-        val nastaveni = cz.promptlab.h3video.higgs.HiggsEmoce.nastaveni(
-            text, voice.klic, cz.promptlab.h3video.higgs.HiggsEmoce.zPodani(podani), pokus, null,
-            emoce = podani.isNotBlank(),
+        return cz.promptlab.h3video.beh.PredkrokyHlasu.higgs(
+            higgsClient(), text,
+            hlasId = (voice as? VoiceSource.Library)?.voiceId,
+            vzorek = (voice as? VoiceSource.Sample)?.file,
+            klicHlasu = voice.klic, pokus = pokus, cil = cil, podani = podani, jazyk = "cs", prubeh = prubeh,
         )
-        val jobId = when (voice) {
-            is VoiceSource.Library -> client.speak(text, voice.voiceId, nastaveni)
-            is VoiceSource.Sample -> client.clone(text, voice.file, nastaveni)
-        }
-
-        repeat(450) {
-            val job = client.job(jobId)
-            prubeh(job.progress)
-            if (job.failed) throw IllegalStateException(
-                job.error.ifBlank { t("Namluvení se nepovedlo.") }
-            )
-            if (job.done) {
-                client.downloadAudio(jobId, cil)
-                return cil
-            }
-            Thread.sleep(2_000)
-        }
-        throw IllegalStateException(t("Namlouvání trvá neúměrně dlouho, zkus kratší text."))
     }
 
     private fun updateAioReplika(key: Int, block: (Line) -> Line) =
@@ -2668,10 +2611,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun aioReplikaSoubor(key: Int) = File(File(getApplication<Application>().filesDir, "aio").apply { mkdirs() }, "replika_$key.wav")
 
     private fun prizpusobDelkuAio() {
-        val s = _aio.value
-        if (!s.sDialogem) return
-        val needed = s.dialog.neededSeconds ?: return
-        if (s.seconds != needed.toFloat()) updateAio { it.copy(seconds = needed.toFloat()) }
+
+        val needed = cz.promptlab.h3video.beh.DialogAio.potrebneSekundy(_aio.value) ?: return
+        if (_aio.value.seconds != needed) updateAio { it.copy(seconds = needed) }
     }
 
     fun namluvAioRepliku(key: Int) {
@@ -2779,38 +2721,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .forEach { namluvAioRepliku(it.key) }
     }
 
-    private suspend fun prepisProdlouzeni(client: ComfyClient, video: File, noveSekundy: Double, prani: String): String {
-        val spec = client.objectInfo(ImagePromptBuilder.LOADER_CLASS) ?: throw ComfyException(
-            "llama uzel chybi", t("Server nemá uzly llama.cpp — bez nich vylepšovač prodloužení nejede."),
-        )
-        fun nabidka(pole: String): List<String> {
-            val a = spec.getJSONObject("input").getJSONObject("required").nabidkaArr(pole)
-            return (0 until a.length()).map { a.getString(it) }
-        }
-        val model = ImagePromptBuilder.vyberModel(nabidka("model"))
-            ?: throw ComfyException("zadny model", t("V models/LLM není žádný GGUF model, ze kterého by šlo psát."))
-        val mmproj = ImagePromptBuilder.vyberMmproj(model, nabidka("mmproj"))
-        val snimky = if (mmproj == "None") emptyList() else listOfNotNull(
-            snimekPng(video, null)?.let { client.uploadImage(it, "rw_ext_konec.png") },
-            snimekPng(video, 0L)?.let { client.uploadImage(it, "rw_ext_zacatek.png") },
-        )
-        var text = ""
-        repeat(3) {
-            val wf = ImagePromptBuilder.graf(
-                zadani = cz.promptlab.h3video.data.ProdlouzeniH3.zadani(prani, noveSekundy),
-                model = model,
-                seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-                system = cz.promptlab.h3video.data.ProdlouzeniH3.SYSTEM,
-                maxTokens = 1200,
-                teplota = 0.4,
-                mmproj = mmproj,
-                obrazky = snimky,
-            )
-            text = spustPrepisAPockej(client, wf, ImagePromptBuilder.N_PREVIEW)
-            if (!cz.promptlab.h3video.data.ProdlouzeniH3.spatneCasy(text, noveSekundy)) return text
-        }
-        return text
-    }
+    private fun vylepseniServer(client: ComfyClient) =
+        cz.promptlab.h3video.beh.VylepseniTlacitkem.nadKlientem(client) { wf, uzel -> spustPrepisAPockej(client, wf, uzel) }
 
     private fun snimekPng(video: File, ms: Long?): ByteArray? = runCatching {
         val mmr = android.media.MediaMetadataRetriever()
@@ -3104,7 +3016,101 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _claudePise = MutableStateFlow(settings.claudePise)
     val claudePise: StateFlow<Boolean> = _claudePise.asStateFlow()
-    fun setClaudePise(v: Boolean) { settings.claudePise = v; _claudePise.value = v }
+
+    private val _claudeOveruje = MutableStateFlow(false)
+    val claudeOveruje: StateFlow<Boolean> = _claudeOveruje.asStateFlow()
+
+    fun setClaudePise(v: Boolean) {
+        if (!v) { settings.claudePise = false; _claudePise.value = false; return }
+        if (_claudeOveruje.value) return
+        _claudeOveruje.value = true
+        viewModelScope.launch {
+            try {
+                val stav = withContext(Dispatchers.IO) { higgsLauncher().claudeStav() }
+                if (stav.lzeZapnout) {
+                    settings.claudePise = true
+                    _claudePise.value = true
+                    if (stav.neovereno) android.widget.Toast.makeText(getApplication(),
+                        t(cz.promptlab.h3video.data.ClaudePisar.ZAPNUTO_NEOVERENO), android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    val text = t(cz.promptlab.h3video.data.ClaudePisar.NEJDE_ZAPNOUT)
+                    android.widget.Toast.makeText(getApplication(), text, android.widget.Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                _claudeOveruje.value = false
+            }
+        }
+    }
+
+    private val _modelyOtevreno = MutableStateFlow<String?>(null)
+    val modelyOtevreno: StateFlow<String?> = _modelyOtevreno.asStateFlow()
+    private val _modely = MutableStateFlow<cz.promptlab.h3video.comfy.ModelyServeru.Vysledek?>(null)
+    val modely: StateFlow<cz.promptlab.h3video.comfy.ModelyServeru.Vysledek?> = _modely.asStateFlow()
+
+    private val _modelyZprava = MutableStateFlow<String?>(null)
+    val modelyZprava: StateFlow<String?> = _modelyZprava.asStateFlow()
+    private val _modelyPracuje = MutableStateFlow(false)
+    val modelyPracuje: StateFlow<Boolean> = _modelyPracuje.asStateFlow()
+    private var modelyHlidka: kotlinx.coroutines.Job? = null
+
+    private fun modelyKlient() = cz.promptlab.h3video.comfy.ModelyKlient(
+        if (settings.serverPocket) settings.serverUrlRaw else higgsLauncher().base,
+    )
+
+    fun otevriModely(karta: String? = null) {
+        _modelyOtevreno.value = karta.orEmpty()
+        _modelyZprava.value = null
+        modelyHlidka?.cancel()
+
+        modelyHlidka = viewModelScope.launch {
+            while (_modelyOtevreno.value != null) {
+                val v = withContext(Dispatchers.IO) { modelyKlient().prehled() }
+                _modely.value = v
+                val zije = (v as? cz.promptlab.h3video.comfy.ModelyServeru.Vysledek.Ok)?.prehled?.zije == true
+                kotlinx.coroutines.delay(if (zije) 2_000 else 10_000)
+            }
+        }
+    }
+
+    fun otevriModelyProKartu() = otevriModely(cz.promptlab.h3video.comfy.ModelyServeru.kartaProMode(_params.value.mode))
+
+    fun vyberKartuModelu(karta: String?) { if (_modelyOtevreno.value != null) _modelyOtevreno.value = karta.orEmpty() }
+
+    fun zavriModely() {
+        _modelyOtevreno.value = null
+        modelyHlidka?.cancel()
+        modelyHlidka = null
+    }
+
+    fun modelyAkce(akce: (cz.promptlab.h3video.comfy.ModelyKlient) -> cz.promptlab.h3video.comfy.ModelyKlient.Akce) {
+        if (_modelyPracuje.value) return
+        _modelyPracuje.value = true
+        viewModelScope.launch {
+            try {
+                val k = modelyKlient()
+                val a = withContext(Dispatchers.IO) { akce(k) }
+                val z = a.zarazeno
+                _modelyZprava.value = when {
+                    !a.ok -> a.chyba?.let { t(it) } ?: t("Nepovedlo se")
+                    z != null && z.pridano.isEmpty() && z.preskoceno.isNotEmpty() ->
+                        z.preskoceno.entries.joinToString("\n") { (s, proc) -> "$s: $proc" }
+                    else -> null
+                }
+                _modely.value = withContext(Dispatchers.IO) { k.prehled() }
+            } finally {
+                _modelyPracuje.value = false
+            }
+        }
+    }
+
+    private val _claudePokyny = MutableStateFlow(settings.claudePokyny)
+    val claudePokyny: StateFlow<String> = _claudePokyny.asStateFlow()
+
+    fun setClaudePokyny(v: String) {
+        val text = v.take(cz.promptlab.h3video.data.ClaudePisar.POKYNY_MAX)
+        settings.claudePokyny = text
+        _claudePokyny.value = text
+    }
 
     private val _claudeZprava = MutableStateFlow<String?>(null)
     val claudeZprava: StateFlow<String?> = _claudeZprava.asStateFlow()
@@ -3139,6 +3145,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             upravPlan { pl -> pl.copy(kroky = pl.kroky.mapIndexed { i, x -> if (i == krok) x.copy(trvaniS = s, castecneS = s, hotovoDotazu = 1) else x }) }
         }
         return text
+    }
+
+    private fun cteniServer(client: ComfyClient) = object : cz.promptlab.h3video.beh.PredkrokyCteni.Server {
+        override fun objectInfo(trida: String): org.json.JSONObject? = client.objectInfo(trida)
+        override suspend fun nahraj(png: ByteArray, nazev: String): String = client.uploadImage(png, nazev)
+        override suspend fun spust(
+            wf: org.json.JSONObject, uzel: String, krok: Int,
+            novyKrok: Boolean, konecKroku: Boolean, dotazu: Int, extra: org.json.JSONObject?,
+        ): String = spustPrepisAPockej(client, wf, uzel, krok = krok, extra = extra, novyKrok = novyKrok, konecKroku = konecKroku, dotazu = dotazu)
+        override val claude: Boolean get() = claudeKarta
+        override suspend fun zkusClauda(wf: org.json.JSONObject, krok: Int, novyKrok: Boolean, konecKroku: Boolean): String? =
+            this@MainViewModel.zkusClauda(wf, krok, novyKrok, konecKroku)
+        override suspend fun claudePis(telo: org.json.JSONObject): Pair<String?, String?> =
+            withContext(Dispatchers.IO) { higgsLauncher().claudePis(telo) }
     }
 
     fun setDoplnkovyPrepisovac(v: Boolean) {
@@ -3732,7 +3752,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     enum class PromptPole {
-        OBRAZEK, STORYBOARD, AIO, UPRAVA, DOMALOVAT, LONGMM, LTX, H3IMAGE, H3DEJ,
+        OBRAZEK, STORYBOARD, AIO, UPRAVA, DOMALOVAT, LONGMM, H3IMAGE, H3DEJ,
         OPRAVA, VIDEO_POPIS, VIDEO_KOHO, DANCE, ANIMATE_POSTAVA, ANIMATE_PROSTREDI, ANIMATE_POHYB, PREVIS, HUDBA_STYL,
         LONG_START, LONG_USEK_1, LONG_USEK_2, LONG_USEK_3, LONG_USEK_4, LONG_USEK_5, LONG_USEK_6;
 
@@ -3748,7 +3768,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         PromptPole.UPRAVA -> _edit.value.prompt
         PromptPole.DOMALOVAT -> _inpaint.value.prompt
         PromptPole.LONGMM -> _longMm.value.prompt
-        PromptPole.LTX -> _ltx.value.popis
         PromptPole.H3IMAGE -> _h3image.value.prompt
         PromptPole.H3DEJ -> _h3image.value.dej
         PromptPole.OPRAVA -> _restore.value.pokyn
@@ -3770,7 +3789,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         PromptPole.UPRAVA -> setEditPrompt(text)
         PromptPole.DOMALOVAT -> setInpaintPrompt(text)
         PromptPole.LONGMM -> setLongMmPrompt(text)
-        PromptPole.LTX -> updateLtx { it.copy(popis = text) }
         PromptPole.H3IMAGE -> updateH3Image { it.copy(prompt = text) }
         PromptPole.H3DEJ -> updateH3Image { it.copy(dej = text) }
         PromptPole.OPRAVA -> updateRestore { it.copy(pokyn = text) }
@@ -3817,29 +3835,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val vysledek = withContext(Dispatchers.IO) {
                 odolne {
                     val client = ComfyClient(settings.serverUrl).also { zajistiComfy(it) }
-                    val spec = client.objectInfo(ImagePromptBuilder.LOADER_CLASS)
-                        ?: throw ComfyException(
-                            "chybi uzel",
-                            t("Na serveru chybí balík ComfyUI-llama-cpp_vlm — bez něj " +
-                                "překladač nepojede."),
-                        )
-                    val nabidka = spec.optJSONObject("input")?.optJSONObject("required")
-                        ?.nabidkaArr("model")
-                        ?: throw ComfyException("chybi model", t("Uzel nenabízí žádný model."))
-                    val model = ImagePromptBuilder.vyberModel(
-                        (0 until nabidka.length()).map { nabidka.getString(it) }
-                    ) ?: throw ComfyException(
-                        "zadny model",
-                        t("V models/LLM není žádný GGUF model, ze kterého by šlo překládat."),
-                    )
-                    zadani.mapValues { (_, text) ->
-                        val wf = ImagePromptBuilder.buildPreklad(
-                            text = text,
-                            model = model,
-                            seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-                        )
-                        spustPrepisAPockej(client, wf, ImagePromptBuilder.N_PREVIEW)
-                    }
+
+                    val sp = vylepseniServer(client)
+                    zadani.mapValues { (_, text) -> cz.promptlab.h3video.beh.VylepseniTlacitkem.preklad(sp, text) }
                 }
             }
             vysledek.onSuccess { preklady ->
@@ -3883,27 +3881,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val vysledek = withContext(Dispatchers.IO) {
                 odolne {
                     val client = ComfyClient(settings.serverUrl).also { zajistiComfy(it) }
-                    val spec = client.objectInfo(ImagePromptBuilder.LOADER_CLASS)
-                        ?: throw ComfyException(
-                            "llama uzel chybi",
-                            t("Server nemá uzly llama.cpp — bez nich prompt vylepšit nejde."),
-                        )
-                    val nabidka = spec.getJSONObject("input").getJSONObject("required")
-                        .nabidkaArr("model")
-                    val model = ImagePromptBuilder.vyberModel(
-                        (0 until nabidka.length()).map { nabidka.getString(it) }
-                    ) ?: throw ComfyException(
-                        "zadny model",
-                        t("V models/LLM není žádný GGUF model, ze kterého by šlo psát."),
-                    )
 
-                    val wf = ImagePromptBuilder.proObrazek(
-                        obrazovy,
-                        zadani = zadani,
-                        model = model,
-                        seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-                    )
-                    spustPrepisAPockej(client, wf, ImagePromptBuilder.N_PREVIEW)
+                    cz.promptlab.h3video.beh.VylepseniTlacitkem.obrazek(vylepseniServer(client), obrazovy, zadani)
                 }
             }
             vysledek.onSuccess { text ->
@@ -4102,61 +4081,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         doplnek: cz.promptlab.h3video.data.DoplnkovyPrepisovac.Volba? = null,
 
         roleOtazky: Map<Int, String> = emptyMap(),
-    ): String {
-        val spec = client.objectInfo(H3RefWriteBuilder.NODE_CLASS)
-            ?: throw ComfyException(
-                "universal writer chybi",
-                t("Server neumí reference v přepisovači — aktualizuj balík " +
-                    "MiniMax-H3-Prompt-Rewriter-ComfyUI a restartuj ComfyUI."),
-            )
-        val req = spec.getJSONObject("input").getJSONObject("required")
-        fun volby(klic: String): List<String> {
-            return req.nabidka(klic)
-        }
-        val captioner = H3RefWriteBuilder.vyberOdblokovany(
-            volby("caption_model"), H3RefWriteBuilder.CAPTIONER_ODVAZANY,
-        ) ?: throw ComfyException(
-            "zadny captioner",
-            t("Přepisovač nemá čím fotky přečíst — chybí vidoucí GGUF s projektorem."),
-        )
-
-        val pisatel = cz.promptlab.h3video.data.DoplnkovyPrepisovac.pisatel(volby("writer_model"), doplnek)
-        val writer = pisatel.writer ?: throw ComfyException(
-            "zadny writer",
-            t("Přepisovač nemá čím psát — nahraj GGUF do models/LLM."),
-        )
-        val rozliseni = volby("resolution").let { en ->
-            en.firstOrNull { it == (pomer ?: _params.value.aspect.label) }
-                ?: en.firstOrNull { it == "16:9" } ?: en.firstOrNull() ?: "16:9"
-        }
-        val jmena = fotky.mapIndexed { i, f ->
+    ): String = cz.promptlab.h3video.beh.PredkrokyFilmu.prepisSReferencemi(
+        cz.promptlab.h3video.beh.KomfyUzly(client),
+        { i, f, jmeno ->
 
             val data = if (f.isFile) f.readBytes() else ByteArray(0)
             if (data.size < 100) throw ComfyException(
                 "prazdna reference",
                 t("Fotka %s je prázdná nebo chybí — vyber ji znovu.").format(f.name),
             )
-            client.uploadImage(data, "rw_ref${i + 1}.png")
-        }
-        val wf = H3RefWriteBuilder.build(
-            zadani = if (hlidatDialogy) cz.promptlab.h3video.data.DialogyH3.proPrepisovac(zadani)
-            else "${zadani.trimEnd().trimEnd('.')}. Do not add any on-screen text or captions unless explicitly requested.",
-            obrazky = jmena,
-            sekundy = sekundy.coerceIn(2.0, 60.0),
-            pomer = rozliseni,
-            captioner = captioner,
-            writer = writer,
-            seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-            storyboard = storyboard,
-            hlidka = hlidka,
-            jenTvar = jenTvar,
-            roleOtazky = roleOtazky,
-            systemPrompt = pisatel.systemPrompt,
-
-            maxTokenu = if (hlidka != null) H3RefWriteBuilder.MAX_TOKENU_STORYBOARD else H3RefWriteBuilder.MAX_TOKENU,
-        )
-        return spustPrepisAPockej(client, wf, H3RefWriteBuilder.N_PREVIEW, krok = krok)
-    }
+            client.uploadImage(data, jmeno)
+        },
+        { wf, uzel, k -> spustPrepisAPockej(client, wf, uzel, krok = k) },
+        fotky, sekundy, zadani, vychoziPomer = _params.value.aspect.label,
+        storyboard = storyboard, hlidka = hlidka, pomer = pomer, hlidatDialogy = hlidatDialogy, krok = krok,
+        jenTvar = jenTvar, doplnek = doplnek, roleOtazky = roleOtazky,
+    )
 
     fun vylepsi3KrokyPrompt() {
         if (_rewriteState.value is RewriteState.Busy) return
@@ -4185,48 +4125,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             client, refy, p.seconds.toDouble(), zadaniH3,
                         )
                     }
-                    val spec = client.objectInfo(PromptRewriteBuilder.NODE_CLASS)
-                        ?: throw ComfyException(
-                            "rewriter chybi",
-                            t("Server nemá balík Prompt Rewriter — nainstaluj " +
-                                "MiniMax-H3-Prompt-Rewriter-ComfyUI a restartuj ComfyUI."),
-                        )
-                    val req = spec.getJSONObject("input").getJSONObject("required")
-                    val nabidka = req.nabidkaArr("model")
-                    val model = PromptRewriteBuilder.vyberModel(
-                        (0 until nabidka.length()).map { nabidka.getString(it) }
-                    ) ?: throw ComfyException(
-                        "zadny model",
-                        t("Přepisovač nenabízí žádný model — nahraj GGUF do models/LLM."),
-                    )
-                    val rozliseniEnum = req.nabidkaArr("resolution")
-                    val rozliseni = (0 until rozliseniEnum.length())
-                        .map { rozliseniEnum.getString(it) }
-                        .let { en ->
-                            en.firstOrNull { it == p.aspect.label }
-                                ?: en.firstOrNull { it == "16:9" } ?: en.first()
-                        }
-                    val durCfg = req.getJSONArray("duration").optJSONObject(1)
-                    val delka = p.seconds
-                        .coerceIn(durCfg?.optInt("min", 2) ?: 2, durCfg?.optInt("max", 60) ?: 60)
-                    val zadaniProModel = cz.promptlab.h3video.data.DialogyH3.proPrepisovac(zadaniH3)
-                    val wf = PromptRewriteBuilder.build(
-                        prompt = zadaniProModel,
-                        model = model,
-                        task = "T2VA",
-                        resolution = rozliseni,
-                        durationSec = delka,
-                        seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-                        firstImage = null,
-                        lastImage = null,
-                    )
-                    spustPrepisAPockej(client, wf, PromptRewriteBuilder.N_PREVIEW)
+                    cz.promptlab.h3video.beh.VylepseniTlacitkem.prepisovacH3(vylepseniServer(client),
+                        cz.promptlab.h3video.data.DialogyH3.proPrepisovac(zadaniH3), p.aspect.label, p.seconds)
                 }
             }
             vysledek.onSuccess { text ->
                 ulozPuvodni(PromptPole.OBRAZEK, zadani)
-                val hotovy = if (_params.value.rewriteHudba) text.trim()
-                else PromptRewriteBuilder.bezPodkresoveHudby(text.trim())
+                val hotovy = cz.promptlab.h3video.beh.VylepseniTlacitkem.doPole(text, _params.value.rewriteHudba)
                 update { it.copy(prompt = hotovy) }
                 _rewriteState.value = RewriteState.Idle
             }.onFailure { e ->
@@ -4257,6 +4162,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 odolne {
                     val client = ComfyClient(settings.serverUrl).also { zajistiComfy(it) }
 
+                    val zdrojProdlouzeni = s.sourceVideo
+                    if (s.mode == AioMode.EXTEND && zdrojProdlouzeni != null) {
+                        return@odolne cz.promptlab.h3video.beh.VylepseniTlacitkem.prodlouzeniKarty(
+                            vylepseniServer(client), zadani, s.seconds, p.extraLoras,
+                        ) { snimekPng(zdrojProdlouzeni, null) to snimekPng(zdrojProdlouzeni, 0L) }
+                    }
+
                     val zadaniH3 = prelozProH3(client, zadani, sReferenci = s.mode == AioMode.REFERENCE && s.uploadImages.isNotEmpty())
 
                     val zadaniPov = cz.promptlab.h3video.data.PovLora.proPrepisovac(zadaniH3, p.extraLoras)
@@ -4264,26 +4176,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (s.mode == AioMode.REFERENCE && s.uploadImages.isNotEmpty()) {
                         return@odolne prepisSReferencemi(client, s, zadaniPov)
                     }
-
-                    val zdrojProdlouzeni = s.sourceVideo
-                    if (s.mode == AioMode.EXTEND && zdrojProdlouzeni != null) {
-                        return@odolne prepisProdlouzeni(client, zdrojProdlouzeni,cz.promptlab.h3video.data.planExtend(s.seconds).third / 24.0,
-                            cz.promptlab.h3video.data.DialogyH3.proPrepisovac(zadaniPov))
-                    }
-                    val spec = client.objectInfo(PromptRewriteBuilder.NODE_CLASS)
-                        ?: throw ComfyException(
-                            "rewriter chybi",
-                            t("Server nemá balík Prompt Rewriter — nainstaluj " +
-                                "MiniMax-H3-Prompt-Rewriter-ComfyUI a restartuj ComfyUI."),
-                        )
-                    val req = spec.getJSONObject("input").getJSONObject("required")
-                    val nabidka = req.nabidkaArr("model")
-                    val model = PromptRewriteBuilder.vyberModel(
-                        (0 until nabidka.length()).map { nabidka.getString(it) }
-                    ) ?: throw ComfyException(
-                        "zadny model",
-                        t("Přepisovač nenabízí žádný model — nahraj GGUF do models/LLM."),
-                    )
 
                     var first: String? = null
                     var last: String? = null
@@ -4299,42 +4191,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             first = client.uploadImage(it.readBytes(), "rw_first.png")
                         }
                     }
-                    val task = when {
-                        first != null && last != null -> "FL2VA"
-                        first != null -> "I2VA"
-                        else -> "T2VA"
-                    }
 
-                    val rozliseniEnum = req.nabidkaArr("resolution")
-                    val rozliseni = (0 until rozliseniEnum.length())
-                        .map { rozliseniEnum.getString(it) }
-                        .let { en ->
-                            en.firstOrNull { it == p.aspect.label }
-                                ?: en.firstOrNull { it == "16:9" } ?: en.first()
-                        }
-                    val durCfg = req.getJSONArray("duration").optJSONObject(1)
-                    val delka = Math.round(s.frames / 24f)
-                        .coerceIn(durCfg?.optInt("min", 2) ?: 2, durCfg?.optInt("max", 60) ?: 60)
-
-                    val zadaniProModel = cz.promptlab.h3video.data.DialogyH3.proPrepisovac(zadaniPov)
-                    val wf = PromptRewriteBuilder.build(
-                        prompt = zadaniProModel,
-                        model = model,
-                        task = task,
-                        resolution = rozliseni,
-                        durationSec = delka,
-                        seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-                        firstImage = first,
-                        lastImage = last,
-                    )
-                    spustPrepisAPockej(client, wf, PromptRewriteBuilder.N_PREVIEW)
+                    cz.promptlab.h3video.beh.VylepseniTlacitkem.prepisovacH3(vylepseniServer(client),
+                        cz.promptlab.h3video.data.DialogyH3.proPrepisovac(zadaniPov), p.aspect.label,
+                        Math.round(s.frames / 24f), first, last)
                 }
             }
             vysledek.onSuccess { text ->
                 ulozPuvodni(PromptPole.AIO, zadani)
 
-                val hotovy = if (_params.value.rewriteHudba) text.trim()
-                else PromptRewriteBuilder.bezPodkresoveHudby(text.trim())
+                val hotovy = cz.promptlab.h3video.beh.VylepseniTlacitkem.doPole(text, _params.value.rewriteHudba)
                 setAioPrompt(hotovy)
                 _rewriteState.value = RewriteState.Idle
             }.onFailure { e ->
@@ -4346,26 +4212,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun prelozProH3(client: ComfyClient, zadani: String, sReferenci: Boolean): String {
-        val preklad = runCatching {
-            val nabidka = client.objectInfo(ImagePromptBuilder.LOADER_CLASS)
-                ?.optJSONObject("input")?.optJSONObject("required")?.nabidkaArr("model")
-                ?: return zadani
-            val model = cz.promptlab.h3video.data.PrekladZadaniH3.vyberModel(
-                (0 until nabidka.length()).map { nabidka.getString(it) }
-            ) ?: return zadani
-            val wf = ImagePromptBuilder.graf(
-                zadani, model, kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-                cz.promptlab.h3video.data.PrekladZadaniH3.system(sReferenci),
-                maxTokens = cz.promptlab.h3video.data.PrekladZadaniH3.MAX_TOKENU, teplota = 0.0,
-                vramLimit = cz.promptlab.h3video.data.PrekladZadaniH3.vramLimit(
-                    runCatching { ComfyClient.vramZe(client.systemStats())?.first }.getOrNull()),
-            )
-            spustPrepisAPockej(client, wf, ImagePromptBuilder.N_PREVIEW)
-        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
-        val p = cz.promptlab.h3video.data.PrekladZadaniH3.vysledek(preklad) ?: return zadani
-        return if (cz.promptlab.h3video.data.PrekladZadaniH3.replikyZachovane(zadani, p)) p else zadani
-    }
+    private suspend fun prelozProH3(client: ComfyClient, zadani: String, sReferenci: Boolean): String =
+        cz.promptlab.h3video.beh.VylepseniTlacitkem.prelozProH3(vylepseniServer(client), zadani, sReferenci)
 
     fun setAioMode(mode: AioMode) {
         if (mode !in AioMode.VKARTE) return
@@ -4738,22 +4586,53 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun testServer() {
+        val zadano = _server.value
         saveServer()
         _check.value = ServerCheck(checking = true)
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { ComfyClient(settings.serverUrl).probe() }
+            val vysledek = withContext(Dispatchers.IO) {
+
+                var adresa = settings.serverUrlRaw
+                var pocket = false
+                if (AppSettings.bezPortu(zadano)) {
+                    val sPocket = AppSettings.sPortemPocket(zadano)
+                    if (sPocket.isNotEmpty() && ComfyClient(sPocket).jePocketServer()) {
+                        adresa = sPocket; pocket = true
+                    }
+                }
+                if (!pocket) pocket = ComfyClient(adresa).jePocketServer()
+
+                settings.serverUrl = adresa
+                settings.serverPocket = pocket
+                val popis = runCatching { ComfyClient(settings.serverUrl).probe() }
+                Triple(settings.serverUrlRaw, pocket, popis)
             }
-            _check.value = result.fold(
-                onSuccess = { ServerCheck(false, true, it) },
+            val (adresa, pocket, popis) = vysledek
+            _server.value = adresa
+            _serverConfigured.value = settings.serverConfigured
+            _check.value = popis.fold(
+                onSuccess = {
+                    ServerCheck(false, true, (if (pocket) t("PocketComfy na počítači odpovídá.") + "\n" else "") + it)
+                },
                 onFailure = {
-                    ServerCheck(
-                        false, false,
-                        t("Server neodpovídá.\n\nZkontroluj, že počítač běží, ComfyUI je " +
-                            "spuštěné s parametrem --listen 0.0.0.0 a že jsi na stejné síti " +
-                            "nebo VPN (např. Tailscale). Náběh ComfyUI po zapnutí počítače " +
-                            "trvá i pár minut – chvíli počkej a zkus to znovu.")
-                    )
+                    if (pocket) {
+
+                        ServerCheck(
+                            false, true,
+                            t("PocketComfy na počítači odpovídá. ComfyUI se teprve zapíná " +
+                                "(po zapnutí počítače to trvá pár minut) – appka na něj při " +
+                                "první úloze počká sama.")
+                        )
+                    } else {
+                        ServerCheck(
+                            false, false,
+                            t("Počítač neodpovídá.\n\nZkontroluj, že počítač je zapnutý a že na " +
+                                "něm i v telefonu běží Tailscale (přihlášený stejným účtem). " +
+                                "Adresu pro appku najdeš na počítači ve webu PocketComfy " +
+                                "(http://127.0.0.1:8197) v Nastavení. Používáš samotné ComfyUI " +
+                                "bez PocketComfy? Musí běžet s parametrem --listen 0.0.0.0.")
+                        )
+                    }
                 }
             )
         }
@@ -4798,9 +4677,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         R.raw.workflow_flux3_klein_t2i,
                         R.raw.workflow_inpaint_qwen21,
                         R.raw.workflow_outpaint_qwen21,
-                        R.raw.workflow_ltx25_t2v,
-                        R.raw.workflow_ltx25_i2v,
-                        R.raw.workflow_ltx25_audio,
                         R.raw.workflow_ming_t2i,
                         R.raw.workflow_ming_edit,
                         R.raw.workflow_sensenova_t2i,
@@ -5058,88 +4934,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val next = block(_music.value)
         _music.value = next
         musicStore.save(next)
-    }
-
-    private val ltxStore = LtxStore(app)
-
-    private val _ltx = MutableStateFlow(LtxScene())
-    val ltx: StateFlow<LtxScene> = _ltx.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            val restored = withContext(Dispatchers.IO) { ltxStore.load() }
-            if (restored == LtxScene()) return@launch
-
-            val nahled = restored.obrazek?.let {
-                withContext(Dispatchers.IO) { ImageUtils.loadFileThumb(it) }
-            }
-            _ltx.value = restored.copy(nahled = nahled)
-        }
-    }
-
-    private fun updateLtx(block: (LtxScene) -> LtxScene) {
-        val next = block(_ltx.value)
-        _ltx.value = next
-        ltxStore.save(next)
-    }
-
-    fun setLtxRezim(v: cz.promptlab.h3video.data.LtxRezim) = updateLtx { it.copy(rezim = v) }
-    fun setLtxSekundy(v: Float) = updateLtx {
-        it.copy(sekundy = v.coerceIn(LtxScene.MIN_SEKUND, LtxScene.MAX_SEKUND))
-    }
-    fun setLtxPopis(v: String) = updateLtx { it.copy(popis = v) }
-    fun setLtxPomer(v: cz.promptlab.h3video.data.LtxPomer) = updateLtx { it.copy(pomer = v) }
-    fun setLtxObrazek(f: java.io.File?) = updateLtx { it.copy(obrazek = f) }
-
-    fun setLtxZvuk(f: java.io.File?, sekund: Float) = updateLtx {
-        it.copy(zvuk = f, zvukSekund = if (f == null) 0f else sekund)
-    }
-
-    fun setLtxLora(name: String, confirmedUnknown: Boolean = false) = setLtxLora(0, name, confirmedUnknown)
-
-    fun setLtxLora(slot: Int, name: String, confirmedUnknown: Boolean = false) {
-        if (slot > 0) {
-            if (name.isNotBlank()) {
-                val file = _editLoras.value.files.firstOrNull { it.name == name } ?: return
-                when (cz.promptlab.h3video.data.LtxLoras.compatibility(file)) {
-                    LoraCompatibility.MATCH -> Unit
-                    LoraCompatibility.UNKNOWN -> if (!confirmedUnknown) return
-                    else -> return
-                }
-            }
-            updateLtx {
-                val puvodni = it.loraNa(slot).name
-                val dalsi = it.dalsiLory.toMutableList()
-                val i = slot - 1
-                when {
-                    name.isBlank() -> if (i < dalsi.size) dalsi.removeAt(i)
-                    i < dalsi.size -> dalsi[i] = dalsi[i].copy(name = name)
-                    dalsi.size < cz.promptlab.h3video.data.LtxScene.MAX_LOR - 1 -> dalsi += cz.promptlab.h3video.data.EditLora(name = name)
-                }
-                it.copy(
-                    dalsiLory = dalsi,
-                    popis = cz.promptlab.h3video.data.LoraTrigger.dosad(it.popis, spoustec(puvodni), spoustec(name)),
-                )
-            }
-            return
-        }
-        if (name.isNotBlank()) {
-            val file = _editLoras.value.files.firstOrNull { it.name == name } ?: return
-            when (cz.promptlab.h3video.data.LtxLoras.compatibility(file)) {
-                LoraCompatibility.MATCH -> Unit
-                LoraCompatibility.UNKNOWN -> if (!confirmedUnknown) return
-                else -> return
-            }
-        }
-        updateLtx {
-            val puvodni = it.lora.name
-            it.copy(
-                lora = it.lora.copy(name = name),
-                popis = cz.promptlab.h3video.data.LoraTrigger.dosad(
-                    it.popis, spoustec(puvodni), spoustec(name),
-                ),
-            )
-        }
     }
 
     private val danceStore = cz.promptlab.h3video.data.DanceStore(app)
@@ -5424,12 +5218,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             else s.copy(postavy = s.postavy.mapIndexed { j, p -> if (j == i) block(p) else p }).let { if (srovnat) srovnej(it) else it }
         }
 
-    fun pouzijPrevisSablonu(sab: cz.promptlab.h3video.data.PrevisSablona) = updatePrevis { sab.pouzij(it) }
+    fun pouzijPrevisSablonu(sab: cz.promptlab.h3video.data.PrevisSablona) =
+        updatePrevis { cz.promptlab.h3video.beh.PredkrokyRezie.sablona(it, sab) }
 
-    fun setPrevisSada(v: cz.promptlab.h3video.data.PrevisSada) = updatePrevis { s ->
-        val nova = s.copy(sada = v, kusy = v.nabytek())
-        nova.sablona?.pouzij(nova) ?: srovnej(nova)
-    }
+    fun setPrevisSada(v: cz.promptlab.h3video.data.PrevisSada) =
+        updatePrevis { cz.promptlab.h3video.beh.PredkrokyRezie.sada(it, v) }
 
     fun setPrevisSekundy(v: Float) = updatePrevis {
         it.copy(sekundy = v.coerceIn(cz.promptlab.h3video.data.PrevisScene.MIN_S, cz.promptlab.h3video.data.PrevisScene.MAX_S))
@@ -5850,22 +5643,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             updateAio { it.copy(mode = AioMode.EXTEND, sourceVideo = f) }
             prevezmiPomerZeVstupu("source", f, video = true)
             otevriKartu(Mode.ALLINONE)
-        }
-    }
-
-    fun posliHudbuDoVidea(item: VideoItem) {
-        viewModelScope.launch {
-            val f = kopieVysledku(item, "ltx_zvuk_vysledek") ?: return@launch
-            val sekund = withContext(Dispatchers.IO) { delkaZvuku(f) }
-            if (sekund <= 0f) {
-                f.delete()
-                _ltxZvukChyba.value = t("Z toho souboru nejde přečíst délka zvuku. Zkus MP3 nebo WAV.")
-            } else {
-                _ltxZvukChyba.value = null
-                setLtxZvuk(f, sekund)
-            }
-            setLtxRezim(cz.promptlab.h3video.data.LtxRezim.ZVUK)
-            otevriKartu(Mode.LTXAUDIO)
         }
     }
 
@@ -7633,36 +7410,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val vysledek = withContext(Dispatchers.IO) {
                 sClaudem { odolne {
                     val client = ComfyClient(settings.serverUrl).also { zajistiComfy(it) }
-                    val spec = client.objectInfo(ImagePromptBuilder.LOADER_CLASS) ?: throw ComfyException(
-                        "llama uzel chybi",
-                        t("Server nemá uzly llama.cpp — bez nich návrh záběrů nejede."),
-                    )
-                    fun nabidka(pole: String): List<String> {
-                        val a = spec.getJSONObject("input").getJSONObject("required").nabidkaArr(pole)
-                        return (0 until a.length()).map { a.getString(it) }
-                    }
-                    val model = ImagePromptBuilder.vyberModel(nabidka("model")) ?: throw ComfyException(
-                        "zadny model", t("V models/LLM není žádný GGUF model, ze kterého by šlo psát."),
-                    )
-                    val mmproj = ImagePromptBuilder.vyberMmproj(model, nabidka("mmproj"))
-                    val fotky = if (mmproj == "None") emptyList()
-                    else s.postavy.mapIndexed { i, p -> client.uploadImage(p.soubor.readBytes(), "sbfilm_postava${i + 1}.png") }
-                    val wf = ImagePromptBuilder.graf(
-                        zadani = cz.promptlab.h3video.data.SbFilmPlan.zadaniNavrhu(
-                            s.dej, s.cilSekund, fotky.size,
 
-                            jmenaFotek = s.postavy.mapNotNull { s.jmenoFotky(it.soubor) }.takeIf { it.size == fotky.size }.orEmpty(),
-                        ),
-                        model = model,
-                        seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-                        system = cz.promptlab.h3video.data.SbFilmPlan.SYSTEM_NAVRH,
-
-                        maxTokens = 2400,
-                        teplota = 0.7,
-                        mmproj = mmproj,
-                        obrazky = fotky,
+                    var text = ""
+                    cz.promptlab.h3video.beh.PredkrokyFilmu.navrhZaberu(
+                        s, cz.promptlab.h3video.beh.KomfyUzly(client),
+                        { _, f, jmeno -> client.uploadImage(f.readBytes(), jmeno) },
+                        { wf, uzel, k -> spustPrepisAPockej(client, wf, uzel, krok = k).also { text = it } },
                     )
-                    spustPrepisAPockej(client, wf, ImagePromptBuilder.N_PREVIEW, krok = 0)
+                    text
                 } }
             }
             vysledek.onSuccess { text ->
@@ -7794,71 +7549,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val vysledek = withContext(Dispatchers.IO) {
                 sClaudem { odolne {
                     val client = ComfyClient(settings.serverUrl).also { zajistiComfy(it) }
-                    val spec = client.objectInfo(cz.promptlab.h3video.comfy.SbFilmBuilder.CTENI_CLASS)
-                        ?: throw ComfyException(
-                            "caption chybi",
-                            t("Server nemá uzel na čtení obrázku — aktualizuj balík " +
-                                "MiniMax-H3-Prompt-Rewriter-ComfyUI a restartuj ComfyUI."),
-                        )
-                    val nabidka = spec.getJSONObject("input").getJSONObject("required").nabidka("model")
 
-                    val ctecka = cz.promptlab.h3video.comfy.SbReader.vyber(nabidka)
-                        ?: throw ComfyException(
-                            "sbreader chybi",
-                            t("Server nemá čtecí model %s — nahraj ho s projektorem do %s a restartuj ComfyUI.")
-                                .format(cz.promptlab.h3video.comfy.SbReader.SOUBOR, cz.promptlab.h3video.comfy.SbReader.SLOZKA),
-                        )
-                    val jmeno = client.uploadImage(obr.readBytes(), "sbfilm_storyboard.png")
-                    val prvni = spustPrepisAPockej(
-                        client,
-
-                        cz.promptlab.h3video.comfy.SbFilmBuilder.buildCteni(jmeno, ctecka, kotlin.random.Random.nextLong(1, 0xFFFFFFFFL), ctecka = ctecka),
-                        cz.promptlab.h3video.comfy.SbFilmBuilder.N_CTENI_VYSTUP, krok = 0,
-
-                        extra = org.json.JSONObject().put("pocketcomfy_scenar", s.scenar),
-                    )
-
-                    if (claudeKarta) {
-                        val (odpoved, chyba) = higgsLauncher().claudePis(cz.promptlab.h3video.data.ClaudePisar.telo(
-                            cz.promptlab.h3video.data.ClaudePisar.Pozadavek(
-                                cz.promptlab.h3video.data.ClaudeScenar.SYSTEM,
-                                cz.promptlab.h3video.data.ClaudeScenar.zadani(s.scenar), listOf(jmeno),
-                            ),
-                        ))
-                        val v = odpoved?.let { cz.promptlab.h3video.data.ClaudeScenar.zOdpovedi(it, s.scenar) }
-                        claudeCteni = v?.cteni
-                        if (claudeCteni == null) _claudeZprava.value =
-                            t("Claude scénář nepřečetl (%s) — četla ho appka.").format(v?.chyba ?: chyba ?: t("neodpověděl"))
-                    }
-
-                    val jednotky = cz.promptlab.h3video.data.SbScenarModel.jednotky(s.scenar)
-                    val modelem = if (claudeCteni != null) null else zPameti ?: runCatching {
-                        val llama = client.objectInfo(ImagePromptBuilder.LOADER_CLASS) ?: return@runCatching null
-                        val a = llama.getJSONObject("input").getJSONObject("required").nabidkaArr("model")
-                        val jazykovy = ImagePromptBuilder.vyberModel((0 until a.length()).map { a.getString(it) }) ?: return@runCatching null
-                        val zadani = cz.promptlab.h3video.data.SbScenarModel.zadani(jednotky)
-
-                        val vystup = (jednotky.size * 24 + 200).coerceAtMost(8000)
-                        val kontext = ((zadani.length + cz.promptlab.h3video.data.SbScenarModel.SYSTEM.length) / 2 + vystup + 512)
-                            .let { ((it + 2047) / 2048) * 2048 }.coerceIn(8192, 32768)
-                        var cteni: cz.promptlab.h3video.data.SbScenarCteni? = null
-                        for (seed in listOf(1L, 2L)) {
-                            val odpoved = spustPrepisAPockej(
-                                client,
-                                ImagePromptBuilder.graf(
-                                    zadani = zadani, model = jazykovy, seed = seed,
-                                    system = cz.promptlab.h3video.data.SbScenarModel.SYSTEM,
-                                    maxTokens = vystup, teplota = if (seed == 1L) 0.0 else 0.2, nCtx = kontext,
-                                ),
-                                ImagePromptBuilder.N_PREVIEW, krok = 1,
-                            )
-                            cteni = cz.promptlab.h3video.data.SbScenarModel.stitky(odpoved, jednotky)
-                                ?.let { cz.promptlab.h3video.data.SbScenarModel.cteni(jednotky, it) }
-                            if (cteni != null) break
-                        }
-                        cteni
-                    }.getOrElse { e -> if (e is kotlinx.coroutines.CancellationException) throw e else null }
-                    Triple(prvni, rozbor, modelem)
+                    val v = cz.promptlab.h3video.beh.PredkrokyCteni.prectiScenar(s.scenar, obr.readBytes(), cteniServer(client), zPameti)
+                    v.claudeZprava?.let { _claudeZprava.value = it }
+                    claudeCteni = v.claude
+                    Triple(v.text, rozbor, v.modelem)
                 } }
             }
             vysledek.onSuccess { (text, rozborA, modelemB) ->
@@ -7904,27 +7599,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val vysledek = withContext(Dispatchers.IO) {
                 sClaudem { odolne {
                     val client = ComfyClient(settings.serverUrl).also { zajistiComfy(it) }
-                    val spec = client.objectInfo(cz.promptlab.h3video.comfy.SbFilmBuilder.CTENI_CLASS)
-                        ?: throw ComfyException("caption chybi", t("Server nemá uzel na čtení obrázku — aktualizuj balík " +
-                            "MiniMax-H3-Prompt-Rewriter-ComfyUI a restartuj ComfyUI."))
-                    val nabidka = spec.getJSONObject("input").getJSONObject("required").nabidka("model")
-                    val ctecka = cz.promptlab.h3video.comfy.SbReader.vyber(nabidka) ?: nabidka.firstOrNull().orEmpty()
-                    val jmeno = client.uploadImage(obr.readBytes(), "sbfilm_storyboard.png")
 
-                    val celek = zkusClauda(
-                        cz.promptlab.h3video.comfy.SbFilmBuilder.buildCteni(jmeno, ctecka, kotlin.random.Random.nextLong(1, 0xFFFFFFFFL), ctecka = ctecka),
-                        krok = 0, novyKrok = true, konecKroku = true,
-                    ) ?: run { duvod = _claudeZprava.value; return@odolne null }
-                    upravPlan { p -> p.copy(k = 1, krokOd = System.currentTimeMillis(), krokZacatek = System.currentTimeMillis()) }
-                    val (odpoved, chyba) = higgsLauncher().claudePis(cz.promptlab.h3video.data.ClaudePisar.telo(
-                        cz.promptlab.h3video.data.ClaudePisar.Pozadavek(
-                            cz.promptlab.h3video.data.ClaudeScenar.SYSTEM_LIST,
-                            cz.promptlab.h3video.data.ClaudeScenar.zadaniListu(pokyn), listOf(jmeno),
-                        ),
-                    ))
-                    val v = odpoved?.let { cz.promptlab.h3video.data.ClaudeScenar.zOdpovedi(it, "") }
-                    if (v?.cteni == null) { duvod = v?.chyba ?: chyba ?: t("neodpověděl"); return@odolne null }
-                    celek to v.cteni!!
+                    val v = cz.promptlab.h3video.beh.PredkrokyCteni.prectiListClaudem(obr.readBytes(), pokyn, cteniServer(client)) {
+                        upravPlan { p -> p.copy(k = 1, krokOd = System.currentTimeMillis(), krokZacatek = System.currentTimeMillis()) }
+                    }
+                    val cteniListu = v.cteni
+                    val celek = v.celek
+                    if (celek == null || cteniListu == null) { duvod = v.duvod ?: _claudeZprava.value; return@odolne null }
+                    celek to cteniListu
                 } }
             }
             vysledek.onSuccess { par ->
@@ -7964,35 +7646,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _rewriteState.value = RewriteState.Idle
             return
         }
-        val obrazek = cz.promptlab.h3video.data.SbFilmPlan.precti(cteniObrazku)
-        val plan = cz.promptlab.h3video.data.SbFilmPlan.naplanuj(cz.promptlab.h3video.data.SbScenar.cteni(scenar, obrazek))
-        if (plan.panely.isEmpty()) {
-            _rewriteState.value = RewriteState.Fail(t("Scénář se nepodařilo rozdělit na okna. Očísluj je (OKNO 1, OKNO 2…)."), PraceNaPromptu.VYLEPSENI)
+
+        val cteni = cz.promptlab.h3video.beh.PredkrokyCteni
+        if (cteni.pouzijScenar(_sbFilm.value, textScenare, scenar, cteniObrazku, dalsiNalezy, otiskPodkladu) == null) {
+            _rewriteState.value = RewriteState.Fail(cteni.NEROZDELENO, PraceNaPromptu.VYLEPSENI)
             return
         }
-        val nepokryte = cz.promptlab.h3video.data.SbScenarPokryti.nepokryte(textScenare, scenar)
-            .map { cz.promptlab.h3video.data.SbNalez(0, t("Nezařazeno ze scénáře: „%s“").format(it.take(90))) }
-        updateSbFilm {
-            cz.promptlab.h3video.data.SbPodklady.poCteni(it.copy(
-                panely = cz.promptlab.h3video.data.SbScenar.doplnPanely(plan.panely, scenar),
-                delkyStoryboardu = emptyMap(),
-
-                vzhled = plan.vzhled,
-
-                vzhledListu = obrazek.vzhled,
-                nazev = scenar.nazev.ifBlank { obrazek.nazev.orEmpty() },
-                casyZeStoryboardu = plan.zeStoryboardu, zadaniUseku = emptyList(),
-                hlasy = plan.hlasy, hudbaStyl = plan.hudbaStyl ?: it.hudbaStyl,
-                kontinuita = scenar.kontinuita, strih = cz.promptlab.h3video.data.SbScenar.strih(scenar),
-                scenarOdhadem = scenar.odhadem, panelyObrazku = obrazek.panely.size,
-                radku = obrazek.radku ?: 0, sloupcu = obrazek.sloupcu ?: 0,
-                oknaScenare = scenar.okna.size,
-                scenarPlanu = cz.promptlab.h3video.data.otiskScenare(textScenare),
-
-                nalezy = cz.promptlab.h3video.data.SbFilmKontrola.scenar(obrazek.panely.size, scenar.okna.size) +
-                    dalsiNalezy + nepokryte,
-            ), otiskPodkladu)
-        }
+        updateSbFilm { cteni.pouzijScenar(it, textScenare, scenar, cteniObrazku, dalsiNalezy, otiskPodkladu) ?: it }
 
         if (krokOd >= 0) _rewriteState.value = RewriteState.Idle
     }
@@ -8073,80 +7733,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val vysledek = withContext(Dispatchers.IO) {
                 sClaudem { odolne {
                     val client = ComfyClient(settings.serverUrl).also { zajistiComfy(it) }
-                    val spec = client.objectInfo(cz.promptlab.h3video.comfy.SbFilmBuilder.CTENI_CLASS)
-                        ?: throw ComfyException(
-                            "caption chybi",
-                            t("Server nemá uzel na čtení obrázku — aktualizuj balík " +
-                                "MiniMax-H3-Prompt-Rewriter-ComfyUI a restartuj ComfyUI."),
-                        )
-                    val nabidka = spec.getJSONObject("input").getJSONObject("required").nabidka("model")
 
-                    val ctecka = cz.promptlab.h3video.comfy.SbReader.vyber(nabidka)
-                        ?: throw ComfyException(
-                            "sbreader chybi",
-                            t("Server nemá čtecí model %s — nahraj ho s projektorem do %s a restartuj ComfyUI.")
-                                .format(cz.promptlab.h3video.comfy.SbReader.SOUBOR, cz.promptlab.h3video.comfy.SbReader.SLOZKA),
-                        )
-
-                    val model = H3RefWriteBuilder.vyberOdblokovany(nabidka, H3RefWriteBuilder.CAPTIONER_ODVAZANY)
-                        ?: throw ComfyException(
-                            "zadny captioner",
-                            t("Přepisovač nemá čím obrázek přečíst — chybí vidoucí GGUF s projektorem."),
-                        )
-
-                    val tok = object : cz.promptlab.h3video.data.SbCteniTok.Model {
-                        override suspend fun nahraj(png: ByteArray, nazev: String) = client.uploadImage(png, nazev)
-                        override suspend fun ocr(
-                            jmeno: String, oblasti: List<cz.promptlab.h3video.data.SbPanelyObrazu.Obdelnik>, krok: Int,
-                        ): List<String>? = ocrZvetseni(jmeno, oblasti, krok, cz.promptlab.h3video.comfy.SbFilmBuilder.OCR_ZVETSENI)
-                            ?.let { cz.promptlab.h3video.comfy.SbFilmBuilder.textyOcr(it) }
-
-                        override suspend fun ocrVetsi(
-                            jmeno: String, oblasti: List<cz.promptlab.h3video.data.SbPanelyObrazu.Obdelnik>, krok: Int,
-                        ): List<String>? = ocrZvetseni(jmeno, oblasti, krok, cz.promptlab.h3video.comfy.SbFilmBuilder.OCR_ZVETSENI_POTVRZENI)
-                            ?.let { cz.promptlab.h3video.comfy.SbFilmBuilder.textyOcr(it) }
-                        private suspend fun ocrZvetseni(
-                            jmeno: String, oblasti: List<cz.promptlab.h3video.data.SbPanelyObrazu.Obdelnik>, krok: Int, zvetseni: Int,
-                        ): String? {
-
-                            if (client.objectInfo(cz.promptlab.h3video.comfy.SbFilmBuilder.OCR_CLASS) == null) return null
-                            val wf = cz.promptlab.h3video.comfy.SbFilmBuilder.buildOcr(
-                                jmeno, cz.promptlab.h3video.comfy.SbFilmBuilder.oblastiJson(oblasti), zvetseni,
-                            )
-                            return spustPrepisAPockej(client, wf, cz.promptlab.h3video.comfy.SbFilmBuilder.N_OCR_VYSTUP, krok = krok)
-                        }
-                        override suspend fun precti(jmeno: String, otazka: String, krok: Int) = prectiJedno(jmeno, otazka, krok)
-                        private suspend fun prectiJedno(jmeno: String, otazka: String, krok: Int, novyKrok: Boolean = true, konecKroku: Boolean = true) =
-                            spustPrepisAPockej(
-                                client,
-                                cz.promptlab.h3video.comfy.SbFilmBuilder.buildCteni(
-                                    jmeno, model, kotlin.random.Random.nextLong(1, 0xFFFFFFFFL), otazka = otazka, ctecka = ctecka,
-                                ),
-                                cz.promptlab.h3video.comfy.SbFilmBuilder.N_CTENI_VYSTUP,
-                                krok = krok, novyKrok = novyKrok, konecKroku = konecKroku,
-                            )
-
-                        private val umiVic by lazy { client.objectInfo(cz.promptlab.h3video.comfy.SbFilmBuilder.CTENI_VIC_CLASS) != null }
-
-                        override suspend fun prectiVic(dotazy: List<Pair<String, String>>, krok: Int): List<String> {
-                            if (dotazy.size == 1 || !umiVic || claudeKarta) return dotazy.mapIndexed { i, (j, o) ->
-                                prectiJedno(j, o, krok, novyKrok = i == 0, konecKroku = i == dotazy.lastIndex)
-                            }
-
-                            val casti = cz.promptlab.h3video.comfy.SbFilmBuilder.skupinyCteni(dotazy).map { ix -> ix.map { dotazy[it] } }
-                            return casti.flatMapIndexed { i, cast ->
-                                val text = spustPrepisAPockej(
-                                    client,
-                                    cz.promptlab.h3video.comfy.SbFilmBuilder.buildCteniVic(cast, model, kotlin.random.Random.nextLong(1, 0xFFFFFFFFL), ctecka = ctecka),
-                                    cz.promptlab.h3video.comfy.SbFilmBuilder.N_CTENI_VIC_VYSTUP,
-                                    krok = krok, novyKrok = i == 0, konecKroku = i == casti.lastIndex, dotazu = cast.size,
-                                )
-
-                                cz.promptlab.h3video.comfy.SbFilmBuilder.textyCteniVic(text, cast.size)
-                                    ?: cast.map { (j, o) -> prectiJedno(j, o, krok, novyKrok = false, konecKroku = false) }
-                            }
-                        }
-                    }
                     val prubeh = object : cz.promptlab.h3video.data.SbCteniTok.Prubeh {
                         override fun radku(pocet: Int) {
                             trvaniPrepisu.edit().putInt("odhad_posledni_radky", pocet).apply()
@@ -8171,21 +7758,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             return k
                         }
                     }
-                    val v0 = zPameti ?: cz.promptlab.h3video.data.SbCteniTok.precti(cz.promptlab.h3video.util.ObrazStoryboardu(obr), tok, prubeh)
-                    sbPosledniCteni = otiskListu to v0
-                    if (pokyn == null) v0 else {
-                        val zaklad = cz.promptlab.h3video.data.SbCteniTok.sestav(v0)
-                        val panely = zaklad.plan.panely
-                        val krok = prubeh.krokNavic()
-                        val jmeno = client.uploadImage(obr.readBytes(), "sbfilm_storyboard.png")
-
-                        val odpoved = try {
-                            tok.precti(jmeno, cz.promptlab.h3video.data.SbPokyn.otazka(
-                                pokyn, panely, zaklad.plan.hlasy.keys + zaklad.plan.vzhled.keys), krok)
-                        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
-                        val u = odpoved?.let { cz.promptlab.h3video.data.SbPokyn.rozeber(it, pokyn, panely) }
-                        if (u == null) v0 else v0.copy(deje = v0.deje + u.deje, repliky = v0.repliky + u.repliky)
-                    }
+                    val cteni = cz.promptlab.h3video.beh.PredkrokyCteni.prectiStoryboard(
+                        cz.promptlab.h3video.util.ObrazStoryboardu(obr), cteniServer(client), prubeh, pokyn, zPameti,
+                    )
+                    sbPosledniCteni = otiskListu to cteni.v0
+                    cteni.v
                 } }
             }
 
@@ -8209,18 +7786,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 } else {
 
-                    updateSbFilm {
-                        cz.promptlab.h3video.data.SbPodklady.poCteni(it.copy(panely = plan.panely, delkyStoryboardu = emptyMap(), nazev = cteni.nazev.orEmpty(),
-                            casyZeStoryboardu = plan.zeStoryboardu, zadaniUseku = emptyList(), hlasy = plan.hlasy, vzhled = plan.vzhled,
-
-                            kontinuita = cteni.kontinuita.orEmpty(),
-                            hudbaStyl = plan.hudbaStyl ?: it.hudbaStyl,
-                            nalezy = nalezy, radku = cteni.radku ?: 0, sloupcu = cteni.sloupcu ?: 0,
-
-                            panelyObrazku = cteni.panely.size,
-
-                            strih = if (it.zdroj == cz.promptlab.h3video.data.SbZdroj.STORYBOARD) sestaveno.strih else it.strih), otisk)
-                    }
+                    updateSbFilm { cz.promptlab.h3video.beh.PredkrokyCteni.poCteniStoryboardu(it, v, otisk) ?: it }
 
                     if (pokracovat) dopisPromptySb(_planAkce.value?.kroky?.count { it.typ != cz.promptlab.h3video.data.TypKroku.PREPIS_USEKU }
                         ?: (1 + (if (poRadcich && (cteni.radku ?: 0) > 0) 1 else 0)))
@@ -8561,28 +8127,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun zapamatujDelky(s: cz.promptlab.h3video.data.SbFilmScene) =
         s.copy(delkyStoryboardu = s.panely.associate { it.cislo to it.sekundy } + s.delkyStoryboardu)
 
-    private fun prepoctiZadani(s: cz.promptlab.h3video.data.SbFilmScene): cz.promptlab.h3video.data.SbFilmScene {
-        if (!cz.promptlab.h3video.data.SbKrokyKarty.hlasyHotove(s)) return s.copy(zadaniUseku = emptyList(), otiskZadani = "")
+    private fun prepoctiZadani(s: cz.promptlab.h3video.data.SbFilmScene): cz.promptlab.h3video.data.SbFilmScene =
+        cz.promptlab.h3video.beh.PredkrokyFilmu.prepoctiZadani(s, claude = settings.claudePise)
 
-        if (!cz.promptlab.h3video.data.SbPodklady.cteniPlati(s)) return s.copy(zadaniUseku = emptyList(), otiskZadani = "")
-        val zadani = runCatching {
-            cz.promptlab.h3video.data.SbPromptyTok.zPameti(s, stopyPromptu(s), s.pametPromptu, kontextPrepisu(s), settings.claudePise)
-        }.getOrNull()
-        return cz.promptlab.h3video.data.SbPodklady.sPrompty(s, zadani.orEmpty())
-    }
+    private fun kontextPrepisu(s: cz.promptlab.h3video.data.SbFilmScene) = cz.promptlab.h3video.beh.PredkrokyFilmu.kontextPrepisu(s)
 
-    private fun kontextPrepisu(s: cz.promptlab.h3video.data.SbFilmScene) =
-        "${s.pomer.kod}|${cz.promptlab.h3video.data.DoplnkovyPrepisovac.aktivni()?.hashCode() ?: 0}"
-
-    private fun stopyPromptu(s: cz.promptlab.h3video.data.SbFilmScene): List<cz.promptlab.h3video.data.SbDialogy.Stopa> {
-        if (!s.dialogyHiggs) return emptyList()
-        val dlg = cz.promptlab.h3video.data.SbDialogy
-        dlg.bezHlasu(s).firstOrNull()?.let { throw ComfyException("dialogy hlas", t("Vyber hlas pro %s.").format(it)) }
-        dlg.chybejici(s).firstOrNull()?.let { throw ComfyException("dialogy nahravka", t("Namluv repliku „%s“.").format(it.text.take(40))) }
-        val st = dlg.planuj(s, s.useky)
-        dlg.problemy(st, s.zamcenaStopa).firstOrNull()?.let { throw ComfyException("dialogy meze", it) }
-        return st
-    }
+    private fun stopyPromptu(s: cz.promptlab.h3video.data.SbFilmScene): List<cz.promptlab.h3video.data.SbDialogy.Stopa> =
+        cz.promptlab.h3video.beh.PredkrokyFilmu.stopyPromptu(s)
 
     fun sbUsekuKNapsani(): Int? = _sbFilm.value.let { s ->
         if (s.useky.isEmpty()) null
@@ -8644,15 +8195,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val spoustec = higgsLauncher()
 
         val dramaChyba: String? = if (sDramou.isEmpty()) null else withContext(Dispatchers.IO) {
-            val st = spoustec.dramaStav()
-            when {
-                st == null -> t("Spouštěč na počítači neumí Drama (potřebuje verzi v8).")
-                !st.comfy -> t("ComfyUI na počítači neodpovídá.")
-                !st.uzly || !st.vahy -> t("Na počítači chybí uzly nebo váhy Drama 3.")
-                !st.nacteno && st.ramGb < st.ramMinGb ->
-                    t("Na počítači je volných jen %.0f GB RAM, Drama potřebuje aspoň %.0f GB. Zavři na PC velké programy.").format(st.ramGb, st.ramMinGb)
-                else -> null
-            }
+            cz.promptlab.h3video.beh.PredkrokyHlasu.chybaDramy(spoustec)
         }
         try { return cz.promptlab.h3video.data.SbNamlouvani.namluv(
             fronta = fronta,
@@ -8674,25 +8217,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val lib = hlas as? VoiceSource.Library
                         ?: throw IllegalStateException(t("Drama umí jen hlasy z knihovny (k vlastnímu vzorku chybí přepis). Vyber hlas z knihovny, nebo repliku namluv Higgsem."))
                     val smer = dlg.dramaSmer(sNyni, r)
-                    val id = spoustec.dramaGenerate(lib.voiceId, textHiggs, smer, cz.promptlab.h3video.data.DramaPodani.seed(r.text, hlas.klic, pokus))
-                    val od = System.currentTimeMillis()
-                    var hotovo = false
-                    while (!hotovo) {
-                        val (st, err) = spoustec.dramaJob(id) ?: ("" to "")
-                        when (st) {
-                            "completed" -> hotovo = true
-                            "failed" -> throw IllegalStateException(err.ifBlank { t("Namluvení Dramou se nepovedlo.") })
-                        }
-                        if (!hotovo) {
-                            val sek = (System.currentTimeMillis() - od) / 1000
-                            if (sek > 900) { spoustec.dramaZrus(id); throw IllegalStateException(t("Drama nedoběhla do 15 minut.")) }
-                            stavRepliky(klic, t("Drama namlouvá… %d s").format(sek))
-                            Thread.sleep(1_000)
-                        }
-                    }
                     val cil = File(File(getApplication<Application>().filesDir, "sbfilm").apply { mkdirs() },
                         "drama_${r.panel}_${r.index}_${System.currentTimeMillis()}.wav")
-                    if (!spoustec.dramaAudio(id, cil)) throw IllegalStateException(t("Nahrávku z Dramy se nepodařilo stáhnout."))
+                    cz.promptlab.h3video.beh.PredkrokyHlasu.drama(
+                        spoustec, lib.voiceId, textHiggs, smer,
+                        cz.promptlab.h3video.data.DramaPodani.seed(r.text, hlas.klic, pokus), cil,
+                    ) { sek -> stavRepliky(klic, t("Drama namlouvá… %d s").format(sek)) }
                     zmerNahravku(cil, r.text, hlas.klic, pokus, zHiggse = true)
                         ?.copy(tagy = dlg.otiskDramy(smer), model = drama.klic, teplota = 1.0)
                         ?: throw IllegalStateException(t("Drama vrátila nahrávku bez řeči, namluv znovu."))
@@ -8790,22 +8320,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun rezieFilmu(s: cz.promptlab.h3video.data.SbFilmScene, stopy: List<cz.promptlab.h3video.data.SbDialogy.Stopa>, client: ComfyClient): String {
         prepisBezi(FazePrepisu.PSANI)
-        val (odpoved, chyba) = withContext(Dispatchers.IO) { runCatching {
-            val obrazky = s.uploadImages.mapIndexedNotNull { i, f ->
+
+        val r = withContext(Dispatchers.IO) {
+            cz.promptlab.h3video.beh.PredkrokyFilmu.rezie(s, stopy, { telo -> higgsLauncher().claudePis(telo) }) { i, f ->
                 if (f.isFile) client.uploadImage(f.readBytes(), "rw_ref${i + 1}.png") else null
             }
-            val useky = cz.promptlab.h3video.data.SbPromptyTok.useky(s, stopy, kontextPrepisu(s), true)
-            higgsLauncher().claudePis(cz.promptlab.h3video.data.ClaudePisar.telo(cz.promptlab.h3video.data.ClaudePisar.Pozadavek(
-                cz.promptlab.h3video.data.SbRezie.SYSTEM, cz.promptlab.h3video.data.SbRezie.zadani(s, useky), obrazky,
-            )))
-        }.getOrElse { null to it.message } }
-        val plan = cz.promptlab.h3video.data.SbRezie.zOdpovedi(odpoved)
-        if (plan == null) {
-            _claudeZprava.value = t("Claude film předem nezkontroloval (%s) — části píše bez společného plánu.").format(chyba ?: t("nepoužitelná odpověď"))
-            return ""
         }
-        plan.proUzivatele.forEach { nalezyPrepisu += cz.promptlab.h3video.data.SbNalez(0, it) }
-        return plan.text
+        r.chyba?.let { _claudeZprava.value = it; return "" }
+        r.nalezy.forEach { nalezyPrepisu += cz.promptlab.h3video.data.SbNalez(0, it) }
+        return r.text
     }
 
     private val nalezyPrepisu = java.util.Collections.synchronizedList(mutableListOf<cz.promptlab.h3video.data.SbNalez>())
@@ -9077,12 +8600,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     _longMmLatenty.value = seznam
                     _longMmLatentChyba.value = null
 
-                    val muj = cz.promptlab.h3video.comfy.LongMmBuilder
-                        .nazevLatentu(_longMm.value) + "_"
-
-                    val zive = seznam.filterNot { it in _longMmZahozene.value }
-                    val vybrany = zive.firstOrNull { it.startsWith(muj) }
-                        ?: zive.firstOrNull().orEmpty()
+                    val vybrany = cz.promptlab.h3video.beh.RetezUseku
+                        .vyberLatent(seznam, _longMm.value, _longMmZahozene.value).orEmpty()
                     if (_longMm.value.latent != vybrany) {
                         updateLongMm { it.copy(latent = vybrany) }
                     }
@@ -9095,25 +8614,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun prepisNavazani(client: ComfyClient, zadani: String): String {
-        val spec = client.objectInfo(ImagePromptBuilder.LOADER_CLASS) ?: throw ComfyException(
-            "llama uzel chybi",
-            t("Server nemá uzly llama.cpp — bez nich se zadání navázání přepsat nedá."),
-        )
-        val nabidka = spec.getJSONObject("input").getJSONObject("required")
-            .nabidkaArr("model")
-            .let { a -> (0 until a.length()).map { a.getString(it) } }
-        val model = ImagePromptBuilder.vyberModel(nabidka) ?: throw ComfyException(
-            "zadny model",
-            t("V models/LLM není žádný jazykový model, kterým by se zadání přepsalo."),
-        )
-        val wf = cz.promptlab.h3video.comfy.LongMmPromptBuilder.build(
-            zadani = zadani,
-            model = model,
-            seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-        )
-        return spustPrepisAPockej(client, wf, cz.promptlab.h3video.comfy.LongMmPromptBuilder.N_PREVIEW)
-    }
+    private suspend fun prepisNavazani(client: ComfyClient, zadani: String): String =
+        cz.promptlab.h3video.beh.VylepseniTlacitkem.navazani(vylepseniServer(client), zadani)
 
     private fun threeStepRefFile(i: Int): java.io.File =
         java.io.File(java.io.File(getApplication<Application>().filesDir, "3kroky").also { it.mkdirs() }, "ref$i.png")
@@ -9383,43 +8885,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (s.rezim == cz.promptlab.h3video.data.LongMmRezim.NAVAZANI) {
                         return@odolne prepisNavazani(client, zadani)
                     }
-                    val spec = client.objectInfo(PromptRewriteBuilder.NODE_CLASS)
-                        ?: throw ComfyException(
-                            "rewriter chybi",
-                            t("Server nemá balík Prompt Rewriter — nainstaluj " +
-                                "MiniMax-H3-Prompt-Rewriter-ComfyUI a restartuj ComfyUI."),
-                        )
-                    val req = spec.getJSONObject("input").getJSONObject("required")
-                    val nabidka = req.nabidkaArr("model")
-                    val model = PromptRewriteBuilder.vyberModel(
-                        (0 until nabidka.length()).map { nabidka.getString(it) }
-                    ) ?: throw ComfyException(
-                        "zadny model",
-                        t("Přepisovač nenabízí žádný model — nahraj GGUF do models/LLM."),
-                    )
                     val fotka = s.reference.firstOrNull()?.soubor?.takeIf { it.exists() }
                         ?.takeIf { s.rezim == cz.promptlab.h3video.data.LongMmRezim.PRVNI }
                     val nahrana = fotka?.let { client.uploadImage(it.readBytes(), "rw_longmm.png") }
-                    val rozliseniEnum = req.nabidkaArr("resolution")
-                    val pomer = (0 until rozliseniEnum.length()).map { rozliseniEnum.getString(it) }
-                        .let { en ->
-                            en.firstOrNull { it == s.pomer.kod } ?: en.firstOrNull { it == "16:9" }
-                                ?: en.first()
-                        }
-                    val durCfg = req.getJSONArray("duration").optJSONObject(1)
-                    val delka = s.sekundy
-                        .coerceIn(durCfg?.optInt("min", 2) ?: 2, durCfg?.optInt("max", 60) ?: 60)
-                    val wf = PromptRewriteBuilder.build(
 
-                        prompt = cz.promptlab.h3video.data.DialogyH3.proPrepisovac(prelozProH3(client, zadani, sReferenci = false)),
-                        model = model,
-                        task = if (nahrana != null) "I2VA" else "T2VA",
-                        resolution = pomer,
-                        durationSec = delka,
-                        seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-                        firstImage = nahrana,
-                    )
-                    spustPrepisAPockej(client, wf, PromptRewriteBuilder.N_PREVIEW)
+                    cz.promptlab.h3video.beh.VylepseniTlacitkem.prepisovacH3(vylepseniServer(client),
+                        cz.promptlab.h3video.data.DialogyH3.proPrepisovac(prelozProH3(client, zadani, sReferenci = false)),
+                        s.pomer.kod, s.sekundy, nahrana)
                 }
             }
             vysledek.onSuccess { text ->
@@ -9435,119 +8907,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setLtxLoraStrength(value: Float) = setLtxLoraStrength(0, value)
-
-    fun setLtxLoraStrength(slot: Int, value: Float) {
-        if (!value.isFinite()) return
-        val v = value.coerceIn(0f, 2f)
-        updateLtx {
-            if (slot == 0) it.copy(lora = it.lora.copy(strength = v))
-            else it.copy(dalsiLory = it.dalsiLory.mapIndexed { i, l -> if (i == slot - 1) l.copy(strength = v) else l })
-        }
-    }
-
-    fun vylepsiLtxPopis() = vylepsiLtx(odvazane = true)
-
-    fun vylepsiLtxPopisOdvazane() = vylepsiLtx(odvazane = true)
-
-    private fun vylepsiLtx(odvazane: Boolean) {
-        if (_rewriteState.value is RewriteState.Busy) return
-        val scene = _ltx.value
-        val zadani = scene.popis.trim()
-        if (zadani.isBlank()) {
-            _rewriteState.value = RewriteState.Fail(
-                t("Nejdřív napiš aspoň pár slov o tom, co má být vidět."),
-                PraceNaPromptu.VYLEPSENI,
-            )
-            return
-        }
-        if (cz.promptlab.h3video.data.NezletiliPojistka.zakazano(zadani)) {
-            _rewriteState.value = RewriteState.Fail(cz.promptlab.h3video.data.NezletiliPojistka.HLASKA, PraceNaPromptu.VYLEPSENI)
-            return
-        }
-        _rewriteState.value = RewriteState.Busy(PraceNaPromptu.VYLEPSENI)
-        viewModelScope.launch {
-            val vysledek = withContext(Dispatchers.IO) {
-                odolne {
-                    val client = ComfyClient(settings.serverUrl).also { zajistiComfy(it) }
-                    val fotka = scene.obrazek?.takeIf { it.exists() }
-                    val (wf, uzel) = if (odvazane) {
-                        odvazanyLtxGraf(client, scene, zadani, fotka)
-                    } else {
-                        oficialniLtxGraf(client, scene, zadani, fotka)
-                    }
-                    spustPrepisAPockej(client, wf, uzel)
-                }
-            }
-            vysledek.onSuccess { text ->
-                ulozPuvodni(PromptPole.LTX, zadani)
-                updateLtx { it.copy(popis = ImagePromptBuilder.ocisti(text)) }
-                _rewriteState.value = RewriteState.Idle
-            }.onFailure { e ->
-                _rewriteState.value = RewriteState.Fail(
-                    (e as? ComfyException)?.userMessage ?: e.message ?: t("Přepis se nepovedl."),
-                    PraceNaPromptu.VYLEPSENI,
-                )
-            }
-        }
-    }
-
-    private suspend fun oficialniLtxGraf(
-        client: ComfyClient,
-        scene: cz.promptlab.h3video.data.LtxScene,
-        zadani: String,
-        fotka: java.io.File?,
-    ): Pair<org.json.JSONObject, String> {
-        client.objectInfo(Ltx25PromptBuilder.NODE_CLASS) ?: throw ComfyException(
-            "uzel chybi",
-            t("Server nemá uzel %s — potřebuje ComfyUI, " +
-                "které zná LTX 2. Odvázaný přepisovač jede i bez něj.").format(Ltx25PromptBuilder.NODE_CLASS),
-        )
-        val encoder = Ltx25Builder.encoderZPredlohy(getApplication(), scene.rezim)
-        val nahrana = fotka?.let { client.uploadImage(it.readBytes(), it.name) }
-        return Ltx25PromptBuilder.buildOficialni(
-            zadani = zadani,
-            encoder = encoder,
-            obrazek = nahrana,
-            seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-        ) to Ltx25PromptBuilder.N_PREVIEW
-    }
-
-    private suspend fun odvazanyLtxGraf(
-        client: ComfyClient,
-        scene: cz.promptlab.h3video.data.LtxScene,
-        zadani: String,
-        fotka: java.io.File?,
-    ): Pair<org.json.JSONObject, String> {
-        val spec = client.objectInfo(ImagePromptBuilder.LOADER_CLASS) ?: throw ComfyException(
-            "llama uzel chybi",
-            t("Server nemá uzly llama.cpp — bez nich odvázaný přepisovač nejede."),
-        )
-        fun nabidka(pole: String): List<String> {
-            val a = spec.getJSONObject("input").getJSONObject("required")
-                .nabidkaArr(pole)
-            return (0 until a.length()).map { a.getString(it) }
-        }
-        val model = ImagePromptBuilder.vyberModel(nabidka("model")) ?: throw ComfyException(
-            "zadny model",
-            t("V models/LLM není žádný GGUF model, ze kterého by šlo psát."),
-        )
-
-        val mmproj = ImagePromptBuilder.vyberMmproj(model, nabidka("mmproj"))
-        val fotky = if (mmproj == "None" || fotka == null) emptyList()
-        else listOf(client.uploadImage(fotka.readBytes(), fotka.name))
-        return Ltx25PromptBuilder.buildOdvazany(
-            rezim = scene.rezim,
-            zadani = zadani,
-            sekundy = if (scene.rezim == cz.promptlab.h3video.data.LtxRezim.ZVUK)
-                scene.zvukSekund else scene.sekundy,
-            model = model,
-            seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-            mmproj = mmproj,
-            obrazky = fotky,
-        ) to Ltx25PromptBuilder.N_PREVIEW_ODVAZANY
-    }
-
         fun setMusicMotor(v: cz.promptlab.h3video.data.MusicMotor) = updateMusic { it.copy(motor = v) }
     fun setMusicStyl(v: String) = updateMusic { it.copy(styl = v) }
     fun setMusicText(v: String) = updateMusic { it.copy(text = v) }
@@ -9560,9 +8919,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _predlohaChyba = MutableStateFlow<String?>(null)
     val musicPredlohaChyba: StateFlow<String?> = _predlohaChyba.asStateFlow()
-
-    private val _ltxZvukChyba = MutableStateFlow<String?>(null)
-    val ltxZvukChyba: StateFlow<String?> = _ltxZvukChyba.asStateFlow()
 
     fun setMusicRezim(v: cz.promptlab.h3video.data.MusicRezim) = updateMusic { it.copy(rezim = v) }
 
@@ -9590,84 +8946,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _predlohaChyba.value = null
             updateMusic { it.copy(predloha = soubor) }
         }
-    }
-
-    fun pickLtxZvuk(uri: Uri?) {
-        if (uri == null) return
-        viewModelScope.launch {
-            val soubor = withContext(Dispatchers.IO) {
-                runCatching {
-                    val app = getApplication<Application>()
-                    val jmeno = nazevSouboru(uri) ?: "rec.wav"
-                    val cil = java.io.File(app.filesDir, "ltx_zvuk_" + bezpecnyNazev(jmeno))
-                    app.filesDir.listFiles()
-                        ?.filter { it.name.startsWith("ltx_zvuk_") && it != cil }
-                        ?.forEach { it.delete() }
-                    app.contentResolver.openInputStream(uri)!!
-                        .use { vstup -> cil.outputStream().use { vstup.copyTo(it) } }
-                    cil.takeIf { it.length() > 0 }
-                }.getOrNull()
-            } ?: run {
-                _ltxZvukChyba.value = t("Zvuk se nepodařilo načíst. Zkus jiný soubor.")
-                return@launch
-            }
-            val sekund = withContext(Dispatchers.IO) { delkaZvuku(soubor) }
-            if (sekund <= 0f) {
-                soubor.delete()
-                _ltxZvukChyba.value =
-                    t("Z toho souboru nejde přečíst délka zvuku. Zkus MP3 nebo WAV.")
-                return@launch
-            }
-            _ltxZvukChyba.value = null
-            setLtxZvuk(soubor, sekund)
-        }
-    }
-
-    fun pickLtxObrazek(uri: Uri?) {
-        if (uri == null) return
-        viewModelScope.launch {
-            val soubor = withContext(Dispatchers.IO) {
-                runCatching {
-                    val app = getApplication<Application>()
-                    val resolver = app.contentResolver
-                    val ext = (android.webkit.MimeTypeMap.getSingleton()
-                        .getExtensionFromMimeType(resolver.getType(uri)) ?: "png").lowercase()
-                    val dir = java.io.File(app.filesDir, "ltx").also { it.mkdirs() }
-                    dir.listFiles()?.forEach { it.delete() }
-                    if (ext in setOf("png", "jpg", "jpeg", "webp")) {
-                        val cil = java.io.File(dir, "prvni.$ext")
-                        resolver.openInputStream(uri)?.use { vstup ->
-                            cil.outputStream().use { vstup.copyTo(it) }
-                        } ?: return@runCatching null
-                        cil.takeIf { it.length() > 0 }
-                    } else {
-
-                        val bmp = ImageUtils.loadUpright(getApplication(), uri, 4096)
-                            ?: return@runCatching null
-                        val cil = java.io.File(dir, "prvni.jpg")
-                        cil.outputStream().use {
-                            bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it)
-                        }
-                        cil
-                    }
-                }.getOrNull()
-            } ?: return@launch
-            val nahled = withContext(Dispatchers.IO) { ImageUtils.loadFileThumb(soubor) }
-            updateLtx { it.copy(obrazek = soubor, nahled = nahled) }
-        }
-    }
-
-    fun clearLtxObrazek() {
-        runCatching {
-            java.io.File(getApplication<Application>().filesDir, "ltx").listFiles()
-                ?.forEach { it.delete() }
-        }
-        updateLtx { it.copy(obrazek = null, nahled = null) }
-    }
-
-    fun clearLtxZvuk() {
-        _ltxZvukChyba.value = null
-        setLtxZvuk(null, 0f)
     }
 
     private fun delkaZvuku(f: java.io.File): Float = runCatching {

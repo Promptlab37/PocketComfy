@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 import os
@@ -12,7 +11,6 @@ VERZE_SPOJ = 'PocketSpojVideo_v1'
 
 KODOVANI = dict(crf=16, preset='slow', profile='high', pix_fmt='yuv420p')
 ZVUK_AAC_BITRATE = 320_000
-
 
 
 
@@ -71,7 +69,6 @@ def spoj(obrazy, cesta, zvuk_soubor=None, zvuk_pcm=None, ocekavane_snimky=None):
     vstupy = []
     zdroj_zvuku = None
     try:
-
         vstupy = [av.open(f) for f in obrazy]
         if zvuk_soubor:
             zdroj_zvuku = av.open(zvuk_soubor)
@@ -81,7 +78,6 @@ def spoj(obrazy, cesta, zvuk_soubor=None, zvuk_pcm=None, ocekavane_snimky=None):
         for i, c in enumerate(vstupy[1:], start=2):
             if _podpis(c.streams.video[0]) != podpis:
                 raise ValueError(f'Cast {i} ma jine kodovani nez prvni - nejde slozit bez prekodovani.')
-
 
         plan = []
         posun = Fraction(0)
@@ -148,7 +144,6 @@ def spoj(obrazy, cesta, zvuk_soubor=None, zvuk_pcm=None, ocekavane_snimky=None):
         if zdroj_zvuku is not None:
             zdroj_zvuku.close()
             zdroj_zvuku = None
-
 
         vysledek_snimku = pocet_snimku(cesta)
         if vysledek_snimku != zprava['snimku']:
@@ -221,7 +216,6 @@ def prolni(obrazy, cesta, prekryv, fps):
 
 
 
-
 def _vystup(prefix, sirka, vyska):
     import folder_paths
     slozka, jmeno, citac, podslozka, _ = folder_paths.get_save_image_path(
@@ -282,18 +276,13 @@ class PocketSpojVideo:
     def INPUT_TYPES(cls):
         return {
             'required': {
-
                 'obraz': ('STRING', {'multiline': True, 'default': ''}),
                 'filename_prefix': ('STRING', {'default': 'pocket/video'}),
             },
             'optional': {
-
                 'zvuk_ze_souboru': ('STRING', {'default': ''}),
-
                 'zvuk': ('AUDIO',),
-
                 'snimky_jako': ('STRING', {'default': ''}),
-
                 'prekryv': ('INT', {'default': 0, 'min': 0, 'max': 240}),
             },
         }

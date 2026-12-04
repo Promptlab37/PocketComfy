@@ -1,186 +1,223 @@
 *[Česky](INSTALACE.md) · **English***
 
-# Installation, step by step
+# Installation
 
-A complete walkthrough from zero to your first generated video. Three parts:
-**A** — preparing the server (the PC with the GPU), **B** — building the app,
-**C** — first launch and pairing. Troubleshooting is at the end.
+Three parts: **A** — PocketComfy on the PC (server, web interface, ComfyUI, models), **B** — the Android app,
+**C** — connecting the app to the PC. Troubleshooting is at the end.
 
 ---
 
-## Part A — Server (the PC running ComfyUI)
+## Part A — PocketComfy on the PC
 
-You need a PC with an NVIDIA GPU (16 GB VRAM recommended, developed on an
-RTX 4060 Ti) and [ComfyUI](https://github.com/comfyanonymous/ComfyUI) installed.
+### Requirements
 
-### A1. Start ComfyUI so it is reachable from the network
+| | minimum | recommended |
+|---|---|---|
+| system | Windows 10 (2004+) or 11, 64-bit | Windows 11 |
+| GPU | NVIDIA with 12 GB VRAM (images) | NVIDIA RTX with 16 GB VRAM or more (video too) |
+| NVIDIA driver | 580 or newer | latest from [nvidia.com/drivers](https://www.nvidia.com/drivers) |
+| RAM | 32 GB | 64 GB |
+| disk | about 15 GB for the program (~2 GB with your own ComfyUI) + models of the selected cards | SSD |
 
-ComfyUI must listen on all interfaces, not just `localhost`:
+No admin rights are needed and you do not have to install Python, Git or anything else first. The installer uses no
+`.exe` files: everything is done by readable PowerShell scripts in [`pc/install`](pc/install). It calculates the disk
+space in advance (including the models of the selected cards) and stops before downloading anything if it does not fit.
 
-```bash
-python main.py --listen 0.0.0.0
+### One-command install
+
+In PowerShell (Start → type `PowerShell`):
+
+```powershell
+irm https://raw.githubusercontent.com/Promptlab37/PocketComfy/main/pc/install/bootstrap.ps1 -OutFile "$env:TEMP\pocketcomfy.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\pocketcomfy.ps1"
 ```
 
-(In ComfyUI Desktop the same option is in the server settings. The default port
-is `8188`.)
+The file is saved first and then run. Do not use `irm … | iex`: the script is saved with a BOM (for Windows
+PowerShell 5.1), `iex` would not run it correctly and parameters could not be passed.
 
-Verify it: on **another** device on the same network open
-`http://YOUR-PC-ADDRESS:8188` in a browser — the ComfyUI interface must load.
-Find the address with `ipconfig` (Windows) or `ip a` (Linux); look for something
-like `192.168.x.x`.
+If you have the repository downloaded, double-click `pc\install\Nainstalovat-PocketComfy.bat` instead.
 
-> **Windows:** the firewall may ask on first start — allow access for private
-> networks. If the phone cannot connect, the firewall is suspect number one.
+Without parameters a **guide** starts (Czech / English). It asks for the language, the mode (**1** = I don't have
+ComfyUI, **2** = I have my own ComfyUI), in mode 2 for your ComfyUI folder (the one containing `main.py`) and possibly
+its Python, and for the PocketComfy folder (default: the drive with the most free space, `X:\PocketComfy`).
 
-### A2. Install the custom nodes
+### Mode A: I don't have ComfyUI
 
-**Fastest route (Windows):** download [`instalace-serveru.bat`](instalace-serveru.bat)
-from this repository, copy it into your ComfyUI folder (where `main.py` lives)
-and run it. The script clones every required custom node pack and offers to
-download the publicly available models card by card (it states the size of each
-and downloads nothing without asking). Then restart ComfyUI.
+The installer builds everything in the chosen folder (`-Root`, e.g. `D:\PocketComfy`):
 
-Manual route: the full list is in [REQUIREMENTS.en.md](REQUIREMENTS.en.md); the
-most convenient way is [ComfyUI-Manager](https://github.com/Comfy-Org/ComfyUI-Manager):
-**Manager → Custom Nodes Manager → search → Install**, then restart ComfyUI.
-
-Minimum to get started (the Image and Music cards run on built-in nodes only,
-so they need nothing extra):
-
-| Pack | Cards |
+| Step | What happens |
 |---|---|
-| ComfyUI-ALLinONE-MinimaxH3 | All in One, Dialogue |
-| rgthree-comfy | video cards, Face swap |
-| ComfyUI-SeedVR2_VideoUpscaler | Upscale photo |
-| ComfyUI-Inpaint-CropAndStitch | Face swap, Inpaint |
-| ComfyUI-AusBoss | Inpaint → Extend the image |
-| ComfyUI_essentials, KJNodes, VideoHelperSuite, Impact Pack | helper nodes |
+| tools | Git (system one, otherwise MinGit in `tools\git`) and Python 3.12 (system one, otherwise via uv in `tools\python`); both pinned, SHA-256 checked |
+| environment | Python environment `env`, torch per `pc/manifest/python.json`, other packages exactly per the lock `pc/manifest/requirements-lock.txt` |
+| ComfyUI | ComfyUI 0.46.1 at a pinned commit (`pc/manifest/comfyui.json`) |
+| nodes | node packages at pinned commits (`pc/manifest/custom_nodes.json`) and our nodes from `server/custom_nodes` |
+| patches | scripts from `server/patches` (each checks that it patches the file version it was written for) |
+| PocketComfy | Java (Temurin 21), the core (`pocketcomfy-core-server.jar`), the web interface and the server config |
+| voices | Higgs Audio Studio in its own environment (skip with `-BezHiggs`) |
+| autostart | the server starts when you sign in to Windows, without a window |
 
-### A3. Download the models
+### Mode B: I have my own ComfyUI
 
-Exact file names and target folders (`models/diffusion_models`,
-`models/text_encoders`, `models/vae`, `models/loras`, `models/checkpoints`) are
-in [REQUIREMENTS.en.md](REQUIREMENTS.en.md). SeedVR2 downloads its own models on
-first use.
+```powershell
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\pocketcomfy.ps1" -ExistujiciComfy D:\ComfyUI [-Python D:\ComfyUI\venv\Scripts\python.exe]
+```
 
-**You do not have to download everything up front — and you do not have to look
-anything up.** In Settings the app has a **"Check server"** button that compares
-its workflows against your ComfyUI and, for every missing item, tells you:
+- **Nothing is reinstalled:** ComfyUI, its Python, torch and installed package versions stay as they are; pip gets
+  your environment's `pip freeze` as a constraint and may only add what is missing. At the end the installer checks
+  that torch did not change.
+- Only **missing** node packages are added, at the pinned commit. A package you already have in another version is
+  not switched; the installer only warns.
+- Patches are applied only to packages the installer added itself or that are at the tested commit.
+- If your ComfyUI is older than 0.46.1, the installer warns (it does not change the version).
+- Models are downloaded into your ComfyUI models folder; folders from `extra_model_paths.yaml` are respected and the
+  file is not changed.
+- Java, the core, the web interface and the server go into their own `-Root` folder, not into ComfyUI.
+- What the installer added to your ComfyUI is recorded in `<Root>\instalace.json`; uninstalling removes only that.
 
-- for nodes: **which pack** to install, which cards need it and a GitHub link,
-- for models: **the exact file name, the target folder, the card it serves and a
-  download link**.
+The installer looks for your ComfyUI's Python in `python_embeded`, `venv` and `.venv` (in the ComfyUI folder and one
+level up) and, for a running ComfyUI, from the process on its port. Otherwise pass `-Python`. Restart your ComfyUI
+after the installation so that it loads the added nodes.
 
-The **Copy list** button lets you send all of that to your PC and just follow the
-links. So feel free to start with an empty ComfyUI and let the app tell you what
-to fetch — or grab only the models for the cards you actually want (simply leave
-the missing entries for the rest).
+Useful mode B parameters: `-ComfyAdresa http://127.0.0.1:8189` (another port), `-NespoustetComfy` (the server does
+not start ComfyUI itself, it only connects to it). ComfyUI must run on the same PC as the server.
 
-### A4. The prompt enhancers (optional)
+### Models
 
-The **✨ Improve** buttons next to the prompt (e.g. **✨ Improve (MiniMax)** on the
-All in One card or **✨ Improve** on the Image card) are not a separate
-service — **they are workflows like any other and run inside your own ComfyUI.**
-For them to work the server needs a node pack and one language model in GGUF in
-`models/LLM` (~7 GB together). `instalace-serveru.bat` asks about them and
-downloads them; the manual list with links is in
-[REQUIREMENTS.en.md](REQUIREMENTS.en.md), together with an overview of which
-button on which card needs what. Without them the cards work normally — the
-button just reports what is missing.
+Models are chosen per card. After installation the **Models** page opens in your browser
+(`http://127.0.0.1:8197/sprava-modelu`): pick the cards, accept the licences and the models download in the
+background straight from their authors' repositories. Interrupted downloads resume where they stopped.
+
+You can also download them during installation:
+
+```powershell
+… -Karty image,talk -Modely ted -SouhlasLicence
+```
+
+- `-Karty` = comma-separated card ids, `vse` (all) or `zadne` (none); the installer lists the ids. Without it the
+  default cards are used.
+- `-Modely ted` downloads the required files of the selected cards, `-Modely overit` only checks the links.
+- Without `-SouhlasLicence`, files whose licence needs consent (MiniMax H3, Qwen, FLUX…) are skipped and downloaded
+  later from the Models page.
+- Some Hugging Face repositories are gated (e.g. FLUX 3): you need an account, accept the licence on the model page
+  and enter a Hugging Face token in the web interface under Settings.
+
+Full list of nodes and models per card: [REQUIREMENTS.en.md](REQUIREMENTS.en.md).
+
+### Installer parameters
+
+| Parameter | Meaning |
+|---|---|
+| `-Root <folder>` | where to install |
+| `-ExistujiciComfy <folder>`, `-Python <python.exe>` | mode B |
+| `-ComfyAdresa`, `-NespoustetComfy` | mode B: ComfyUI port, do not start ComfyUI automatically |
+| `-Karty`, `-Modely`, `-SouhlasLicence` | models (see above) |
+| `-Nasucho` | dry run: installs and writes nothing, only prints the plan (what, where, how many GB) |
+| `-BezHiggs` | without Higgs voices |
+| `-BezAutostartu` | no automatic start at sign-in |
+| `-Jazyk cs` / `en`, `-BezDotazu` | guide language, install without questions |
+| `-Verze <tag>` | install a specific release (default: the one pinned in `bootstrap.ps1`) |
+
+### After installation
+
+- Web interface: `http://127.0.0.1:8197` — the same cards as the app, gallery, job queue, Models and Settings (look,
+  language, Hugging Face and Civitai tokens, address for the app).
+- The server is a single process on port 8197; for older app versions it also serves ports 8190 and 8191.
+- Install summary: `<Root>\instalace-souhrn.txt`, progress log: `<Root>\install.log`, server logs: `<Root>\logs_server`.
+- **Update:** run both install commands again. Finished steps are skipped; an install with your own ComfyUI remembers
+  its mode.
+- **Uninstall:** `powershell -ExecutionPolicy Bypass -File <Root>\server\pc\install\odinstalovat.ps1 -Root <Root>`
+  (`-Nasucho` only lists what would be removed; `-NechatModely` keeps downloaded models). In mode B only the nodes the
+  installer added are removed from your ComfyUI.
+
+Details (in Czech): [pc/docs/INSTALACE.md](pc/docs/INSTALACE.md) (English: [pc/docs/INSTALL.en.md](pc/docs/INSTALL.en.md)),
+server security: [pc/docs/BEZPECNOST.md](pc/docs/BEZPECNOST.md).
+
+### Claude (optional)
+
+The Film from storyboard and Picture script cards can use Claude through your own Claude Code instead of the local
+model. Nothing is shared with anyone else: Claude runs under your account and on your usage limit.
+
+1. Install Claude Code on the PC running PocketComfy per the [official guide](https://code.claude.com/docs/en/setup).
+2. Run `claude` in a terminal and sign in with your account.
+3. In the app (or the web interface) turn on **Settings → Claude writes the storyboard and prompts**. The switch can
+   be turned on once the server reports Claude Code as installed and signed in.
+
+Without Claude the app writes with the local language model in ComfyUI (models in `models/LLM`, see
+[REQUIREMENTS.en.md](REQUIREMENTS.en.md)).
+
+### Without the PC part
+
+The app also works with any ComfyUI on your network without PocketComfy for PC. Start ComfyUI with
+`--listen 0.0.0.0`, install nodes and models per [REQUIREMENTS.en.md](REQUIREMENTS.en.md) (most easily via
+[ComfyUI-Manager](https://github.com/Comfy-Org/ComfyUI-Manager)); the app lists what is missing in
+**Settings → What the server is missing → Check server**. Without the PC part there is no web interface, model
+management, voices, Chat or automatic ComfyUI start.
 
 ---
 
-## Part B — Building the app
+## Part B — Android app
 
-The app is installed by building it from source, which guarantees that what runs
-on your phone is exactly what you see in this repository. It takes a few minutes
-and there are two routes; **Android Studio** is the easier one for most people.
+The easiest way is the signed APK from [Releases](https://github.com/Promptlab37/PocketComfy/releases/latest):
+download it to the phone and open it (Android asks to allow installs from unknown sources). The app offers newer
+versions itself in Settings.
 
-### B1. The route for everyone: Android Studio
+Building from source:
 
-1. Download and install [Android Studio](https://developer.android.com/studio)
-   (free; it installs the Android SDK on first run).
-2. Get this repository: the green **Code → Download ZIP** button and unzip it, or
-   `git clone https://github.com/Promptlab37/PocketComfy.git`.
-3. In Android Studio: **Open** → select the project folder → wait for the Gradle
-   sync to finish (a few minutes the first time, it downloads dependencies).
-4. Connect your phone over USB and enable **USB debugging** on it
-   (Settings → About phone → tap Build number 7× → Developer options → USB debugging).
-5. Press the green **▶ Run** — the app installs itself and starts on the phone.
+1. [Android Studio](https://developer.android.com/studio) → **Open** → the repository folder → wait for Gradle sync.
+2. On the phone enable **USB debugging** (Settings → About phone → tap Build number 7× → Developer options → USB
+   debugging), connect it with a cable and press **▶ Run**.
 
-### B2. The route for the brave: the command line
-
-You need JDK 17 and the Android SDK (either the `ANDROID_HOME` variable or a
-`local.properties` file containing `sdk.dir=...`):
+From the command line (JDK 17 and Android SDK):
 
 ```bash
 git clone https://github.com/Promptlab37/PocketComfy.git
 cd PocketComfy
 ./gradlew assembleDebug          # Windows: gradlew.bat assembleDebug
+# result: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The result is `app/build/outputs/apk/debug/app-debug.apk`. Install it with
-`adb install app-debug.apk`, or copy the file to the phone and open it (Android
-will ask for permission to install from unknown sources).
-
-> Debug builds are signed with an automatically generated key — no keystore to
-> deal with. **Updating:** `git pull` and build again; the app replaces the old
-> version and keeps all its settings.
+The core service for the PC is built the same way: `./gradlew :server:serverJar` (result
+`server/build/libs/pocketcomfy-core-server.jar`), the web interface in `pc/webui`: `npm ci` and `npm run build`.
 
 ---
 
-## Part C — First launch and pairing
+## Part C — Connecting the app to the PC
 
-1. Open the app. The welcome screen asks for the **server address** — enter
-   `http://192.168.x.x:8188` (the PC address from step A1; the `http://` and the
-   port may be omitted, the app fills them in).
-2. Tap **Test connection**. A green box with the ComfyUI version and your GPU
-   name means success. Tap **Enter the app**.
-3. Go to **Settings → What the server is missing → Check server**. The app
-   compares its workflows with your server and lists the missing nodes and models
-   by name. Install them accordingly (Manager + REQUIREMENTS.en.md) and check again.
-4. Once it is green, switch to **Create**, pick the **Image** card, type a few
-   words and press **Generate image**. That is the fastest first test — a few
-   seconds. Then try the rest: music, video, photo restoration…
+**At home and away via [Tailscale](https://tailscale.com/download)** (free for personal use, nothing is exposed to
+the internet):
 
-> The interface follows your phone's language: Czech on a Czech phone, English
-> on any other. You can force either language under **Settings → App →
-> Language**; untranslated parts stay in Czech.
+1. Install Tailscale on the PC and the phone and sign in with the same account on both.
+2. Run the installation again (same commands), or just
+   `powershell -ExecutionPolicy Bypass -File <Root>\server\pc\install\autostart.ps1 -Root <Root> -Tailscale`.
+   The server becomes reachable in your Tailscale network and the installer prints the address for the app.
+3. Paste the address on the app's welcome screen (tap **Test connection**), or later in
+   **Settings → ComfyUI server** (button **Save and test**). The bare Tailscale IP also works, the app finds the port.
 
-### Access from anywhere (optional, recommended)
+The address for the app is also shown in the web interface under **Settings**. The server listens only on this PC
+(`127.0.0.1`); the `listen` setting in the server config opens it to the whole home network, see
+[pc/docs/BEZPECNOST.md](pc/docs/BEZPECNOST.md).
 
-At home a shared Wi-Fi is enough. To use the app away from home, install
-[Tailscale](https://tailscale.com) (free for personal use) on both the PC and
-the phone, sign both into the same account, and use the PC's Tailscale address
-(`100.x.x.x`) in the app. Nothing is exposed to the internet — it is a private
-VPN.
+> Android tip: exempt Tailscale from battery optimisation (Settings → Apps → Tailscale → Battery → Unrestricted),
+> otherwise the system puts it to sleep and the app reports that the PC is not responding.
 
-> Android tip: exclude Tailscale from battery optimization (Settings → Apps →
-> Tailscale → Battery → Unrestricted), otherwise the system suspends it after a
-> while and the app reports that the computer is not responding.
-
-### The launcher: switching ComfyUI on and off, voices and Chat (optional)
-
-A small service on the PC with ComfyUI, [server/spoustec](server/spoustec/NAVOD.md). With it the app
-**starts ComfyUI by itself** when it is not running and can switch it off to free the GPU (port 8190),
-voices lines on the **Dialogue** card with [Higgs Audio](https://github.com/Promptlab37/higgs-audio-studio-webui)
-or Fish Audio Drama 3, and runs the **Chat** card (port 8191). Without it ComfyUI has to be running whenever you
-use the app; everything else works the same.
+First test: in the app **Settings → What the server is missing → Check server**, then the **Image** card, a few
+words and **Generate image**.
 
 ---
 
-## When something does not work
+## Troubleshooting
 
-| Symptom | Most common cause and fix |
+| What you see | What to do |
 |---|---|
-| "Server is not responding" right at the test | ComfyUI is not running with `--listen 0.0.0.0`; wrong address or port; the PC firewall blocks port 8188 for private networks |
-| Worked at home, not outside | the phone is not on the VPN — turn on Tailscale (and see the battery tip above) |
-| "The ComfyUI-ALLinONE-MinimaxH3 pack is missing on the server" | install the pack via Manager and **restart ComfyUI** — nodes are only loaded at startup |
-| The server check lists missing models | download exactly those files (names match REQUIREMENTS.en.md) into the `models/…` folders shown; a new file is picked up without a restart |
-| An **✨ Improve** button reports a missing node or model | the rewriter / llama.cpp pack or the GGUF model in `models/LLM` is missing — see A4 |
-| The app waits "the computer is not responding" although the PC is on | ComfyUI is not running and the launcher is not installed — start ComfyUI by hand, or install the launcher (server/spoustec) |
-| Gradle sync fails in Android Studio | check your internet connection and that you use JDK 17 (File → Settings → Build Tools → Gradle → Gradle JDK) |
-| Installing the APK from the command line fails | enable USB debugging on the phone and confirm the computer's fingerprint; or just copy the APK to the phone and open it |
+| "NVIDIA GPU not found" / "driver is too old" | install the latest driver from nvidia.com/drivers and run the installation again |
+| "NOT ENOUGH DISK SPACE" | free some space, choose another drive (`-Root`), or count with fewer cards (`-Karty zadne`) |
+| "Python of your ComfyUI not found" | start your ComfyUI and repeat the installation, or pass `-Python C:\path\python.exe` |
+| the installation stopped halfway (network drop, closed window) | run it again with the same command; each step checks what is already done and continues |
+| "TORCH WAS OVERWRITTEN" | a package forced another version; the message explains how to restore it |
+| the app says the PC is not responding | turn on Tailscale on the phone and the PC; on the PC open `http://127.0.0.1:8197` |
+| a card reports missing models | the app and the web download them by themselves the first time you use the card; download them in advance on the Models page |
+| Gradle sync in Android Studio fails | check the connection and JDK 17 (File → Settings → Build Tools → Gradle → Gradle JDK) |
+| anything else | logs are in `<Root>\logs_server`, the install log in `<Root>\install.log` |
 
-If you get stuck, open an [Issue](https://github.com/Promptlab37/PocketComfy/issues)
-and include the error text from the app.
+If you are stuck, open an [Issue](https://github.com/Promptlab37/PocketComfy/issues) and attach the error text and
+the end of `install.log`.

@@ -4,17 +4,17 @@
 
 # 🎬 PocketComfy
 
-### A whole AI studio in your pocket, running on your own PC
+### A whole AI studio in your pocket and in your browser, powered by your own PC
 
-**Video · Images · Inpaint & outpaint · Face swap · Upscale · Music · 3D**
+**Video · Images · Inpainting and outpainting · Face swap · Upscaling · Music · 3D**
 
-A native Android client for your own ComfyUI server. No cloud, no subscription,
-no data leaving your home: the phone is a remote control for the machine with
-the GPU.
+An Android app and a web interface for your own PC running ComfyUI. No cloud, no subscription, no data leaving your
+home: your graphics card does the work, the phone and the browser are just the controls.
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white)
-![ComfyUI](https://img.shields.io/badge/ComfyUI-client-1a1a2e)
+![Windows](https://img.shields.io/badge/PC-Windows%2010%2F11-0078D4?logo=windows&logoColor=white)
+![ComfyUI](https://img.shields.io/badge/ComfyUI-0.46.1-1a1a2e)
 ![License](https://img.shields.io/badge/license-FSL--1.1--MIT-blue)
 ![Cloud](https://img.shields.io/badge/cloud-0%20%25-success)
 
@@ -27,171 +27,210 @@ the GPU.
 
 </div>
 
-> **Language:** the app speaks English and Czech. It follows your phone's
-> language (any language other than Czech gets English); you can force either
-> one in **Settings → App → Language**.
-
 ---
 
-## Download
+## 🚀 Quick start
 
-**[Latest signed APK](https://github.com/Promptlab37/PocketComfy/releases/latest)**.
-Updates are offered right in the app (Settings), no GitHub account needed.
-Or build it yourself from this repository, see [Quick start](#-quick-start).
+**What you need:** a Windows 10/11 PC with an NVIDIA graphics card (images from 12 GB VRAM, video from 16 GB VRAM,
+driver 580+), at least 32 GB RAM and free disk space: the program takes about 15 GB plus the models of the cards you
+want to use (images about 17 GB, MiniMax H3 video about 65 GB). And a phone with Android 8 or newer. No admin rights
+and no pre-installed Python are needed.
 
-## ⚠️ What you need before you start
+1. **Install PocketComfy on the PC** with one command in PowerShell ([below](#installing-on-a-pc)). The installer
+   downloads everything it needs, the server then starts by itself when you sign in to Windows, and the web interface
+   `http://127.0.0.1:8197` opens in your browser on the **Models** page, where you pick what to download right away.
+2. **Install the app and connect it to the PC.** Download the APK from
+   [Releases](https://github.com/Promptlab37/PocketComfy/releases/latest) and open it on the phone. Install
+   [Tailscale](https://tailscale.com/download) (free) on the PC and on the phone and sign in with the same account on
+   both: the app then works at home and on the go, and nothing is exposed to the internet. If the PC already has
+   Tailscale during installation, the installer sets it up; otherwise the web shows you one command under **Settings**.
+   The address for the app is in the web under **Settings** (Copy button). The app asks for it on first start; paste
+   it and tap **Test connection**.
+3. **First image and video.** The **Image** card: type a few words and tap **Generate image**. Video is made by the
+   **All in One** card. The app and the web download missing models by themselves the first time you use a card (or
+   download them in advance on the Models page, which also shows their size and licence).
 
-PocketComfy is a **client**; it generates nothing on its own:
+**Claude is optional** and off by default: without it, storyboards and prompts are written by a local model on your
+PC (see [Claude](#claude-optional)).
 
-| | Requirement | Details |
+## Two parts, one project
+
+| | What it is | Where |
 |---|---|---|
-| 🖥️ | **PC with an NVIDIA GPU** (developed on 16 GB VRAM) running **[ComfyUI](https://github.com/comfyanonymous/ComfyUI)** | started with `--listen 0.0.0.0` |
-| 🧩 | **Custom nodes and models** for the cards you want to use | full list: **[REQUIREMENTS.en.md](REQUIREMENTS.en.md)** · on Windows **[instalace-serveru.bat](instalace-serveru.bat)** installs the node packs and offers the models card by card · whatever is missing, the app tells you |
-| 📱 | **An Android phone** (Android 8+) | on the same network as the PC |
-| 🌍 | **[Tailscale](https://tailscale.com)** (optional) | free VPN, so the app works away from home, [see INSTALL.en.md](INSTALL.en.md#access-from-anywhere-optional-recommended) |
+| 📱 **Android app** | A client with cards (video, images, audio, 3D, chat), a job queue and a gallery. | `app/`, `core/` |
+| 🖥️ **PocketComfy for PC** | A server for a PC with an NVIDIA GPU: starts and supervises ComfyUI, serves the app, provides a **web interface with the same cards as the app** and downloads models for the cards you pick. | `pc/`, `server/` |
 
-📖 **Full walkthrough from zero to your first video: [INSTALL.en.md](INSTALL.en.md)**
+Both parts build ComfyUI graphs with **the same code** (`core/`): a card in the web interface sends exactly the same
+graph to ComfyUI as the same card in the app. The app also works without the PC part, with any ComfyUI on your
+network; the PC part adds installation, model management, voices, chat, the web interface and reliable ComfyUI
+start-up.
 
-## ✨ Why you may like it
+## Installing on a PC
 
-- 🏠 **100 % local.** Your PC does the work; the app only submits jobs and downloads results.
-- 🧠 **Real workflows, not improvisations.** Every card runs a finished workflow template and only substitutes your inputs (photo, prompt, seed, size…). Unit tests guard that nothing else in the graph changes.
-- 🔍 **"What's missing on the server" in one tap.** The app compares its workflows with your ComfyUI (`/object_info`) and lists **which node pack to install and which model goes into which folder, with download links**.
-- 🔗 **One-tap chaining.** Image → Edit → Inpaint / Extend → Upscale, without downloading and re-uploading.
-- 📴 **A network drop never kills a job.** The phone can sleep, the PC keeps computing, the app re-attaches to the run.
-- 📋 **Job queue.** Prepare the next job while one is running; runs start one after another.
-- ✨ **Prompt enhancer and translator.** A local language model inside your ComfyUI expands a few words into a full prompt, or translates your own language into English.
-- 🖌️ **Paint masks with your finger.** Pinch to zoom, brush size, undo, eraser.
-- 🗂️ **Gallery** with filters, search, favorites and batch delete.
-- 🎨 **Seven looks** to choose from in Settings.
+Windows 10/11 (64-bit), NVIDIA GPU with driver 580 or newer, no admin rights. Open **PowerShell** and run:
 
-## 🃏 The cards
+```powershell
+irm https://raw.githubusercontent.com/Promptlab37/PocketComfy/main/pc/install/bootstrap.ps1 -OutFile "$env:TEMP\pocketcomfy.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\pocketcomfy.ps1"
+```
 
-Cards are grouped into **Video · Image · Audio · 3D**, plus a **Project** board
-for planning a film shot by shot and a **Chat** card. Any card you don't use can be hidden in Settings.
+The installer asks for a language and a mode:
+
+- **I don't have ComfyUI:** installs everything into its own folder (Python, Git, ComfyUI 0.46.1, nodes at tested
+  versions, patches, Java, the core, the web interface, voices) and sets it to start when you sign in.
+- **I have my own ComfyUI:** uses it as it is. Nothing in it is reinstalled; only missing nodes are added, and our
+  part goes into a separate folder.
+
+After installation the **Models** page opens in your browser (anything you skip there, the app and the web download
+by themselves the first time you use a card): pick the cards and the models are downloaded straight
+from their authors. Full guide, parameters and troubleshooting: **[INSTALL.en.md](INSTALL.en.md)**. Nodes and models:
+**[REQUIREMENTS.en.md](REQUIREMENTS.en.md)**.
+
+If you have the repository downloaded, you can run `pc\install\Nainstalovat-PocketComfy.bat` instead.
+
+### Claude (optional)
+
+Instead of the local language model, Claude can write the storyboards and film prompts through your own
+[Claude Code](https://claude.com/claude-code). Install it on the PC per the [official guide](https://code.claude.com/docs/en/setup), run `claude` in a
+terminal and sign in with your account; then turn on **Settings → Claude writes the storyboard and prompts** in the
+app. Claude runs under your account and uses the limit of your subscription (or API credit). The switch is off by default and can only be turned on when the server reports Claude Code as installed and
+signed in. Without it the app writes with the local model in ComfyUI.
+
+## Android app
+
+**[Latest signed APK](https://github.com/Promptlab37/PocketComfy/releases/latest)**. Updates are offered right in
+the app (Settings), no GitHub account needed. Or build it yourself, see [INSTALL.en.md](INSTALL.en.md#part-b--android-app).
+
+The app connects to the PC part (the installer prints the address, and the web interface shows it in Settings), or
+directly to any ComfyUI started with `--listen 0.0.0.0`. Away from home, use [Tailscale](https://tailscale.com).
+
+> **Language:** the app and the web interface speak English and Czech. The app follows your phone's language; you
+> can force one in **Settings → App → Language**, in the web interface in Settings.
+
+## ✨ Highlights
+
+- 🏠 **100 % local.** Your PC does the work; the app and the web interface only submit jobs and show results.
+- 🧠 **Real workflows, no improvisation.** Every card runs a finished workflow template and only fills in your
+  inputs. Tests make sure nothing else in the graph changes.
+- 🖥️ **A web interface on the PC with the same cards as the app**, the same look and the same options, plus a job
+  queue, gallery and model management.
+- 🔍 **"What is my server missing" in one tap.** The app compares its workflows with your ComfyUI and lists which node
+  package to install and which model goes into which folder.
+- 📦 **Models per card.** The Models page on the PC shows the size and licence of each card and downloads only what
+  you pick.
+- 🔗 **Chaining.** Image → Edit → Inpaint / Outpaint → Upscale, without downloading and re-uploading.
+- 📴 **A network drop does not kill a job.** The PC keeps working; the app and the web interface reconnect.
+- ✨ **Prompt enhancer and translator** running on a local language model in your ComfyUI.
+- 🔊 **Voices and Chat** on your PC: Higgs Audio, Fish Audio Drama 3, llama.cpp.
+- 🎨 **Seven looks** in the app and on the web (Sage, Aurora, Neon Code, Emerald, Calm Lab, Nebula, Original).
+
+## 🃏 Cards
+
+Cards are grouped into **Video · Image · Audio · 3D**, plus a **Project** board for planning a film shot by shot and
+a **Chat** card. The app and the web interface have the same cards.
 
 **Video**
 
 | Card | Models | What it does |
 |---|---|---|
-| **All in One** | MiniMax H3 | video from text, an image, references or keyframes; extend a video; character sheet |
+| **All in One** | MiniMax H3 | video from text, an image, references or keyframes; video extension; character sheet |
 | **Dialogue** | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | characters from photos speak your lines |
 | **Long video** | MiniMax H3 | up to six connected segments at once, each with its own prompt |
-| **Long MiniMax** | MiniMax H3 | shot after shot of one scene, each continuing from the latent of the previous one |
-| **Film from storyboard** | MiniMax H3 + our SbReader / SbWriter | one continuous video from a storyboard, length from the panels; or shots planned from a short story |
-| **Picture script** | MiniMax H3 | scenes from pictures or text one after another, with characters and lines |
-| **Scene blocking** | MiniMax H3 | you place the characters and the camera, the video is shot from that |
-| **Quick video** | MiniMax H3 + 3-step LoRA | three steps at low resolution, latent upscale, two refining steps |
-| **LTX 2.5** | LTX 2.5 | video with native sound from text or an image, or a photo speaking a recorded audio track |
-| **Character motion** | Wan-Dancer / Wan-Animate 2 | a character from a photo dances to music, or repeats the motion from a video |
-| **Edit video** | MiniMax H3 · SCAIL-2 · Wan 2.2 | repaint an object, replace a character, follow a pose, or edit a video by instruction |
-| **Enhance video** | SeedVR2 / RTX Video SR · FILM | upscale a video, or make it smoother (frame interpolation) |
+| **Long MiniMax** | MiniMax H3 | one scene shot by shot, each continuing from the previous latent |
+| **Film from storyboard** | MiniMax H3 + SbReader / SbWriter | one continuous video from a storyboard, length from the panels; or shots planned from a short plot |
+| **Picture script** | MiniMax H3 | scenes from pictures or text in sequence, with characters and lines |
+| **Scene blocking** | MiniMax H3 | place characters and the camera, the video follows them |
+| **Quick video** | MiniMax H3 + 3-step LoRA | three low-res steps, latent upscale, two refinement steps |
+| **Character motion** | Wan-Dancer / Wan-Animate 2 | a character from a photo dances to music or repeats motion from a video |
+| **Edit video** | MiniMax H3 · SCAIL-2 · Wan 2.2 | repaint an object, swap a character, follow a pose or edit a video by instruction |
+| **Enhance video** | SeedVR2 / RTX Video SR · FILM | upscale a video or make it smoother (frame interpolation) |
 
 **Image**
 
 | Card | Models | What it does |
 |---|---|---|
-| **Image** | Qwen Image 2.1, FLUX 3 Klein, FLUX.2 Klein 9B, ERNIE Image Turbo, SenseNova U1.6, Ming-Image 0.2, MiniMax H3 Image | a new picture from text |
-| **H3 Image** | MiniMax H3 Image | a picture from text, an edit guided by photos, or a storyboard |
-| **Storyboard 3×3** | MiniMax H3 Image | nine shots from a story as one storyboard |
+| **Image** | Qwen Image 2.1, FLUX 3 Klein, FLUX.2 Klein 9B, ERNIE Image Turbo, SenseNova U1.6, Ming-Image 0.2, MiniMax H3 Image | a new image from text |
+| **H3 Image** | MiniMax H3 Image | image from text, edit from photos, or a storyboard |
+| **Storyboard 3×3** | MiniMax H3 Image | nine shots of a plot as one storyboard |
 | **Image edit** | Qwen Image 2.1, FLUX.2 Klein, FLUX 3 Klein, MiniMax H3 Image, SenseNova U1.6, Ming-Image 0.2 | "give her a red jacket", the face stays |
-| **Inpaint** | Flux Fill, FLUX.2 Klein, Qwen Image 2.1 | repaint only the spot you scribbled over; or extend the image in any direction |
-| **Camera angle** | Qwen Image Edit 2511 + Multiple Angles LoRA | the same subject from another spot, no typing |
-| **Photo restore** | Qwen Image 2.1 | an old or damaged photo as new, including colorization |
-| **Face swap** | Qwen Image 2.1 + BFS, or Flux Fill + ACE++ | scribble over the face, pick a new one (only with the consent of the people shown) |
-| **Upscale photo** | SeedVR2 · DLSS 5 · Kandinsky ImageSR 2.0 · smart upscale · realistic photo | tiled upscale, sharpening, or grain and depth like a real photo |
+| **Inpaint** | Flux Fill, FLUX.2 Klein, Qwen Image 2.1 | repaints only the area you scribble over; or extends the image in any direction |
+| **Camera angle** | Qwen Image Edit 2511 + Multiple Angles LoRA | the same subject from another viewpoint, no typing |
+| **Photo restore** | Qwen Image 2.1 | an old or damaged photo like new, including colourisation |
+| **Face swap** | Qwen Image 2.1 + BFS, or Flux Fill + ACE++ | scribble over a face, pick a new one (only with the consent of the people shown) |
+| **Upscale photo** | SeedVR2 · DLSS 5 · Kandinsky ImageSR 2.0 · smart upscale · realistic photo | tiled upscaling, sharpening, or grain and depth like a real photo |
 
 **Audio, 3D and Chat**
 
 | Card | Models | What it does |
 |---|---|---|
-| **Music** | YuE2 | a whole song from text (style, lyrics, vocals), or remake a recording |
-| **3D model** | TRELLIS.2 / Pixal3D | a textured mesh (`.glb`) from one photo, orbit it with your finger |
-| **Chat** | local language model (llama.cpp) | chat with a model on your PC, the history stays on your phone |
+| **Music** | YuE2 | a whole song from text (style, lyrics, vocals), or a remake of a recording |
+| **3D model** | TRELLIS.2 / Pixal3D | a textured mesh (`.glb`) from one photo |
+| **Chat** | a local language model (llama.cpp) | a conversation with a model on your PC |
 
-## 🚀 Quick start
-
-> 📖 **Step-by-step guide: [INSTALL.en.md](INSTALL.en.md)**: server, nodes,
-> models, building the app, Tailscale and troubleshooting.
-
-1. **Server:** a PC with ComfyUI and an NVIDIA GPU, started with
-   `--listen 0.0.0.0`. Custom nodes and models per
-   [REQUIREMENTS.en.md](REQUIREMENTS.en.md); you only need what the cards you
-   use require. The app lists whatever is missing under **Settings → Check server**.
-2. **Install the app:** the signed APK from
-   [Releases](https://github.com/Promptlab37/PocketComfy/releases/latest), or build it:
-
-   ```bash
-   git clone https://github.com/Promptlab37/PocketComfy.git
-   cd PocketComfy
-   ./gradlew assembleDebug
-   # result: app/build/outputs/apk/debug/app-debug.apk
-   ```
-
-3. **First launch:** enter the server address (e.g. `http://192.168.1.23:8188`),
-   test the connection, and create.
-
-## 🧭 How it works inside
+## 🧭 How it works
 
 ```mermaid
 flowchart LR
-    A[📱 Card in the app] -->|substitutes inputs only| B[Workflow template]
-    B -->|/prompt| C[🖥️ ComfyUI server]
-    C -->|progress over WebSocket| A
-    C -->|finished result| D[In-app gallery]
-    D -->|one tap| E[Edit → Upscale → …]
+    A[📱 App] -->|card graph| C
+    W[🖥️ Web on the PC] -->|card + inputs| S[PocketComfy server :8197]
+    S -->|core: the same graph as the app| C[ComfyUI]
+    A -. optionally via the server .-> S
+    C -->|progress and results| A
+    C -->|progress and results| W
 ```
 
-- `comfy/*Builder.kt`: value substitution into the templates in `res/raw` (tests assert nothing else changes)
-- `engine/GenerationEngine.kt`: upload → queue → watch → download; a network drop never kills a run
-- `comfy/ServerAudit.kt` + `comfy/Katalog.kt`: templates compared with `/object_info` ("what's missing on the server")
+| Folder | Contents |
+|---|---|
+| `core/` | the card core in plain Kotlin: workflow templates, graph builders (`comfy/*Builder.kt`), card runs (`beh/`) |
+| `app/` | the Android app (Jetpack Compose) |
+| `server/src` | the core service for the PC (JAR, HTTP API) used by the web interface; the same builders as the app |
+| `server/custom_nodes`, `server/patches` | our ComfyUI nodes and the scripts that patch third-party packages |
+| `pc/launcher` | the PC server (`pocketcomfy_server.py`, port 8197): ComfyUI, the core, the web interface, voices, chat, model downloads |
+| `pc/install` | the installer (PowerShell, no `.exe`), autostart, uninstall, verification |
+| `pc/manifest` | pinned versions: ComfyUI, nodes, Python packages, models per card |
+| `pc/webui` | the web interface (React + Vite + Tailwind) |
 
-Identifiers are in Czech; this document and [INSTALL.en.md](INSTALL.en.md)
-cover what you need to run and modify the app.
-
-## 🔊 Voices and Chat: the launcher on your PC
-
-Higgs Audio, Fish Audio Drama 3 and the Chat card need a small service on the PC with ComfyUI:
-[server/spoustec](server/spoustec/NAVOD.md). It is optional; every other card works without it.
-Our own ComfyUI nodes (dialogue and music mix, previz) are in [server/custom_nodes](server/custom_nodes).
+PC documentation (mostly in Czech): [pc/docs](pc/docs) — installation, security, web architecture, card run API.
 
 ## 🛡️ Rules of use
 
-- **No intimate or sexual depictions of real people without their explicit consent.** The app must not be used
-  to "undress" people in photos or for deepfake pornography.
-- **Nothing involving minors** in a sexual or suggestive sense. The app refuses such requests.
-- **Use face swap, character replacement and voice cloning only with the consent of the people involved**, and
-  don't mislead viewers: label published AI-generated content as artificially generated (EU AI Act, Art. 50).
-- You are responsible for the content you create and publish. Report misuse through this repository's Issues.
+- **No intimate or sexual depictions of real people without their explicit consent.** PocketComfy must not be used to
+  "undress" people from photos or for deepfake pornography.
+- **Nothing involving minors** in a sexual or suggestive way. Such requests are refused.
+- **Use face swap, character swap and voice cloning only with the consent of the people involved**, and do not mislead
+  viewers: label published AI-generated content as artificially generated (EU AI Act, Art. 50).
+- You are responsible for what you create and publish. Report misuse via the Issues of this repository.
 
-## ⚖️ License and disclaimers
+## ⚖️ Licence and notices
 
-- App code: [Functional Source License 1.1, MIT Future License (FSL-1.1-MIT)](LICENSE.md).
-  You may use, modify and share the app; you may not offer it as a competing commercial product.
-  Each version turns into the MIT license two years after its release.
+- App, core, core service and PC part (`pc/`: server, installer, web interface):
+  [Functional Source License 1.1, MIT Future License (FSL-1.1-MIT)](LICENSE.md).
+  You may use, modify and share it, but not offer it as a competing commercial product. Each version turns into the
+  MIT licence two years after its release.
 - Our ComfyUI nodes in `server/custom_nodes`: [MIT](server/custom_nodes/LICENSE).
-- Our storyboard models SbReader and SbWriter:
+- Storyboard models SbReader and SbWriter:
   [Promptlab37/PocketComfy-storyboard-models](https://huggingface.co/Promptlab37/PocketComfy-storyboard-models), Apache-2.0.
-- Third-party parts and their licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [NOTICE](NOTICE).
-- **The app contains and distributes no models or weights.** It is a client: it sends requests to ComfyUI
-  (and optionally to the launcher) that you install and operate yourself. Model licenses apply to you as their
-  operator. The Qwen-Image 2.1 and MiniMax H3 Image enhancer system prompts are downloaded by the app on first
-  use from the authors' official repositories.
-- **Check the model licenses yourself.** In particular: the **MiniMax H3** and **MiniMax H3 Image** community
-  licenses exclude use in the EU, the UK, the Republic of Korea and the USA without authorization from MiniMax;
+- Third-party parts and their licences: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [NOTICE](NOTICE).
+- **This repository contains no models or weights.** The installer and the Models page download ComfyUI, node
+  packages and models straight from their authors' repositories; model licences apply to you as their operator.
+  The system prompts of the Qwen-Image 2.1 and MiniMax H3 Image enhancers are downloaded on first use from the
+  authors' official repositories.
+- **Check model licences yourself.** In particular: the **MiniMax H3** and **MiniMax H3 Image** community licences
+  exclude use in the EU, the United Kingdom, the Republic of Korea and the USA without permission from MiniMax;
   **Qwen Image 2.1** is for non-commercial research and evaluation only
-  ([license](https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE)); **Higgs TTS 3** is non-commercial
-  only; **Fish Audio Drama 3** has the Fish Audio Community License.
-- The workflow templates are functional graphs derived from official ComfyUI templates (Comfy Org, MIT)
-  and community workflows; image extension follows
-  [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA)
-  and face swap builds on the ACE++ inpaint workflow by
-  [Sebastian Kamph](https://www.patreon.com/sebastiankamph). Thanks to all authors.
+  ([licence](https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE)); **Higgs TTS 3** is non-commercial only;
+  **Fish Audio Drama 3** uses the Fish Audio Community License. The Models page on the PC shows the licence and
+  starts the download only after you accept it.
+- The workflow templates are functional graphs derived from the official ComfyUI templates (Comfy Org, MIT) and
+  community workflows; outpainting is based on
+  [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA) and face swap
+  builds on the ACE++ inpaint workflow by [Sebastian Kamph](https://www.patreon.com/sebastiankamph). Thanks to all
+  the authors.
 
 ---
 
 <div align="center">
 
-**Like it? Leave a ⭐ — it helps the app reach other people running their own ComfyUI.**
+**Like it? Leave a ⭐ — it helps the project reach more people who run their own ComfyUI.**
 
 </div>

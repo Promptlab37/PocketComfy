@@ -137,8 +137,6 @@ data class GenParams(
             Mode.MUSIC -> 0
             Mode.RESTORE -> 1
 
-            Mode.LTXAUDIO -> 1
-
             Mode.DANCE -> 1
 
             Mode.ANIMATE -> 1

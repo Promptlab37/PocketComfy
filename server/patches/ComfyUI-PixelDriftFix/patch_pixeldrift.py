@@ -1,14 +1,3 @@
-# -*- coding: utf-8 -*-
-"""Oprava ComfyUI-PixelDriftFix (Mozer, verze 1.0 i 1.1): nepoužít zvrhlou perspektivní matici.
-
-Použití:  python patch_pixeldrift.py "<ComfyUI>/custom_nodes/ComfyUI-PixelDriftFix/pixel_drift_fix_node.py"
-Po aktualizaci balíku přes Manager spustit znovu a restartovat ComfyUI. Skript je idempotentní (podruhé nic
-nezmění) a před úpravou uloží zálohu .zaloha_pred_opravou.
-
-Uzel srovnává výsledek úpravy na předlohu perspektivní maticí z RANSAC a kontroluje jen počet shodných bodů.
-Při velké úpravě umí vyjít zvrhlá matice a z fotky vzniknou paprsky sbíhající se do jednoho bodu. Oprava pustí
-dál jen matici, která odpovídá malému posunu; jinak jde výsledek dál bez srovnání.
-"""
 import shutil
 import sys
 

@@ -10,8 +10,6 @@ import cz.promptlab.h3video.data.InpaintModel
 import cz.promptlab.h3video.data.InpaintScene
 import cz.promptlab.h3video.data.LongMmScene
 import cz.promptlab.h3video.data.LoraEntry
-import cz.promptlab.h3video.data.LtxRezim
-import cz.promptlab.h3video.data.LtxScene
 import cz.promptlab.h3video.data.Model3dScene
 import cz.promptlab.h3video.data.MusicScene
 import cz.promptlab.h3video.data.Pozornost
@@ -93,13 +91,6 @@ fun LongMmBuilder.buildPrvni(ctx: Context, scene: LongMmScene, seed: Long, refer
 fun LongMmBuilder.buildDalsi(
     ctx: Context, scene: LongMmScene, seed: Long, zdroj: String, reference: List<String>,
 ): JSONObject = buildDalsi(scene, seed, zdroj, reference)
-
-@Suppress("UNUSED_PARAMETER")
-fun Ltx25Builder.build(ctx: Context, scene: LtxScene, seed: Long, obrazek: String, zvuk: String): JSONObject =
-    build(scene, seed, obrazek, zvuk)
-
-@Suppress("UNUSED_PARAMETER")
-fun Ltx25Builder.encoderZPredlohy(ctx: Context, rezim: LtxRezim): String = encoderZPredlohy(rezim)
 
 @Suppress("UNUSED_PARAMETER")
 fun Qwen21EditBuilder.build(ctx: Context, scene: ImageEditScene, seed: Long, images: List<String>): JSONObject =

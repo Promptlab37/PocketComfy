@@ -1,4 +1,3 @@
-
 import glob
 import json
 import os
@@ -16,7 +15,6 @@ from .styly_v1 import NAZVY_STYLU, VETNE_STYLY, styl_pro_video
 from . import casovani_v3
 
 BLENDER_SKRIPT = os.path.join(BALIK, 'blender', 'titulky_blender_cpu_v1.py')
-
 BLENDER_SKRIPT_EEVEE = os.path.join(BALIK, 'blender', 'titulky_blender_akcni3d_v1.py')
 
 
@@ -35,7 +33,6 @@ def _uvolni_grafiku(log=None):
 def _vlakna():
     n = os.cpu_count() or 4
     return max(2, min(8, n // 2))
-
 
 
 
@@ -71,7 +68,6 @@ def _poloha_bubliny(det, text, st, zona, W, H):
         prekryv = not (cx + a < fx0 or cx - a > fx1 or cy + b < fy0 or cy - b > fy1)
         if v_zone and not prekryv:
             return dict(center=[round(cx, 3), round(cy, 3)], tail=[round(mx, 3), round(my, 3)], poloha=nazev)
-
     def zakryti(cx, cy):
         cx = min(max(cx, zona['left'] + a), 1 - zona['right'] - a)
         cy = min(max(cy, zona['top'] + b), 1 - zona['bottom'] - b)
@@ -89,9 +85,6 @@ def bubliny(video, info, lines, st, zona, log=None):
     from .akcni_strih_v1 import zabery
     W, H, fps = info['w'], info['h'], info['fps']
     cuts = []
-
-
-
     for c in sorted(c / fps for c in zabery(video, fps, info['snimku'])):
         if not cuts or c - cuts[-1] >= 0.4:
             cuts.append(c)
@@ -104,7 +97,6 @@ def bubliny(video, info, lines, st, zona, log=None):
                 akt = []
             akt.append(w)
         casti.append(akt)
-
         spojene = []
         for ws in casti:
             if spojene and (ws[-1]['t1'] - ws[0]['t0'] < 0.6 or spojene[-1][-1]['t1'] - spojene[-1][0]['t0'] < 0.6):
@@ -115,8 +107,6 @@ def bubliny(video, info, lines, st, zona, log=None):
         for ws in casti:
             a = int(round(ws[0]['t0'] * fps))
             b = max(a + 6, int(round(ws[-1]['t1'] * fps)))
-
-
             konec_zaberu = next((int(round(c * fps)) for c in cuts if c * fps > max(a + 1, ws[-1]['t0'] * fps)), info['snimku'])
             b = min(b, konec_zaberu)
             sede, meritko = nacti_sede(video, od=a, do=max(a + 2, b))
@@ -136,7 +126,6 @@ def bubliny(video, info, lines, st, zona, log=None):
 
 
 
-
 def sloucit_prekryvy(lines):
     out, i = [], 0
     while i < len(lines):
@@ -151,7 +140,6 @@ def sloucit_prekryvy(lines):
             out.append(L)
             i += 1
     return out
-
 
 
 
@@ -189,7 +177,6 @@ def _alfa_bbox(snimky_dir, f0, f1, krok=2):
 
 
 def _zona_kontroly(zona, styl):
-
     return dict(zona, right=min(zona['right'], 0.06)) if styl == 'komiksova_bublina' else zona
 
 
@@ -229,7 +216,6 @@ def dotlac_do_zony(pages, snimky, zona, styl, log=None):
 
 def kontroly_titulku(pages, lines_plan, snimky, zona, styl, st, fps, n_radku):
     k = []
-
     z = dict(zona, right=min(zona['right'], 0.06)) if styl == 'komiksova_bublina' else zona
     mimo = []
     for p in pages:
@@ -238,20 +224,16 @@ def kontroly_titulku(pages, lines_plan, snimky, zona, styl, st, fps, n_radku):
         if bb is None or any(bb[s] < z[s] - 0.005 for s in bb):
             mimo.append((p['stranka'], bb))
     k.append(('alfa kazde stranky v bezpecne zone', not mimo, f'{len(pages)} stranek' + (f', mimo: {mimo[:3]}' if mimo else '')))
-
     podle = {}
     for p in pages:
         podle.setdefault(p['replika'], []).append(p['text'])
     plan_txt = _norm_text(' '.join(lines_plan))
     tit_txt = _norm_text(' '.join(' '.join(v) for _, v in sorted(podle.items())))
     k.append(('text stranek = text planu', plan_txt == tit_txt, 'shoda' if plan_txt == tit_txt else f'{tit_txt[:80]} != {plan_txt[:80]}'))
-
     bez = [i for i in range(n_radku) if i not in podle]
     bez_planu = [t[:30] for t in lines_plan if _norm_text(t) not in tit_txt]
     k.append(('kazda replika ma stranku', not bez and not bez_planu,
               f'{len(lines_plan)} replik' + (f', bez stranky: {bez_planu or bez}' if bez or bez_planu else '')))
-
-
     doba = {}
     for p in pages:
         doba[p['replika']] = doba.get(p['replika'], 0.0) + (p['f1'] - p['f0'] + 1) / fps
@@ -260,18 +242,15 @@ def kontroly_titulku(pages, lines_plan, snimky, zona, styl, st, fps, n_radku):
     srt = sorted(pages, key=lambda p: p['f0'])
     prekryv =[(a['stranka'], b['stranka']) for a, b in zip(srt, srt[1:]) if a['f1'] >= b['f0']]
     k.append(('stranky se neprekryvaji', not prekryv, str(prekryv[:3]) if prekryv else ''))
-
     vse = ''.join(p['text'] for p in pages)
     if st.get('case') == 'upper':
         vse = vse.upper()
     chybi = _chybejici_znaky(st['font'], vse)
     k.append(('pismo ma vsechny znaky', chybi is None or not chybi,
               'fontTools neni' if chybi is None else (''.join(chybi) or 'vse')))
-
     fit = [p['stranka'] for p in pages if p['fit'] < 0.999]
     k.append(('bez zmenseni pisma (fit)', not fit, f'zmenseno: {fit}' if fit else ''))
     return k
-
 
 
 
@@ -297,7 +276,6 @@ def vyrob_titulky(video, plan_json, styl='filmove', zvuk_koren=None, vystupni_sl
     pracovni = tempfile.mkdtemp(prefix='pocket_titulky_', dir=pracovni_koren)
     zprava = dict(uzel='PocketTitulky_v1', styl=styl, video=dict(info), mluvci=plan['mluvci'])
     try:
-
         if log:
             log('Casuji slova')
         t = time.time()
@@ -308,17 +286,13 @@ def vyrob_titulky(video, plan_json, styl='filmove', zvuk_koren=None, vystupni_sl
         zprava['casovani'] = rezim + (' (zvuk korene)' if zvuk_koren else ' (bez zvuku korene)')
         zprava['cas_casovani_s'] = round(time.time() - t, 2)
         st, orient, zona = styl_pro_video(styl, info['w'], info['h'])
-
-
         if zvuk_koren or st.get('slova_whisper'):
-
             t = time.time()
             lines = casovani_v3.zpresni(lines, zvuk_koren or video, log=log)
             zprava['casovani'] += ' + slova whisper'
             zprava['cas_whisper_s'] = round(time.time() - t, 2)
         zprava['casy_replik'] = casovani.casy_replik(lines)
         zprava['orientace'], zprava['bezpecna_zona'], zprava['velikost_pisma_px'] = orient, zona, round(st['size'] * info['h'], 1)
-
         if len({L.get('s') for L in lines}) < 2:
             st.pop('speaker_tint', None)
             st.pop('bubble_tint', None)
@@ -345,13 +319,10 @@ def vyrob_titulky(video, plan_json, styl='filmove', zvuk_koren=None, vystupni_sl
         spec = {'video': {'w': info['w'], 'h': info['h'], 'fps': info['fps'], 'duration': info['delka'],
                           'frames': info['snimku']},
                 'style': st, 'lines': spec_lines, 'speaker_colors': st['speaker_colors']}
-
         try:
             from .akcni_strih_v1 import zabery
             strihy = []
             nalezene = [c / info['fps'] for c in zabery(video, info['fps'], info['snimku'])]
-
-
             z_planu = [float(x) for x in plan.get('strihy', []) if float(x) > 0.05]
             for c in sorted(nalezene + [x for x in z_planu if all(abs(x - n) > 0.3 for n in nalezene)]):
                 if not strihy or c - strihy[-1] >= 0.4:
@@ -364,7 +335,6 @@ def vyrob_titulky(video, plan_json, styl='filmove', zvuk_koren=None, vystupni_sl
         sp = os.path.join(pracovni, 'spec.json')
         with open(sp, 'w', encoding='utf-8') as f:
             json.dump(spec, f, ensure_ascii=False, indent=1)
-
 
         if log:
             log('Kreslim titulky')
@@ -387,7 +357,6 @@ def vyrob_titulky(video, plan_json, styl='filmove', zvuk_koren=None, vystupni_sl
         pages = json.load(open(os.path.join(pracovni, 'pages.json'), encoding='utf-8'))
         zprava['dotlaceno'] = dotlac_do_zony(pages, snimky, zona, styl, log=log)
 
-
         if log:
             log('Vypaluji do videa')
         t = time.time()
@@ -403,7 +372,6 @@ def vyrob_titulky(video, plan_json, styl='filmove', zvuk_koren=None, vystupni_sl
                 os.remove(docasny)
             raise PostprodukceChyba('ffmpeg selhal: ' + txt[-800:])
         zprava['cas_ffmpeg_s'] = round(time.time() - t, 1)
-
 
         navic = kontroly_titulku(pages, [r['text'] for r in plan['repliky']], snimky, zona, styl, st, info['fps'],
                                  len(spec_lines))

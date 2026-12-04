@@ -64,10 +64,56 @@ object ClaudePisar {
         return null
     }
 
+    const val POKYNY_NAZEV = "Vlastní pokyny pro Clauda"
+
+    const val POKYNY_POPIS = "Připojí se ke každému zadání pro Clauda."
+
+    const val POKYNY_UVOD = "The user's own standing instructions (apply them to every task):"
+
+    const val POKYNY_MAX = 4000
+
+    fun pokyny(text: String?): String = text.orEmpty().trim().take(POKYNY_MAX).trim()
+
+    fun sVlastnimiPokyny(telo: JSONObject, pokyny: String?): JSONObject {
+        val p = pokyny(pokyny)
+        if (p.isEmpty()) return telo
+        val system = telo.optString("system")
+        if (system.contains(p)) return telo
+        val kopie = JSONObject(telo.toString())
+        kopie.put("system", listOf(system, "$POKYNY_UVOD\n$p").filter { it.isNotBlank() }.joinToString("\n\n"))
+        return kopie
+    }
+
     private val ODMITNUTI = Regex(
         """(?i)^\W*(i can'?t|i cannot|i won'?t|i'?m not able|i am not able|i'?m unable|sorry|i apologi[sz]e|""" +
             """nemohu|nemůžu|nebudu|bohužel)""",
     )
+
+    data class Stav(
+        val nainstalovany: Boolean, val prihlaseny: Boolean, val verze: String = "", val hlaska: String = "",
+        val neovereno: Boolean = false,
+    ) {
+
+        val lzeZapnout: Boolean get() = neovereno || (nainstalovany && prihlaseny)
+    }
+
+    const val NEJDE_ZAPNOUT = "Na počítači není Claude Code nainstalovaný nebo přihlášený. Návod je v INSTALACE.md. " +
+        "Prompty zatím píše místní model."
+
+    const val POPIS = "Čerpá limit tvého předplatného Claude (nebo kredit API). Vypnuto = píše místní model zdarma."
+    const val ZAPNUTO_NEOVERENO = "Zapnuto. Claude Code na počítači nešlo ověřit — když při běhu neodpoví, píše místní model."
+
+    fun stavZOdpovedi(kod: Int?, telo: String?): Stav {
+        if (kod == null) return Stav(false, false, neovereno = true)
+
+        if (kod !in 200..299) return Stav(false, false, neovereno = true)
+        val j = runCatching { JSONObject(telo.orEmpty()) }.getOrNull() ?: return Stav(false, false, neovereno = true)
+        if (!j.has("nainstalovany") && j.has("ok")) return j.optBoolean("ok").let { Stav(it, it) }
+        return Stav(
+            j.optBoolean("nainstalovany"), j.optBoolean("prihlaseny"),
+            j.optString("verze"), j.optString("hlaska"),
+        )
+    }
 
     fun nepouzitelne(text: String?): Boolean = text.isNullOrBlank() || ODMITNUTI.containsMatchIn(text.trim().take(120))
 }

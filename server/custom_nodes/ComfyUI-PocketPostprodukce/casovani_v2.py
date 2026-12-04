@@ -1,4 +1,3 @@
-
 import numpy as np
 
 from .casovani_v1 import (HOP, MIN_PAUZA, OKNO_HLEDANI, PREDSTIH_SLOVA, SR, WIN, _rozloz, _uklid, _znele,
@@ -91,19 +90,16 @@ def casy_plan_a_zvuk(repliky, video, log=None):
         i = np.arange(len(maska))
         vad_siroka = (kum[np.minimum(len(maska), i + r_ok + 1)] - kum[np.maximum(0, i - r_ok)]) > 0
 
-
     posuny, konec_predchozi = [], 0.0
     for i, r in enumerate(repliky):
         if r.get('pevny'):
             posuny.append((0.0, None, None))
             konec_predchozi = r['end']
             continue
-
         dalsi = repliky[i + 1]['start'] + HRANICE_DALSI if i + 1 < len(repliky) else None
         d, p0, p1 = najdi_posun(maska, r['start'], r['end'], konec_predchozi - 0.05, dalsi)
         posuny.append((d, p0, p1))
         konec_predchozi = r['end'] + d
-
 
     out = []
     for i, r in enumerate(repliky):

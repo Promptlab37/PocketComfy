@@ -1,0 +1,4 @@
+{
+ "verze": "",
+ "pozn": "Zatim zadne vydani jadra a webu ve verejnem repu Promptlab37/PocketComfy. Vyplni pc/install/vydat.ps1 (url, sha256, velikost, vydani). Do te doby instalator bere artefakty z pc/artefakty (sestav_artefakty.ps1) nebo z -ArtefaktyZip."
+}

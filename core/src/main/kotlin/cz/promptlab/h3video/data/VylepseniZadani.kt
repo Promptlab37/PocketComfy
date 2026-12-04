@@ -80,7 +80,6 @@ object VylepseniZadani {
         Karta("All in One", "Reference", Podoba.TLACITKO, "Oficiální přepisovač MiniMax H3 s popisem fotek"),
         Karta("All in One", "List postavy", Podoba.PREKLAD, "Překlad (odvázaný model z models/LLM)"),
         Karta("Long MiniMax", "", Podoba.TLACITKO, "Oficiální přepisovač MiniMax H3"),
-        Karta("LTX 2.5", "", Podoba.TLACITKO, "Odvázaný model z models/LLM s pravidly promptování LTX"),
         Karta("Dlouhé video", "První záběr a úseky", Podoba.PREKLAD, "Překlad všech polí karty najednou", overenoZive = false),
         Karta("Domalovat", "", Podoba.PREKLAD, "Překlad (odvázaný model z models/LLM)"),
         Karta("Oprava fotky", "Cílená oprava", Podoba.PREKLAD, "Překlad", overenoZive = false),

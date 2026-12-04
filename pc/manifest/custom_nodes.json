@@ -1,0 +1,329 @@
+[
+ {
+  "nazev": "ComfyUI-ALLinONE-MinimaxH3",
+  "zdroj": "git",
+  "url": "https://github.com/LeonQ8/ComfyUI-ALLinONE-MinimaxH3",
+  "commit": "9c9d94da2009041c528918915f9cb98e48f39d43",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "All in One, Dialogy"
+ },
+ {
+  "nazev": "ComfyUI-Spectrum-MiniMax-H3",
+  "zdroj": "git",
+  "url": "https://github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3",
+  "commit": "7df883bb2361b7884ad789e97effd1dc37c8963a",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Dlouhé video"
+ },
+ {
+  "nazev": "rgthree-comfy",
+  "zdroj": "git",
+  "url": "https://github.com/rgthree/rgthree-comfy",
+  "commit": "bc48c6aaeca87bedbc14245d89f9bc6be37a630e",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "video karty, Výměna tváře"
+ },
+ {
+  "nazev": "ComfyUI-KJNodes",
+  "zdroj": "git",
+  "url": "https://github.com/kijai/ComfyUI-KJNodes",
+  "commit": "a3e7a0ed74d89feaad635d11701a1901b74a0654",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "video karty, živý náhled, Výměna tváře"
+ },
+ {
+  "nazev": "RES4LYF",
+  "zdroj": "git",
+  "url": "https://github.com/ClownsharkBatwing/RES4LYF",
+  "commit": "cb2c312d979b3ab4aaca97a3b70f892f4be554f4",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Výměna tváře (Qwen 2.1)"
+ },
+ {
+  "nazev": "ComfyUI-VideoHelperSuite",
+  "zdroj": "git",
+  "url": "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite",
+  "commit": "775ae691ecbab6a6d09a2c186f95d130cf8a10d3",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "video karty"
+ },
+ {
+  "nazev": "ComfyUI-MiniMaxH3-TeaCache",
+  "zdroj": "git",
+  "url": "https://github.com/Icyoung/ComfyUI-MiniMaxH3-TeaCache",
+  "commit": "4cbb50d69c73a19a5d6ec42c5aec1989d5a04b6f",
+  "pip": "zamek",
+  "volitelny": true,
+  "karty": "video karty (zrychlení)"
+ },
+ {
+  "nazev": "ComfyUI-H3-Motion-Context-MultiRef",
+  "zdroj": "git",
+  "url": "https://github.com/seitanism/ComfyUI-H3-Motion-Context-MultiRef",
+  "commit": "361624fb406b63eb6694442eac6c895fc1533a70",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Dlouhé video"
+ },
+ {
+  "nazev": "Comfyui_Minimax_h3_latent_Upscaler",
+  "zdroj": "git",
+  "url": "https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler",
+  "commit": "f34cadb19f10fee7e36091b690cac39b4eb40573",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Rychlé video, Dlouhé video"
+ },
+ {
+  "nazev": "Minimax-H3-Latent-Continuation",
+  "zdroj": "git",
+  "url": "https://github.com/SatoDive/Minimax-H3-Latent-Continuation",
+  "commit": "4142527f8f1660fe44d30f37ad24122e6b418f8e",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Long MiniMax, Film ze storyboardu"
+ },
+ {
+  "nazev": "ComfyUI-MiniMax-H3-Turbo",
+  "zdroj": "git",
+  "url": "https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo",
+  "commit": "4274783a23afcfdbea3b4876cb79effd6c510785",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Long MiniMax, Film ze storyboardu"
+ },
+ {
+  "nazev": "MaskVidExperiments",
+  "zdroj": "git",
+  "url": "https://github.com/drozbay/MaskVidExperiments",
+  "commit": "c32ed8c17e6fe892a174ebf25fe98b1317de97fb",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Upravit video (Přemalovat)"
+ },
+ {
+  "nazev": "ComfyUI-Fantastic-MiniMaxH3-PromptBuilder",
+  "zdroj": "git",
+  "url": "https://github.com/Adudeguyman/ComfyUI-Fantastic-MiniMaxH3-PromptBuilder",
+  "commit": "22e719fe89336c628383363182a4da3cb58d4f9b",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "postavy uložené na počítači (RefMod)"
+ },
+ {
+  "nazev": "ComfyUI-SeedVR2_VideoUpscaler",
+  "zdroj": "git",
+  "url": "https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler",
+  "commit": "f7362118d67db1045f4374428a0f5c814c7d0b7a",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Zvětšit fotku, Vylepšit video"
+ },
+ {
+  "nazev": "praveen-tools",
+  "zdroj": "git",
+  "url": "https://github.com/Praveenhalder/praveen-tools",
+  "commit": "df17cf665f67dd3b18b668359c2b89bd8c641856",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Zvětšit fotku"
+ },
+ {
+  "nazev": "ComfyUI-Smart-Upscaler",
+  "zdroj": "git",
+  "url": "https://github.com/HallettVisual/ComfyUI-Smart-Upscaler",
+  "commit": "62c9b2aff0cb5a7c3148369162e054706b35219e",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Zvětšit fotku (chytré zvětšení)"
+ },
+ {
+  "nazev": "ComfyUI-BingImageSelector",
+  "zdroj": "git",
+  "url": "https://github.com/concarne000/ComfyUI-BingImageSelector",
+  "commit": "17aab87ec9bfc162ad0b70feca215a133e4de3fc",
+  "pip": "zamek",
+  "volitelny": true,
+  "karty": "Hledat obrázky na internetu"
+ },
+ {
+  "nazev": "ComfyUI-DLSS5-Enhancer",
+  "zdroj": "git",
+  "url": "https://github.com/Blueforcer/ComfyUI-DLSS5-Enhancer",
+  "commit": "796ed5927a202ba50b5c929cd08e16b365041162",
+  "pip": "zamek",
+  "volitelny": true,
+  "karty": "Zvětšit fotku (DLSS 5, po instalaci install_runtime.py)"
+ },
+ {
+  "nazev": "ComfyUI_Nvidia_VFX_Nodes",
+  "zdroj": "git",
+  "url": "https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes",
+  "commit": "38d790ded00650681fa3645362efe28c8560cf40",
+  "pip": "zamek",
+  "volitelny": true,
+  "karty": "Vylepšit video (RTX), Film ze storyboardu (Doostřit)"
+ },
+ {
+  "nazev": "ComfyUI-KSR-Unofficial",
+  "zdroj": "git",
+  "url": "https://github.com/the-aSak/ComfyUI-KSR-Unofficial",
+  "commit": "d4d6038c91edf41ce6785ab36b848fe557d4c55e",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Zvětšit fotku (Kandinsky ImageSR)"
+ },
+ {
+  "nazev": "ComfyUI-Optical-Realism",
+  "zdroj": "git",
+  "url": "https://github.com/skatardude10/ComfyUI-Optical-Realism",
+  "commit": "565b6b2f57e86f01c159f1fe15214c44f1624f00",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Zvětšit fotku (realistická fotka)"
+ },
+ {
+  "nazev": "ComfyUI_Seed-VC",
+  "zdroj": "git",
+  "url": "https://github.com/billwuhao/ComfyUI_Seed-VC",
+  "commit": "02c0cb8b05121dd9e391b4287c8e28e0eb4e79a4",
+  "pip": "seedvc",
+  "volitelny": false,
+  "karty": "Upravit video (Změnit hlas)"
+ },
+ {
+  "nazev": "ComfyUI-Drama3",
+  "zdroj": "git",
+  "url": "https://github.com/PedroMarinhoDev/ComfyUI-Drama3",
+  "commit": "cb44d7cbbe80f51611153579df58da69ee9dc01f",
+  "pip": "zamek",
+  "volitelny": true,
+  "karty": "Dialogy (hlasy Drama 3)"
+ },
+ {
+  "nazev": "ComfyUI-Inpaint-CropAndStitch",
+  "zdroj": "git",
+  "url": "https://github.com/lquesada/ComfyUI-Inpaint-CropAndStitch",
+  "commit": "6005efc02f7745649118edd89cdd084c2b9bd3ae",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Domalovat, Výměna tváře"
+ },
+ {
+  "nazev": "ComfyUI-AusBoss",
+  "zdroj": "git",
+  "url": "https://github.com/ausboss/ComfyUI-AusBoss",
+  "commit": "234bc7b5d8d0ebc12baf9a0b58fd44a31741a261",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Domalovat (Rozšířit)"
+ },
+ {
+  "nazev": "ComfyUI-PixelDriftFix",
+  "zdroj": "git",
+  "url": "https://github.com/Mozer/ComfyUI-PixelDriftFix",
+  "commit": "acc9bbbbd89a1a333dbf7f691949ffe6fd3e755a",
+  "pip": "bez",
+  "volitelny": false,
+  "karty": "Úprava obrázku, Oprava fotky"
+ },
+ {
+  "nazev": "ComfyUI_essentials",
+  "zdroj": "git",
+  "url": "https://github.com/cubiq/ComfyUI_essentials",
+  "commit": "9d9f4bedfc9f0321c19faf71855e228c93bd0dc9",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Výměna tváře"
+ },
+ {
+  "nazev": "ComfyUI-Impact-Pack",
+  "zdroj": "git",
+  "url": "https://github.com/ltdrdata/ComfyUI-Impact-Pack",
+  "commit": "7185cc86a2552fbc2b50f5d1161c8396055474e6",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Výměna tváře"
+ },
+ {
+  "nazev": "ComfyUI-GGUF",
+  "zdroj": "git",
+  "url": "https://github.com/city96/ComfyUI-GGUF",
+  "commit": "6ea2651e7df66d7585f6ffee804b20e92fb38b8a",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Obrázek (ERNIE, modely v GGUF)"
+ },
+ {
+  "nazev": "MiniMax-H3-Prompt-Rewriter-ComfyUI",
+  "zdroj": "git",
+  "url": "https://github.com/pytraveler/MiniMax-H3-Prompt-Rewriter-ComfyUI",
+  "commit": "e7a1a85cd376a1998e541ea0b824d44e7defdbde",
+  "pip": "zamek",
+  "volitelny": true,
+  "karty": "Vylepšit zadání u videa"
+ },
+ {
+  "nazev": "ComfyUI-llama-cpp_vlm",
+  "zdroj": "git",
+  "url": "https://github.com/lihaoyun6/ComfyUI-llama-cpp_vlm",
+  "commit": "f2209cccb726647640271bd1cea071a570fc62f5",
+  "pip": "zamek",
+  "volitelny": true,
+  "karty": "Vylepšit zadání u obrázků, překlad, návrh záběrů"
+ },
+ {
+  "nazev": "ComfyUI-PocketDuckMix",
+  "zdroj": "nas",
+  "cesta": "server/custom_nodes/ComfyUI-PocketDuckMix",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Film ze storyboardu (hudba, Doostřit)"
+ },
+ {
+  "nazev": "ComfyUI-PocketPrevis",
+  "zdroj": "nas",
+  "cesta": "server/custom_nodes/ComfyUI-PocketPrevis",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Režie scény, Upravit video (Změnit hlas)"
+ },
+ {
+  "nazev": "ComfyUI-H3-AdalnRef2va",
+  "zdroj": "nas",
+  "cesta": "server/custom_nodes/ComfyUI-H3-AdalnRef2va",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Film ze storyboardu (Singularity drží hlas)"
+ },
+ {
+  "nazev": "ComfyUI-PocketPostprodukce",
+  "zdroj": "nas",
+  "cesta": "server/custom_nodes/ComfyUI-PocketPostprodukce",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Film ze storyboardu (Akční střih, Titulky, Ruchy)"
+ },
+ {
+  "nazev": "ComfyUI-H3-NativeAudioLock",
+  "zdroj": "nas",
+  "cesta": "server/custom_nodes/ComfyUI-H3-NativeAudioLock",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Dokončení filmu (Regenerovat 2K)"
+ },
+ {
+  "nazev": "ComfyUI-H3-TesseractOCR",
+  "zdroj": "nas",
+  "cesta": "server/custom_nodes/ComfyUI-H3-TesseractOCR",
+  "pip": "zamek",
+  "volitelny": false,
+  "karty": "Film ze storyboardu (čtení popisků, potřebuje Tesseract)"
+ }
+]

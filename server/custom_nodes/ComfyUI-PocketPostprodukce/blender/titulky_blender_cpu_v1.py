@@ -34,7 +34,6 @@ def lin(hexstr):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c) + (1.0,)
 
 
-
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
 scn.render.engine = "CYCLES"
@@ -81,7 +80,6 @@ def font(path):
 def link(ob):
     scn.collection.objects.link(ob)
     return ob
-
 
 
 MATS = []
@@ -157,7 +155,6 @@ def key_ob(ob, path, frame, value, interp="BEZIER"):
     _set_interp(ob, frame, interp)
 
 
-
 def text_ob(body, fnt, size, m, bevel=0.0, name="T"):
     cu = bpy.data.curves.new(name, "FONT")
     cu.body = body; cu.font = fnt; cu.size = size; cu.align_x = "LEFT"
@@ -211,7 +208,6 @@ def splice_tail(pts, tip, base):
     ang = math.atan2(tip[1], tip[0])
     k = min(range(len(pts)), key=lambda i: abs(math.remainder(math.atan2(pts[i][1], pts[i][0]) - ang, math.tau)))
     n = len(pts)
-
     def walk(step):
         d, i = 0.0, k
         while d < base / 2:
@@ -228,7 +224,6 @@ def splice_tail(pts, tip, base):
         i = (i + 1) % n
     out.append(tip)
     return out
-
 
 
 ONE_LETTER = {"a", "i", "k", "o", "s", "u", "v", "z"}
@@ -332,7 +327,6 @@ def break_lines(ws, cpl, max_lines):
         if not glue_ok(ws, i - 1):
             continue
         a, b = txt(ws[:i]), txt(ws[i:])
-
         score = max(a, b) * 2 + (0 if b >= a else 3) - priorita_zlomu(ws, i - 1) + 40 * (max(a, b) > cpl)
         if best is None or score < best:
             best, bi = score, i
@@ -342,7 +336,6 @@ def break_lines(ws, cpl, max_lines):
     if max_lines > 2 and txt(lines[1]) > cpl:
         lines = [lines[0]] + break_lines(lines[1], cpl, max_lines - 1)
     return lines
-
 
 
 FNT = font(S["font"])
@@ -359,10 +352,6 @@ SAFE = S.get("safe_portrait" if PORTRAIT else "safe_landscape",
              {"top": 0.10, "bottom": 0.12, "left": 0.10, "right": 0.10})
 SAFE_W = W * (1 - SAFE["left"] - SAFE["right"])
 
-
-
-
-
 _SIRKY = {}
 _PROBE_M = mat("probe_sirka", "#FFFFFF")[0]
 
@@ -372,8 +361,6 @@ def sirka_slova(disp):
         ob = text_ob(disp, FNT, SIZE, _PROBE_M, name="sirka")
         bpy.context.view_layer.update()
         xs = [v[0] for v in ob.bound_box]
-
-
         _SIRKY[disp] = max(xs)
         cu = ob.data
         bpy.data.objects.remove(ob)
@@ -392,8 +379,6 @@ def zlom_do_zony(words, cpl, max_lines, okraj):
             lines = break_lines(words, c, ml)
             if sirka_bloku(lines) <= misto:
                 return lines
-
-
     lines, cur = [], []
     for i, w in enumerate(words):
         if cur and sirka_bloku([cur + [w]]) > misto and glue_ok(words, i - 1):
@@ -416,8 +401,6 @@ for li, line in enumerate(SPEC["lines"]):
     for pg in split_pages(ws):
         all_pages.append({"line": li, "words": pg, "speaker": line.get("speaker", "S1"), "bubble": line.get("bubble"),
                           "anchor_y": line.get("anchor_y"), "anchor_x": line.get("anchor_x")})
-
-
 
 _okraj_k = 2 * float(S.get("outline", 0.0))
 if S.get("box"):
@@ -447,22 +430,14 @@ for i, p in enumerate(all_pages):
     p["cps_poznamka"] = None
     znaku = len(" ".join(w["text"] for w in p["words"] if w["text"] not in ("–", "-")))
     if CPS > 0 and znaku / max(t1 - t0, 1e-3) > CPS:
-
         t1 = min(max(t1, t0 + znaku / CPS), p["words"][-1]["t1"] + hold + 1.0)
     t1 = min(t1, strop, t0 + 7.0)
-
-
-
     for c in SPEC.get("cuts", []):
         if t0 < c < t1 and p["words"][-1]["t1"] <= c:
             konec = max(p["words"][-1]["t1"], c - 2.0 / FPS)
             if konec - t0 >= 0.6 + 1.5 / FPS:
                 t1 = konec
             break
-
-
-
-
     MIN_NA_OBRAZE = 0.6 + 1.5 / FPS
     sama = (i == 0 or all_pages[i - 1]["line"] != p["line"]) and \
         (i + 1 >= len(all_pages) or all_pages[i + 1]["line"] != p["line"])
@@ -493,7 +468,6 @@ fr = lambda ms: max(1, int(round(ms / 1000 * FPS)))
 OPACITY_KEYS = []
 
 for pi, p in enumerate(all_pages):
-
     spk_col = p["speaker"] if str(p["speaker"]).startswith("#") and len(str(p["speaker"])) == 7 else SPK.get(p["speaker"], "#FFD23F")
     tint = S.get("speaker_tint", {}).get(p["speaker"])
     base_fill = tint or fill_hex
@@ -504,7 +478,6 @@ for pi, p in enumerate(all_pages):
     lines = zlom_do_zony(p["words"], cpl, int(S.get("max_lines", 2)), okraj)
     page = empty(f"P{pi}")
     objs = []
-
     LH = float(S.get("line_height", 1.2)) * SIZE
     row_meta = []
     for ri, row in enumerate(lines):
@@ -526,7 +499,6 @@ for pi, p in enumerate(all_pages):
     if S.get("box"):
         bx = S["box"]
         fit = min(fit, SAFE_W / (block_w + 2 * bx.get("pad_x", 0.5) * SIZE + bx.get("stripe", 0) * SIZE * 2))
-
     if p["bubble"] and S.get("bubble"):
         cx, cy = p["bubble"]["center"][0] * W, H * (1 - p["bubble"]["center"][1])
     else:
@@ -537,8 +509,6 @@ for pi, p in enumerate(all_pages):
         ay = p["anchor_y"] if p.get("anchor_y") is not None else ANCH["y"]
         if ANCH.get("valign") == "bottom":
             cy = H * (1 - ay) + block_h * fit / 2 + float(S.get("box", {}).get("pad_y", 0)) * SIZE
-
-
             lift = 0.0 if S.get("box") else 0.28 * SIZE * fit + outline
             if shadow and shadow.get("type") == "comp" and not S.get("box"):
                 lift += max(0.0, shadow.get("dy", 0)) * SIZE + shadow.get("blur", 0) * SIZE * 0.5
@@ -548,7 +518,6 @@ for pi, p in enumerate(all_pages):
         else:
             cy = H * (1 - ay)
     page.location = (cx, cy, 0)
-
     word_pivots = []
     for ri, (items, row_w) in enumerate(row_meta):
         base_y = block_h / 2 - CAP_H - ri * LH
@@ -560,8 +529,6 @@ for pi, p in enumerate(all_pages):
             fob = it["fob"]; fob.parent = piv
             fob.location = (left - wcx, -CAP_H / 2, 30)
             objs.append(fob)
-
-
             if shadow and shadow.get("type") == "copy":
                 sh_col = spk_col if shadow.get("color") == "speaker" else shadow.get("color", "#000000")
                 sm_, sd = mat(f"S{pi}_{w['text']}", sh_col, shadow.get("alpha", 1.0), page=pi)
@@ -571,7 +538,6 @@ for pi, p in enumerate(all_pages):
                 objs.append(so)
             it["piv"] = piv
             word_pivots.append(it)
-
     shape_objs = []
     if S.get("box"):
         bx = S["box"]
@@ -590,8 +556,6 @@ for pi, p in enumerate(all_pages):
         a = block_w / 2 * 1.18 + bb.get("pad", 0.55) * SIZE
         b = block_h / 2 * 1.35 + bb.get("pad", 0.55) * SIZE
         fit = min(fit, SAFE_W / (2 * a))
-
-
         ma, mb = a * fit * 1.08 + outline + 1, b * fit * 1.08 + outline + 1
         cx = min(max(cx, W * SAFE["left"] + ma), W * (1 - SAFE["right"]) - ma)
         cy = min(max(cy, H * SAFE["bottom"] + mb), H * (1 - SAFE["top"]) - mb)
@@ -601,7 +565,6 @@ for pi, p in enumerate(all_pages):
         else:
             tx, ty = p["bubble"]["tail"][0] * W, H * (1 - p["bubble"]["tail"][1])
             tip = ((tx - cx) / fit, (ty - cy) / fit)
-
             dist = math.hypot(*tip); edge = (a * b) / math.hypot(b * math.cos(math.atan2(tip[1], tip[0])),
                                                                  a * math.sin(math.atan2(tip[1], tip[0])))
             lim = edge + bb.get("tail_max", 1.2) * SIZE
@@ -612,21 +575,18 @@ for pi, p in enumerate(all_pages):
         bm_, _ = mat(f"Bub{pi}", fillc, 1.0, page=pi)
         bo = poly_ob(pts, bm_, name=f"Bub{pi}")
         bo.parent = page; bo.location = (0, 0, 2); shape_objs.append(bo)
-
     objs += shape_objs
     pages_meta.append({"stranka": pi, "replika": p["line"], "text": " ".join(w["text"] for w in p["words"]),
                        "radky": [" ".join(it["w"]["disp"] for it in items) for items, _ in row_meta],
                        "t0": round(p["t0"], 3), "t1": round(p["t1"], 3), "f0": p["f0"], "f1": p["f1"],
                        "fit": round(fit, 4), "cps_poznamka": p.get("cps_poznamka"),
                        "stred_px": [round(cx, 1), round(H - cy, 1)]})
-
     f0, f1 = p["f0"], p["f1"]
     for o in objs:
         key_ob(o, "hide_render", 1, True, "CONSTANT")
         key_ob(o, "hide_render", f0, False, "CONSTANT")
         key_ob(o, "hide_render", f1 + 1, True, "CONSTANT")
     visible_ranges.append((f0, f1))
-
     sc = lambda v: (v * fit, v * fit, 1.0)
     key_ob(page, "scale", f0, sc(1.0))
     it_, ot_ = anim_in.get("type"), anim_out.get("type")
@@ -646,14 +606,12 @@ for pi, p in enumerate(all_pages):
     if ot_ == "shrink":
         key_ob(page, "scale", max(f0 + n_in + 1, f1 - n_out), sc(1.0))
         key_ob(page, "scale", f1, sc(0.2))
-
     if it_ in ("fade", "fade_up"):
         OPACITY_KEYS += [(f0, 0.0), (f0 + n_in, 1.0)]
     else:
         OPACITY_KEYS += [(f0, 1.0)]
     if ot_ == "fade" and f1 - n_out > f0 + n_in:
         OPACITY_KEYS += [(f1 - n_out, 1.0), (f1, 0.0)]
-
     wt = word_anim.get("type", "none")
     for k, it in enumerate(word_pivots):
         w = it["w"]; piv = it["piv"]; fd = it["fd"]
@@ -686,7 +644,6 @@ for pi, p in enumerate(all_pages):
             key(fd["color"], f0, lin(S.get("dim", "#8A8A8A")))
             key(fd["color"], wf0, lin(S.get("dim", "#8A8A8A")))
             key(fd["color"], wf0 + 3, lin(base_fill))
-
 
 tree = bpy.data.node_groups.new("Titulky", "CompositorNodeTree")
 tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
@@ -750,7 +707,6 @@ for f, v in sorted(OPACITY_KEYS):
 cur = over(rgb_node("#000000", 0.0), cur, op.outputs[0])
 L(cur, go.inputs[0])
 
-
 os.makedirs(OUT, exist_ok=True)
 with open(os.path.join(OUT, "pages.json"), "w", encoding="utf-8") as _f:
     json.dump(pages_meta, _f, ensure_ascii=False, indent=1)
@@ -764,7 +720,6 @@ if STILL is not None:
     print("still ->", scn.render.filepath)
 else:
     fdir = os.path.join(OUT, "frames"); os.makedirs(fdir, exist_ok=True)
-
     rng = sorted(visible_ranges); merged = []
     for a, b in rng:
         if merged and a <= merged[-1][1] + 1:

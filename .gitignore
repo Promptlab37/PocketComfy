@@ -47,3 +47,11 @@ keystore/
 
 # Screenshoty do README jsou soucasti repa
 !docs/screenshoty/*.png
+
+# PC část (pc/): závislosti a sestavené soubory webu a jádra
+node_modules/
+pc/webui/dist/
+pc/artefakty/
+pc/dist/
+__pycache__/
+*.pyc

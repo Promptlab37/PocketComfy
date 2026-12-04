@@ -67,45 +67,19 @@ fun H3ImageLoraSection(vm: MainViewModel, scene: H3ImageScene) {
 }
 
 @Composable
-fun LtxLoraSection(vm: MainViewModel, scene: LtxScene) {
-    val catalog by vm.editLoras.collectAsStateWithLifecycle()
-    val server by vm.server.collectAsStateWithLifecycle()
-    LaunchedEffect(server) { vm.refreshEditLoras() }
-
-    for (slot in 0 until scene.mistLor) key(slot) {
-        val jinde = scene.vsechnyLory.map { it.name } - scene.loraNa(slot).name
-        ModelLoraSection(
-            "LTX 2.5", scene.loraNa(slot),
-            catalog.copy(files = catalog.files.filter { it.name !in jinde }),
-            compatibility = { LtxLoras.compatibility(it) },
-            serad = { LtxLoras.serad(it) },
-            poznamka = { LtxLoras.poznamka(it) },
-            refresh = { vm.refreshEditLoras(force = true) },
-            select = { name, confirmed -> vm.setLtxLora(slot, name, confirmed) },
-            strength = { vm.setLtxLoraStrength(slot, it) },
-            title = if (slot == 0) t("LoRA pro %s").format("LTX 2.5") else t("Další LoRA"),
-        )
-    }
-}
-
-@Composable
 private fun ModelLoraSection(
     modelName: String, selected: EditLora, catalog: MainViewModel.EditLoraCatalog,
     compatibility: (EditLoraFile) -> LoraCompatibility, refresh: () -> Unit,
     select: (String, Boolean) -> Unit, strength: (Float) -> Unit,
     title: String = t("LoRA pro %s").format(modelName),
-    serad: (List<EditLoraFile>) -> List<EditLoraFile> = { it },
-    poznamka: (EditLoraFile) -> String = { "" },
 ) {
     var confirm by remember(modelName) { mutableStateOf<String?>(null) }
-    val matching = serad(catalog.files.filter { compatibility(it) == LoraCompatibility.MATCH })
+    val matching = catalog.files.filter { compatibility(it) == LoraCompatibility.MATCH }
     val unclassified = catalog.files.filter { compatibility(it) == LoraCompatibility.UNKNOWN }
 
     val volby = matching.map { f ->
-        val note = poznamka(f)
 
-        LoraVolba(f.name, poznamka = note.ifBlank { cz.promptlab.h3video.data.LoraOdAutora.popis(f.metadata).orEmpty() },
-            varovani = note.isNotBlank())
+        LoraVolba(f.name, poznamka = cz.promptlab.h3video.data.LoraOdAutora.popis(f.metadata).orEmpty())
     } + unclassified.mapIndexed { i, f ->
         LoraVolba(f.name, poznamka = t("neoznačený model"), varovani = true, oddelit = i == 0)
     }

@@ -39,7 +39,6 @@ def hex_lin(h):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 
 
-
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
 sc = bpy.context.scene
@@ -65,7 +64,6 @@ except Exception:
 sc.render.image_settings.file_format = "PNG"
 sc.render.image_settings.color_mode = "RGBA"
 sc.view_settings.view_transform = "Standard"
-
 
 U = 100.0
 cam_d = bpy.data.cameras.new("cam"); cam_d.type = "ORTHO"; cam_d.ortho_scale = max(W, H) / U
@@ -100,7 +98,6 @@ def text_obj(txt, m1, m2, vel):
     return o
 
 
-
 VEL = SIZE_PX / U
 MAX_W = W * (1 - ZONA["left"] - ZONA["right"]) / U * 0.98
 MEZERA = MEZERA_EM * VEL
@@ -109,7 +106,6 @@ slova = []
 for li, L in enumerate(SPEC["lines"]):
     for w in L["words"]:
         slova.append((li, w, w["text"].upper() if UPPER else w["text"]))
-
 
 mer = {}
 for _, _, t in slova:
@@ -120,7 +116,6 @@ bpy.context.view_layer.update()
 sirka = {t: o.dimensions.x for t, o in mer.items()}
 for o in mer.values():
     bpy.data.objects.remove(o, do_unlink=True)
-
 nej = max(sirka.values()) if sirka else 1.0
 FIT = min(1.0, MAX_W / max(nej, 1e-6))
 if FIT < 1.0:
@@ -146,7 +141,6 @@ for li in range(len(SPEC["lines"])):
             stranky.append({"line": li, "words": cur}); cur = []
     if cur:
         stranky.append({"line": li, "words": cur})
-
 oprav = []
 for p in stranky:
     sir = sum(sirka[t] for _, t in p["words"]) + MEZERA * (len(p["words"]) - 1)
@@ -162,8 +156,6 @@ for i, p in enumerate(stranky):
     t1 = p["words"][-1][0]["t1"]
     dalsi = stranky[i + 1]["words"][0][0]["t0"] if i + 1 < len(stranky) else NFRAMES / FPS
     konec = min(max(t1 + HOLD, t0 + MIN_DUR), dalsi)
-
-
     MIN_NA_OBRAZE = 0.6 + 2.5 / FPS
     sama = (i == 0 or stranky[i - 1]["line"] != p["line"]) and \
         (i + 1 >= len(stranky) or stranky[i + 1]["line"] != p["line"])
@@ -183,7 +175,6 @@ for i, p in enumerate(stranky):
     p["f1"] = min(NFRAMES, max(p["f0"], F(konec) - 1))
     if i > 0 and p["f0"] <= stranky[i - 1]["f1"]:
         stranky[i - 1]["f1"] = p["f0"] - 1
-
 
 Y = (0.5 - float(KOTVA.get("y", 0.6))) * H / U
 

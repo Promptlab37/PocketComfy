@@ -1,0 +1,171 @@
+/* VYGENEROVÁNO skriptem skripty/z_appky.mjs z app/…/ui/theme/Theme.kt — needitovat ručně. */
+/* Každý vzhled appky = jedna sada proměnných na <html data-vzhled="…">; výchozí platí i bez atributu. */
+:root,
+:root[data-vzhled="SALVEJ"] {
+  --barva-pozadi: #121614;
+  --barva-plocha1: #1a201d;
+  --barva-plocha2: #151a17;
+  --barva-obrys: #2b332f;
+  --barva-primarni: #9bd1b0;
+  --barva-akcent: #b7e3c8;
+  --barva-text-hi: #ecf1ee;
+  --barva-text-mid: #b1bdb6;
+  --barva-text-low: #8a968f;
+  --barva-na-akcentu: #0f1d15;
+  --barva-popisek: #ecf1ee;
+  --prechod-cta: linear-gradient(to bottom right, #9bd1b0, #9bd1b0);
+  /* Kontrast písma na přechodu ≥ 4,5 : 1 (nejslabší clona, není potřeba). */
+  --cta-clona: linear-gradient(transparent, transparent);
+  --zare: none;
+  --pismo-nadpis: "Unbounded", "Manrope", sans-serif;
+  --pismo-text: "Manrope", system-ui, sans-serif;
+  --nadpis-sekce-pismo: var(--pismo-text);
+  --nadpis-sekce-velikost: 13.5px;
+  --nadpis-sekce-tloustka: 600;
+  --nadpis-sekce-rozestup: 0.01em;
+  --nadpis-sekce-verzalky: none;
+}
+:root[data-vzhled="AURORA"] {
+  --barva-pozadi: #070814;
+  --barva-plocha1: #13142a;
+  --barva-plocha2: #0e0f20;
+  --barva-obrys: #2a2b45;
+  --barva-primarni: #fd79a8;
+  --barva-akcent: #7ef4f0;
+  --barva-text-hi: #f4f2ff;
+  --barva-text-mid: #c4c0dd;
+  --barva-text-low: #9a97b8;
+  --barva-na-akcentu: #ffffff;
+  --barva-popisek: #7ef4f0;
+  --prechod-cta: linear-gradient(to bottom right, #6c5ce7, #d13f77, #0b8783);
+  /* Kontrast písma na přechodu ≥ 4,5 : 1 (nejslabší clona, alfa 0.02). */
+  --cta-clona: linear-gradient(rgb(0 0 0 / 0.02), rgb(0 0 0 / 0.02));
+  --zare: radial-gradient(110vw circle at 50% -12%, rgb(108 92 231 / 0.549), transparent), radial-gradient(110vw circle at 110% 40%, rgb(253 121 168 / 0.22), transparent), radial-gradient(110vw circle at -20% 90%, rgb(0 206 201 / 0.278), transparent);
+  --pismo-nadpis: "Unbounded", "Manrope", sans-serif;
+  --pismo-text: "Manrope", system-ui, sans-serif;
+  --nadpis-sekce-pismo: "JetBrains Mono", ui-monospace, monospace;
+  --nadpis-sekce-velikost: 12px;
+  --nadpis-sekce-tloustka: 500;
+  --nadpis-sekce-rozestup: 0.16em;
+  --nadpis-sekce-verzalky: uppercase;
+}
+:root[data-vzhled="NEON"] {
+  --barva-pozadi: #09090b;
+  --barva-plocha1: #111113;
+  --barva-plocha2: #0d0d0f;
+  --barva-obrys: #232326;
+  --barva-primarni: #a3e635;
+  --barva-akcent: #a3e635;
+  --barva-text-hi: #f4f5f2;
+  --barva-text-mid: #b9bcb3;
+  --barva-text-low: #8c9086;
+  --barva-na-akcentu: #0b1204;
+  --barva-popisek: #a3e635;
+  --prechod-cta: linear-gradient(to bottom right, #a3e635, #a3e635);
+  /* Kontrast písma na přechodu ≥ 4,5 : 1 (nejslabší clona, není potřeba). */
+  --cta-clona: linear-gradient(transparent, transparent);
+  --zare: radial-gradient(110vw circle at 100% 0%, rgb(163 230 53 / 0.122), transparent);
+  --pismo-nadpis: "Unbounded", "Manrope", sans-serif;
+  --pismo-text: "Manrope", system-ui, sans-serif;
+  --nadpis-sekce-pismo: "JetBrains Mono", ui-monospace, monospace;
+  --nadpis-sekce-velikost: 12px;
+  --nadpis-sekce-tloustka: 500;
+  --nadpis-sekce-rozestup: 0.16em;
+  --nadpis-sekce-verzalky: uppercase;
+}
+:root[data-vzhled="SMARAGD"] {
+  --barva-pozadi: #0a110e;
+  --barva-plocha1: #111c17;
+  --barva-plocha2: #0c1511;
+  --barva-obrys: #1e3329;
+  --barva-primarni: #10b981;
+  --barva-akcent: #6ee7b7;
+  --barva-text-hi: #eef6f1;
+  --barva-text-mid: #b3c7bc;
+  --barva-text-low: #87a194;
+  --barva-na-akcentu: #04130d;
+  --barva-popisek: #6ee7b7;
+  --prechod-cta: linear-gradient(to bottom right, #34d399, #2dd4bf);
+  /* Kontrast písma na přechodu ≥ 4,5 : 1 (nejslabší clona, není potřeba). */
+  --cta-clona: linear-gradient(transparent, transparent);
+  --zare: radial-gradient(110vw circle at 85% -10%, rgb(16 185 129 / 0.259), transparent), radial-gradient(110vw circle at -10% 105%, rgb(0 206 201 / 0.141), transparent);
+  --pismo-nadpis: "Unbounded", "Manrope", sans-serif;
+  --pismo-text: "Manrope", system-ui, sans-serif;
+  --nadpis-sekce-pismo: "JetBrains Mono", ui-monospace, monospace;
+  --nadpis-sekce-velikost: 12px;
+  --nadpis-sekce-tloustka: 500;
+  --nadpis-sekce-rozestup: 0.16em;
+  --nadpis-sekce-verzalky: uppercase;
+}
+:root[data-vzhled="KLIDNA"] {
+  --barva-pozadi: #121218;
+  --barva-plocha1: #1a1a22;
+  --barva-plocha2: #15151c;
+  --barva-obrys: #2c2b38;
+  --barva-primarni: #a29bfe;
+  --barva-akcent: #c9c2ff;
+  --barva-text-hi: #edecf3;
+  --barva-text-mid: #b3b1c4;
+  --barva-text-low: #8f8da3;
+  --barva-na-akcentu: #16132e;
+  --barva-popisek: #edecf3;
+  --prechod-cta: linear-gradient(to bottom right, #a29bfe, #a29bfe);
+  /* Kontrast písma na přechodu ≥ 4,5 : 1 (nejslabší clona, není potřeba). */
+  --cta-clona: linear-gradient(transparent, transparent);
+  --zare: none;
+  --pismo-nadpis: "Unbounded", "Manrope", sans-serif;
+  --pismo-text: "Manrope", system-ui, sans-serif;
+  --nadpis-sekce-pismo: var(--pismo-text);
+  --nadpis-sekce-velikost: 13.5px;
+  --nadpis-sekce-tloustka: 600;
+  --nadpis-sekce-rozestup: 0.01em;
+  --nadpis-sekce-verzalky: none;
+}
+:root[data-vzhled="NEBULA"] {
+  --barva-pozadi: #0b0b14;
+  --barva-plocha1: #15152a;
+  --barva-plocha2: #10101f;
+  --barva-obrys: #2b2a4a;
+  --barva-primarni: #6c5ce7;
+  --barva-akcent: #00cec9;
+  --barva-text-hi: #f2f1f8;
+  --barva-text-mid: #b8b6cb;
+  --barva-text-low: #8e8ca6;
+  --barva-na-akcentu: #ffffff;
+  --barva-popisek: #a29bfe;
+  --prechod-cta: linear-gradient(to bottom right, #6c5ce7, #5b6cf0, #0b8783);
+  /* Kontrast písma na přechodu ≥ 4,5 : 1 (nejslabší clona, alfa 0.03). */
+  --cta-clona: linear-gradient(rgb(0 0 0 / 0.03), rgb(0 0 0 / 0.03));
+  --zare: radial-gradient(110vw circle at 85% -10%, rgb(108 92 231 / 0.278), transparent), radial-gradient(110vw circle at -10% 105%, rgb(0 206 201 / 0.122), transparent);
+  --pismo-nadpis: "Unbounded", "Manrope", sans-serif;
+  --pismo-text: "Manrope", system-ui, sans-serif;
+  --nadpis-sekce-pismo: "JetBrains Mono", ui-monospace, monospace;
+  --nadpis-sekce-velikost: 12px;
+  --nadpis-sekce-tloustka: 500;
+  --nadpis-sekce-rozestup: 0.16em;
+  --nadpis-sekce-verzalky: uppercase;
+}
+:root[data-vzhled="PUVODNI"] {
+  --barva-pozadi: #07070c;
+  --barva-plocha1: #12121b;
+  --barva-plocha2: #1b1b27;
+  --barva-obrys: #2a2a3a;
+  --barva-primarni: #7c5cff;
+  --barva-akcent: #22d3ee;
+  --barva-text-hi: #ececf5;
+  --barva-text-mid: #9e9eb4;
+  --barva-text-low: #8b8ba3;
+  --barva-na-akcentu: #ffffff;
+  --barva-popisek: #ececf5;
+  --prechod-cta: linear-gradient(to bottom right, #7c5cff, #22d3ee);
+  /* Kontrast písma na přechodu ≥ 4,5 : 1 (nejslabší clona, alfa 0.39). */
+  --cta-clona: linear-gradient(rgb(0 0 0 / 0.39), rgb(0 0 0 / 0.39));
+  --zare: none;
+  --pismo-nadpis: system-ui, sans-serif;
+  --pismo-text: system-ui, sans-serif;
+  --nadpis-sekce-pismo: var(--pismo-text);
+  --nadpis-sekce-velikost: 13.5px;
+  --nadpis-sekce-tloustka: 600;
+  --nadpis-sekce-rozestup: 0.01em;
+  --nadpis-sekce-verzalky: none;
+}

@@ -86,9 +86,14 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                     value = server,
                     onValueChange = { vm.setServer(it) },
                     placeholder = AppSettings.DEFAULT_SERVER
-                        .ifBlank { "http://192.168.1.23:8188" },
+                        .ifBlank { "http://100.x.y.z:8197" },
                     minHeight = 58.dp,
                     singleLine = true,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    t("Adresu pro appku najdeš na počítači ve webu PocketComfy (http://127.0.0.1:8197) v Nastavení."),
+                    style = MaterialTheme.typography.bodySmall, color = TextLow
                 )
 
                 if (AppSettings.SUGGESTED.isNotEmpty()) {
@@ -244,6 +249,15 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                                         Toast.makeText(ctx, t("Zkopírováno"), Toast.LENGTH_SHORT).show()
                                     }
                                 }
+
+                                if (r.missingModels.isNotEmpty()) {
+                                    Spacer(Modifier.height(10.dp))
+                                    OutlineButton(
+                                        t(cz.promptlab.h3video.comfy.ModelyServeru.NABIDKA_CHYBI),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = Cyan,
+                                    ) { vm.otevriModely() }
+                                }
                             }
                         }
                     }
@@ -391,6 +405,13 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 
         KartyVAplikaci(vm)
 
+        SectionCard(
+            title = t(cz.promptlab.h3video.comfy.ModelyServeru.NAZEV),
+            stav = t(cz.promptlab.h3video.comfy.ModelyServeru.POPIS_NASTAVENI),
+        ) {
+            OutlineButton(t("Otevřít"), modifier = Modifier.fillMaxWidth(), color = Cyan) { vm.otevriModely() }
+        }
+
         SkladaciSekce(
             title = t("Aplikace"),
             souhrn = t("Jazyk, výběr fotek, ukládání, navigace"),
@@ -451,6 +472,42 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                 LaunchedEffect(server) { vm.overDoplnkovyPrepisovac() }
             }
 
+            val claudePise by vm.claudePise.collectAsStateWithLifecycle()
+            val claudeOveruje by vm.claudeOveruje.collectAsStateWithLifecycle()
+            SectionCard(
+                title = t("Storyboard a prompty píše Claude"),
+                stav = if (claudeOveruje) t("Ověřuji Claude Code na počítači…") else t(cz.promptlab.h3video.data.ClaudePisar.POPIS),
+                trailing = {
+                    Switch(
+                        checked = claudePise,
+                        enabled = !claudeOveruje,
+                        onCheckedChange = { vm.setClaudePise(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Violet,
+                            uncheckedTrackColor = Surface2,
+                            uncheckedBorderColor = Outline1,
+                        )
+                    )
+                }
+            ) {}
+
+            val claudePokyny by vm.claudePokyny.collectAsStateWithLifecycle()
+            SectionCard(
+                title = t(cz.promptlab.h3video.data.ClaudePisar.POKYNY_NAZEV),
+                stav = t(cz.promptlab.h3video.data.ClaudePisar.POKYNY_POPIS),
+            ) {
+                DarkTextField(
+                    value = claudePokyny,
+                    onValueChange = { vm.setClaudePokyny(it) },
+                    placeholder = t(cz.promptlab.h3video.data.ClaudePisar.POKYNY_NAZEV),
+                    minHeight = 96.dp,
+                    rostouci = true,
+                    maxHeight = 220.dp,
+                    onClear = { vm.setClaudePokyny("") },
+                    diktat = false,
+                )
+            }
 
             val doplnekNaServeru by vm.doplnkovyPrepisovacNaServeru.collectAsStateWithLifecycle()
             if (doplnekNaServeru) {

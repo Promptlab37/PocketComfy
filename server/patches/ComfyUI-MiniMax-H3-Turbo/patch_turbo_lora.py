@@ -1,14 +1,3 @@
-# -*- coding: utf-8 -*-
-"""Oprava ComfyUI-MiniMax-H3-Turbo (Larryvrh, Apache-2.0, commit 4274783) pro LoRA v jiných formátech.
-
-Použití:  python patch_turbo_lora.py "<ComfyUI>/custom_nodes/ComfyUI-MiniMax-H3-Turbo/__init__.py"
-Po aktualizaci balíku přes Manager spustit znovu a restartovat ComfyUI. Skript je idempotentní a před úpravou
-uloží zálohu __init__.py.zaloha_pred_opravou.
-
-Uzel MiniMaxH3TurboLoRA bez opravy tiše nepoužije LoRA s klíči "diffusion_model." (Turbo 8step v1.0,
-Realističtější podání), ve formátu kohya "lora_unet_" (Detaily), LoKr/LoHa a LoRA s diff klíči (Eros Max):
-v logu je "0 bypass adapters" a video vznikne bez nich. Oprava je změna souboru podle Apache-2.0, čl. 4(b).
-"""
 import json
 import shutil
 import sys

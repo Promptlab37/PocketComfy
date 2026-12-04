@@ -1,0 +1,15 @@
+{
+ "repo": "https://github.com/Promptlab37/higgs-audio-studio-webui.git",
+ "commit": "1b3703dc4841408f8089b7d4cf12988f167c2543",
+ "python_minimum": "3.12",
+ "torch_index": "https://download.pytorch.org/whl/cu128",
+ "requirements": "manifest/higgs-requirements.txt",
+ "constraints": "manifest/higgs-constraints.txt",
+ "model": {
+  "repo": "bosonai/higgs-audio-v3-tts-4b",
+  "cil": "higgs/models/higgs-audio-v3-tts-4b"
+ },
+ "asr": "faster-whisper si large-v3 stáhne sám při prvním použití do higgs/models/whisper (HIGGS_ASR_CACHE)",
+ "poznamka": "Studio: run.py --no-browser, port 7860, HIGGS_QUANTIZE=int8 (~5 GB VRAM), HIGGS_NO_PHONE=1; spouští ho přímo spouštěč serveru (launcher/spoustec_sluzby.py, /higgs/start); run.py je ve veřejném repu ve složce app/",
+ "pozn_repo": "Verejne repo Higgs Audio Studio (webui), pripnuto na commit z 2026-09-11. Instalace hlasu z neho na ciste instalaci zatim neoverena."
+}

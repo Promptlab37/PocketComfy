@@ -10,7 +10,6 @@ object RunModel {
         "UNETLoader" to "unet_name",
         "UnetLoaderGGUF" to "unet_name",
         "CheckpointLoaderSimple" to "ckpt_name",
-        "LTXVLoader" to "ckpt_name",
     )
 
     fun zGrafu(wf: JSONObject?): Pair<String, String> {
@@ -56,7 +55,6 @@ object RunModel {
             "minimax_h3_ref2va" in s -> "MiniMax H3 (reference)"
             "minimax_h3_image" in s -> "MiniMax H3 Image"
             "minimax_h3" in s || "minimax-h3" in s -> "MiniMax H3"
-            "ltx" in s -> "LTX 2.5"
             "dancer" in s -> "Wan 2.2 Dancer"
             "wan_animate_2" in s -> "Wan-Animate 2"
             "wan" in s -> "Wan"

@@ -15,6 +15,20 @@
 | PdfBox-Android | Apache License 2.0 | https://github.com/TomRoush/PdfBox-Android |
 | JSON-java (org.json) | Public Domain | https://github.com/stleary/JSON-java |
 
+## Bundled in the PC part (`pc/`, `server/`)
+
+| Component | Licence | Source |
+|---|---|---|
+| Fonts Unbounded, Manrope, JetBrains Mono in `pc/webui/public/pisma` | SIL Open Font License 1.1 | `pc/webui/public/pisma/licence_pisma_OFL.txt` |
+| Core service JAR (`pocketcomfy-core-server.jar`, release artefact): Kotlin standard library, kotlinx.coroutines, OkHttp, JSON-java | Apache License 2.0 / Public Domain | see the table above |
+
+Installed by the PC installer from their original sources (not included in this repository): ComfyUI (GPL-3.0), the
+node packages listed in `pc/manifest/custom_nodes.json` (each under its own licence), Python packages from
+`pc/manifest/requirements-lock.txt`, Eclipse Temurin JRE 21 (GPL-2.0 with Classpath Exception), uv (Apache-2.0 / MIT),
+MinGit (GPL-2.0) and the web interface's npm dependencies from `pc/webui/package-lock.json` (React, React Router,
+TanStack Query, lucide-react: MIT / ISC) when you build it yourself. The built web interface in the release artefact
+contains React, React Router, TanStack Query and lucide-react (MIT / ISC).
+
 Full text of the Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0.txt
 Full text of the MIT License as used by Comfy Org: https://github.com/Comfy-Org/workflow_templates/blob/main/LICENSE
 

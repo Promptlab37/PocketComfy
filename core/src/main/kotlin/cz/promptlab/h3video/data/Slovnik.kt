@@ -189,58 +189,15 @@ object Slovnik {
         "Tvář" to "Face",
         "Zvětšit" to "Upscale",
         "Hudba" to "Music",
-        "LTX 2.5" to "LTX 2.5",
-        "LTX" to "LTX",
-        "Video ze zadání, z fotky nebo na hotový zvuk — s nativním zvukem" to "Video from a prompt, a photo or an existing audio file — with native sound",
         "Co se dělá" to "What to do",
-        "Jeden model, tři způsoby zadání" to "One model, three ways to feed it",
         "Z textu" to "From text",
-        "Jen z popisu. Zvuk k tomu model vymyslí sám" to "From the description alone. The model invents the sound too",
         "Z obrázku" to "From a photo",
-        "Rozhýbe fotku a dodá k ní zvuk" to "Animates the photo and adds sound",
-        "Ze zvuku" to "From audio",
-        "Fotka mluví na tvůj zvuk — délka sedí přesně na něj" to "The photo speaks over your audio — the length matches it exactly",
         "Délka" to "Length",
-        "Kolik sekund má video trvat" to "How many seconds the video should last",
-        "%d snímků při %d fps" to "%d frames at %d fps",
-        "Co je vidět A co je slyšet — anglicky" to "What is seen AND what is heard — in English",
-        "A rainy night street, neon signs, distant traffic and rain on metal…" to "A rainy night street, neon signs, distant traffic and rain on metal…",
-        "Napiš i to, co má být slyšet — hlas, ruch, hudbu. " to "Describe what should be heard too — voice, ambience, music. ",
-        "Model skládá obraz a zvuk zároveň." to "The model builds picture and sound together.",
         "trénovaná na Turbu" to "trained on Turbo",
         "trénovaná na Base" to "trained on Base",
-        "Video ze zvuku" to "Video from audio",
-        "Ze zvuku" to "From audio",
-        "LTX 2.5 — fotka mluví na tvůj zvuk, délka sedí přesně" to "LTX 2.5 — a photo speaks over your audio, length matches exactly",
-        "Na výšku (9:16)" to "Portrait (9:16)",
-        "Na šířku (16:9)" to "Landscape (16:9)",
-        "Čtverec (1:1)" to "Square (1:1)",
-        "Na výšku (3:4)" to "Portrait (3:4)",
-        "Vyber fotku, ze které video začne." to "Pick the photo the video starts from.",
-        "Vyber zvuk, na který se bude mluvit." to "Pick the audio to speak over.",
-        "Popiš scénu — kdo je v záběru a co dělá." to "Describe the scene — who is on camera and what they do.",
-        "Délku videa určuje zvuk — model ji nemá jak useknout." to "The audio sets the length — the model cannot cut it short.",
-        "Zvuk je delší než 20 s. Běh poroste do desítek minut, " to "The audio is longer than 20 s. The run will take tens of minutes ",
-        "protože se model nevejde do paměti grafiky celý." to "because the model does not fit in the GPU memory in one piece.",
-        "Popis piš anglicky — model je učený na anglické popisky." to "Write the description in English — the model was trained on English captions.",
-        "První snímek videa — z něj se bere podoba i prostředí." to "The first frame — it sets both the likeness and the setting.",
-        "První snímek videa — z něj se bere podoba i prostředí" to "The first frame — it sets both the likeness and the setting",
-        "Fotka prvního snímku" to "First frame photo",
         "Zvuk" to "Audio",
-        "Řeč nebo zpěv — video se na něj napasuje" to "Speech or singing — the video is fitted to it",
-        "Vybrat zvuk" to "Pick audio",
-        "Vybrat jiný" to "Pick another",
-        "Odebrat zvuk" to "Remove audio",
-        "Délka %.1f s → %d snímků při %d fps" to "Length %.1f s → %d frames at %d fps",
-        "Zvuk se nepodařilo načíst. Zkus jiný soubor." to "The audio could not be loaded. Try another file.",
         "Z toho souboru nejde přečíst délka zvuku. Zkus MP3 nebo WAV." to "The length cannot be read from that file. Try MP3 or WAV.",
-        "Délku videa určuje tenhle soubor — model ji nemá jak useknout." to "This file sets the length — the model cannot cut it short.",
         "Scéna" to "Scene",
-        "Co je v záběru a co se děje — anglicky" to "What is on camera and what happens — in English",
-        "A news anchor in a dark blue studio speaks to the camera…" to "A news anchor in a dark blue studio speaks to the camera…",
-        "Tvar obrazu" to "Frame shape",
-        "Poměr stran hotového videa" to "Aspect ratio of the finished video",
-        "Vygenerovat video ze zvuku" to "Generate video from audio",
         "Z textu, obrázků i referencí, klíčové snímky a prodloužení" to
             "From text, images or references; keyframes and extension",
         "Postavy z fotek řeknou, co napíšeš" to "Characters from photos say what you type",
@@ -324,16 +281,41 @@ object Slovnik {
         "Spojení a odeslání fotky" to "Connecting and uploading the photo",
 
         "Vítej v PocketComfy" to "Welcome to PocketComfy",
-        "Appka je klient pro tvůj vlastní ComfyUI server — všechno se " to
-            "This app is a client for your own ComfyUI server — everything is ",
-        "generuje na tvém počítači, nikam jinam se nic neposílá." to
-            "generated on your own PC and nothing is sent anywhere else.",
-        "Zadej adresu počítače, na kterém ComfyUI běží. Musí být " to
-            "Enter the address of the PC running ComfyUI. It has to be ",
-        "spuštěné s parametrem --listen 0.0.0.0 a telefon musí být " to
-            "started with --listen 0.0.0.0 and the phone has to be on ",
-        "na stejné síti nebo VPN (např. Tailscale)." to
-            "the same network or VPN (e.g. Tailscale).",
+        "Appka je ovládání pro tvůj počítač — všechno se generuje na " to
+            "This app is a remote control for your PC — everything is generated on ",
+        "tvé grafické kartě, nikam jinam se nic neposílá." to
+            "your own graphics card and nothing is sent anywhere else.",
+        "1. Na počítači s grafikou NVIDIA nainstaluj PocketComfy " to
+            "1. Install PocketComfy on a PC with an NVIDIA graphics card ",
+        "(návod: github.com/Promptlab37/PocketComfy)." to
+            "(guide: github.com/Promptlab37/PocketComfy).",
+        "2. Na počítači i v telefonu zapni Tailscale přihlášený stejným " to
+            "2. Turn on Tailscale on the PC and on the phone, signed in with the same ",
+        "účtem — pak appka funguje doma i na cestách." to
+            "account — then the app works at home and on the go.",
+        "3. Sem vlož adresu pro appku. Najdeš ji na počítači ve webu " to
+            "3. Paste the address for the app here. You will find it on the PC in the PocketComfy ",
+        "PocketComfy (http://127.0.0.1:8197) v Nastavení; stačí i samotná IP " to
+            "web (http://127.0.0.1:8197) under Settings; the bare Tailscale IP also works, ",
+        "z Tailscale, port appka dohledá." to
+            "the app finds the port by itself.",
+        "PocketComfy na počítači odpovídá." to "PocketComfy on the PC is responding.",
+        "PocketComfy na počítači odpovídá. ComfyUI se teprve zapíná " +
+            "(po zapnutí počítače to trvá pár minut) – appka na něj při " +
+            "první úloze počká sama." to
+            "PocketComfy on the PC is responding. ComfyUI is still starting " +
+            "(it takes a few minutes after the PC boots) – the app will wait for it " +
+            "on the first job.",
+        "Počítač neodpovídá.\n\nZkontroluj, že počítač je zapnutý a že na " +
+            "něm i v telefonu běží Tailscale (přihlášený stejným účtem). " +
+            "Adresu pro appku najdeš na počítači ve webu PocketComfy " +
+            "(http://127.0.0.1:8197) v Nastavení. Používáš samotné ComfyUI " +
+            "bez PocketComfy? Musí běžet s parametrem --listen 0.0.0.0." to
+            "The PC is not responding.\n\nCheck that the PC is switched on and that Tailscale " +
+            "runs on it and on the phone (signed in with the same account). " +
+            "You will find the address for the app on the PC in the PocketComfy web " +
+            "(http://127.0.0.1:8197) under Settings. Using plain ComfyUI " +
+            "without PocketComfy? It has to run with --listen 0.0.0.0.",
         "Zkouším spojení…" to "Testing the connection…",
         "Otestovat spojení" to "Test connection",
         "  Připojuji se…" to "  Connecting…",
@@ -1020,23 +1002,6 @@ object Slovnik {
         "Napiš ho, jen když tam má být něco konkrétního." to
             "Write one only when something specific belongs there.",
 
-        "✨ Vylepšit (LTX)" to "✨ Improve (LTX)",
-        "Nejdřív napiš aspoň pár slov o tom, co má být vidět." to
-            "Write a few words about what should be on screen first.",
-        "Oba napíšou dlouhý popis záběru: velikost záběru, pohyb " to
-            "Both write a long shot description: shot size, camera ",
-        "kamery a zvuk vpletený do děje. Odvázaný nic nezjemňuje." to
-            "motion and sound woven into the action. The unfiltered one softens nothing.",
-        "Oba napíšou dlouhý popis záběru i s pohybem kamery. " to
-            "Both write a long shot description including camera motion. ",
-        "Zvuk máš svůj, takže ho nevymýšlejí — popíšou, co je z něj vidět." to
-            "The soundtrack is yours, so they do not invent it — they describe what is visible in it.",
-        "pro 2.5" to "for 2.5",
-        "pro 2.3 — na 2.5 sedí" to "for 2.3 — fits 2.5",
-        "rodina LTX" to "LTX family",
-        "Server nemá uzly llama.cpp — bez nich odvázaný přepisovač nejede." to
-            "The server has no llama.cpp nodes — the unfiltered rewriter needs them.",
-
         "Nejlíp drží podobu lidí, ale je nejpomalejší (25 kroků)" to
             "Holds people's likeness best, but is the slowest (25 steps)",
         "Tenhle model poslouchá příkazy — napiš, co se s tím místem má stát" to
@@ -1191,6 +1156,14 @@ object Slovnik {
         "Server ComfyUI" to "ComfyUI server",
         "Adresa počítače, na kterém běží generování" to
             "Address of the PC that does the generating",
+        "Adresu pro appku najdeš na počítači ve webu PocketComfy (http://127.0.0.1:8197) v Nastavení." to
+            "You will find the address for the app on the PC in the PocketComfy web (http://127.0.0.1:8197) under Settings.",
+        "Nedaří se spojit s počítačem.\n\nZkontroluj, že počítač je zapnutý a že na něm " +
+            "i v telefonu běží Tailscale (přihlášený stejným účtem). Samotné ComfyUI " +
+            "bez PocketComfy musí běžet s parametrem --listen 0.0.0.0." to
+            "Cannot reach the PC.\n\nCheck that the PC is switched on and that Tailscale runs on it " +
+            "and on the phone (signed in with the same account). Plain ComfyUI " +
+            "without PocketComfy has to run with --listen 0.0.0.0.",
         "Adresa se ukládá sama při psaní – tlačítko níž ji jen otestuje." to
             "The address saves itself as you type — the button below only tests it.",
         "Rychlá volba" to "Quick pick",
