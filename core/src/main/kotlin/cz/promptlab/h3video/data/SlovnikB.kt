@@ -147,6 +147,9 @@ val SLOVNIK_B: Map<String, String> = mapOf(
     "Obrázek a Úprava — FLUX 3 Klein (v repu se jmenuje flux2-vae, ulož pod tímto názvem)" to
         "Image and Image edit — FLUX 3 Klein (in the repository it is called flux2-vae, save it under this name)",
     "Obrázek a Úprava — Ming-Image 0.2" to "Image and Image edit — Ming-Image 0.2",
+    "Samooprava textu v obrázku" to "Fix text in the image",
+    "Model si obrázek po vygenerování přečte a chybné nápisy opraví. Delší běh." to
+        "After generating, the model reads the image and fixes misspelled lettering. Takes longer.",
     "Long MiniMax, Film ze storyboardu — volba 3 + 2 a karta Rychlé video (v repu se jmenuje minimax_h3_taomate_fl2va_3step_ema_comfyui, ulož pod tímto názvem)" to
         "Long MiniMax, Film from storyboard — 3 + 2 option and the Quick video card (in the repository it is called minimax_h3_taomate_fl2va_3step_ema_comfyui, save it under this name)",
     "Obnovit detaily, Turbo v4" to "Restore details, Turbo v4",

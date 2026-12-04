@@ -167,7 +167,7 @@ fun ImageEditSection(vm: MainViewModel) {
                 Spacer(Modifier.height(8.dp))
                 EditToggleRow(t("Vylepšit zadání při generování"), "", scene.sensenovaVylepsit) { vm.setEditSensenovaVylepsit(it) }
                 EditToggleRow(
-                    t("Samooprava textu"),
+                    t("Samooprava textu v obrázku"),
                     t("Model si obrázek po vygenerování přečte a chybné nápisy opraví. Delší běh."),
                     scene.sensenovaSamooprava,
                 ) { vm.setEditSensenovaSamooprava(it) }

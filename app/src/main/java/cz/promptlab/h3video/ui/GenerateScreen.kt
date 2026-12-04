@@ -1029,7 +1029,7 @@ private fun TxtImageSection(vm: MainViewModel, params: cz.promptlab.h3video.data
                     ToggleRow(t("Vylepšit zadání při generování"), "", params.sensenovaVylepsit) { v -> vm.update { it.copy(sensenovaVylepsit = v) } }
                     Spacer(Modifier.height(8.dp))
                     ToggleRow(
-                        t("Samooprava textu"),
+                        t("Samooprava textu v obrázku"),
                         t("Model si obrázek po vygenerování přečte a chybné nápisy opraví. Delší běh."),
                         params.sensenovaSamooprava,
                     ) { v -> vm.update { it.copy(sensenovaSamooprava = v) } }
