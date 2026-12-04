@@ -159,19 +159,13 @@ VPN.
 > Tailscale → Battery → Unrestricted), otherwise the system suspends it after a
 > while and the app reports that the computer is not responding.
 
-### Higgs Audio — voicing the lines (optional)
+### The launcher: switching ComfyUI on and off, voices and Chat (optional)
 
-The **Dialogue** card can make characters speak your lines. The voices are
-synthesized by **Higgs Audio** — not part of ComfyUI, but a small separate
-server (web UI on port 7860) that you run next to it:
-[higgs-audio-studio-webui](https://github.com/Promptlab37/higgs-audio-studio-webui) —
-a local interface for speech synthesis (Czech included) on top of the Higgs
-Audio model, including voice cloning.
-
-The app derives the Higgs address on its own (same PC as ComfyUI, port 7860) and
-can start and stop it on demand so it does not fight with video generation over
-GPU memory. **Everything else works without Higgs** — only voicing lines on the
-Dialogue card will not be possible.
+A small service on the PC with ComfyUI, [server/spoustec](server/spoustec/NAVOD.md). With it the app
+**starts ComfyUI by itself** when it is not running and can switch it off to free the GPU (port 8190),
+voices lines on the **Dialogue** card with [Higgs Audio](https://github.com/Promptlab37/higgs-audio-studio-webui)
+or Fish Audio Drama 3, and runs the **Chat** card (port 8191). Without it ComfyUI has to be running whenever you
+use the app; everything else works the same.
 
 ---
 
@@ -184,7 +178,7 @@ Dialogue card will not be possible.
 | "The ComfyUI-ALLinONE-MinimaxH3 pack is missing on the server" | install the pack via Manager and **restart ComfyUI** — nodes are only loaded at startup |
 | The server check lists missing models | download exactly those files (names match REQUIREMENTS.en.md) into the `models/…` folders shown; a new file is picked up without a restart |
 | An **✨ Improve** button reports a missing node or model | the rewriter / llama.cpp pack or the GGUF model in `models/LLM` is missing — see A4 |
-| The Timeline card reports missing nodes | it needs the LSI-Minimax-Segment-Timeline pack, which is not publicly available — all other cards work normally |
+| The app waits "the computer is not responding" although the PC is on | ComfyUI is not running and the launcher is not installed — start ComfyUI by hand, or install the launcher (server/spoustec) |
 | Gradle sync fails in Android Studio | check your internet connection and that you use JDK 17 (File → Settings → Build Tools → Gradle → Gradle JDK) |
 | Installing the APK from the command line fails | enable USB debugging on the phone and confirm the computer's fingerprint; or just copy the APK to the phone and open it |
 

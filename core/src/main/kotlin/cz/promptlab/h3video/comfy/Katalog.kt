@@ -8,6 +8,8 @@ object Katalog {
 
     private const val HF = "https://huggingface.co"
 
+    private const val REPO = "https://github.com/Promptlab37/PocketComfy/tree/main/server/custom_nodes"
+
     private const val UNET = "models/unet nebo models/diffusion_models (ComfyUI je má jako jednu složku)"
 
     private val ESSENTIALS = Balik(
@@ -134,26 +136,29 @@ object Katalog {
     )
 
     private val POCKETDUCK = Balik(
-        SbHudbaBuilder.DUCK_BALIK, "", "Film ze storyboardu — Přidat hudbu a Doostřit (balík není veřejný)"
+        SbHudbaBuilder.DUCK_BALIK, "$REPO/ComfyUI-PocketDuckMix", "Film ze storyboardu — Přidat hudbu a Doostřit"
     )
 
     private val ADALN = Balik(
-        "ComfyUI-H3-AdalnRef2va", "", "Film ze storyboardu — Singularity drží hlas (balík není veřejný)"
+        "ComfyUI-H3-AdalnRef2va", "$REPO/ComfyUI-H3-AdalnRef2va", "Film ze storyboardu — Singularity drží hlas"
     )
 
     private val PREVIS = Balik(
-        "ComfyUI-PocketPrevis", "", "Režie scény (balík není veřejný)"
+        "ComfyUI-PocketPrevis", "$REPO/ComfyUI-PocketPrevis", "Režie scény, Upravit video — Změnit hlas"
     )
 
     private val SEEDVC = Balik(
         HlasBuilder.BALIK, "https://github.com/billwuhao/ComfyUI_Seed-VC", "Upravit video — Změnit hlas"
     )
     private val POSTPRODUKCE = Balik(
-        SbPostprodukceBuilder.BALIK, "", "Film ze storyboardu — Akční střih a Titulky (balík není veřejný)"
+        SbPostprodukceBuilder.BALIK, "$REPO/ComfyUI-PocketPostprodukce", "Film ze storyboardu — Akční střih, Titulky a Ruchy"
+    )
+    private val ZAMEK_ZVUKU = Balik(
+        "ComfyUI-H3-NativeAudioLock", "$REPO/ComfyUI-H3-NativeAudioLock", "Dokončení filmu — Regenerovat 2K"
     )
 
     private val NVIDIA_RTX = Balik(
-        "comfyui_nvidia_rtx_nodes", "https://github.com/Comfy-Org/Nvidia_RTX_Nodes_ComfyUI",
+        "ComfyUI_Nvidia_VFX_Nodes", "https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes",
         "All in One — Zvětšit (RTX), Film ze storyboardu — Doostřit"
     )
 
@@ -161,6 +166,11 @@ object Katalog {
         "ComfyUI-ALLinONE-MinimaxH3",
         "https://github.com/LeonQ8/ComfyUI-ALLinONE-MinimaxH3",
         "All in One"
+    )
+    private val TURBO_LORA = Balik(
+        "ComfyUI-MiniMax-H3-Turbo (+ záplata server/patches/ComfyUI-MiniMax-H3-Turbo)",
+        "https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo",
+        "Long MiniMax, Film ze storyboardu"
     )
     private val SPECTRUM = Balik(
         "ComfyUI-Spectrum-MiniMax-H3",
@@ -265,8 +275,10 @@ object Katalog {
         SbOstreniBuilder.SPOJ_CLASS to POCKETDUCK,
         SbPostprodukceBuilder.AKCE_CLASS to POSTPRODUKCE,
         SbPostprodukceBuilder.TITULKY_CLASS to POSTPRODUKCE,
+        SbRegenBuilder.ZAMEK_CLASS to ZAMEK_ZVUKU,
 
         "SpectrumApplyMiniMaxH3" to SPECTRUM,
+        "MiniMaxH3TurboLoRA" to TURBO_LORA,
         "H3CacheBust" to ALLINONE,
         "H3IdentityAnchor" to ALLINONE,
         "MiniMaxH3MemoryEfficientSageAttentionPatch" to KJ,
@@ -304,8 +316,31 @@ object Katalog {
         ),
 
         "Sakura-TextEncoder-Qwen3VL-4B-Uncensored-bf16.safetensors" to Soubor(
-            "models/text_encoders", "Obrázek (FLUX 3, odblokovaný encoder)",
-            "$HF/webmp3/Sakura-FLUX.3-Image-Klein-TextEncoder-Uncensored-GGUF/resolve/main/Sakura-TextEncoder-Qwen3VL-4B-Uncensored-bf16-8.27GiB.safetensors"
+            "models/text_encoders", "Obrázek (FLUX 3, odblokovaný encoder, nepovinné)"
+        ),
+        "flux3_image_klein_sd_int8_convrot.safetensors" to Soubor(
+            UNET, "Obrázek a Úprava — FLUX 3 Klein (5,8 GB; v repu se jmenuje flux3-image-klein-int8-convrot, ulož pod tímto názvem)",
+            "$HF/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors"
+        ),
+        "qwen3vl_4b_int8_convrot.safetensors" to Soubor(
+            "models/text_encoders", "Obrázek a Úprava — FLUX 3 Klein",
+            "$HF/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3vl_4b_int8_convrot.safetensors"
+        ),
+        "flux3-vae.safetensors" to Soubor(
+            "models/vae", "Obrázek a Úprava — FLUX 3 Klein (v repu se jmenuje flux2-vae, ulož pod tímto názvem)",
+            "$HF/black-forest-labs/flux-3-image-klein-comfy/resolve/main/vae/flux2-vae.safetensors"
+        ),
+        "ming_image_0.2_design_int8_convrot.safetensors" to Soubor(
+            UNET, "Obrázek a Úprava — Ming-Image 0.2",
+            "$HF/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.2_design_int8_convrot.safetensors"
+        ),
+        "ming_image_0.2_ling_mini_2.0_w4a8.safetensors" to Soubor(
+            "models/text_encoders", "Obrázek a Úprava — Ming-Image 0.2",
+            "$HF/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.2_ling_mini_2.0_w4a8.safetensors"
+        ),
+        "ming_image_vae_bf16.safetensors" to Soubor(
+            "models/vae", "Obrázek a Úprava — Ming-Image 0.2",
+            "$HF/Comfy-Org/Ming-Image/resolve/main/vae/ming_image_vae_bf16.safetensors"
         ),
 
         "ae.sft" to Soubor(
@@ -388,7 +423,7 @@ object Katalog {
         ),
         "p_qwen_image_2.1_8step_v0.1.safetensors" to Soubor(
             "models/loras", "Výměna tváře — Qwen 2.1, zrychlení na 8 kroků (0,34 GB)",
-            "$HF/PrunaAI/Pruna-Qwen-Image-2.1/resolve/main/p_qwen_image_2.1_8step_v0.1.safetensors"
+            "$HF/ameno-tech/Pruna-Qwen-Image-2.1/resolve/main/p_qwen_image_2.1_8step_v0.1.safetensors"
         ),
 
         "film_net_fp16.safetensors" to Soubor(
@@ -545,14 +580,28 @@ object Katalog {
             "$HF/Jackxuanxuan/MiniMax-H3-experimental/resolve/main/minimax_h3_fastvideo_vsa_datafree_1300step_4step_int8_convrot.safetensors"
         ),
         "TaoMate-H3-3step-ComfyUI.safetensors" to Soubor(
-            "models/loras/h3", "Long MiniMax, Film ze storyboardu — volba 3 + 2 a karta Rychlé video",
-            "$HF/TaoLiveAIGC/TaoMate-H3"
+            "models/loras/h3", "Long MiniMax, Film ze storyboardu — volba 3 + 2 a karta Rychlé video (v repu se jmenuje minimax_h3_taomate_fl2va_3step_ema_comfyui, ulož pod tímto názvem)",
+            "$HF/drbaph/MiniMax-H3-Turbo-Lora-ComfyUI/resolve/main/experimental/minimax_h3_taomate_fl2va_3step_ema_comfyui.safetensors"
         ),
         "10Eros_Max_h3_fl2va_pruned_int8_convrot.safetensors" to Soubor(
-            "models/diffusion_models", "Long MiniMax — volba Eros Max"
+            "models/diffusion_models", "Long MiniMax — volba Eros Max",
+            "$HF/QrusherZA/10Eros-Max-int8-convrot/resolve/main/10Eros_Max_h3_fl2va_pruned_int8_convrot.safetensors"
         ),
         "10Eros_Max_H3_test2_pruned_r128.safetensors" to Soubor(
-            "models/loras", "Long MiniMax — volba Eros Max"
+            "models/loras", "Long MiniMax — volba Eros Max",
+            "$HF/QrusherZA/10Eros-Max-int8-convrot/resolve/main/10Eros_Max_H3_test2_pruned_r128.safetensors"
+        ),
+        "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors" to Soubor(
+            "models/loras", "Obnovit detaily, Turbo v4",
+            "$HF/drbaph/MiniMax-H3-Turbo-Lora-ComfyUI/resolve/main/minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors"
+        ),
+        "minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors" to Soubor(
+            "models/loras", "Obnovit detaily, Turbo v4",
+            "$HF/drbaph/MiniMax-H3-Turbo-Lora-ComfyUI/resolve/main/minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors"
+        ),
+        "minimax_h3_fl2va_fasth3_preview_v0.2_lora_pruned_rank128_fp16.safetensors" to Soubor(
+            "models/loras", "All in One — profil Fast",
+            "$HF/drozbay/MiniMax-H3-FastH3-Preview-LoRA/resolve/main/loras/minimax_h3_fl2va_fasth3_preview_v0.2_lora_pruned_rank128_fp16.safetensors"
         ),
 
         "h3-realism-people-t2v-i2v-r2v.safetensors" to Soubor(
@@ -596,7 +645,10 @@ object Katalog {
         ),
         "minimax_h3_video_vae_fp16.safetensors" to Soubor("models/vae", "video karty"),
         "minimax_h3_audio_vae_fp32.safetensors" to Soubor("models/vae", "video karty"),
-        "taeh3.safetensors" to Soubor("models/vae_approx", "živý náhled u videa"),
+        "taeh3.safetensors" to Soubor(
+            "models/vae_approx", "živý náhled u videa",
+            "$HF/Kijai/MiniMax-H3-TAE/resolve/main/vae_approx/taeh3.safetensors"
+        ),
 
         "minimax_h3_video_vae_int8_convrot.safetensors" to Soubor(
             "models/vae", "Upravit video — Podle předlohy",
@@ -681,7 +733,7 @@ object Katalog {
         ),
         "ae.safetensors" to Soubor(
             "models/vae", "Zvětšit — Kandinsky ImageSR, VAE FLUX.1 (0,3 GB)",
-            "$HF/black-forest-labs/FLUX.1-schnell/resolve/main/ae.safetensors"
+            "$HF/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors"
         ),
 
         "full_encoder_small_decoder.safetensors" to Soubor(

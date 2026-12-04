@@ -621,6 +621,8 @@ object AioBuilder {
             Upscaler.RTX -> if (wf.optJSONObject("3")?.optString("class_type") == "RTXVideoSuperResolution") {
                 wf.inputs("3").put("resize_type", "scale by multiplier")
                 wf.inputs("3").put("resize_type.scale", scene.upscaleMultiplier)
+                if (!wf.inputs("3").has("strength")) wf.inputs("3").put("strength", 1.0)
+                if (!wf.inputs("3").has("image_encoding")) wf.inputs("3").put("image_encoding", "8-bit RGB")
             }
         }
         return wf

@@ -78,7 +78,7 @@ na plánování filmu záběr po záběru a karta **Chat**. Kartu, kterou nepou�
 | **Dialogy** | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | postavy z fotek řeknou tvoje repliky |
 | **Dlouhé video** | MiniMax H3 | až šest navazujících úseků najednou, každý s vlastním zadáním |
 | **Long MiniMax** | MiniMax H3 | záběr po záběru jedné scény, každý navazuje na latent předchozího |
-| **Film ze storyboardu** | MiniMax H3 | ze storyboardu jedno souvislé video, délka podle panelů; nebo záběry naplánuje z krátkého děje |
+| **Film ze storyboardu** | MiniMax H3 + naše SbReader / SbWriter | ze storyboardu jedno souvislé video, délka podle panelů; nebo záběry naplánuje z krátkého děje |
 | **Obrázkový scénář** | MiniMax H3 | scény z obrázků nebo textu za sebou, s postavami a replikami |
 | **Režie scény** | MiniMax H3 | rozestavíš postavy a kameru, video se natočí podle nich |
 | **Rychlé video** | MiniMax H3 + LoRA na 3 kroky | tři kroky v nízkém rozlišení, zvětšení v latentu, dva dotahovací kroky |
@@ -106,7 +106,7 @@ na plánování filmu záběr po záběru a karta **Chat**. Kartu, kterou nepou�
 | Karta | Modely | Co dělá |
 |---|---|---|
 | **Hudba** | YuE2 | celá píseň z textu (styl, text, zpěv), nebo předělání nahrávky |
-| **3D model** | TRELLIS.2 | otexturovaná síť (`.glb`) z jedné fotky, otáčíš s ní prstem |
+| **3D model** | TRELLIS.2 / Pixal3D | otexturovaná síť (`.glb`) z jedné fotky, otáčíš s ní prstem |
 | **Chat** | místní jazykový model (llama.cpp) | rozhovor s modelem na tvém počítači, historie zůstává jen v telefonu |
 
 ## 🚀 Rychlý start
@@ -170,6 +170,8 @@ Vlastní uzly pro ComfyUI (mix dialogů a hudby, previz) jsou v [server/custom_n
   Appku smíš používat, upravovat a sdílet, jen ji nesmíš nabízet jako konkurenční komerční produkt.
   Každá verze se po dvou letech od zveřejnění sama změní na licenci MIT.
 - Vlastní uzly pro ComfyUI ve složce `server/custom_nodes`: [MIT](server/custom_nodes/LICENSE).
+- Naše modely pro storyboard SbReader a SbWriter:
+  [Promptlab37/PocketComfy-storyboard-models](https://huggingface.co/Promptlab37/PocketComfy-storyboard-models), Apache-2.0.
 - Převzaté části a jejich licence: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [NOTICE](NOTICE).
 - **Appka neobsahuje ani nešíří žádné modely ani váhy.** Je to klient: posílá požadavky do ComfyUI
   (a volitelně do spouštěče), které si instaluješ a provozuješ sám. Licence modelů platí pro tebe jako
@@ -182,12 +184,10 @@ Vlastní uzly pro ComfyUI (mix dialogů a hudby, previz) jsou v [server/custom_n
   pro nekomerční použití; **Fish Audio Drama 3** má Fish Audio Community License.
 - Šablony workflow jsou funkční grafy odvozené z oficiálních šablon ComfyUI (Comfy Org, MIT)
   a komunitních workflow; rozšíření obrázku vychází z
-  [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA).
+  [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA)
   a výměna tváře stojí na inpaint workflow ACE++ od
   [Sebastiana Kampha](https://www.patreon.com/sebastiankamph). Díky všem autorům.
-- Balík nodů **LSI Timeline** **není veřejně dostupný**.
 
----
 ---
 
 <div align="center">

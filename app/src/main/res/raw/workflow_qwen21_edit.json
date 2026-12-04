@@ -92,7 +92,9 @@
       "source_image": ["32", 0],
       "edited_image": ["30", 0],
       "method": "flat_4_points",
-      "max_mesh_points": 400
+      "max_mesh_points": 400,
+      "downscale": 4,
+      "refine_ecc": true
     },
     "_meta": { "title": "Pixel Drift Fix" }
   },

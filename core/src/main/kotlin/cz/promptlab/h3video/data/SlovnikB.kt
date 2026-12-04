@@ -74,7 +74,10 @@ val SLOVNIK_B: Map<String, String> = mapOf(
     "Hudba — volba YuE2" to "Music — YuE2 option",
     "Aktualizace ComfyUI na verzi z 20. 9. 2026 nebo novější — Qwen Image 2.1 je přímo v jádru, žádný custom balík se neinstaluje" to "Update ComfyUI to the 20 Sep 2026 version or newer — Qwen Image 2.1 is built into the core, no custom package to install",
     "Úprava obrázku — Qwen Image 2.1" to "Image edit — Qwen Image 2.1",
-    "Film ze storyboardu — Přidat hudbu a Doostřit (balík není veřejný)" to "Film from storyboard — Add music and Sharpen (the package isn't public)",
+    "Film ze storyboardu — Přidat hudbu a Doostřit" to "Film from storyboard — Add music and Sharpen",
+    "Film ze storyboardu — Singularity drží hlas" to "Film from storyboard — Singularity keeps the voice",
+    "Režie scény, Upravit video — Změnit hlas" to "Scene blocking, Edit video — Change voice",
+    "Dokončení filmu — Regenerovat 2K" to "Film finishing — Regenerate 2K",
 
     "Na serveru chybí balík ComfyUI-PocketDuckMix – nainstaluj ho v ComfyUI a restartuj server." to
         "The ComfyUI-PocketDuckMix package is missing on the server – install it in ComfyUI and restart the server.",
@@ -138,6 +141,19 @@ val SLOVNIK_B: Map<String, String> = mapOf(
     "Dlouhé video — rychlý první záběr" to "Long video — fast first shot",
     "3D model (odstranění pozadí)" to "3D model (background removal)",
     "Obrázek — ERNIE Image Turbo" to "Image — ERNIE Image Turbo",
+    "Obrázek a Úprava — FLUX 3 Klein (5,8 GB; v repu se jmenuje flux3-image-klein-int8-convrot, ulož pod tímto názvem)" to
+        "Image and Image edit — FLUX 3 Klein (5.8 GB; in the repository it is called flux3-image-klein-int8-convrot, save it under this name)",
+    "Obrázek a Úprava — FLUX 3 Klein" to "Image and Image edit — FLUX 3 Klein",
+    "Obrázek a Úprava — FLUX 3 Klein (v repu se jmenuje flux2-vae, ulož pod tímto názvem)" to
+        "Image and Image edit — FLUX 3 Klein (in the repository it is called flux2-vae, save it under this name)",
+    "Obrázek a Úprava — Ming-Image 0.2" to "Image and Image edit — Ming-Image 0.2",
+    "Long MiniMax, Film ze storyboardu — volba 3 + 2 a karta Rychlé video (v repu se jmenuje minimax_h3_taomate_fl2va_3step_ema_comfyui, ulož pod tímto názvem)" to
+        "Long MiniMax, Film from storyboard — 3 + 2 option and the Quick video card (in the repository it is called minimax_h3_taomate_fl2va_3step_ema_comfyui, save it under this name)",
+    "Obnovit detaily, Turbo v4" to "Restore details, Turbo v4",
+    "Long MiniMax, Film ze storyboardu" to "Long MiniMax, Film from storyboard",
+    "All in One — profil Fast" to "All in One — Fast profile",
+    "Zvětšit — Kandinsky ImageSR (10,3 GB)" to "Upscale — Kandinsky ImageSR (10.3 GB)",
+    "Zvětšit — Kandinsky ImageSR, VAE FLUX.1 (0,3 GB)" to "Upscale — Kandinsky ImageSR, FLUX.1 VAE (0.3 GB)",
     "Obrázek — volba Photoreal (z CivitAI)" to "Image — Photoreal option (from CivitAI)",
     "Obrázek — přepínač Bez cenzury (z CivitAI)" to "Image — Uncensored switch (from CivitAI)",
     "3D model — motor Pixal3D" to "3D model — Pixal3D engine",
@@ -222,5 +238,5 @@ val SLOVNIK_B: Map<String, String> = mapOf(
     "Časuji slova" to "Timing words",
     "Kreslím titulky" to "Drawing subtitles",
     "Vypaluji do videa" to "Burning into video",
-    "Film ze storyboardu — Akční střih a Titulky (balík není veřejný)" to "Storyboard film — Action cut and Subtitles (the package isn't public)",
+    "Film ze storyboardu — Akční střih, Titulky a Ruchy" to "Film from storyboard — Action cut, Subtitles and Ambience",
 )

@@ -4719,6 +4719,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         R.raw.workflow_h3_controlnet,
                         R.raw.workflow_bernini_edit,
                         R.raw.workflow_qwen21_faceswap,
+                        R.raw.workflow_dance_wan,
+                        R.raw.workflow_flux2_klein_edit,
+                        R.raw.workflow_flux3_klein_t2i,
+                        R.raw.workflow_inpaint_qwen21,
+                        R.raw.workflow_outpaint_qwen21,
+                        R.raw.workflow_ltx25_t2v,
+                        R.raw.workflow_ltx25_i2v,
+                        R.raw.workflow_ltx25_audio,
+                        R.raw.workflow_ming_t2i,
+                        R.raw.workflow_ming_edit,
+                        R.raw.workflow_sensenova_t2i,
+                        R.raw.workflow_sensenova_edit,
+                        R.raw.workflow_qwen_angle,
+                        R.raw.workflow_smart_upscale,
+                        R.raw.workflow_yue2_cover,
                     ).map { id ->
                         res.openRawResource(id).bufferedReader().use { it.readText() }
                     }

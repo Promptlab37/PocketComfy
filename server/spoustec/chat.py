@@ -59,12 +59,7 @@ MODELY = {
     "gemma": {
         "nazev": "Gemma 4 26B",
         "popis": "Rychlá, nejlepší čeština",
-        "soubor": r"gemma-4-26B-heretic\gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
-    },
-    "qwen": {
-        "nazev": "Qwen3.8 125B",
-        "popis": "Chytřejší, pomalejší",
-        "soubor": r"Qwen3.8-Flash-Next-huihui-v2\Swift-Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+        "soubor": _CFG_CHAT.get("model") or "gemma-4-26B-heretic/gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf",
     },
 }
 
@@ -106,7 +101,7 @@ def druha_karta():
                                  capture_output=True, text=True, timeout=10,
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
             radky = sorted(r for r in out.strip().splitlines() if r.strip())
-            _druha = len(radky) > 1 and "4060" in radky[1]
+            _druha = len(radky) > 1
         except Exception:
             _druha = False
     return _druha

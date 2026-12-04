@@ -478,6 +478,9 @@ val SLOVNIK_E: Map<String, String> = mapOf(
     "Tailscale v telefonu je vypnutý a nepodařilo se ho zapnout. Otevři aplikaci Tailscale a zapni ho — pak to pokračuje samo." to
         "Tailscale is off in this phone and could not be turned on. Open the Tailscale app and turn it on — then this continues by itself.",
 
+    "Obrázkový scénář" to "Picture script",
+    "Scény z obrázků nebo textu za sebou, s postavami a replikami" to "Scenes from pictures or text one after another, with characters and lines",
+    "TRELLIS.2 — z fotky předmětu model se sítí a texturami" to "TRELLIS.2 — a textured mesh model from a photo of an object",
     "Kdekoli" to "Anywhere",
     "Uprostřed" to "Middle",
     "Na fotce scény" to "In the scene picture",

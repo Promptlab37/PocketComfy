@@ -734,11 +734,6 @@ private fun UpdateCard(vm: MainViewModel) {
                         .clickable { vm.setToken(""); vm.saveToken(); showToken = false }
                         .padding(6.dp)
                 )
-            } else if (!showToken) {
-                Spacer(Modifier.height(12.dp))
-                OutlineButton(t("Soukromá vydání"), modifier = Modifier.fillMaxWidth()) {
-                    showToken = true
-                }
             }
         }
     }

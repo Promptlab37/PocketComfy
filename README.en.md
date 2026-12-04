@@ -15,7 +15,7 @@ the GPU.
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white)
 ![ComfyUI](https://img.shields.io/badge/ComfyUI-client-1a1a2e)
-![License](https://img.shields.io/badge/license-MIT-blue)
+![License](https://img.shields.io/badge/license-FSL--1.1--MIT-blue)
 ![Cloud](https://img.shields.io/badge/cloud-0%20%25-success)
 
 <br>
@@ -68,41 +68,46 @@ PocketComfy is a **client**; it generates nothing on its own:
 ## 🃏 The cards
 
 Cards are grouped into **Video · Image · Audio · 3D**, plus a **Project** board
-for planning a film shot by shot. Any card you don't use can be hidden in Settings.
+for planning a film shot by shot and a **Chat** card. Any card you don't use can be hidden in Settings.
 
 **Video**
 
 | Card | Models | What it does |
 |---|---|---|
 | **All in One** | MiniMax H3 | video from text, an image, references or keyframes; extend a video; character sheet |
-| **Dialogue** | MiniMax H3 + Higgs Audio | characters from photos speak your lines |
-| **Long MiniMax** | MiniMax H3 | shot after shot of one scene, each continuing from the saved latent of the previous one |
-| **Film from storyboard** *(experimental)* | MiniMax H3 | reads a storyboard grid (panels, timing, dialogue), shows the per-shot prompts for editing, then renders one continuous film; or plans shots from a short story |
-| **Timeline** | MiniMax H3 + LSI nodes | longer video assembled from segments |
+| **Dialogue** | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | characters from photos speak your lines |
+| **Long video** | MiniMax H3 | up to six connected segments at once, each with its own prompt |
+| **Long MiniMax** | MiniMax H3 | shot after shot of one scene, each continuing from the latent of the previous one |
+| **Film from storyboard** | MiniMax H3 + our SbReader / SbWriter | one continuous video from a storyboard, length from the panels; or shots planned from a short story |
+| **Picture script** | MiniMax H3 | scenes from pictures or text one after another, with characters and lines |
+| **Scene blocking** | MiniMax H3 | you place the characters and the camera, the video is shot from that |
 | **Quick video** | MiniMax H3 + 3-step LoRA | three steps at low resolution, latent upscale, two refining steps |
 | **LTX 2.5** | LTX 2.5 | video with native sound from text or an image, or a photo speaking a recorded audio track |
 | **Character motion** | Wan-Dancer / Wan-Animate 2 | a character from a photo dances to music, or repeats the motion from a video |
-| **Edit video** | MiniMax H3 · SCAIL-2 · Wan 2.2 (Bernini-R) | repaint an object, replace a character, follow a pose/edge video, or edit by instruction |
-| **Enhance video** | SeedVR2 / RTX Video SR · FILM | upscale a video, or make it smoother (2×–4× frame interpolation) |
+| **Edit video** | MiniMax H3 · SCAIL-2 · Wan 2.2 | repaint an object, replace a character, follow a pose, or edit a video by instruction |
+| **Enhance video** | SeedVR2 / RTX Video SR · FILM | upscale a video, or make it smoother (frame interpolation) |
 
 **Image**
 
 | Card | Models | What it does |
 |---|---|---|
-| **Image** | Qwen Image 2.1, Z-Image Turbo, Z-Image Base, FLUX.2 Klein 9B, ERNIE Image Turbo, Photoreal | a new picture from text |
-| **Image edit** | Krea 2 + Identity Edit LoRA, Qwen Image 2.1, FLUX.2 Klein 9B | "give her a red jacket", the face stays |
-| **Inpaint** | Flux Fill, FLUX.2 Klein, Qwen Image 2.1 | repaint only the spot you scribbled over; or **extend the image** in any direction with its own slider per side (Qwen Image 2.1 + outpaint LoRA) |
-| **Camera angle** | Qwen Image Edit 2511 + Multiple Angles LoRA | the same subject from another spot: 8 directions × 4 heights × 3 distances, no typing |
+| **Image** | Qwen Image 2.1, FLUX 3 Klein, FLUX.2 Klein 9B, ERNIE Image Turbo, SenseNova U1.6, Ming-Image 0.2, MiniMax H3 Image | a new picture from text |
+| **H3 Image** | MiniMax H3 Image | a picture from text, an edit guided by photos, or a storyboard |
+| **Storyboard 3×3** | MiniMax H3 Image | nine shots from a story as one storyboard |
+| **Image edit** | Qwen Image 2.1, FLUX.2 Klein, FLUX 3 Klein, MiniMax H3 Image, SenseNova U1.6, Ming-Image 0.2 | "give her a red jacket", the face stays |
+| **Inpaint** | Flux Fill, FLUX.2 Klein, Qwen Image 2.1 | repaint only the spot you scribbled over; or extend the image in any direction |
+| **Camera angle** | Qwen Image Edit 2511 + Multiple Angles LoRA | the same subject from another spot, no typing |
 | **Photo restore** | Qwen Image 2.1 | an old or damaged photo as new, including colorization |
-| **Face swap** | Qwen Image 2.1 + BFS, or Flux Fill + ACE++ | scribble over the face, pick a new one |
-| **Upscale photo** | SeedVR2 · DLSS 5 · Smart Upscaler | gigapixel upscale in tiles, fast sharpening, or AI-guided tiled upscale |
+| **Face swap** | Qwen Image 2.1 + BFS, or Flux Fill + ACE++ | scribble over the face, pick a new one (only with the consent of the people shown) |
+| **Upscale photo** | SeedVR2 · DLSS 5 · Kandinsky ImageSR 2.0 · smart upscale · realistic photo | tiled upscale, sharpening, or grain and depth like a real photo |
 
-**Audio and 3D**
+**Audio, 3D and Chat**
 
 | Card | Models | What it does |
 |---|---|---|
-| **Music** | ACE-Step 1.5, YuE2, MiniMax Music 3 | a whole song from text (style, lyrics, vocals), or remake a recording |
+| **Music** | YuE2 | a whole song from text (style, lyrics, vocals), or remake a recording |
 | **3D model** | TRELLIS.2 / Pixal3D | a textured mesh (`.glb`) from one photo, orbit it with your finger |
+| **Chat** | local language model (llama.cpp) | chat with a model on your PC, the history stays on your phone |
 
 ## 🚀 Quick start
 
@@ -141,39 +146,47 @@ flowchart LR
 - `engine/GenerationEngine.kt`: upload → queue → watch → download; a network drop never kills a run
 - `comfy/ServerAudit.kt` + `comfy/Katalog.kt`: templates compared with `/object_info` ("what's missing on the server")
 
-Source comments are in Czech; identifiers and structure are self-explanatory,
-and this document plus [INSTALL.en.md](INSTALL.en.md) cover what you need to
-run and modify the app.
+Identifiers are in Czech; this document and [INSTALL.en.md](INSTALL.en.md)
+cover what you need to run and modify the app.
+
+## 🔊 Voices and Chat: the launcher on your PC
+
+Higgs Audio, Fish Audio Drama 3 and the Chat card need a small service on the PC with ComfyUI:
+[server/spoustec](server/spoustec/NAVOD.md). It is optional; every other card works without it.
+Our own ComfyUI nodes (dialogue and music mix, previz) are in [server/custom_nodes](server/custom_nodes).
+
+## 🛡️ Rules of use
+
+- **No intimate or sexual depictions of real people without their explicit consent.** The app must not be used
+  to "undress" people in photos or for deepfake pornography.
+- **Nothing involving minors** in a sexual or suggestive sense. The app refuses such requests.
+- **Use face swap, character replacement and voice cloning only with the consent of the people involved**, and
+  don't mislead viewers: label published AI-generated content as artificially generated (EU AI Act, Art. 50).
+- You are responsible for the content you create and publish. Report misuse through this repository's Issues.
 
 ## ⚖️ License and disclaimers
 
-- App code: [MIT](LICENSE).
-- **The app contains and distributes no models, weights or third-party code.**
-  It is purely a client: it sends HTTP requests to ComfyUI (and optionally to
-  Higgs Audio) that you install and operate yourself. Model licenses apply to
-  you as their operator.
-- **Check the model licenses yourself.** In particular: the **MiniMax H3**
-  community license excludes use in the EU (including outputs); **Krea 2**
-  requires content filtering and applies below 1M USD annual revenue;
-  **Qwen Image 2.1** is under the Qwen Research License
-  ([LICENSE-Qwen-Research.txt](https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE)); SeedVR2 is
-  Apache-2.0; **Higgs Audio** has its own license with mandatory attribution.
-- **By using this app with MiniMax H3 you agree to comply with** the
-  [MiniMax H3 Community License Agreement](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE)
-  and its Acceptable Use Policy (Exhibit A), see [NOTICE](NOTICE). Specifically:
-  in the EU, the UK, the Republic of Korea and the USA you need your own
-  authorization from MiniMax; a commercial product must prominently display
-  "MiniMax H3" in its user interface; published content must be clearly
-  disclosed as machine-generated; and if you pass the tool on, you must bind
-  the recipient to the same terms. **Report suspected violations through this
-  repository's Issues.**
-- The workflow templates are functional graphs (node wiring and parameters)
-  derived from official ComfyUI templates and community workflows, e.g. the
-  outpaint setup follows [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA)
+- App code: [Functional Source License 1.1, MIT Future License (FSL-1.1-MIT)](LICENSE.md).
+  You may use, modify and share the app; you may not offer it as a competing commercial product.
+  Each version turns into the MIT license two years after its release.
+- Our ComfyUI nodes in `server/custom_nodes`: [MIT](server/custom_nodes/LICENSE).
+- Our storyboard models SbReader and SbWriter:
+  [Promptlab37/PocketComfy-storyboard-models](https://huggingface.co/Promptlab37/PocketComfy-storyboard-models), Apache-2.0.
+- Third-party parts and their licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [NOTICE](NOTICE).
+- **The app contains and distributes no models or weights.** It is a client: it sends requests to ComfyUI
+  (and optionally to the launcher) that you install and operate yourself. Model licenses apply to you as their
+  operator. The Qwen-Image 2.1 and MiniMax H3 Image enhancer system prompts are downloaded by the app on first
+  use from the authors' official repositories.
+- **Check the model licenses yourself.** In particular: the **MiniMax H3** and **MiniMax H3 Image** community
+  licenses exclude use in the EU, the UK, the Republic of Korea and the USA without authorization from MiniMax;
+  **Qwen Image 2.1** is for non-commercial research and evaluation only
+  ([license](https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE)); **Higgs TTS 3** is non-commercial
+  only; **Fish Audio Drama 3** has the Fish Audio Community License.
+- The workflow templates are functional graphs derived from official ComfyUI templates (Comfy Org, MIT)
+  and community workflows; image extension follows
+  [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA)
   and face swap builds on the ACE++ inpaint workflow by
   [Sebastian Kamph](https://www.patreon.com/sebastiankamph). Thanks to all authors.
-- The **LSI Timeline** node pack is **not publicly available**; only the
-  Timeline card needs it.
 
 ---
 

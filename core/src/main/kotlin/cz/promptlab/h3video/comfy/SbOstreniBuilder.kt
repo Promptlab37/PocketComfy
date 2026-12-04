@@ -133,7 +133,9 @@ object SbOstreniBuilder {
         .put("images", obrazky)
         .put("resize_type", "scale by multiplier")
         .put("resize_type.scale", nasobek)
-        .put("quality", KVALITA))
+        .put("quality", KVALITA)
+        .put("strength", 1.0)
+        .put("image_encoding", "8-bit RGB"))
 
     private fun ulozObraz(prefix: String) = uzel(ULOZ_CLASS, "Uložit obraz", JSONObject()
         .put("images", odkaz(N_RTX)).put("fps", odkaz(N_CASTI, 2))

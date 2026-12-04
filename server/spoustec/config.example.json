@@ -1,6 +1,8 @@
 {
   "comfyui_url": "http://127.0.0.1:8188",
   "comfyui_dir": "C:/ComfyUI",
+  "comfyui_python": "",
+  "comfyui_parametry": [],
   "python": "",
   "ffmpeg": "",
   "povolene_hosty": [],

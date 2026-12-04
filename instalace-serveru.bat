@@ -8,7 +8,7 @@ REM  2) volitelne stahne verejne dostupne modely (po kartach)
 REM  Po dokonceni RESTARTUJ ComfyUI a v aplikaci spust
 REM  Nastaveni -^> Co serveru chybi -^> Zkontrolovat server.
 REM
-REM  Seznam odpovida appce 4.97 a souboru POZADAVKY.md.
+REM  Seznam odpovida appce 7.99 a souboru POZADAVKY.md.
 REM  Odkazy na modely odpovidaji katalogu, ktery pouziva kontrola serveru v appce.
 REM ============================================================
 
@@ -22,7 +22,7 @@ echo.
 echo === 1/2  Custom nody ===
 REM --- video karty a All in One
 call :klon https://github.com/LeonQ8/ComfyUI-ALLinONE-MinimaxH3
-REM Karta Casova osa - uzel SpectrumApplyMiniMaxH3.
+REM Karta Dlouhe video - uzel SpectrumApplyMiniMaxH3.
 call :klon https://github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3
 REM Karta LTX 2.5 - uzly LTXV (verze, ktera zna LTX 2.5).
 call :klon https://github.com/Lightricks/ComfyUI-LTXVideo
@@ -33,14 +33,18 @@ call :klon https://github.com/ClownsharkBatwing/RES4LYF
 call :klon https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite
 REM Volitelne zrychleni video karet.
 call :klon https://github.com/Icyoung/ComfyUI-MiniMaxH3-TeaCache
-REM Nepovinne: jen pro starsi kartu Dlouhe video, ktera uz v nabidce neni.
+REM Karta Dlouhe video.
 call :klon https://github.com/seitanism/ComfyUI-H3-Motion-Context-MultiRef
 REM Karta Rychle video a Long MiniMax (volba 3 + 2) - latentni zvetsovac.
 call :klon https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler
 REM Karty Long MiniMax a Film ze storyboardu - navazovani pres ulozeny latent.
 call :klon https://github.com/SatoDive/Minimax-H3-Latent-Continuation
+REM Karty Long MiniMax a Film ze storyboardu - uzel MiniMaxH3TurboLoRA (plus zaplata viz server/patches).
+call :klon https://github.com/Larryvrh/ComfyUI-MiniMax-H3-Turbo
 REM Upravit video - Premalovat.
 call :klon https://github.com/drozbay/MaskVidExperiments
+REM Postavy ulozene na pocitaci (RefMod) ve filmech - plus zaplata viz server\patches.
+call :klon https://github.com/Adudeguyman/ComfyUI-Fantastic-MiniMaxH3-PromptBuilder
 REM --- karta Zvetsit fotku
 call :klon https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler
 call :klon https://github.com/Praveenhalder/praveen-tools
@@ -51,17 +55,25 @@ call :klon https://github.com/concarne000/ComfyUI-BingImageSelector
 REM Volitelne: metoda DLSS 5 na karte Zvetsit fotku. Po naklonovani je potreba
 REM jeste jednou spustit install_runtime.py - viz konec skriptu.
 call :klon https://github.com/Blueforcer/ComfyUI-DLSS5-Enhancer
+REM Vylepsit video (RTX) a Film ze storyboardu - Doostrit. Potrebuje grafiku NVIDIA RTX.
+call :klon https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes
+REM Zvetsit fotku - Kandinsky ImageSR 2.0.
+call :klon https://github.com/the-aSak/ComfyUI-KSR-Unofficial
+REM Zvetsit fotku - Realisticka fotka.
+call :klon https://github.com/skatardude10/ComfyUI-Optical-Realism
+REM Upravit video - Zmenit hlas (modely podle README balicku do models\TTS).
+call :klon https://github.com/billwuhao/ComfyUI_Seed-VC
+REM Volitelne: hlasy Fish Audio Drama 3 na karte Dialogy (viz server\spoustec\NAVOD.md).
+call :klon https://github.com/PedroMarinhoDev/ComfyUI-Drama3
 REM --- karty s obrazky
 call :klon https://github.com/lquesada/ComfyUI-Inpaint-CropAndStitch
 REM Domalovat - Rozsirit obrazek.
 call :klon https://github.com/ausboss/ComfyUI-AusBoss
-REM Uprava obrazku - Krea 2 (uzly Krea2Edit).
-call :klon https://github.com/lbouaraba/comfyui-krea2edit
-REM Zadna sablona appky 4.97 ho uz nepouziva; nechava se jen kvuli starsim instalacim.
-call :klon https://github.com/lrzjason/Comfyui-QwenEditUtils
+REM Uprava obrazku a Oprava fotky - Qwen Image 2.1.
+call :klon https://github.com/Mozer/ComfyUI-PixelDriftFix
 call :klon https://github.com/cubiq/ComfyUI_essentials
 call :klon https://github.com/ltdrdata/ComfyUI-Impact-Pack
-REM Karta Obrazek - volby ERNIE Image Turbo a Photoreal (modely v GGUF).
+REM Karta Obrazek - volba ERNIE Image Turbo a vlastni modely v GGUF.
 call :klon https://github.com/city96/ComfyUI-GGUF
 REM Volitelne: tlacitko "Vylepsit (MiniMax)" na kartach All in One, Rychle video
 REM a Long MiniMax - LLM prepise kratke zadani na plny H3 prompt. Model viz nabidka nize.
@@ -76,8 +88,10 @@ echo   Pozn.: knihovny, ktere si nektere balicky zadaji v requirements.txt,
 echo          doinstaluj pres ComfyUI-Manager - tlacitko Try Fix u balicku.
 echo          Rucni "pip install -U" umi prepsat torch a shodit CUDA.
 echo.
-echo   Karta Casova osa jede na balicku LSI-Minimax-Segment-Timeline, ktery neni
-echo   verejny. Zbytek appky funguje i bez nej.
+echo   Vlastni balicky ze slozky server\custom_nodes tohoto repozitare (PocketDuckMix,
+echo   PocketPrevis, PocketPostprodukce, H3-AdalnRef2va, H3-NativeAudioLock, H3-TesseractOCR) zkopiruj
+echo   do custom_nodes rucne. Zaplaty cizich balicku jsou ve slozce server\patches
+echo   (kazda ma README s postupem).
 
 echo.
 echo === 2/2  Modely (volitelne, velke soubory) ===
@@ -118,32 +132,53 @@ if /i "!ODP!"=="a" (
   REM Tahle predloha ma enkoder zapsany napevno - nvfp4 z video karet
   REM se pro ni nepouzije.
   call :stahni "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors" "models\text_encoders\qwen3vl_32b_minimax_h3_int8_convrot.safetensors"
-  echo   [rucne] karta stoji na LoRA TaoMate 3step - bez ni jsou tri kroky malo.
-  echo          Originalni adapter: https://huggingface.co/TaoLiveAIGC/TaoMate-H3
-  echo          Podoba pro ComfyUI: https://huggingface.co/Robert1212star/TaoMate-H3-3Step-ComfyUI
-  echo          Uloz ji jako models\loras\h3\TaoMate-H3-3step-ComfyUI.safetensors
-  echo          - predloha ji hleda presne pod timhle jmenem i v podslozce h3.
+  call :stahni "https://huggingface.co/drbaph/MiniMax-H3-Turbo-Lora-ComfyUI/resolve/main/experimental/minimax_h3_taomate_fl2va_3step_ema_comfyui.safetensors" "models\loras\h3\TaoMate-H3-3step-ComfyUI.safetensors"
 )
 
-set /p ODP="Karta Obrazek - Z-Image Turbo, cca 19 GB. Stahnout? [a/n] "
-if /i "!ODP!"=="a" (
-  call :stahni "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/diffusion_models/z_image_turbo_bf16.safetensors" "models\diffusion_models\z_image_turbo_bf16.safetensors"
-  call :stahni "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors" "models\text_encoders\qwen_3_4b.safetensors"
-  call :stahni "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors" "models\vae\ae.sft"
-)
-
-set /p ODP="Karta Zvetsit fotku - Chytre zvetseni (potrebuje Z-Image Turbo), cca 7 GB navic. Stahnout? [a/n] "
+set /p ODP="Karta Zvetsit fotku - Chytre zvetseni (potrebuje Qwen Image 2.1), cca 4,9 GB navic. Stahnout? [a/n] "
 if /i "!ODP!"=="a" (
   call :stahni "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors" "models\text_encoders\qwen3vl_4b_fp8_scaled.safetensors"
-  call :stahni "https://huggingface.co/alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union-2.1/resolve/main/Z-Image-Turbo-Fun-Controlnet-Tile-2.1-lite-2601-8steps.safetensors" "models\model_patches\Z-Image-Turbo-Fun-Controlnet-Tile-2.1-lite-2601-8steps.safetensors"
 )
 
-set /p ODP="Karta Obrazek - Z-Image Base, cca 11,5 GB navic. Stahnout? [a/n] "
+set /p ODP="Karta Zvetsit fotku - Kandinsky ImageSR 2.0, cca 10,6 GB. Stahnout? [a/n] "
 if /i "!ODP!"=="a" (
-  call :stahni "https://huggingface.co/Comfy-Org/z_image/resolve/main/split_files/diffusion_models/z_image_bf16.safetensors" "models\diffusion_models\z_image_bf16.safetensors"
-  call :stahni "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors" "models\text_encoders\qwen_3_4b.safetensors"
-  call :stahni "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors" "models\vae\ae.sft"
+  call :stahni "https://huggingface.co/hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI-Unofficial/resolve/main/kandinsky_imagesr_2.0.safetensors" "models\diffusion_models\kandinsky_imagesr_2.0.safetensors"
+  call :stahni "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors" "models\vae\ae.safetensors"
 )
+
+set /p ODP="Karta Zvetsit fotku - Realisticka fotka (hloubka), cca 1,3 GB. Stahnout? [a/n] "
+if /i "!ODP!"=="a" (
+  call :stahni "https://huggingface.co/Comfy-Org/Depth-Anything-3/resolve/main/geometry_estimation/depth_anything_3_mono_large.safetensors" "models\geometry_estimation\depth_anything_3_mono_large.safetensors"
+)
+
+set /p ODP="Karty Obrazek, Uprava a Storyboard - MiniMax H3 Image, cca 22 GB (+ enkoder int8 z karty Rychle video). Stahnout? [a/n] "
+if /i "!ODP!"=="a" (
+  call :stahni "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors" "models\diffusion_models\minimax_h3_image_pruned_int8_convrot.safetensors"
+  call :stahni "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors" "models\vae\minimax_h3_image_vae_fp16.safetensors"
+  echo   Pozn.: vyzaduje ComfyUI 0.45.3 nebo novejsi.
+)
+
+set /p ODP="Karty Obrazek a Uprava - SenseNova U1.6, cca 18 GB. Stahnout? [a/n] "
+if /i "!ODP!"=="a" (
+  call :stahni "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/checkpoints/sensenova_u1.6_8b_mot_int8_convrot.safetensors" "models\checkpoints\sensenova_u1.6_8b_mot_int8_convrot.safetensors"
+  call :stahni "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors" "models\loras\sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors"
+)
+
+set /p ODP="Karty Obrazek a Uprava - Ming-Image 0.2. Stahnout? [a/n] "
+if /i "!ODP!"=="a" (
+  call :stahni "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.2_design_int8_convrot.safetensors" "models\diffusion_models\ming_image_0.2_design_int8_convrot.safetensors"
+  call :stahni "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.2_ling_mini_2.0_w4a8.safetensors" "models\text_encoders\ming_image_0.2_ling_mini_2.0_w4a8.safetensors"
+  call :stahni "https://huggingface.co/Comfy-Org/Ming-Image/resolve/main/vae/ming_image_vae_bf16.safetensors" "models\vae\ming_image_vae_bf16.safetensors"
+)
+
+echo.
+echo   [rucne] Karta Obrazek - FLUX 3 Klein: licenci je potreba na Hugging Face odklepnout:
+echo          https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy
+echo          diffusion_models\flux3-image-klein-int8-convrot.safetensors uloz jako
+echo            models\diffusion_models\flux3_image_klein_sd_int8_convrot.safetensors
+echo          text_encoders\qwen3vl_4b_int8_convrot.safetensors do models\text_encoders
+echo          vae\flux2-vae.safetensors uloz jako models\vae\flux3-vae.safetensors
+echo.
 
 set /p ODP="Karta Obrazek - ERNIE Image Turbo, cca 15,5 GB. Stahnout? [a/n] "
 if /i "!ODP!"=="a" (
@@ -164,11 +199,6 @@ if /i "!ODP!"=="a" (
   echo          https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8
   echo          Soubor uloz do models\diffusion_models pod nazvem flux-2-klein-9b.safetensors.
   echo   Pozn.: druha volba karty Domalovat jede na modelech z karty Vymena tvare.
-)
-
-set /p ODP="Karta Hudba - ACE-Step 1.5, cca 9 GB. Stahnout? [a/n] "
-if /i "!ODP!"=="a" (
-  call :stahni "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/checkpoints/ace_step_1.5_turbo_aio.safetensors" "models\checkpoints\ace_step_1.5_turbo_aio.safetensors"
 )
 
 set /p ODP="Karta Hudba - YuE2, cca 3,9 GB. Stahnout? [a/n] "
@@ -192,6 +222,10 @@ if /i "!ODP!"=="a" (
   echo   Pozn.: k tomu je potreba i samotny YuE2 z nabidky vyse.
 )
 
+echo.
+echo Karta LTX 2.5: modely Lightricks jsou za souhlasem s licenci. Nejdriv na
+echo   https://huggingface.co/Lightricks/LTX-2.5 klikni na souhlas a pred spustenim
+echo   tohoto skriptu nastav svuj token:  set HF_TOKEN=hf_...  (huggingface.co/settings/tokens)
 set /p ODP="Karta LTX 2.5, cca 38 GB. Stahnout? [a/n] "
 if /i "!ODP!"=="a" (
   REM Vsechny tri rezimy karty: Z textu, Z obrazku a Ze zvuku. V rezimu
@@ -206,16 +240,17 @@ if /i "!ODP!"=="a" (
 )
 
 REM ------------------------------------------------------------------
-REM  Qwen Image 2.1 - jeden model pro pet karet: Obrazek, Uprava
-REM  obrazku, Oprava fotky, Domalovat a Vymena tvare.
-REM  Kresli i upravuje, umi nativni 2K a pruhledne pozadi.
+REM  Qwen Image 2.1 - Obrazek, Uprava obrazku, Oprava fotky, Domalovat,
+REM  Vymena tvare a Chytre zvetseni.
 REM ------------------------------------------------------------------
-set /p ODP="Qwen Image 2.1 - Obrazek, Uprava, Oprava fotky, Domalovat, Vymena tvare; cca 17,3 GB. Stahnout? [a/n] "
+set /p ODP="Qwen Image 2.1 - Obrazek, Uprava, Oprava fotky, Domalovat, Vymena tvare; cca 17,5 GB. Stahnout? [a/n] "
 if /i "!ODP!"=="a" (
   call :stahni "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" "models\diffusion_models\qwen_image_2.1_int8_convrot.safetensors"
   call :stahni "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors" "models\text_encoders\qwen3vl_8b_int8_convrot.safetensors"
-  call :stahni "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors" "models\vae\qwen_image_2.1_vae_bf16.safetensors"
-  echo   Pozn.: vyzaduje ComfyUI 0.37.0 nebo novejsi. Zadny custom node k tomu neni potreba.
+  call :stahni "https://huggingface.co/madebyollin/texture-fix-vae-for-qwen-image-2.1/resolve/main/texture_fix_vae_for_qwen_image_2.1_bf16.safetensors" "models\vae\texture_fix_vae_for_qwen_image_2.1_bf16.safetensors"
+  call :stahni "https://huggingface.co/reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora/resolve/main/elusarcas-qwen2-1-detailer-v1.safetensors" "models\loras\elusarcas-qwen2-1-detailer-v1.safetensors"
+  call :stahni "https://huggingface.co/prithivMLmods/Qwen-Image-2.1-Object-Remover-Bbox-turbo/resolve/main/Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors" "models\loras\Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors"
+  echo   Pozn.: vyzaduje aktualni ComfyUI. Zadny custom node k tomu neni potreba.
 )
 
 REM  Vlastni prepisovace zadani od Qwenu. Nepovinne - karty jedou i bez nich,
@@ -226,20 +261,6 @@ if /i "!ODP!"=="a" (
   call :stahni "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors" "models\text_encoders\qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors"
   echo   Pozn.: PE-I2I je pro upravy, PE-T2I pro generovani. Oba zadani potichu zjemni;
   echo         odvazany prepisovac je nize u vylepsovace promptu.
-)
-
-REM ------------------------------------------------------------------
-REM  Karta Uprava obrazku - Krea 2. Uzly Krea2Edit jsou naklonovane vyse.
-REM ------------------------------------------------------------------
-set /p ODP="Karta Uprava obrazku - Krea 2, cca 18,7 GB. Stahnout? [a/n] "
-if /i "!ODP!"=="a" (
-  call :stahni "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_turbo_int8_convrot.safetensors" "models\diffusion_models\krea2_turbo_int8_convrot.safetensors"
-  call :stahni "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors" "models\text_encoders\qwen3vl_4b_fp8_scaled.safetensors"
-  call :stahni "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors" "models\vae\qwen_image_vae.safetensors"
-  echo   [rucne] LoRA Krea 2 Identity Edit - uloz ji jako
-  echo          models\loras\krea2_identity_edit_v1_2.safetensors
-  echo          Odkud ji vzit, pise README balicku:
-  echo          https://github.com/lbouaraba/comfyui-krea2edit
 )
 
 REM ------------------------------------------------------------------
@@ -296,7 +317,7 @@ REM ------------------------------------------------------------------
 set /p ODP="Vymena tvare - Qwen 2.1 LoRA, cca 0,6 GB. Stahnout? [a/n] "
 if /i "!ODP!"=="a" (
   call :stahni "https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap/resolve/main/bfs_head_v1.1_qwen_2.1.safetensors" "models\loras\bfs_head_v1.1_qwen_2.1.safetensors"
-  call :stahni "https://huggingface.co/PrunaAI/Pruna-Qwen-Image-2.1/resolve/main/p_qwen_image_2.1_8step_v0.1.safetensors" "models\loras\p_qwen_image_2.1_8step_v0.1.safetensors"
+  call :stahni "https://huggingface.co/ameno-tech/Pruna-Qwen-Image-2.1/resolve/main/p_qwen_image_2.1_8step_v0.1.safetensors" "models\loras\p_qwen_image_2.1_8step_v0.1.safetensors"
 )
 
 REM Karta Domalovat - Rozsirit obrazek (outpaint LoRA pro Qwen 2.1).
@@ -341,16 +362,6 @@ if /i "!ODP!"=="a" (
   call :stahni "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Lightx2v/lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors" "models\loras\lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors"
   call :stahni "https://huggingface.co/Comfy-Org/Wan-Animate-2/resolve/main/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors" "models\text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors"
   call :stahni "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Wan2_1_VAE_bf16.safetensors" "models\vae\Wan2_1_VAE_bf16.safetensors"
-)
-
-REM ------------------------------------------------------------------
-REM  Karta Hudba - MiniMax Music 3.
-REM ------------------------------------------------------------------
-set /p ODP="Hudba - MiniMax Music 3, cca 14,3 GB. Stahnout? [a/n] "
-if /i "!ODP!"=="a" (
-  call :stahni "https://huggingface.co/Comfy-Org/MiniMax-Music-3/resolve/main/diffusion_models/minimax_music3_dit_fp16.safetensors" "models\diffusion_models\minimax_music3_dit_fp16.safetensors"
-  call :stahni "https://huggingface.co/Comfy-Org/MiniMax-Music-3/resolve/main/text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors" "models\text_encoders\minimax_music3_text_encoder_pruned_int8_convrot.safetensors"
-  call :stahni "https://huggingface.co/Comfy-Org/MiniMax-Music-3/resolve/main/vae/minimax_music3_dav.safetensors" "models\vae\minimax_music3_dav.safetensors"
 )
 
 
@@ -422,14 +433,22 @@ if /i "!ODP!"=="a" (
 )
 
 echo.
+echo Film ze storyboardu - cteni listu (SbReader) a psani promptu (SbWriter), cca 14,6 GB.
+echo   Bez SbReaderu karta storyboard neprecte, bez SbWriteru pise prompty obecny model.
+set /p ODP="Stahnout? [a/n] "
+if /i "!ODP!"=="a" (
+  call :stahni "https://huggingface.co/Promptlab37/PocketComfy-storyboard-models/resolve/main/sbreader/SbReader-v1-Q6_K.gguf" "models\LLM\sbreader\SbReader-v1-Q6_K.gguf"
+  call :stahni "https://huggingface.co/Promptlab37/PocketComfy-storyboard-models/resolve/main/sbreader/mmproj-SbReader-v1.gguf" "models\LLM\sbreader\mmproj-SbReader-v1.gguf"
+  call :stahni "https://huggingface.co/Promptlab37/PocketComfy-storyboard-models/resolve/main/sbwriter/SbWriter-v6-Q6_K.gguf" "models\LLM\sbwriter\SbWriter-v6-Q6_K.gguf"
+)
+
+echo.
 echo Karta Zvetsit fotku: SeedVR2 si sve modely stahne SAM pri prvnim pouziti.
 echo Metoda DLSS 5 chce jeste jeden krok - spust jednou tenhle prikaz,
 echo kde PYTHON je python tveho ComfyUI:
 echo   PYTHON custom_nodes\ComfyUI-DLSS5-Enhancer\install_runtime.py
 echo   Stahne si runtime treti strany, cca 470 MB, a zepta se na licenci.
 echo.
-echo Karta Casova osa: balik LSI-Minimax-Segment-Timeline neni verejny.
-echo Karta Obrazek - model "Photoreal": vlastni soubor z CivitAI, viz POZADAVKY.md.
 echo.
 echo HOTOVO. Ted RESTARTUJ ComfyUI a v aplikaci spust:
 echo   Nastaveni ^-^> Co serveru chybi ^-^> Zkontrolovat server
@@ -456,7 +475,11 @@ if exist "!CIL!" (
 )
 for %%D in ("!CIL!") do if not exist "%%~dpD" mkdir "%%~dpD"
 echo   Stahuji !CIL! ...
-curl.exe -L --retry 5 --retry-delay 10 -o "!CIL!.part" %1
+if defined HF_TOKEN (
+  curl.exe -fL --retry 5 --retry-delay 10 -H "Authorization: Bearer %HF_TOKEN%" -o "!CIL!.part" %1
+) else (
+  curl.exe -fL --retry 5 --retry-delay 10 -o "!CIL!.part" %1
+)
 if errorlevel 1 (
   echo   [CHYBA] stazeni selhalo: !CIL!
   del "!CIL!.part" 2>nul

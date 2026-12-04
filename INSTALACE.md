@@ -158,19 +158,12 @@ přihlas oba stejným účtem a v appce použij tailscalovou adresu počítače
 > (Nastavení → Aplikace → Tailscale → Baterie → Neomezeno), jinak ho systém
 > po čase uspí a appka ohlásí „počítač neodpovídá".
 
-### Higgs Audio — namlouvání replik (volitelné)
+### Spouštěč: zapínání ComfyUI, hlasy a Chat (volitelné)
 
-Karta **Dialogy** umí nechat postavy mluvit tvými replikami. Hlasy namlouvá
-**Higgs Audio** — to není součást ComfyUI, ale samostatný malý server
-(webové rozhraní na portu 7860), který si spustíš vedle něj:
-[higgs-audio-studio-webui](https://github.com/Promptlab37/higgs-audio-studio-webui) —
-lokální rozhraní pro syntézu (i české) řeči nad modelem Higgs Audio,
-včetně klonování hlasu.
-
-Aplikace si adresu Higgse odvodí sama (stejný počítač jako ComfyUI, port
-7860) a umí ho na povel zapínat a vypínat, aby se s generováním videa
-nepral o paměť grafiky. **Bez Higgse funguje všechno ostatní** — jen na
-kartě Dialogy nepůjde namlouvat repliky.
+Malá služba na počítači s ComfyUI, [server/spoustec](server/spoustec/NAVOD.md). Díky ní appka **sama zapne
+ComfyUI**, když neběží, a umí ho vypnout, aby uvolnila grafiku (port 8190), namlouvá repliky na kartě **Dialogy**
+přes [Higgs Audio](https://github.com/Promptlab37/higgs-audio-studio-webui) nebo Fish Audio Drama 3 a obsluhuje
+kartu **Chat** (port 8191). Bez ní musí ComfyUI běžet, když appku používáš; všechno ostatní funguje stejně.
 
 ---
 
@@ -183,7 +176,7 @@ kartě Dialogy nepůjde namlouvat repliky.
 | „Na serveru chybí balík ComfyUI-ALLinONE-MinimaxH3" | nainstaluj balík přes Manager a **restartuj ComfyUI** — načítá nody jen při startu |
 | Kontrola serveru vypíše chybějící modely | stáhni přesně ty soubory (názvy sedí na POZADAVKY.md) do uvedených složek `models/…`; nový soubor se pozná bez restartu |
 | Tlačítko **✨ Vylepšit** hlásí chybějící uzel nebo model | chybí balík přepisovače / llama.cpp nebo GGUF model ve `models/LLM` — viz A4 |
-| Karta Časová osa hlásí chybějící nody | potřebuje balík LSI-Minimax-Segment-Timeline, který není veřejně dostupný — ostatní karty fungují normálně |
+| Appka čeká „počítač neodpovídá“, i když je počítač zapnutý | ComfyUI neběží a spouštěč není nainstalovaný — spusť ComfyUI ručně, nebo nainstaluj spouštěč (server/spoustec) |
 | Gradle sync v Android Studiu selže | zkontroluj připojení k internetu a že máš JDK 17 (File → Settings → Build Tools → Gradle → Gradle JDK) |
 | Instalace APK z příkazové řádky selže | v telefonu povol Ladění USB a potvrď otisk počítače; nebo APK prostě zkopíruj a otevři v telefonu |
 

@@ -1,0 +1,4 @@
+# ComfyUI-PocketPostprodukce (8. 10. 2026). Torch, numpy ani opencv se tu NEPINUJI (bere se z ComfyUI).
+# faster-whisper: maska reci (Silero VAD) pro titulky a akcni strih, casy slov stylu Akcni 3D (CPU, int8).
+faster-whisper>=1.0
+fonttools

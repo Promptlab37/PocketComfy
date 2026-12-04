@@ -1,7 +1,9 @@
-# Spouštěč PocketComfy (Higgs, Drama 3, Chat) – port 8191
+# Spouštěč PocketComfy (ComfyUI, Higgs, Drama 3, Chat) – porty 8190 a 8191
 
 Malá služba na počítači s ComfyUI. Díky ní aplikace v telefonu:
 
+- **sama zapne ComfyUI**, když neběží, a na požádání ho vypne, ať je grafika volná (port 8190;
+  ukončí jen ComfyUI, které sama spustila, a nikdy uprostřed generování),
 - **namlouvá repliky hlasem z knihovny Higgs Audio** – spouštěč Higgs sám zapne, a před generováním videa ho vypne,
   ať je grafika volná,
 - **namlouvá repliky s emocemi přes Fish Audio Drama 3** (běží v ComfyUI, spouštěč mu připraví hlas a pošle úlohu),
@@ -14,7 +16,8 @@ Všechno je volitelné: bez Higgse, Dramy nebo Chatu fungují ostatní karty apl
 
 1. **Python 3.10+** na počítači (stačí ten, který používá ComfyUI nebo Higgs).
 2. Zkopíruj `config.example.json` na `config.json` a vyplň cesty:
-   - `comfyui_url`, `comfyui_dir` – tvoje ComfyUI,
+   - `comfyui_url`, `comfyui_dir` – tvoje ComfyUI; `comfyui_python` – Python, kterým ComfyUI spouštíš,
+     `comfyui_parametry` – další parametry ComfyUI jako seznam (např. `["--use-sage-attention"]`),
    - `higgs.root` – složka Higgs Audio Studia (tam, kde je složka `app` a `voices`), `higgs.python` – jeho Python,
    - `chat.llama_server` – cesta k `llama-server.exe`, `chat.modely_dir` – složka s modely GGUF,
    - `ffmpeg` – cesta k `ffmpeg.exe`, pokud není v PATH.
@@ -22,10 +25,11 @@ Všechno je volitelné: bez Higgse, Dramy nebo Chatu fungují ostatní karty apl
 4. **Přístup z telefonu:** spouštěč i Higgs poslouchají jen lokálně. Zpřístupni je jen ve svém soukromém
    tailnetu (Tailscale), ne do internetu:
    ```
+   tailscale serve --bg --tcp 8190 tcp://127.0.0.1:8190
    tailscale serve --bg --tcp 8191 tcp://127.0.0.1:8191
    tailscale serve --bg --tcp 7860 tcp://127.0.0.1:7860
    ```
-   V aplikaci pak stačí adresa počítače v Nastavení (spouštěč se hledá na stejné adrese, port 8191).
+   V aplikaci pak stačí adresa počítače v Nastavení (spouštěč se hledá na stejné adrese, porty 8190 a 8191).
 
 ## Higgs Audio
 

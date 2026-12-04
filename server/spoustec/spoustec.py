@@ -550,4 +550,9 @@ if __name__ == "__main__":
     drama.LOG = log
     drama.STOP_HIGGS = stop_higgs
     drama.FFMPEG = find_ffmpeg()
+    try:
+        import comfy_spoustec
+        comfy_spoustec.spust_na_pozadi(log)
+    except Exception as e:
+        log(f"spoustec ComfyUI (8190) se nespustil: {e!r}")
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
