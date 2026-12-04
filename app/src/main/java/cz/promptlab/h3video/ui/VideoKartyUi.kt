@@ -105,13 +105,16 @@ fun UpravaVideaSection(vm: MainViewModel) {
                 )
             }
             SectionCard(title = t("Popis scény")) {
-                DarkTextField(
-                    value = s.popis,
-                    onValueChange = { vm.setUpravaPopis(it) },
-                    placeholder = "A knight in silver armor dances in a misty forest",
-                    minHeight = 100.dp,
-                    onClear = { vm.setUpravaPopis("") },
-                )
+                Column {
+                    DarkTextField(
+                        value = s.popis,
+                        onValueChange = { vm.setUpravaPopis(it) },
+                        placeholder = t("Rytíř ve stříbrné zbroji tančí v mlhavém lese"),
+                        minHeight = 100.dp,
+                        onClear = { vm.setUpravaPopis("") },
+                    )
+                    ZadaniVylepsovac(vm, MainViewModel.PromptPole.VIDEO_POPIS)
+                }
             }
             SectionCard(title = t("Nastavení")) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -162,13 +165,16 @@ fun UpravaVideaSection(vm: MainViewModel) {
             val imageOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             val vyberFotky = rememberLauncherForActivityResult(VyberMedii()) { vm.pickUpravaReference(it) }
             SectionCard(title = t("Co změnit")) {
-                DarkTextField(
-                    value = s.popis,
-                    onValueChange = { vm.setUpravaPopis(it) },
-                    placeholder = "Replace the background with a busy city street at night",
-                    minHeight = 100.dp,
-                    onClear = { vm.setUpravaPopis("") },
-                )
+                Column {
+                    DarkTextField(
+                        value = s.popis,
+                        onValueChange = { vm.setUpravaPopis(it) },
+                        placeholder = t("Vyměň pozadí za rušnou ulici v noci"),
+                        minHeight = 100.dp,
+                        onClear = { vm.setUpravaPopis("") },
+                    )
+                    ZadaniVylepsovac(vm, MainViewModel.PromptPole.VIDEO_POPIS)
+                }
             }
             SectionCard(title = t("Reference")) {
                 UpravaFotka(s.zadaniReferenceNahled.jakoBitmap(), t("Reference"), { vyberFotky.launch(imageOnly) }, { vm.clearUpravaReference() })
@@ -237,9 +243,14 @@ fun UpravaVideaSection(vm: MainViewModel) {
                     DarkTextField(
                         value = s.popis,
                         onValueChange = { vm.setUpravaPopis(it) },
-                        placeholder = "A woman in a red dress dancing on a sunny terrace",
+                        placeholder = t("Žena v červených šatech tančí na slunné terase"),
                         minHeight = 90.dp,
                         onClear = { vm.setUpravaPopis("") },
+                    )
+                    ZadaniVylepsovac(
+                        vm, MainViewModel.PromptPole.VIDEO_POPIS,
+                        dalsiPole = listOf(MainViewModel.PromptPole.VIDEO_KOHO),
+                        mezera = 0.dp,
                     )
                 }
             }
@@ -250,7 +261,7 @@ fun UpravaVideaSection(vm: MainViewModel) {
                     DarkTextField(
                         value = s.maskTarget,
                         onValueChange = { vm.setUpravaMaskTarget(it) },
-                        placeholder = "head",
+                        placeholder = t("hlava"),
                         minHeight = 52.dp,
                         singleLine = true,
                         onClear = { vm.setUpravaMaskTarget("") },
@@ -270,13 +281,16 @@ fun UpravaVideaSection(vm: MainViewModel) {
                 RefsRada(vm, s.refs.filter { it.image != null }, s.canAddRef || s.refs.any { it.image == null })
             }
             SectionCard(title = t("Popis scény")) {
-                DarkTextField(
-                    value = s.popis,
-                    onValueChange = { vm.setUpravaPopis(it) },
-                    placeholder = "A man wearing a shiny silver astronaut helmet",
-                    minHeight = 100.dp,
-                    onClear = { vm.setUpravaPopis("") },
-                )
+                Column {
+                    DarkTextField(
+                        value = s.popis,
+                        onValueChange = { vm.setUpravaPopis(it) },
+                        placeholder = t("Muž v lesklé stříbrné astronautské helmě"),
+                        minHeight = 100.dp,
+                        onClear = { vm.setUpravaPopis("") },
+                    )
+                    ZadaniVylepsovac(vm, MainViewModel.PromptPole.VIDEO_POPIS)
+                }
             }
             SectionCard(title = t("Kolik videa zpracovat")) {
                 LabeledSlider(

@@ -99,7 +99,7 @@ fun MusicSection(vm: MainViewModel) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column {
-                Text("Styl", style = MaterialTheme.typography.labelMedium, color = TextLow)
+                Text(t("Styl"), style = MaterialTheme.typography.labelMedium, color = TextLow)
                 Spacer(Modifier.height(8.dp))
                 DarkTextField(
                     value = scene.styl,
@@ -108,6 +108,8 @@ fun MusicSection(vm: MainViewModel) {
                     minHeight = 90.dp,
                     onClear = { vm.setMusicStyl("") },
                 )
+
+                ZadaniVylepsovac(vm, cz.promptlab.h3video.MainViewModel.PromptPole.HUDBA_STYL)
             }
             Column {
                 Text(

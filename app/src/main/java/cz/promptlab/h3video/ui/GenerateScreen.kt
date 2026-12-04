@@ -858,40 +858,11 @@ private fun ThreeStepSection(vm: MainViewModel, params: cz.promptlab.h3video.dat
                 onClear = { vm.update { it.copy(prompt = "") } },
             )
 
-            val stavPrepisu by vm.rewriteState.collectAsStateWithLifecycle()
-            val puvodni = vm.puvodniPrompty.collectAsStateWithLifecycle().value[MainViewModel.PromptPole.OBRAZEK]
-            val bezi = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
-                MainViewModel.PraceNaPromptu.VYLEPSENI
-            val beziPreklad = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
-                MainViewModel.PraceNaPromptu.PREKLAD
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                OutlineButton(
-                    if (bezi) t("Přepisuji…") else t("✨ Vylepšit (MiniMax)"),
-                    color = cz.promptlab.h3video.ui.theme.Amber,
-                ) { if (!bezi && !beziPreklad) vm.vylepsi3KrokyPrompt() }
-                OutlineButton(
-                    if (beziPreklad) t("Překládám…") else t("🌐 Přeložit"),
-                    color = cz.promptlab.h3video.ui.theme.Violet,
-                ) {
-                    if (!bezi && !beziPreklad) vm.prelozPrompt(MainViewModel.PromptPole.OBRAZEK)
-                }
-            }
-            PrubehPrepisu(vm, barva = cz.promptlab.h3video.ui.theme.Amber)
-            PrubehPrepisu(vm, MainViewModel.PraceNaPromptu.PREKLAD, cz.promptlab.h3video.ui.theme.Violet)
-            if (!bezi && !beziPreklad && puvodni != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    run {
-                        VratitPuvodniTlacitko { vm.vratPuvodniPromptObrazku() }
-                    }
-                }
-            }
-            (stavPrepisu as? MainViewModel.RewriteState.Fail)?.let {
-                Text(it.message, style = MaterialTheme.typography.bodySmall, color = Danger)
-            }
+            ZadaniVylepsovac(
+                vm, MainViewModel.PromptPole.OBRAZEK,
+                vylepsit = { vm.vylepsi3KrokyPrompt() },
+                vratit = { vm.vratPuvodniPromptObrazku() },
+            )
 
             val refy by vm.threeStepRefs.collectAsStateWithLifecycle()
             Column {
@@ -974,6 +945,26 @@ private fun TxtImageSection(vm: MainViewModel, params: cz.promptlab.h3video.data
                 minHeight = 120.dp,
                 onClear = { vm.update { it.copy(prompt = "") } },
             )
+
+            val prepinacVylepseni: Pair<Boolean, (Boolean) -> Unit>? = when (vybranyModel) {
+                T2iModel.FLUX3 -> params.flux3Pup to { v -> vm.update { it.copy(flux3Pup = v) } }
+                T2iModel.QWEN21 -> params.qwen21Vylepsit to { v -> vm.update { it.copy(qwen21Vylepsit = v) } }
+                T2iModel.SENSENOVA -> params.sensenovaVylepsit to { v -> vm.update { it.copy(sensenovaVylepsit = v) } }
+                T2iModel.KLEIN, T2iModel.ERNIE, T2iModel.MING ->
+                    params.obrazekVylepsit to { v -> vm.update { it.copy(obrazekVylepsit = v) } }
+                else -> null
+            }
+            ZadaniVylepsovac(
+                vm, MainViewModel.PromptPole.OBRAZEK, prepinac = prepinacVylepseni,
+                vratit = { vm.vratPuvodniPromptObrazku() },
+            )
+            if (vybranyModel == T2iModel.SENSENOVA) {
+                ToggleRow(
+                    t("Samooprava textu v obrázku"),
+                    t("Model si obrázek po vygenerování přečte a chybné nápisy opraví. Delší běh."),
+                    params.sensenovaSamooprava,
+                ) { v -> vm.update { it.copy(sensenovaSamooprava = v) } }
+            }
             Column {
                 Text(t("Poměr stran"), style = MaterialTheme.typography.labelMedium, color = TextLow)
                 Spacer(Modifier.height(8.dp))
@@ -983,74 +974,6 @@ private fun TxtImageSection(vm: MainViewModel, params: cz.promptlab.h3video.data
                     label = { it.label },
                     onSelect = { v -> vm.update { it.copy(aspect = v) } }
                 )
-
-                val stavPrepisu by vm.rewriteState.collectAsStateWithLifecycle()
-                val puvodni = vm.puvodniPrompty.collectAsStateWithLifecycle().value[MainViewModel.PromptPole.OBRAZEK]
-                val bezi = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
-                    MainViewModel.PraceNaPromptu.VYLEPSENI
-
-                val beziPreklad = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
-                    MainViewModel.PraceNaPromptu.PREKLAD
-                Spacer(Modifier.height(8.dp))
-                val jeQwen21 = vybranyModel == T2iModel.QWEN21
-
-                androidx.compose.foundation.layout.FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-
-                    OutlineButton(
-                        if (beziPreklad) t("Překládám…") else t("🌐 Přeložit"),
-                        color = cz.promptlab.h3video.ui.theme.Violet,
-                    ) {
-                        if (!bezi && !beziPreklad) {
-                            vm.prelozPrompt(MainViewModel.PromptPole.OBRAZEK)
-                        }
-                    }
-                }
-                PrubehPrepisu(vm)
-                PrubehPrepisu(vm, MainViewModel.PraceNaPromptu.PREKLAD, cz.promptlab.h3video.ui.theme.Violet)
-
-                if (vybranyModel == T2iModel.FLUX3) {
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow(t("Vylepšit zadání při generování"), "", params.flux3Pup) { v -> vm.update { it.copy(flux3Pup = v) } }
-                }
-                if (vybranyModel == T2iModel.KLEIN || vybranyModel == T2iModel.ERNIE || vybranyModel == T2iModel.MING) {
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow(t("Vylepšit zadání při generování"), "", params.obrazekVylepsit) { v -> vm.update { it.copy(obrazekVylepsit = v) } }
-                }
-                if (jeQwen21) {
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow(t("Vylepšit zadání při generování"), "", params.qwen21Vylepsit) { v -> vm.update { it.copy(qwen21Vylepsit = v) } }
-                }
-                if (vybranyModel == T2iModel.SENSENOVA) {
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow(t("Vylepšit zadání při generování"), "", params.sensenovaVylepsit) { v -> vm.update { it.copy(sensenovaVylepsit = v) } }
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow(
-                        t("Samooprava textu v obrázku"),
-                        t("Model si obrázek po vygenerování přečte a chybné nápisy opraví. Delší běh."),
-                        params.sensenovaSamooprava,
-                    ) { v -> vm.update { it.copy(sensenovaSamooprava = v) } }
-                }
-                if (!bezi && !beziPreklad && puvodni != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        run {
-                            VratitPuvodniTlacitko { vm.vratPuvodniPromptObrazku() }
-                        }
-                    }
-                }
-                if (jeQwen21) {
-                }
-                (stavPrepisu as? MainViewModel.RewriteState.Fail)?.let {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        it.message,
-                        style = MaterialTheme.typography.bodySmall, color = Danger
-                    )
-                }
 
                 Spacer(Modifier.height(6.dp))
                 val (w, h) = cz.promptlab.h3video.comfy.ZImageBuilder.rozmery(vybranyModel, params.aspect, params.qwen21Dvak)
@@ -1137,36 +1060,12 @@ private fun SbListSection(vm: MainViewModel, params: cz.promptlab.h3video.data.G
                 onClear = { vm.update { it.copy(prompt = "") } },
             )
 
-            val stavPrepisu by vm.rewriteState.collectAsStateWithLifecycle()
-            val puvodni = vm.puvodniPrompty.collectAsStateWithLifecycle().value[MainViewModel.PromptPole.STORYBOARD]
-            val bezi = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
-                MainViewModel.PraceNaPromptu.VYLEPSENI
-            val beziPreklad = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
-                MainViewModel.PraceNaPromptu.PREKLAD
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                OutlineButton(
-                    if (bezi) t("Přepisuji…") else t("✨ Vylepšit"),
-                    color = Cyan,
-                ) { if (!bezi) vm.vylepsiObrazovyPrompt() }
-                OutlineButton(
-                    if (beziPreklad) t("Překládám…") else t("🌐 Přeložit"),
-                    color = cz.promptlab.h3video.ui.theme.Violet,
-                ) {
-                    if (!bezi && !beziPreklad) vm.prelozPrompt(MainViewModel.PromptPole.STORYBOARD)
-                }
-                if (!bezi && !beziPreklad && puvodni != null) {
-                    VratitPuvodniTlacitko { vm.vratPuvodni(MainViewModel.PromptPole.STORYBOARD) }
-                }
-            }
-            PrubehPrepisu(vm)
-            PrubehPrepisu(vm, MainViewModel.PraceNaPromptu.PREKLAD, cz.promptlab.h3video.ui.theme.Violet)
-            (stavPrepisu as? MainViewModel.RewriteState.Fail)?.let {
-                Text(it.message, style = MaterialTheme.typography.bodySmall, color = Danger)
-            }
+            ZadaniVylepsovac(
+                vm, MainViewModel.PromptPole.STORYBOARD,
+                vylepsit = { vm.vylepsiObrazovyPrompt() },
+                popis = t(VylepsitZadaniTexty.POPIS_DEJ),
+                jenPrelozit = false,
+            )
             Column {
                 Text(t("Poměr stran"), style = MaterialTheme.typography.labelMedium, color = TextLow)
                 Spacer(Modifier.height(8.dp))

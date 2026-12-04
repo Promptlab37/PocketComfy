@@ -158,46 +158,21 @@ fun LtxSection(vm: MainViewModel) {
     SectionCard(
         title = t("Scéna"),
         subtitle = if (scene.rezim == LtxRezim.ZVUK)
-            t("Co je v záběru a co se děje — anglicky")
-        else t("Co je vidět A co je slyšet — anglicky")
+            t("Co je v záběru a co se děje")
+        else t("Co je vidět a co je slyšet")
     ) {
         Column {
             DarkTextField(
                 value = scene.popis,
                 onValueChange = { vm.setLtxPopis(it) },
                 placeholder = if (scene.rezim == LtxRezim.ZVUK)
-                    t("A news anchor in a dark blue studio speaks to the camera…")
-                else t("A rainy night street, neon signs, distant traffic and rain on metal…"),
+                    t("Moderátorka v tmavě modrém studiu mluví do kamery…")
+                else t("Deštivá noční ulice, neony, vzdálený provoz a déšť bubnuje na plech…"),
                 minHeight = 110.dp,
                 onClear = { vm.setLtxPopis("") },
             )
 
-            val stavPrepisu by vm.rewriteState.collectAsStateWithLifecycle()
-            val bezi = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
-                MainViewModel.PraceNaPromptu.VYLEPSENI
-            Spacer(Modifier.height(10.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                OutlineButton(
-                    if (bezi) t("Přepisuji…") else t("✨ Vylepšit prompt"),
-                    color = Amber,
-                ) { if (!bezi) vm.vylepsiLtxPopisOdvazane() }
-                val puvodni = vm.puvodniPrompty.collectAsStateWithLifecycle().value[MainViewModel.PromptPole.LTX]
-                if (!bezi && puvodni != null) VratitPuvodniTlacitko { vm.vratPuvodni(MainViewModel.PromptPole.LTX) }
-            }
-            PrubehPrepisu(vm)
-            (stavPrepisu as? MainViewModel.RewriteState.Fail)
-                ?.takeIf { it.druh == MainViewModel.PraceNaPromptu.VYLEPSENI }
-                ?.let { chyba ->
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        chyba.message,
-                        style = MaterialTheme.typography.bodySmall, color = Amber,
-                    )
-                }
+            ZadaniVylepsovac(vm, MainViewModel.PromptPole.LTX, vylepsit = { vm.vylepsiLtxPopisOdvazane() })
         }
     }
 

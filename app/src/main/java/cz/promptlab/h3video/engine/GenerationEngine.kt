@@ -1,4 +1,5 @@
 package cz.promptlab.h3video.engine
+import cz.promptlab.h3video.data.VylepseniZadani
 import cz.promptlab.h3video.util.Soubory
 import cz.promptlab.h3video.data.t
 
@@ -149,6 +150,8 @@ sealed interface GenState {
         val item: VideoItem,
 
         val warnings: List<String> = emptyList(),
+
+        val pouziteZadani: String? = null,
     ) : GenState
 
     data class Failed(val message: String, val canRetryDownload: Boolean = false) : GenState
@@ -225,6 +228,8 @@ object GenerationEngine {
     @Volatile private var preview: Preview? = null
 
     @Volatile private var vylepseneZadani: String? = null
+
+    @Volatile private var vylepseniPreskoceno: String? = null
     @Volatile private var serverFinished: Boolean = false
     @Volatile private var serverError: String? = null
     @Volatile private var interrupted: Boolean = false
@@ -1215,12 +1220,14 @@ object GenerationEngine {
         }.getOrNull()
         val qwenVylepsovac: Pair<String, String>? = if (!qwenUprava && !qwenObrazek && !flux3UpravaOdv && !flux3ObrazekOdv) null else {
             val ip = cz.promptlab.h3video.comfy.ImagePromptBuilder
+
             val vstupy = client.objectInfo(ip.LOADER_CLASS)?.optJSONObject("input")?.optJSONObject("required")
-                ?: throw ComfyException("llama uzel chybi", t("Na serveru chybí uzly llama.cpp pro vylepšení zadání. Vypni „Vylepšit zadání při generování“."))
-            fun nab(k: String) = vstupy.nabidka(k)
-            val model = ip.vyberModel(nab("model"))
-                ?: throw ComfyException("zadny model", t("V models/LLM není žádný GGUF model pro vylepšení zadání. Vypni „Vylepšit zadání při generování“."))
-            model to ip.vyberMmproj(model, nab("mmproj"))
+            fun nab(k: String) = vstupy?.nabidka(k).orEmpty()
+            val model = if (vstupy == null) null else ip.vyberModel(nab("model"))
+            if (model == null) {
+                preskocVylepseni(if (vstupy == null) VylepseniZadani.PRESKOCENO_UZLY else VylepseniZadani.PRESKOCENO_MODEL)
+                null
+            } else model to ip.vyberMmproj(model, nab("mmproj"))
         }
 
         val h3ListPrompt: String? = if (h3ImageScene?.storyboard == true)
@@ -1247,12 +1254,14 @@ object GenerationEngine {
                 t2iModelV == cz.promptlab.h3video.comfy.T2iModel.MING)
         ) {
             val model = llamaModelProVylepseni(client)
-            ipbV.ocisti(navrhAPockej(client, ipbV.proObrazek(t2iModelV, effective.prompt, model, Random.nextLong(1, 0xFFFFFFFFL)), 0.04f))
+            if (model == null) effective.prompt
+            else ipbV.ocisti(navrhAPockej(client, ipbV.proObrazek(t2iModelV, effective.prompt, model, Random.nextLong(1, 0xFFFFFFFFL)), 0.04f))
                 .takeIf { it.isNotBlank() }?.also { vylepseneZadani = it } ?: effective.prompt
         } else effective.prompt
-        val kleinEdit = if (editScene?.motor == cz.promptlab.h3video.data.EditMotor.KLEIN && editScene.vylepsit &&
-            editScene.prompt.isNotBlank()) {
-            val model = llamaModelProVylepseni(client)
+
+        val kleinEdit = if ((editScene?.motor == cz.promptlab.h3video.data.EditMotor.KLEIN ||
+                editScene?.motor == cz.promptlab.h3video.data.EditMotor.MING) && editScene.vylepsit &&
+            editScene.prompt.isNotBlank()) llamaModelProVylepseni(client)?.let { model ->
             val vstupy = withContext(Dispatchers.IO) { client.objectInfo(ipbV.LOADER_CLASS) }
                 ?.optJSONObject("input")?.optJSONObject("required")
             val mmproj = vstupy?.nabidka("mmproj")?.let { ipbV.vyberMmproj(model, it) } ?: "None"
@@ -1261,7 +1270,7 @@ object GenerationEngine {
                 mmproj = mmproj, obrazky = if (mmproj == "None") emptyList() else names,
             ), 0.04f)))
             if (text.isNotBlank()) { vylepseneZadani = text; editScene.copy(prompt = text) } else editScene
-        } else editScene
+        } ?: editScene else editScene
         val workflow = when {
 
             h3ImageScene != null -> cz.promptlab.h3video.comfy.H3ImageBuilder.build(
@@ -1283,7 +1292,7 @@ object GenerationEngine {
                     cz.promptlab.h3video.comfy.H3ImageBuilder.build(editScene.jakoH3Image(), seed, names)
 
                 cz.promptlab.h3video.data.EditMotor.MING ->
-                    cz.promptlab.h3video.comfy.MingBuilder.edit(editScene.prompt.trim(), names, seed)
+                    cz.promptlab.h3video.comfy.MingBuilder.edit((kleinEdit ?: editScene).prompt.trim(), names, seed)
 
                 cz.promptlab.h3video.data.EditMotor.SENSENOVA ->
                     cz.promptlab.h3video.comfy.SenseNovaBuilder.edit(
@@ -1748,13 +1757,17 @@ object GenerationEngine {
 
     private const val POCATEK_KRESLENI_LISTU = 0.15f
 
-    private suspend fun llamaModelProVylepseni(client: ComfyClient): String {
+    private suspend fun llamaModelProVylepseni(client: ComfyClient): String? {
         val ipb = cz.promptlab.h3video.comfy.ImagePromptBuilder
-        val spec = withContext(Dispatchers.IO) { client.objectInfo(ipb.LOADER_CLASS) } ?: throw ComfyException(
-            "llama uzel chybi", t("Na serveru chybí uzly llama.cpp pro vylepšení zadání. Vypni „Vylepšit zadání při generování“."),
-        )
+        val spec = withContext(Dispatchers.IO) { client.objectInfo(ipb.LOADER_CLASS) }
+            ?: return null.also { preskocVylepseni(VylepseniZadani.PRESKOCENO_UZLY) }
         return ipb.vyberModel(spec.optJSONObject("input")?.optJSONObject("required")?.nabidka("model").orEmpty())
-            ?: throw ComfyException("zadny model", t("V models/LLM není žádný GGUF model pro vylepšení zadání. Vypni „Vylepšit zadání při generování“."))
+            ?: return null.also { preskocVylepseni(VylepseniZadani.PRESKOCENO_MODEL) }
+    }
+
+    private fun preskocVylepseni(text: String) {
+        vylepseniPreskoceno = t(text)
+        publish(Stage.ENCODING, 0.03f)
     }
 
     private suspend fun vylepsiH3PredBehem(
@@ -1781,7 +1794,7 @@ object GenerationEngine {
             }
             text
         } else {
-            val model = llamaModelProVylepseni(client)
+            val model = llamaModelProVylepseni(client) ?: return null.also { queuePos = -1 }
             val vstupy = withContext(Dispatchers.IO) { client.objectInfo(ipb.LOADER_CLASS) }
                 ?.optJSONObject("input")?.optJSONObject("required")
             val mmproj = if (fotky.isEmpty()) "None" else vstupy?.nabidka("mmproj")?.let { ipb.vyberMmproj(model, it) } ?: "None"
@@ -2789,7 +2802,11 @@ object GenerationEngine {
         else emptyList()) +
             (if (listBezCisel && sbListRun) listOf(t("Na listu se nenašla políčka 3×3 — storyboard je bez čísel."))
             else if (listBezCisel) listOf(t("Na listu se nenašla políčka — storyboard je bez čísel.")) else emptyList())
-        _state.value = GenState.Done(item, poznamky + warnings)
+        val obrazkovyBeh = editRun || t2iRun || h3ImageRun
+        _state.value = GenState.Done(
+            item, listOfNotNull(vylepseniPreskoceno) + poznamky + warnings,
+            pouziteZadani = vylepseneZadani?.takeIf { obrazkovyBeh && it.isNotBlank() && it.trim() != item.prompt.trim() },
+        )
 
         if (!mezikrok(item)) GenerationService.notifyDone(app, item)
         GenerationService.stop(app)
@@ -3117,7 +3134,7 @@ object GenerationEngine {
             transferTotal = transferTotal,
             preview = preview,
             vylepseneZadani = vylepseneZadani,
-            note = note,
+            note = note ?: vylepseniPreskoceno,
             offline = offline,
             label = label,
             rozliseni = rozliseni,
@@ -3159,6 +3176,7 @@ object GenerationEngine {
         queuePos = -1
         preview = null
         vylepseneZadani = null
+        vylepseniPreskoceno = null
         serverFinished = false
         serverError = null
         interrupted = false

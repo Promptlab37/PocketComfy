@@ -138,7 +138,7 @@ fun AnimateSection(vm: MainViewModel) {
             DarkTextField(
                 value = scene.postava,
                 onValueChange = { vm.setAnimatePostava(it) },
-                placeholder = t("young woman with short red hair, black leather jacket"),
+                placeholder = t("mladá žena s krátkými zrzavými vlasy, černá kožená bunda"),
                 minHeight = 64.dp,
                 onClear = { vm.setAnimatePostava("") },
             )
@@ -146,7 +146,7 @@ fun AnimateSection(vm: MainViewModel) {
             DarkTextField(
                 value = scene.prostredi,
                 onValueChange = { vm.setAnimateProstredi(it) },
-                placeholder = t("night city street with neon signs"),
+                placeholder = t("noční ulice ve městě s neonovými nápisy"),
                 minHeight = 64.dp,
                 onClear = { vm.setAnimateProstredi("") },
             )
@@ -154,9 +154,18 @@ fun AnimateSection(vm: MainViewModel) {
             DarkTextField(
                 value = scene.pohyb,
                 onValueChange = { vm.setAnimatePohyb(it) },
-                placeholder = t("a person dancing"),
+                placeholder = t("člověk tančí"),
                 minHeight = 52.dp,
                 onClear = { vm.setAnimatePohyb("") },
+            )
+
+            ZadaniVylepsovac(
+                vm, cz.promptlab.h3video.MainViewModel.PromptPole.ANIMATE_POSTAVA,
+                dalsiPole = listOf(
+                    cz.promptlab.h3video.MainViewModel.PromptPole.ANIMATE_PROSTREDI,
+                    cz.promptlab.h3video.MainViewModel.PromptPole.ANIMATE_POHYB,
+                ),
+                mezera = 0.dp,
             )
         }
     }

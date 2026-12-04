@@ -1,5 +1,7 @@
 package cz.promptlab.h3video.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -165,12 +167,16 @@ fun DanceSection(vm: MainViewModel) {
         title = t("Doplnění zadání (nepovinné)"),
         subtitle = t("Prostředí nebo oblečení, když na nich záleží"),
     ) {
-        DarkTextField(
-            value = scene.popis,
-            onValueChange = { vm.setDancePopis(it) },
-            placeholder = t("na pódiu s barevnými světly"),
-            minHeight = 80.dp,
-            onClear = { vm.setDancePopis("") },
-        )
+        Column {
+            DarkTextField(
+                value = scene.popis,
+                onValueChange = { vm.setDancePopis(it) },
+                placeholder = t("na pódiu s barevnými světly"),
+                minHeight = 80.dp,
+                onClear = { vm.setDancePopis("") },
+            )
+
+            ZadaniVylepsovac(vm, cz.promptlab.h3video.MainViewModel.PromptPole.DANCE)
+        }
     }
 }

@@ -468,6 +468,7 @@ private fun RootObsah(vm: MainViewModel) {
                         } else null,
                         hudbaPodReci = vm.hudbaPodReci(),
                         warnings = s.warnings,
+                        pouziteZadani = s.pouziteZadani?.takeIf { vysledek.id == s.item.id },
                         naServeru = vysledek.naServeru(kontext),
                         stahovani = rucniStahovani[vysledek.id],
                         onStahnout = { vm.stahnoutVysledek(vysledek) },

@@ -92,7 +92,7 @@ fun LongVideoSection(vm: MainViewModel) {
                 DarkTextField(
                     value = scene.startPrompt,
                     onValueChange = { vm.setLongStartPrompt(it) },
-                    placeholder = "A man walks into an empty warehouse, cinematic, static camera",
+                    placeholder = t("Muž vejde do prázdného skladu, filmově, kamera stojí"),
                     minHeight = 110.dp,
                     onClear = { vm.setLongStartPrompt("") },
                 )
@@ -196,14 +196,19 @@ fun LongVideoSection(vm: MainViewModel) {
                     value = usek.prompt,
                     onValueChange = { vm.setLongUsekPrompt(usek.key, it) },
                     placeholder = if (idx == 0)
-                        "Continue the scene — he turns towards the camera"
-                    else "Continue the existing scene from the previous generation",
+                        t("Scéna pokračuje — otočí se ke kameře")
+                    else t("Scéna plynule pokračuje"),
                     minHeight = 96.dp,
                     onClear = { vm.setLongUsekPrompt(usek.key, "") },
                 )
                 Spacer(Modifier.height(6.dp))
                 DelkaRadek(usek.seconds) { vm.setLongUsekSeconds(usek.key, it) }
             }
+
+            ZadaniVylepsovac(
+                vm, cz.promptlab.h3video.MainViewModel.PromptPole.LONG_START,
+                dalsiPole = cz.promptlab.h3video.MainViewModel.PromptPole.LONG_USEKY,
+            )
 
             if (scene.canAddUsek) {
                 Spacer(Modifier.height(14.dp))

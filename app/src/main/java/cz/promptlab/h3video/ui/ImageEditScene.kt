@@ -149,32 +149,23 @@ fun ImageEditSection(vm: MainViewModel) {
                 minHeight = 110.dp,
                 onClear = { vm.setEditPrompt("") },
             )
-            Spacer(Modifier.height(10.dp))
 
-            PrekladPromptu(vm, cz.promptlab.h3video.MainViewModel.PromptPole.UPRAVA)
-
-            if (scene.motor == EditMotor.H3IMAGE || scene.motor == EditMotor.KLEIN) {
-                Spacer(Modifier.height(8.dp))
-                EditToggleRow(t("Vylepšit zadání při generování"), "", scene.vylepsit) { vm.setEditVylepsit(it) }
+            val prepinacVylepseni: Pair<Boolean, (Boolean) -> Unit> = when (scene.motor) {
+                EditMotor.QWEN21 -> scene.qwen21Vylepsit to { v -> vm.setEditQwen21Vylepsit(v) }
+                EditMotor.SENSENOVA -> scene.sensenovaVylepsit to { v -> vm.setEditSensenovaVylepsit(v) }
+                EditMotor.FLUX3 -> scene.flux3Pup to { v -> vm.setEditFlux3Pup(v) }
+                else -> scene.vylepsit to { v -> vm.setEditVylepsit(v) }
             }
-
-            if (scene.motor == EditMotor.QWEN21) {
-                Spacer(Modifier.height(8.dp))
-                EditToggleRow(t("Vylepšit zadání při generování"), "", scene.qwen21Vylepsit) { vm.setEditQwen21Vylepsit(it) }
-            }
+            ZadaniVylepsovac(vm, cz.promptlab.h3video.MainViewModel.PromptPole.UPRAVA, prepinac = prepinacVylepseni)
 
             if (scene.motor == EditMotor.SENSENOVA) {
                 Spacer(Modifier.height(8.dp))
-                EditToggleRow(t("Vylepšit zadání při generování"), "", scene.sensenovaVylepsit) { vm.setEditSensenovaVylepsit(it) }
                 EditToggleRow(
                     t("Samooprava textu v obrázku"),
                     t("Model si obrázek po vygenerování přečte a chybné nápisy opraví. Delší běh."),
                     scene.sensenovaSamooprava,
                 ) { vm.setEditSensenovaSamooprava(it) }
             }
-            if (scene.motor == EditMotor.FLUX3) {
-                Spacer(Modifier.height(8.dp))
-                EditToggleRow(t("Vylepšit zadání při generování"), "", scene.flux3Pup) { vm.setEditFlux3Pup(it) }            }
         }
     }
 

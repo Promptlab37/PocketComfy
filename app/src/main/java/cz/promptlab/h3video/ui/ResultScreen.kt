@@ -137,6 +137,8 @@ fun ResultScreen(
 
     warnings: List<String> = emptyList(),
 
+    pouziteZadani: String? = null,
+
     naServeru: Boolean = false,
     stahovani: cz.promptlab.h3video.engine.RucniStahovani.Stav? = null,
     onStahnout: () -> Unit = {},
@@ -211,6 +213,10 @@ fun ResultScreen(
                 }
                 .padding(horizontal = 6.dp, vertical = 2.dp)
         )
+        if (!pouziteZadani.isNullOrBlank()) {
+            Spacer(Modifier.height(12.dp))
+            PouziteZadani(pouziteZadani, item.prompt)
+        }
 
         Spacer(Modifier.height(18.dp))
         if (onRename != null || onFavorite != null) Row(

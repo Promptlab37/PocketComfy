@@ -59,24 +59,19 @@ fun H3ImageSection(vm: MainViewModel, rezim: H3ImageRezim) {
                 minHeight = 110.dp,
                 onClear = { vm.updateH3Image { if (it.storyboard) it.copy(dej = "") else it.copy(prompt = "") } },
             )
-            Spacer(Modifier.height(10.dp))
-            val bezi = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh == MainViewModel.PraceNaPromptu.VYLEPSENI
 
-            if (scene.storyboard) PrekladPromptu(vm, MainViewModel.PromptPole.H3DEJ, vylepseni = {
-                OutlineButton(if (bezi) t("Přepisuji…") else t("✨ Vylepšit"), color = Cyan) {
-                    if (!bezi) vm.vylepsiH3ImagePrompt()
-                }
-            }) else {
+            if (scene.storyboard) ZadaniVylepsovac(
+                vm, MainViewModel.PromptPole.H3DEJ,
+                vylepsit = { vm.vylepsiH3ImagePrompt() },
+                popis = t(VylepsitZadaniTexty.POPIS_DEJ),
+                jenPrelozit = false,
+            ) else {
                 val par by vm.params.collectAsStateWithLifecycle()
-                PrekladPromptu(vm, MainViewModel.PromptPole.H3IMAGE)
-                Spacer(Modifier.height(8.dp))
-                EditToggleRow(t("Vylepšit zadání při generování"), "", par.obrazekVylepsit) { v -> vm.update { it.copy(obrazekVylepsit = v) } }
+                ZadaniVylepsovac(
+                    vm, MainViewModel.PromptPole.H3IMAGE,
+                    prepinac = par.obrazekVylepsit to { v -> vm.update { it.copy(obrazekVylepsit = v) } },
+                )
             }
-            PrubehPrepisu(vm)
-            (stavPrepisu as? MainViewModel.RewriteState.Fail)
-                ?.takeIf { it.druh == MainViewModel.PraceNaPromptu.VYLEPSENI }?.let {
-                    Text(it.message, style = MaterialTheme.typography.bodySmall, color = Danger)
-                }
         }
     }
 

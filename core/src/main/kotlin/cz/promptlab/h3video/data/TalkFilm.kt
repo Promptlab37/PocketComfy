@@ -73,7 +73,7 @@ object TalkFilm {
         (s.viditelne.map { it.look } + s.sceneNote).map { it.trim() }.filter { it.isNotEmpty() }
 
     fun kPrekladu(s: TalkScene): List<String> =
-        popisy(s).filter { it !in s.preklady && SbFilmPrepis.jazykReplik(listOf(it)) != null }.distinct()
+        popisy(s).filter { it !in s.preklady && SbFilmPrepis.jazykReplik(listOf(it)) != "English" }.distinct()
 
     fun anglicky(s: TalkScene, text: String): String = s.preklady[text.trim()]?.takeIf { it.isNotBlank() } ?: text.trim()
 

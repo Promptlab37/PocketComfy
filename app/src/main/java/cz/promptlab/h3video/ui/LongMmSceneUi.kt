@@ -62,10 +62,7 @@ fun LongMmSection(vm: MainViewModel) {
     val sceny by vm.longMmSceny.collectAsStateWithLifecycle()
     val delky by vm.longMmDelky.collectAsStateWithLifecycle()
     val zahozene by vm.longMmZahozene.collectAsStateWithLifecycle()
-    val stavPrepisu by vm.rewriteState.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val prepisujeSe = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
-        MainViewModel.PraceNaPromptu.VYLEPSENI
 
     LaunchedEffect(scene.rezim, predchozi.size, latenty.size, scene.nazev) {
 
@@ -331,13 +328,7 @@ fun LongMmSection(vm: MainViewModel) {
                 onClear = { vm.setLongMmPrompt("") },
             )
 
-            PrekladPromptu(vm, MainViewModel.PromptPole.LONGMM, vylepseni = {
-                OutlineButton(
-                    text = if (prepisujeSe) t("Přepisuji…") else t("✨ Vylepšit (MiniMax)"),
-                    color = Cyan,
-                ) { if (!prepisujeSe) vm.vylepsiLongMmPrompt() }
-            })
-            PrubehPrepisu(vm)
+            ZadaniVylepsovac(vm, MainViewModel.PromptPole.LONGMM, vylepsit = { vm.vylepsiLongMmPrompt() })
         }
     }
 

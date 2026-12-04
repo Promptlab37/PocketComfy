@@ -1,5 +1,7 @@
 package cz.promptlab.h3video.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -186,13 +188,17 @@ fun PrevisSection(vm: MainViewModel) {
     Inspektor(vm, s, vyber, onKnihovna = { knihovnaPro = it }, onZrusit = { vyber = null })
 
     SectionCard(title = t("Popis scény")) {
-        DarkTextField(
-            value = s.popis,
-            onValueChange = { vm.setPrevisPopis(it) },
-            placeholder = "Evening, warm lamp light, rain on the windows",
-            minHeight = 90.dp,
-            onClear = { vm.setPrevisPopis("") },
-        )
+        Column {
+            DarkTextField(
+                value = s.popis,
+                onValueChange = { vm.setPrevisPopis(it) },
+                placeholder = t("Večer, teplé světlo lampy, déšť na oknech"),
+                minHeight = 90.dp,
+                onClear = { vm.setPrevisPopis("") },
+            )
+
+            ZadaniVylepsovac(vm, cz.promptlab.h3video.MainViewModel.PromptPole.PREVIS)
+        }
     }
 
     SectionCard(title = t("Prostředí")) {

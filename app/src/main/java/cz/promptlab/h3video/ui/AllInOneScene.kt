@@ -110,7 +110,7 @@ fun AllInOneSection(vm: MainViewModel) {
             subtitle = when (scene.mode) {
                 AioMode.EXTEND -> t("Popiš, co se má stát po konci původního videa")
                 AioMode.CHARSHEET -> t("Co z fotek držet (obličej, účes, oblečení) a co vynechat")
-                else -> t("Anglicky to model chápe nejlíp, ale rozumí i česky")
+                else -> t("Co se má ve videu dít")
             }
         ) {
             Column {
@@ -141,51 +141,18 @@ fun AllInOneSection(vm: MainViewModel) {
                     value = scene.prompt,
                     onValueChange = { vm.setAioPrompt(it) },
                     placeholder = if (scene.mode == AioMode.CHARSHEET)
-                        "Keep the face and hairstyle from Picture 1, the outfit from Picture 2"
-                    else "A woman walks through a neon-lit street, cinematic, static camera",
+                        t("Obličej a účes z <Picture 1>, oblečení z <Picture 2>")
+                    else t("Žena jde ulicí plnou neonů, kamera stojí"),
                     minHeight = 130.dp,
                     onClear = { vm.setAioPrompt("") },
                 )
 
                 if (scene.mode != AioMode.CHARSHEET && scene.mode != AioMode.UPSCALE) {
-                    val stavPrepisu by vm.rewriteState.collectAsStateWithLifecycle()
-                    val puvodni = vm.puvodniPrompty.collectAsStateWithLifecycle().value[MainViewModel.PromptPole.AIO]
-                    val bezi = (stavPrepisu as? MainViewModel.RewriteState.Busy)?.druh ==
-                        MainViewModel.PraceNaPromptu.VYLEPSENI
-                    Spacer(Modifier.height(10.dp))
-
-                    androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        OutlineButton(
-                            if (bezi) t("Přepisuji…") else t("✨ Vylepšit (MiniMax)"),
-                            color = cz.promptlab.h3video.ui.theme.Amber,
-                        ) { if (!bezi) vm.vylepsiAioPrompt() }
-
-                        if (scene.mode == AioMode.REFERENCE && vm.maOdvazanyPrepisovac) OutlineButton(
-                            if (bezi) t("Přepisuji…") else t("✨ Vylepšit (odvázaně)"),
-                            color = cz.promptlab.h3video.ui.theme.Danger,
-                        ) { if (!bezi) vm.vylepsiAioPrompt(odvazane = true) }
-
-                        OutlineButton(
-                            if (bezi) t("Překládám…") else t("🌐 Přeložit"),
-                            color = cz.promptlab.h3video.ui.theme.Violet,
-                        ) { if (!bezi) vm.prelozPrompt(MainViewModel.PromptPole.AIO) }
-                        if (!bezi && puvodni != null) {
-                            VratitPuvodniTlacitko { vm.vratPuvodniPrompt() }
-                        }
-                    }
-                    PrubehPrepisu(vm, barva = cz.promptlab.h3video.ui.theme.Amber)
-                    PrubehPrepisu(vm, MainViewModel.PraceNaPromptu.PREKLAD, cz.promptlab.h3video.ui.theme.Violet)
-                    (stavPrepisu as? MainViewModel.RewriteState.Fail)?.let {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            it.message,
-                            style = MaterialTheme.typography.bodySmall, color = Danger
-                        )
-                    }
+                    ZadaniVylepsovac(
+                        vm, MainViewModel.PromptPole.AIO,
+                        vylepsit = { vm.vylepsiAioPrompt() },
+                        vratit = { vm.vratPuvodniPrompt() },
+                    )
 
                     val paramy by vm.params.collectAsStateWithLifecycle()
                     Spacer(Modifier.height(6.dp))
@@ -197,6 +164,9 @@ fun AllInOneSection(vm: MainViewModel) {
                         checked = paramy.rewriteHudba,
                         onChange = { v -> vm.update { it.copy(rewriteHudba = v) } },
                     )
+                } else if (scene.mode == AioMode.CHARSHEET) {
+
+                    ZadaniVylepsovac(vm, MainViewModel.PromptPole.AIO, vratit = { vm.vratPuvodniPrompt() })
                 }
             }
         }
@@ -457,13 +427,13 @@ private fun PremalovatSekce(vm: MainViewModel, scene: AioScene) {
 
     SectionCard(
         title = t("Co ve videu sledovat"),
-        subtitle = t("Krátce a anglicky — „head\", „the red car\". SAM 3 to najde na každém snímku")
+        subtitle = t("Krátce, třeba „hlava“ nebo „červené auto“. SAM 3 to najde na každém snímku")
     ) {
         Column {
             DarkTextField(
                 value = scene.maskTarget,
                 onValueChange = { vm.setAioMaskTarget(it) },
-                placeholder = "head",
+                placeholder = t("hlava"),
                 minHeight = 52.dp,
                 singleLine = true,
                 onClear = { vm.setAioMaskTarget("") },

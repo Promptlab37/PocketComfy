@@ -106,12 +106,12 @@ fun RestoreSection(vm: MainViewModel) {
             DarkTextField(
                 value = scene.pokyn,
                 onValueChange = { v -> vm.updateRestore { it.copy(pokyn = v) } },
-                placeholder = "remove scratches, restore colors",
+                placeholder = t("odstraň škrábance, obnov barvy"),
                 minHeight = 92.dp,
                 onClear = { vm.updateRestore { it.copy(pokyn = "") } },
             )
-            if (scene.pokyn.isNotBlank()) {
-            }
+
+            ZadaniVylepsovac(vm, cz.promptlab.h3video.MainViewModel.PromptPole.OPRAVA)
         }
     }
 

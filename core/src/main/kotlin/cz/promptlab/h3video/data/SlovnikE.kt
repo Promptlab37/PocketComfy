@@ -341,7 +341,7 @@ val SLOVNIK_E: Map<String, String> = mapOf(
     "FLUX 3 Klein" to "FLUX 3 Klein",
     "Nejnovější FLUX od BFL. Drží složité zadání a text v obraze, rychlý." to "The newest FLUX from BFL. Holds complex prompts and text in the image, fast.",
     "nejnovější FLUX" to "newest FLUX",
-    "Vylepšit zadání" to "Enhance the prompt",
+    "Vylepšit zadání" to "Enhance prompt",
     "Nejnovější FLUX. Na předlohy se v zadání odkazuje <ref_image_0> a <ref_image_1>." to "The newest FLUX. Refer to the images in the prompt as <ref_image_0> and <ref_image_1>.",
     "Na počítači chybí balík pro postavy (RefMod)." to "The character package (RefMod) is missing on the computer.",
     "Seznam postav se nepodařilo načíst — server neodpovídá." to "Could not load the characters — the server is not responding.",

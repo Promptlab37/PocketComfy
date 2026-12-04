@@ -208,8 +208,8 @@ fun InpaintSection(vm: MainViewModel) {
                 minHeight = 100.dp,
                 onClear = { vm.setInpaintPrompt("") },
             )
-            Spacer(Modifier.height(10.dp))
-            PrekladPromptu(vm, MainViewModel.PromptPole.DOMALOVAT)
+
+            ZadaniVylepsovac(vm, MainViewModel.PromptPole.DOMALOVAT)
         }
     }
 

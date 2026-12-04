@@ -1123,6 +1123,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             prelozPopisy(cz.promptlab.h3video.data.ScenarFilm.kPrekladu(_scenar.value)) { pr -> updateScenar { it.copy(preklady = it.preklady + pr) } }
             return
         }
+
+        cilMaskyKPrekladu(p)?.let { (cil, zapis) ->
+            oznacPracePole(listOf(if (p.mode == Mode.ALLINONE) PromptPole.AIO else PromptPole.VIDEO_POPIS))
+            prelozPopisy(listOf(cil), priChybe = { prelozeneCileMasky += cil }) { pr ->
+                val en = pr[cil].orEmpty().ifBlank { cil }
+                prelozeneCileMasky += en
+                zapis(en)
+            }
+            return
+        }
         settings.save(p)
 
         val cekaVeFronte = GenerationEngine.isRunning || RunQueue.queue.value.isNotEmpty()
@@ -2100,10 +2110,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         updateScene { it.copy(prostredi = null, prostrediThumb = null) }
     }
 
+    private val prelozeneCileMasky = mutableSetOf<String>()
+
+    private fun cilMaskyKPrekladu(p: GenParams): Pair<String, (String) -> Unit>? {
+        val vz = cz.promptlab.h3video.data.VylepseniZadani
+        val (cil, zapis) = when {
+            p.mode == Mode.UPRAVA_VIDEA && _uprava.value.rezim == cz.promptlab.h3video.data.UpravaRezim.PREMALOVAT ->
+                _uprava.value.maskTarget to { v: String -> setUpravaMaskTarget(v) }
+            p.mode == Mode.ALLINONE && _aio.value.mode == cz.promptlab.h3video.data.AioMode.MASK ->
+                _aio.value.maskTarget to { v: String -> setAioMaskTarget(v) }
+            else -> return null
+        }
+        return if (vz.cilMaskyKPrekladu(cil, prelozeneCileMasky)) cil.trim() to zapis else null
+    }
+
     private fun prelozPopisyDialogu() =
         prelozPopisy(cz.promptlab.h3video.data.TalkFilm.kPrekladu(_scene.value)) { pr -> updateScene { it.copy(preklady = it.preklady + pr) } }
 
-    private fun prelozPopisy(texty: List<String>, ulozit: (Map<String, String>) -> Unit) {
+    private fun prelozPopisy(
+        texty: List<String>,
+
+        priChybe: (() -> Unit)? = null,
+        ulozit: (Map<String, String>) -> Unit,
+    ) {
         if (_rewriteState.value is RewriteState.Busy) return
         if (texty.isEmpty()) { start(); return }
         _rewriteState.value = RewriteState.Busy(PraceNaPromptu.PREKLAD)
@@ -2132,6 +2161,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     (e as? ComfyException)?.userMessage ?: e.message ?: t("Překlad se nepovedl."),
                     PraceNaPromptu.PREKLAD,
                 )
+                priChybe?.let { it(); start() }
             }
         }
     }
@@ -3701,7 +3731,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    enum class PromptPole { OBRAZEK, STORYBOARD, AIO, UPRAVA, DOMALOVAT, LONGMM, LTX, H3IMAGE, H3DEJ }
+    enum class PromptPole {
+        OBRAZEK, STORYBOARD, AIO, UPRAVA, DOMALOVAT, LONGMM, LTX, H3IMAGE, H3DEJ,
+        OPRAVA, VIDEO_POPIS, VIDEO_KOHO, DANCE, ANIMATE_POSTAVA, ANIMATE_PROSTREDI, ANIMATE_POHYB, PREVIS, HUDBA_STYL,
+        LONG_START, LONG_USEK_1, LONG_USEK_2, LONG_USEK_3, LONG_USEK_4, LONG_USEK_5, LONG_USEK_6;
+
+        companion object {
+
+            val LONG_USEKY = listOf(LONG_USEK_1, LONG_USEK_2, LONG_USEK_3, LONG_USEK_4, LONG_USEK_5, LONG_USEK_6)
+        }
+    }
 
     private fun textPole(pole: PromptPole): String = when (pole) {
         PromptPole.OBRAZEK, PromptPole.STORYBOARD -> _params.value.prompt
@@ -3712,6 +3751,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         PromptPole.LTX -> _ltx.value.popis
         PromptPole.H3IMAGE -> _h3image.value.prompt
         PromptPole.H3DEJ -> _h3image.value.dej
+        PromptPole.OPRAVA -> _restore.value.pokyn
+        PromptPole.VIDEO_POPIS -> _uprava.value.popis
+        PromptPole.VIDEO_KOHO -> _uprava.value.kohoVymenit
+        PromptPole.DANCE -> _dance.value.popis
+        PromptPole.ANIMATE_POSTAVA -> _animate.value.postava
+        PromptPole.ANIMATE_PROSTREDI -> _animate.value.prostredi
+        PromptPole.ANIMATE_POHYB -> _animate.value.pohyb
+        PromptPole.PREVIS -> _previs.value.popis
+        PromptPole.HUDBA_STYL -> _music.value.styl
+        PromptPole.LONG_START -> _long.value.startPrompt
+        else -> _long.value.useky.getOrNull(PromptPole.LONG_USEKY.indexOf(pole))?.prompt.orEmpty()
     }
 
     private fun zapisPole(pole: PromptPole, text: String) = when (pole) {
@@ -3723,6 +3773,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         PromptPole.LTX -> updateLtx { it.copy(popis = text) }
         PromptPole.H3IMAGE -> updateH3Image { it.copy(prompt = text) }
         PromptPole.H3DEJ -> updateH3Image { it.copy(dej = text) }
+        PromptPole.OPRAVA -> updateRestore { it.copy(pokyn = text) }
+        PromptPole.VIDEO_POPIS -> setUpravaPopis(text)
+        PromptPole.VIDEO_KOHO -> setUpravaKoho(text)
+        PromptPole.DANCE -> setDancePopis(text)
+        PromptPole.ANIMATE_POSTAVA -> setAnimatePostava(text)
+        PromptPole.ANIMATE_PROSTREDI -> setAnimateProstredi(text)
+        PromptPole.ANIMATE_POHYB -> setAnimatePohyb(text)
+        PromptPole.PREVIS -> setPrevisPopis(text)
+        PromptPole.HUDBA_STYL -> setMusicStyl(text)
+        PromptPole.LONG_START -> setLongStartPrompt(text)
+        else -> _long.value.useky.getOrNull(PromptPole.LONG_USEKY.indexOf(pole))?.let { setLongUsekPrompt(it.key, text) } ?: Unit
     }
 
     fun vratPuvodni(pole: PromptPole) {
@@ -3730,14 +3791,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _puvodniPrompty.value = _puvodniPrompty.value - pole
     }
 
-    fun prelozPrompt(pole: PromptPole) {
+    private val _pracePole = MutableStateFlow<Set<PromptPole>>(emptySet())
+    val pracePole: StateFlow<Set<PromptPole>> = _pracePole.asStateFlow()
+
+    fun oznacPracePole(pole: Collection<PromptPole>) { _pracePole.value = pole.toSet() }
+
+    fun vratPuvodni(pole: List<PromptPole>) = pole.forEach { vratPuvodni(it) }
+
+    fun prelozPrompt(pole: PromptPole) = prelozPrompty(listOf(pole))
+
+    fun prelozPrompty(pole: List<PromptPole>) {
         if (_rewriteState.value is RewriteState.Busy) return
-        val zadani = textPole(pole).trim()
-        if (zadani.isBlank()) {
+        oznacPracePole(pole)
+        val zadani = pole.associateWith { textPole(it).trim() }.filterValues { it.isNotBlank() }
+        if (zadani.isEmpty()) {
             _rewriteState.value = RewriteState.Fail(t("Nejdřív něco napiš, ať je co překládat."), PraceNaPromptu.PREKLAD)
             return
         }
-        if (cz.promptlab.h3video.data.NezletiliPojistka.zakazano(zadani)) {
+        if (zadani.values.any { cz.promptlab.h3video.data.NezletiliPojistka.zakazano(it) }) {
             _rewriteState.value = RewriteState.Fail(cz.promptlab.h3video.data.NezletiliPojistka.HLASKA, PraceNaPromptu.PREKLAD)
             return
         }
@@ -3761,17 +3832,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         "zadny model",
                         t("V models/LLM není žádný GGUF model, ze kterého by šlo překládat."),
                     )
-                    val wf = ImagePromptBuilder.buildPreklad(
-                        text = zadani,
-                        model = model,
-                        seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
-                    )
-                    spustPrepisAPockej(client, wf, ImagePromptBuilder.N_PREVIEW)
+                    zadani.mapValues { (_, text) ->
+                        val wf = ImagePromptBuilder.buildPreklad(
+                            text = text,
+                            model = model,
+                            seed = kotlin.random.Random.nextLong(1, 0xFFFFFFFFL),
+                        )
+                        spustPrepisAPockej(client, wf, ImagePromptBuilder.N_PREVIEW)
+                    }
                 }
             }
-            vysledek.onSuccess { text ->
-                ulozPuvodni(pole, zadani)
-                zapisPole(pole, ImagePromptBuilder.ocisti(text))
+            vysledek.onSuccess { preklady ->
+                preklady.forEach { (p, text) ->
+                    ulozPuvodni(p, zadani.getValue(p))
+                    zapisPole(p, ImagePromptBuilder.ocisti(text))
+                }
                 _rewriteState.value = RewriteState.Idle
             }.onFailure { e ->
                 _rewriteState.value = RewriteState.Fail(
@@ -4163,8 +4238,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    @Suppress("UNUSED_PARAMETER")
-    fun vylepsiAioPrompt(odvazane: Boolean = false) {
+    fun vylepsiAioPrompt() {
         if (_rewriteState.value is RewriteState.Busy) return
         val s = _aio.value
         val p = _params.value
