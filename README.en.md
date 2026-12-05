@@ -25,6 +25,11 @@ home: your graphics card does the work, the phone and the browser are just the c
 <img src="docs/screenshoty/en-03-outpaint.png" width="24%" alt="Inpaint → Extend the image">&nbsp;
 <img src="docs/screenshoty/en-04-server-check.png" width="24%" alt="Server check">
 
+<br>
+
+<img src="docs/screenshoty/en-web-01.png" width="49%" alt="Web on the PC: New image with a finished result">&nbsp;
+<img src="docs/screenshoty/en-web-02.png" width="49%" alt="Web on the PC in the Aurora theme">
+
 </div>
 
 ---

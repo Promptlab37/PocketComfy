@@ -25,6 +25,11 @@ neopouštějí domov: počítá tvoje grafická karta, telefon a prohlížeč js
 <img src="docs/screenshoty/cs-03-outpaint.png" width="24%" alt="Domalovat → Rozšířit obrázek">&nbsp;
 <img src="docs/screenshoty/cs-04-server-check.png" width="24%" alt="Kontrola serveru">
 
+<br>
+
+<img src="docs/screenshoty/cs-web-01.png" width="49%" alt="Web na PC: Nový obrázek s hotovým výsledkem">&nbsp;
+<img src="docs/screenshoty/cs-web-02.png" width="49%" alt="Web na PC ve vzhledu Aurora">
+
 </div>
 
 ---
