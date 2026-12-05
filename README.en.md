@@ -205,8 +205,7 @@ PC documentation (mostly in Czech): [pc/docs](pc/docs) — installation, securit
 
 - App, core, core service and PC part (`pc/`: server, installer, web interface):
   [Functional Source License 1.1, MIT Future License (FSL-1.1-MIT)](LICENSE.md).
-  You may use, modify and share it, but not offer it as a competing commercial product. Each version turns into the
-  MIT licence two years after its release.
+  You may use, modify and share it, but not offer it as a competing commercial product.
 - Our ComfyUI nodes in `server/custom_nodes`: [MIT](server/custom_nodes/LICENSE).
 - Storyboard models SbReader and SbWriter:
   [Promptlab37/PocketComfy-storyboard-models](https://huggingface.co/Promptlab37/PocketComfy-storyboard-models), Apache-2.0.

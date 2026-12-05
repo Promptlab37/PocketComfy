@@ -202,8 +202,7 @@ Dokumentace PC části: [pc/docs](pc/docs) (instalace, bezpečnost, architektura
 
 - Kód appky, jádra, služby jádra a PC části (`pc/`: server, instalátor, web):
   [Functional Source License 1.1, MIT Future License (FSL-1.1-MIT)](LICENSE.md).
-  Smíš ho používat, upravovat a sdílet, jen ho nesmíš nabízet jako konkurenční komerční produkt. Každá verze se po
-  dvou letech od zveřejnění sama změní na licenci MIT.
+  Smíš ho používat, upravovat a sdílet, jen ho nesmíš nabízet jako konkurenční komerční produkt.
 - Vlastní uzly pro ComfyUI ve složce `server/custom_nodes`: [MIT](server/custom_nodes/LICENSE).
 - Modely pro storyboard SbReader a SbWriter:
   [Promptlab37/PocketComfy-storyboard-models](https://huggingface.co/Promptlab37/PocketComfy-storyboard-models), Apache-2.0.
