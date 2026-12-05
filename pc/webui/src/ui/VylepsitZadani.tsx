@@ -120,7 +120,7 @@ export function VylepsitZadani(p: Vlastnosti) {
               >
                 <span
                   className={
-                    "absolute top-0.5 h-3.5 w-3.5 rounded-full transition-transform " + (p.zapnuto ? "translate-x-[18px] bg-na-akcentu" : "translate-x-0.5 bg-low")
+                    "absolute left-0 top-[2px] h-3.5 w-3.5 rounded-full transition-transform duration-200 ease-out " + (p.zapnuto ? "translate-x-[18px] bg-na-akcentu" : "translate-x-0.5 bg-low")
                   }
                 />
               </span>

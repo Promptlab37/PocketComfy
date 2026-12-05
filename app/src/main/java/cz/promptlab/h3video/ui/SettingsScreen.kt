@@ -827,6 +827,13 @@ private fun KartyVAplikaci(vm: MainViewModel) {
         souhrn = t("Zobrazeno %d z %d").format(vsechny.count { it !in ucinne }, vsechny.size),
         klic = "nastaveni-karty",
     ) {
+
+        if (vm.settings.serverPocket) {
+            Text(
+                t("Výběr karet je společný pro appku i web na tomto počítači."),
+                style = MaterialTheme.typography.bodySmall, color = TextLow,
+            )
+        }
         cz.promptlab.h3video.data.Skupina.entries.forEach { sk ->
             SectionCard(title = sk.title) {
                 Column {

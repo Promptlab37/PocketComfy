@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { NABIZENE, SKUPINY, type IdKarty } from "./karty";
+import { casZmeny, cizi, kOdeslani, platneId, prevezmi, rozeber, sluc, teloZapisu, type Vzdaleny } from "./skryteSync";
 
 const KLIC_SKRYTE = "pocketcomfy.skryteKarty";
 const KLIC_POSLEDNI = "pocketcomfy.posledniKarty";
@@ -47,15 +48,108 @@ export function nastavViditelnost(karta: IdKarty, viditelna: boolean) {
   const nove = new Set(skryte);
   if (viditelna) nove.delete(karta);
   else nove.add(karta);
-  skryte = nove;
-  pis(KLIC_SKRYTE, [...nove]);
-  oznam();
+  zmenMistne(nove);
 }
 
 export function zobrazitVsechny() {
-  skryte = new Set();
-  pis(KLIC_SKRYTE, []);
+  zmenMistne(new Set());
+}
+
+const KLIC_SYNC = "pocketcomfy.skryteKartySync";
+const CESTA_SDILENE = "/api/nastaveni/sdilene";
+
+interface StavSync {
+  zmeneno: number;
+  ceka: boolean;
+  server: number;
+  cizi: string[];
+}
+
+const cislo = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : 0);
+
+function nactiSync(): StavSync {
+  const s = cti<Partial<StavSync>>(KLIC_SYNC, {});
+  return { zmeneno: cislo(s.zmeneno), ceka: s.ceka === true, server: cislo(s.server), cizi: Array.isArray(s.cizi) ? s.cizi.filter(platneId) : [] };
+}
+
+let sync = nactiSync();
+let verzeZmen = 0;
+let bezi: Promise<void> | null = null;
+
+function ulozSync(zmena: Partial<StavSync>) {
+  sync = { ...sync, ...zmena };
+  pis(KLIC_SYNC, sync);
+}
+
+function zmenMistne(nove: ReadonlySet<IdKarty>) {
+  skryte = nove;
+  pis(KLIC_SKRYTE, [...nove]);
+  verzeZmen++;
+  ulozSync({ zmeneno: casZmeny(Date.now(), sync.server), ceka: true });
   oznam();
+  void synchronizujKarty();
+}
+
+function prevezmiZeServeru(zeServeru: readonly string[], zmeneno: number) {
+  ulozSync({ cizi: cizi(zeServeru, NABIZENE), server: zmeneno, zmeneno, ceka: false });
+  const nove = prevezmi(zeServeru, NABIZENE) as IdKarty[];
+  if (nove.length === skryte.size && nove.every((k) => skryte.has(k))) return;
+  skryte = new Set(nove);
+  pis(KLIC_SKRYTE, nove);
+  oznam();
+}
+
+async function dotaz(telo?: unknown): Promise<Vzdaleny | null> {
+  try {
+    const odpoved = await fetch(CESTA_SDILENE, {
+      method: telo === undefined ? "GET" : "PUT",
+      cache: "no-store",
+      ...(telo === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(telo) }),
+    });
+    return odpoved.ok ? rozeber(await odpoved.json()) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function srovnej(): Promise<boolean> {
+  const verze = verzeZmen;
+  const mistni = { skryte: kOdeslani([...skryte], sync.cizi, NABIZENE), zmeneno: sync.zmeneno, ceka: sync.ceka };
+  const server = await dotaz();
+  if (!server) return true;
+  if (verze !== verzeZmen) return false;
+  const krok = sluc(mistni, server, Date.now());
+  if (krok.druh === "nic") ulozSync({ server: server.zmeneno, ceka: false });
+  else if (krok.druh === "prevzit") prevezmiZeServeru(krok.skryte, krok.zmeneno);
+  else {
+    const po = await dotaz(teloZapisu(krok.skryte, krok.zmeneno));
+    if (!po) return true;
+    if (verze !== verzeZmen) return false;
+    const vzal = po.skryte.length === krok.skryte.length && krok.skryte.every((k) => po.skryte.includes(k));
+    if (vzal) ulozSync({ server: po.zmeneno, ceka: false });
+    else prevezmiZeServeru(po.skryte, po.zmeneno);
+  }
+  return true;
+}
+
+export function synchronizujKarty(): Promise<void> {
+  bezi ??= (async () => {
+    try {
+      let hotovo = false;
+      for (let i = 0; i < 3 && !hotovo; i++) hotovo = await srovnej();
+    } finally {
+      bezi = null;
+    }
+  })();
+  return bezi;
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  void synchronizujKarty();
+  window.addEventListener("focus", () => void synchronizujKarty());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void synchronizujKarty();
+  });
 }
 
 export function viditelneVeSkupine(skupina: string, mnozina: ReadonlySet<IdKarty>, otevrena?: IdKarty): IdKarty[] {

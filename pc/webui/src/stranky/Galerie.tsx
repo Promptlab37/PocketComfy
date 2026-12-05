@@ -408,20 +408,20 @@ export function Galerie() {
   return (
     <div className="grid gap-5">
       <div>
-        <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Galerie")}</h1>
+        <h1 className="nadpis-stranky">{t("Galerie")}</h1>
         <p className="mt-1 text-sm leading-relaxed text-mid">{t("Všechny obrázky, videa a zvuky, které jsi vytvořil. Klikni na náhled — zvětší se a půjde stáhnout.")}</p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {                                                                                         }
-        <div className="inline-flex items-center gap-0.5 rounded-full border border-obrys bg-plocha2 p-1" role="tablist" aria-label={t("Druh")}>
+        <div className="flex w-full items-center gap-0.5 rounded-full border border-obrys bg-plocha2 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label={t("Druh")}>
           {(
             [
-              ["vse", vsechny.length ? t("Vše ({pocet})", { pocet: pocetText(pocetObrazku + pocetVidei + pocetZvuku) }) : t("Vše")],
-              ["obrazky", vsechny.length ? t("Obrázky ({pocet})", { pocet: pocetText(pocetObrazku) }) : t("Obrázky")],
-              ["videa", vsechny.length ? t("Videa ({pocet})", { pocet: pocetText(pocetVidei) }) : t("Videa")],
-              ["zvuky", vsechny.length ? t("Zvuky ({pocet})", { pocet: pocetText(pocetZvuku) }) : t("Zvuky")],
-            ] as [Filtr, string][]
-          ).map(([hodnota, popis]) => (
+              ["vse", vsechny.length ? t("Vše ({pocet})", { pocet: pocetText(pocetObrazku + pocetVidei + pocetZvuku) }) : t("Vše"), t("Vše")],
+              ["obrazky", vsechny.length ? t("Obrázky ({pocet})", { pocet: pocetText(pocetObrazku) }) : t("Obrázky"), t("Obrázky")],
+              ["videa", vsechny.length ? t("Videa ({pocet})", { pocet: pocetText(pocetVidei) }) : t("Videa"), t("Videa")],
+              ["zvuky", vsechny.length ? t("Zvuky ({pocet})", { pocet: pocetText(pocetZvuku) }) : t("Zvuky"), t("Zvuky")],
+            ] as [Filtr, string, string][]
+          ).map(([hodnota, popis, kratky]) => (
             <button
               key={hodnota}
               type="button"
@@ -432,15 +432,16 @@ export function Galerie() {
               }}
               role="tab"
               aria-selected={filtr === hodnota}
-              className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold tabular-nums transition-colors ${
+              className={`flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold tabular-nums transition-colors sm:flex-none sm:px-3.5 ${
                 filtr === hodnota ? "bg-plocha3 text-hi" : "text-mid hover:text-hi"
               }`}
             >
-              {popis}
+              <span className="sm:hidden">{kratky}</span>
+              <span className="hidden sm:inline">{popis}</span>
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <input
             type="search"
             value={hledat}
@@ -450,7 +451,7 @@ export function Galerie() {
             }}
             placeholder={t("Hledat v zadání nebo názvu…")}
             aria-label={t("Hledat v zadání nebo názvu souboru")}
-            className="w-60 max-w-full rounded-full border border-obrys bg-plocha2 px-3 py-1.5 text-[13px] text-hi outline-none placeholder:text-low focus:border-primarni"
+            className="w-full rounded-full border border-obrys bg-plocha2 px-3 py-1.5 sm:w-60 text-[13px] text-hi outline-none placeholder:text-low focus:border-primarni"
           />
           <select
             value={doba}

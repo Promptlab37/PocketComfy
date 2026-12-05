@@ -38,7 +38,7 @@ export function Nastaveni() {
 
   return (
     <div className="mx-auto grid max-w-[1040px] gap-8">
-      <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Nastavení")}</h1>
+      <h1 className="nadpis-stranky">{t("Nastavení")}</h1>
       {status.isError ? <Chyba text={(status.error as Error).message} /> : null}
 
       <Link to="/sprava-modelu" className="karta flex items-center gap-4 p-5 transition-colors hover:border-primarni/60">

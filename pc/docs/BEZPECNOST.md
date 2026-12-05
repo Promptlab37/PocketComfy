@@ -30,6 +30,11 @@ Tyhle akce projdou jen z prohlížeče na počítači se serverem, nebo s platn�
 - `POST /modely/karty` s neprázdným `odebrat` (maže soubory modelů)
 - `GET /sluzby/<název>/log`
 
+Mezi ně záměrně nepatří `PUT|POST /nastaveni/sdilene` (které karty jsou v nabídce schované – výběr společný pro appku
+a web). Zapsat ho smí i telefon z tailnetu bez tokenu: není to citlivý údaj, tvar je pevně omezený (nejvýš 100 id
+z velkých písmen, číslic a podtržítka) a ukládá se do vlastního souboru `sdilene_nastaveni.json` vedle configu, ne do
+configu s tokeny. Kontrola Host, Origin a typu těla platí i tady.
+
 Token je `pristupovy_token` v `launcher/config.json`. Při prvním startu ho server vygeneruje (32 náhodných bajtů,
 urlsafe) a uloží. Nikdy ho nepíše do logu a přes API ho vrací jediný endpoint:
 

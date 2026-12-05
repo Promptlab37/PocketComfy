@@ -871,6 +871,7 @@ object Slovnik {
         "Podle předlohy" to "Follow a video",
         "Podle zadání" to "By instruction",
         "Karty v aplikaci" to "Cards in the app",
+        "Výběr karet je společný pro appku i web na tomto počítači." to "The card selection is shared by the app and the web on this computer.",
         "Vzhled" to "Appearance",
         "vytvořil PromptLab" to "made by PromptLab",
         "Šalvěj" to "Sage",

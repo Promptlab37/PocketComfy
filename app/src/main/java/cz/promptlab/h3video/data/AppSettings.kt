@@ -200,6 +200,22 @@ class AppSettings(ctx: Context) {
         get() = sp.getStringSet("skryteKarty", emptySet())!!.toSet()
         set(v) = sp.edit().putStringSet("skryteKarty", v.toSet()).apply()
 
+    var sdileneKartyZmeneno: Long
+        get() = sp.getLong("sdileneKartyZmeneno", 0L)
+        set(v) = sp.edit().putLong("sdileneKartyZmeneno", v).apply()
+
+    var sdileneKartyCeka: Boolean
+        get() = sp.getBoolean("sdileneKartyCeka", false)
+        set(v) = sp.edit().putBoolean("sdileneKartyCeka", v).apply()
+
+    var sdileneKartyServer: Long
+        get() = sp.getLong("sdileneKartyServer", 0L)
+        set(v) = sp.edit().putLong("sdileneKartyServer", v).apply()
+
+    var sdileneKartyCizi: Set<String>
+        get() = sp.getStringSet("sdileneKartyCizi", emptySet())!!.toSet()
+        set(v) = sp.edit().putStringSet("sdileneKartyCizi", v.toSet()).apply()
+
     var activeMusicCover: Boolean
         get() = sp.getBoolean("activeMusicCover", false)
         set(v) = sp.edit().putBoolean("activeMusicCover", v).apply()

@@ -250,13 +250,83 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ulozViditelnost()
     }
 
-    private fun ulozViditelnost() {
+    private fun ulozViditelnost(mistni: Boolean = true) {
+        val pred = cz.promptlab.h3video.data.VolbyKaret.ucinneSkryte(
+            settings.skryteKarty.mapNotNull { j -> Mode.entries.firstOrNull { it.name == j } }.toSet(), settings.skryteVolby,
+        )
         settings.skryteKarty = _skryteKarty.value.map { it.name }.toSet()
         settings.skryteVolby = _skryteVolby.value
         val ucinne = ucinneTed()
 
         if (_params.value.mode in ucinne) setMode(cz.promptlab.h3video.data.prvniViditelna(ucinne))
         opravVybraneVolby()
+        if (mistni && ucinne != pred) {
+            sdileneKartyVerze++
+            settings.sdileneKartyZmeneno = cz.promptlab.h3video.data.SdileneKarty.casZmeny(
+                System.currentTimeMillis(), settings.sdileneKartyServer,
+            )
+            settings.sdileneKartyCeka = true
+            synchronizujKarty(hned = true)
+        }
+    }
+
+    private var sdileneKartyVerze = 0
+    private var sdileneKartyNaposled = 0L
+    private val sdileneKartyZamek = kotlinx.coroutines.sync.Mutex()
+
+    fun synchronizujKarty(hned: Boolean = false) {
+        if (!settings.serverConfigured || !settings.serverPocket) return
+        val ted = android.os.SystemClock.elapsedRealtime()
+        if (!hned && sdileneKartyNaposled != 0L && ted - sdileneKartyNaposled < 3_000) return
+        sdileneKartyNaposled = ted
+        viewModelScope.launch {
+            sdileneKartyZamek.withLock {
+
+                repeat(3) { if (srovnejKarty()) return@withLock }
+            }
+        }
+    }
+
+    private suspend fun srovnejKarty(): Boolean {
+        val verze = sdileneKartyVerze
+        val mistni = cz.promptlab.h3video.data.SdileneKarty.Mistni(
+            cz.promptlab.h3video.data.SdileneKarty.kOdeslani(ucinneTed(), settings.sdileneKartyCizi), settings.sdileneKartyZmeneno, settings.sdileneKartyCeka,
+
+            prvni = settings.sdileneKartyServer == 0L,
+        )
+        val klient = cz.promptlab.h3video.data.SdileneKartyKlient(settings.serverUrlRaw)
+        val server = withContext(Dispatchers.IO) { klient.nacti() } ?: return true
+        if (verze != sdileneKartyVerze) return false
+        when (val krok = cz.promptlab.h3video.data.SdileneKarty.sluc(mistni, server, System.currentTimeMillis())) {
+            cz.promptlab.h3video.data.SdileneKarty.Krok.Nic -> {
+                settings.sdileneKartyServer = server.zmeneno
+                settings.sdileneKartyCeka = false
+            }
+            is cz.promptlab.h3video.data.SdileneKarty.Krok.Prevzit -> prevezmiKarty(krok.skryte, krok.zmeneno)
+            is cz.promptlab.h3video.data.SdileneKarty.Krok.Zapsat -> {
+                val po = withContext(Dispatchers.IO) { klient.zapis(krok.skryte, krok.zmeneno) } ?: return true
+                if (verze != sdileneKartyVerze) return false
+
+                if (po.skryte != krok.skryte) prevezmiKarty(po.skryte, po.zmeneno)
+                else {
+                    settings.sdileneKartyServer = po.zmeneno
+                    settings.sdileneKartyCeka = false
+                }
+            }
+        }
+        return true
+    }
+
+    private fun prevezmiKarty(zeServeru: Set<String>, zmeneno: Long) {
+        val p = cz.promptlab.h3video.data.SdileneKarty.prevezmi(zeServeru, _skryteVolby.value)
+        settings.sdileneKartyCizi = cz.promptlab.h3video.data.SdileneKarty.cizi(zeServeru)
+        settings.sdileneKartyServer = zmeneno
+        settings.sdileneKartyZmeneno = zmeneno
+        settings.sdileneKartyCeka = false
+        if (p.karty == _skryteKarty.value && p.volby == _skryteVolby.value) return
+        _skryteKarty.value = p.karty
+        _skryteVolby.value = p.volby
+        ulozViditelnost(mistni = false)
     }
 
     fun opravVybraneVolby() {
@@ -4578,6 +4648,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             val pocket = ComfyClient(settings.serverUrlRaw).jePocketServer()
             if (pocket != settings.serverPocket) settings.serverPocket = pocket
+            if (pocket) withContext(Dispatchers.Main) { synchronizujKarty() }
         }
     }
 
@@ -4610,6 +4681,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val (adresa, pocket, popis) = vysledek
             _server.value = adresa
             _serverConfigured.value = settings.serverConfigured
+
+            if (pocket) synchronizujKarty(hned = true)
             _check.value = popis.fold(
                 onSuccess = {
                     ServerCheck(false, true, (if (pocket) t("PocketComfy na počítači odpovídá.") + "\n" else "") + it)

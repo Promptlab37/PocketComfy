@@ -184,6 +184,9 @@ private fun Root(vm: MainViewModel = viewModel()) {
 @Composable
 private fun RootObsah(vm: MainViewModel) {
 
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        vm.synchronizujKarty()
+    }
     val tab by vm.tab.collectAsStateWithLifecycle()
     val state by GenerationEngine.state.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()

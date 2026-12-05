@@ -20,7 +20,7 @@ function Nenalezeno() {
   const posledni = usePosledniKarty();
   return (
     <div className="mx-auto grid max-w-[640px] gap-3 pt-10 text-center">
-      <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Tahle stránka neexistuje")}</h1>
+      <h1 className="nadpis-stranky">{t("Tahle stránka neexistuje")}</h1>
       <p className="text-sm text-mid">{t("Odkaz je možná starý nebo v něm je překlep.")}</p>
       <Link to={karta(kartaKOtevreni(skryte, posledni)).cesta} className="justify-self-center text-sm font-semibold text-akcent hover:text-hi">
         {t("Pokračovat do Tvořit")}

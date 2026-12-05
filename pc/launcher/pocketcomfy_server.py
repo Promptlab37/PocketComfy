@@ -22,6 +22,7 @@ except ImportError:
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stahovac import Stahovac, _hf_token as stahovac_hf
 import galerie
+import sdilene
 import spoustec_sluzby
 import zabezpeceni
 
@@ -436,6 +437,7 @@ class Server:
         higgs = cfg.get("higgs") if isinstance(cfg.get("higgs"), dict) else {}
         self.higgs_proxy = (higgs.get("proxy_url") or "").rstrip("/") or None
         self.spoustec = spoustec_sluzby.SpoustecSluzby(cfg, log, self.comfy_url, self.sluzby.get("higgs"), self.spust_sluzbu)
+        self.sdilene = sdilene.Uloziste(sdilene.cesta_souboru(cfg, config_cesta, logy))
         self.app = web.Application(client_max_size=MAX_TELO, middlewares=[self._ochrana])
         self._konec = asyncio.Event()
         r = self.app.router
@@ -446,6 +448,10 @@ class Server:
         r.add_get("/sluzby/{nazev}/log", self.h_log)
         r.add_get("/api/nastaveni", self.h_nastaveni)
         r.add_post("/api/nastaveni/tokeny", self.h_nastaveni_tokeny)
+        for _cesta in ("/nastaveni/sdilene", "/api/nastaveni/sdilene"):
+            r.add_get(_cesta, self.h_sdilene)
+            r.add_put(_cesta, self.h_sdilene_zapis)
+            r.add_post(_cesta, self.h_sdilene_zapis)
         r.add_get("/modely", self.h_modely)
         r.add_post("/modely/{akce}", self.h_modely_akce)
         r.add_route("*", "/core", self.h_core)
@@ -481,6 +487,9 @@ class Server:
                 a = web.Application(client_max_size=64 * 1024 * 1024, middlewares=[self._ochrana])
                 a.router.add_get("/modely", self.h_modely)
                 a.router.add_post("/modely/{akce}", self.h_modely_akce)
+                a.router.add_get("/nastaveni/sdilene", self.h_sdilene)
+                a.router.add_put("/nastaveni/sdilene", self.h_sdilene_zapis)
+                a.router.add_post("/nastaveni/sdilene", self.h_sdilene_zapis)
                 self.spoustec.routy(a.router, "")
                 self.kompat.append(("spouštěč Higgs/Drama/Chat", int(porty.get("higgs_launcher") or PORT_KOMPAT_HIGGS), a))
         self.listen_kompat = cfg.get("listen_kompat") or "127.0.0.1"
@@ -752,6 +761,29 @@ class Server:
         self.log("nastavení: změněny tokeny " + ", ".join(f"{p}={'nastaven' if t else 'smazán'}" for p, t in zmeny.items()))
         return self._json({"ok": True, "overeno": overeni,
                            "tokeny": {"hf": bool(stahovac_hf(self.cfg)), "hf_odkud": self._odkud_hf(), "civitai": bool(self.cfg.get("civitai_token"))}})
+
+    async def h_sdilene(self, request):
+        stav = await asyncio.get_running_loop().run_in_executor(None, self.sdilene.cti)
+        odpoved = self._json(stav)
+        odpoved.headers["Cache-Control"] = "no-store"
+        return odpoved
+
+    async def h_sdilene_zapis(self, request):
+        try:
+            telo = await request.json()
+        except ValueError:
+            return self._json({"chyba": "tělo není JSON"}, 400)
+        try:
+            stav, ulozeno = await asyncio.get_running_loop().run_in_executor(None, self.sdilene.zapis, telo)
+        except sdilene.ChybaTvaru as e:
+            return self._json({"chyba": str(e)}, 400)
+        except OSError as e:
+            return self._json({"chyba": f"sdílené nastavení nejde zapsat: {e.__class__.__name__}"}, 500)
+        if ulozeno:
+            self.log("sdílené nastavení: schovaných karet %d" % len(stav["skryte_karty"]))
+        odpoved = self._json(dict(stav, ulozeno=ulozeno))
+        odpoved.headers["Cache-Control"] = "no-store"
+        return odpoved
 
     async def h_modely(self, request):
         if not self.stahovac:

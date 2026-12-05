@@ -55,6 +55,10 @@
   /* Závoj přes náhled fotky/videa (tlačítka a štítky na obrázku): vždy tmavý a písmo na něm bílé, v každém vzhledu. */
   --barva-zavoj: #000000;
   --barva-na-zavoji: #ffffff;
+  /* Vlasová linka uvnitř karet a panelů — slabší než obrys karty, ať vnitřní dělení nekřičí. */
+  --barva-linka: color-mix(in srgb, var(--barva-obrys) 72%, transparent);
+  /* Obrys prvku, na který se dá sáhnout (pole, pilulka) — o stupeň zřetelnější než obrys karty. */
+  --barva-obrys-silny: color-mix(in srgb, var(--barva-obrys) 72%, var(--barva-text-low));
   color-scheme: dark;
 }
 
@@ -76,6 +80,8 @@
   --color-chyba: var(--barva-chyba);
   --color-zavoj: var(--barva-zavoj);
   --color-na-zavoji: var(--barva-na-zavoji);
+  --color-linka: var(--barva-linka);
+  --color-obrys-silny: var(--barva-obrys-silny);
   --font-nadpis: var(--pismo-nadpis);
   --font-text: var(--pismo-text);
   --font-kod: "JetBrains Mono", ui-monospace, monospace;
@@ -127,6 +133,14 @@ body {
   .vypln-cta:hover:not(:disabled) {
     filter: brightness(1.08);
   }
+  /* Vypnuté hlavní tlačítko: klidná plocha a čitelné písmo (kontrast ≥ 4,5 : 1), bez průhlednosti. */
+  .vypln-cta:disabled {
+    background-image: none;
+    background-color: var(--barva-plocha3);
+    color: var(--barva-text-mid);
+    box-shadow: inset 0 0 0 1px var(--barva-obrys-silny);
+    cursor: not-allowed;
+  }
 
   /* Nadpis sekce (appka: nadpisSekceStyl) — u vzhledů PromptLab technický popisek v mono písmu verzálkami. */
   .nadpis-sekce {
@@ -145,6 +159,126 @@ body {
     background-image: linear-gradient(to bottom right, color-mix(in srgb, var(--barva-primarni) 30%, transparent), transparent);
     color: var(--barva-text-hi);
   }
+
+  /*
+   * Pole zadání — hlavní prvek stránky karty: větší zaoblení, zřetelnější obrys než okolní karty a při psaní
+   * obrys v primární barvě s měkkou září (jediné místo na stránce, které svítí).
+   */
+  .pole-zadani {
+    border: 1px solid var(--barva-obrys-silny);
+    border-radius: 22px;
+    background: linear-gradient(180deg, var(--barva-plocha1) 0%, color-mix(in srgb, var(--barva-plocha1) 55%, var(--barva-plocha2)) 100%);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--barva-text-hi) 5%, transparent),
+      0 20px 44px -30px color-mix(in srgb, var(--barva-zavoj) 85%, transparent);
+    transition:
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+  .pole-zadani:hover {
+    border-color: color-mix(in srgb, var(--barva-obrys-silny) 60%, var(--barva-text-low));
+  }
+  .pole-zadani:focus-within {
+    border-color: var(--barva-primarni);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--barva-text-hi) 5%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--barva-primarni) 20%, transparent),
+      0 0 48px -12px color-mix(in srgb, var(--barva-primarni) 50%, transparent);
+  }
+
+  /* Hlavní tlačítko, které jde stisknout: stín v barvě vzhledu ho zvedne nad plochu; vypnuté je ploché. */
+  .cta-zvednute:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--barva-na-zavoji) 22%, transparent),
+      0 10px 24px -12px color-mix(in srgb, var(--barva-primarni) 70%, transparent);
+  }
+  .cta-zvednute:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  /* Klávesová zkratka u tlačítka. */
+  .klavesa {
+    font-family: var(--font-kod);
+    font-size: 12px;
+    line-height: 1;
+    color: var(--barva-text-low);
+    border: 1px solid var(--barva-obrys);
+    border-bottom-width: 2px;
+    border-radius: 7px;
+    padding: 4px 6px;
+    white-space: nowrap;
+  }
+
+  /* Pruh s upozorněním (chybí modely, neběží ComfyUI): ikona, věta, akce. */
+  .pruh-varovani {
+    border: 1px solid color-mix(in srgb, var(--barva-varovani) 38%, transparent);
+    background: color-mix(in srgb, var(--barva-varovani) 8%, var(--barva-plocha1));
+    border-radius: var(--radius-vyber);
+  }
+
+  /* Prázdný stav plátna: čárkovaný rám říká „sem to přijde“. */
+  .prazdny-stav {
+    border: 1px dashed var(--barva-obrys-silny);
+    border-radius: var(--radius-karta);
+    background: color-mix(in srgb, var(--barva-plocha1) 45%, transparent);
+  }
+}
+
+/* Dotykové cíle: na zařízení ovládaném prstem má každý ovládací prvek aspoň 40 px. */
+@media (pointer: coarse) {
+  .dotyk {
+    min-height: 40px;
+  }
+}
+/*
+ * Ostatní tlačítka a odkazy zůstanou na pohled stejně velké, ale sáhnout se dá i kousek vedle: neviditelné okolí
+ * je doplní na 40 × 40 px (u většího prvku je nulové). Ve vrstvě base, aby třídy absolute/fixed/sticky vyhrály.
+ */
+@layer base {
+  @media (pointer: coarse) {
+    :where(button, a[href], summary, [role="button"]) {
+      position: relative;
+    }
+    :where(button, a[href], summary, [role="button"])::after {
+      content: "";
+      position: absolute;
+      inset-block: min(0px, calc((100% - 40px) / 2));
+      inset-inline: min(0px, calc((100% - 40px) / 2));
+    }
+    :where(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"])) {
+      min-height: 40px;
+    }
+  }
+}
+
+/* Nadpis stránky a karty (Unbounded je široké — těsnější prostrkání a pevná výška řádku). */
+.nadpis-stranky {
+  font-family: var(--font-nadpis);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--barva-text-hi);
+}
+@media (min-width: 640px) {
+  .nadpis-stranky {
+    font-size: 24px;
+  }
+}
+
+/* Rozbalení řádku nebo panelu: obsah se krátce vynoří, ať je vidět, co přibylo. */
+@keyframes vynor {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.vynor {
+  animation: vynor 160ms ease-out;
 }
 
 /* Posuvník ve stylu appky: tenká dráha, kulatý jezdec v primární barvě. */

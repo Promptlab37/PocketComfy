@@ -201,7 +201,7 @@ export function EditorMasky({
           type="button"
           onClick={() => void hotovo()}
           disabled={!tahy.length || uklada}
-          className="vypln-cta rounded-tlacitko px-5 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:bg-none disabled:bg-obrys disabled:text-low"
+          className="vypln-cta rounded-tlacitko px-5 py-2.5 text-sm font-bold"
         >
           {tahy.length ? t("Hotovo — použít masku") : vyzva}
         </button>

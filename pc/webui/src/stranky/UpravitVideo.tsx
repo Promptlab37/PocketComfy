@@ -76,7 +76,7 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
   const naAio = rezim === "PREMALOVAT" || (rezim === "POSTAVA" && motor === "H3");
 
   const duvod = hlasChybi
-    ? t("Nejdřív stáhni model pro změnu hlasu (tlačítko pod polem).")
+    ? t("Nejdřív stáhni model pro změnu hlasu (tlačítko nad polem).")
     : !f.video
     ? t("Vyber video, které se má upravit.")
     : rezim === "PREMALOVAT" && !f.popis.trim()
@@ -157,6 +157,7 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
 
   return ramec({
     souhrn: [titul, t(REZIMY[rezim] ?? rezim), f.video?.nazev ?? null].filter(Boolean).join(" · "),
+    nad: rezim === "HLAS" ? <PruhSluzby sluzba="seedvc" co={t("Změnit hlas")} /> : <PruhModely karta="UPRAVA_VIDEA" />,
     pole: (
       <PoleZadani
         hodnota={f.popis}
@@ -172,7 +173,6 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
         prilohy={<SlotSouboru druh="video" popisek={t("Video")} hodnota={f.video} onChange={(video) => uprav({ video })} />}
         pod={
           <>
-            {rezim === "HLAS" ? <PruhSluzby sluzba="seedvc" co={t("Změnit hlas")} /> : <PruhModely karta="UPRAVA_VIDEA" />}
             <KrokBehu krok={krok} />
             {                                                                            }
             {rezim === "HLAS" ? null : <TlacitkoPrekladu pole={[{ text: f.popis, nastav: (v) => uprav({ popis: v }) }]} />}

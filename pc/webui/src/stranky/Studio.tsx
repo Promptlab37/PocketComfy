@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Box, Boxes, ChevronDown, Download, Loader2, Music, Play, SlidersHorizontal } from "lucide-react";
+import { AlertTriangle, ArrowRight, Box, Boxes, ChevronDown, Download, Film, Image as ImageIcon, Loader2, Maximize2, Music, Play, SlidersHorizontal } from "lucide-react";
 import { gbChybiKartam, jeKartaWebu, nactiModely, prvniSpusteni, type PrehledModelu } from "../api/modely";
 import { nactiSouboryGalerie } from "../api/galerie";
 import type { ObrazekVystupu } from "../api/jadro";
@@ -81,45 +81,61 @@ function Naposledy({ druh }: { druh: DruhVystupu }) {
       });
   }, [soubory.data, druh]);
   const dlazdice = druh === "obrazek" || druh === "video";
+  const IkonaDruhu = druh === "video" ? Film : druh === "zvuk" ? Music : druh === "3d" ? Box : ImageIcon;
 
   return (
-    <div className="grid gap-4">
-      <p className="text-sm leading-relaxed text-low">{t("Výsledky se objeví tady. Další zadání můžeš posílat hned, řadí se do fronty.")}</p>
+    <div className="grid gap-6">
+      {                                                                                                           }
+      <div className={"prazdny-stav flex items-center gap-4 px-5 " + (polozky.length ? "py-4" : "flex-col py-12 text-center sm:py-16")}>
+        <span className={"grid shrink-0 place-items-center rounded-full bg-primarni/10 text-primarni " + (polozky.length ? "h-10 w-10" : "h-14 w-14")} aria-hidden>
+          <IkonaDruhu size={polozky.length ? 18 : 24} />
+        </span>
+        <div className="min-w-0">
+          <div className="text-[15px] font-semibold text-hi">{t("Výsledky se objeví tady")}</div>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-mid">{t("Další zadání můžeš posílat hned, řadí se do fronty.")}</p>
+        </div>
+      </div>
       {polozky.length ? (
-        <>
-          <div className="flex items-baseline justify-between gap-3 pt-2">
-            <h3 className="text-sm font-semibold text-hi">{t(NADPIS_DRUHU[druh])}</h3>
+        <div className="grid gap-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="text-[15px] font-semibold text-hi">{t(NADPIS_DRUHU[druh])}</h3>
             {dlazdice ? (
-              <Link to="/galerie" className="whitespace-nowrap text-[13px] font-semibold text-akcent hover:text-hi">
+              <Link to="/galerie" className="group/vse inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-akcent hover:text-hi">
                 {t("Celá galerie")}
+                <ArrowRight size={14} className="transition-transform group-hover/vse:translate-x-0.5" aria-hidden />
               </Link>
             ) : null}
           </div>
           {dlazdice ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5">
               {polozky.map((o) => (
                 <button
                   key={`${o.subfolder}/${o.filename}`}
                   type="button"
                   onClick={() => setVelky(o)}
                   title={o.filename}
-                  className="group relative aspect-square overflow-hidden rounded-xl bg-plocha1 max-sm:[&:nth-child(n+7)]:hidden"
+                  className="group relative aspect-square overflow-hidden rounded-vyber bg-plocha1 ring-1 ring-inset ring-obrys transition-shadow hover:ring-2 hover:ring-primarni focus-visible:ring-2 focus-visible:ring-primarni max-sm:[&:nth-child(n+7)]:hidden"
                 >
                   {druh === "video" ? (
                     <>
-                      <video src={`${adresaObrazku(o)}#t=0.5`} muted preload="metadata" playsInline className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
-                      <Play size={18} className="absolute bottom-2 left-2 text-na-zavoji drop-shadow" />
+                      <video src={`${adresaObrazku(o)}#t=0.5`} muted preload="metadata" playsInline className="h-full w-full object-cover opacity-85 transition-[opacity,transform] duration-300 group-hover:scale-[1.04] group-hover:opacity-100" />
+                      <span className="absolute bottom-2 left-2 grid h-7 w-7 place-items-center rounded-full bg-zavoj/60 text-na-zavoji backdrop-blur-sm">
+                        <Play size={13} className="translate-x-px fill-current" />
+                      </span>
                     </>
                   ) : (
-                    <img src={adresaObrazku(o, true)} alt="" loading="lazy" className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
+                    <img src={adresaObrazku(o, true)} alt="" loading="lazy" className="h-full w-full object-cover opacity-85 transition-[opacity,transform] duration-300 group-hover:scale-[1.04] group-hover:opacity-100" />
                   )}
+                  <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-zavoj/60 text-na-zavoji opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden>
+                    <Maximize2 size={13} />
+                  </span>
                 </button>
               ))}
             </div>
           ) : (
             <ul className="grid gap-2">
               {polozky.map((o) => (
-                <li key={`${o.subfolder}/${o.filename}`} className="flex flex-wrap items-center gap-3 rounded-xl border border-obrys bg-plocha1 px-3 py-2.5">
+                <li key={`${o.subfolder}/${o.filename}`} className="flex flex-wrap items-center gap-3 rounded-vyber border border-obrys bg-plocha1 px-3.5 py-2.5 transition-colors hover:border-obrys-silny">
                   {druh === "zvuk" ? <Music size={18} className="shrink-0 text-low" /> : <Box size={18} className="shrink-0 text-low" />}
                   {                                                                              }
                   <span className="min-w-0 flex-1 truncate text-sm text-mid">
@@ -133,7 +149,7 @@ function Naposledy({ druh }: { druh: DruhVystupu }) {
               ))}
             </ul>
           )}
-        </>
+        </div>
       ) : null}
       {velky ? <Lightbox soubor={velky} onClose={() => setVelky(null)} /> : null}
     </div>
@@ -146,7 +162,7 @@ function ZacniModely({ p }: { p: PrehledModelu }) {
   return (
     <div className="mx-auto grid max-w-[560px] justify-items-start gap-4 px-4 pb-28 pt-16 sm:px-6">
       <Boxes size={28} className="text-primarni" />
-      <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Nejdřív si stáhni modely")}</h1>
+      <h1 className="nadpis-stranky">{t("Nejdřív si stáhni modely")}</h1>
       <p className="text-[15px] leading-relaxed text-mid">
         {t(
           "Server je nainstalovaný, ale zatím nemá žádné modely. Pro začátek máš na stránce Modely předvybrané obrázky a rychlé video a stáhneš je jedním tlačítkem. Modely ostatních karet se stáhnou samy, až kartu poprvé použiješ.",
@@ -174,9 +190,9 @@ function MobilniNastaveni({ nastaveni, souhrn, doNastaveni }: { nastaveni: React
     <details
       open={otevreno}
       onToggle={(e) => setOtevreno((e.currentTarget as HTMLDetailsElement).open)}
-      className={"group/nastaveni rounded-2xl border bg-plocha1 lg:hidden " + (doNastaveni ? "border-varovani/60" : "border-obrys")}
+      className={"group/nastaveni rounded-karta border bg-plocha1 lg:hidden " + (doNastaveni ? "border-varovani/60" : "border-obrys")}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-karta px-4 py-3 [&::-webkit-details-marker]:hidden">
         <SlidersHorizontal size={18} className={"shrink-0 " + (doNastaveni ? "text-varovani" : "text-mid")} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-hi">{t("Volby karty")}</span>
@@ -203,7 +219,8 @@ function PruhComfy() {
   const comfy = useComfyProKartu();
   if (!comfy) return null;
   return (
-    <div role="status" className="flex max-w-[1100px] flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-varovani/40 bg-varovani/10 px-4 py-3 text-sm text-hi">
+    <div role="status" className="pruh-varovani flex max-w-[1100px] flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 text-sm leading-relaxed text-hi">
+      <AlertTriangle size={16} className="shrink-0 text-varovani" aria-hidden />
       <span className="min-w-0 flex-1 basis-64">
         {comfy.duvod}{" "}
         {comfy.startuje
@@ -240,26 +257,27 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
     />
   ) : null;
 
-  const ramec = ({ pole, nastaveni, souhrn, doNastaveni }: CastiFormulare) => (
+  const ramec = ({ pole, nastaveni, souhrn, doNastaveni, nad }: CastiFormulare) => (
     <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)]">
       {                                                                                          }
       <aside
         aria-label={t("Volby karty")}
-        className="hidden border-r border-obrys lg:sticky lg:top-[var(--vyska-hlavicky,57px)] lg:block lg:h-[calc(100dvh-var(--vyska-hlavicky,57px))] lg:overflow-y-auto"
+        className="hidden border-r border-obrys bg-plocha2/40 lg:sticky lg:top-[var(--vyska-hlavicky,57px)] lg:block lg:h-[calc(100dvh-var(--vyska-hlavicky,57px))] lg:overflow-y-auto"
       >
-        <div className="grid gap-7 px-6 py-6">{nastaveni}</div>
+        <div className="grid gap-7 px-6 pb-10 pt-7">{nastaveni}</div>
       </aside>
 
       <div className="grid min-w-0 content-start gap-6 px-4 pb-28 pt-5 sm:px-6 md:pb-10 lg:px-8 lg:pt-6 2xl:px-12">
         <NavigaceKaret otevrena={karta} />
         {                                                                            }
-        <div className="-mt-2 max-w-[1100px]">
-          <h1 className="font-nadpis text-lg font-semibold text-hi">{t(k.title)}</h1>
-          <p className="mt-0.5 text-sm leading-relaxed text-mid">{t(k.detail)}</p>
+        <div className="max-w-[1100px] pt-1">
+          <h1 className="nadpis-stranky">{t(k.title)}</h1>
+          <p className="mt-1.5 max-w-[70ch] text-[15px] leading-relaxed text-mid">{t(k.detail)}</p>
         </div>
         <PruhComfy />
-        {                                                                                           }
+        {                                                                                                  }
         {karta === "UPRAVA_VIDEA" ? null : <PruhModely karta={karta} />}
+        {nad ? <div className="grid max-w-[1100px] gap-3 empty:hidden">{nad}</div> : null}
         <div className="max-w-[1100px]">{pole}</div>
 
         <MobilniNastaveni nastaveni={nastaveni} souhrn={souhrn} doNastaveni={!!doNastaveni} />

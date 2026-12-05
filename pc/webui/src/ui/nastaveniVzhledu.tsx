@@ -58,6 +58,7 @@ export function KartyVAplikaci() {
           </button>
         ) : null}
         <p className="basis-full text-xs text-low">{t("Zaškrtnuté karty se ukazují v nabídce Tvořit. Odškrtnutí kartu jen schová — modely zůstanou na disku (stahují a mažou se na stránce Modely).")}</p>
+        <p className="basis-full text-xs text-low">{t("Výběr karet je společný pro appku i web na tomto počítači.")}</p>
       </div>
       <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {SKUPINY.map((s) => (

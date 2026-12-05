@@ -6,7 +6,7 @@ import { nahrajObrazek } from "../api/comfy";
 import { nactiLory } from "../api/server";
 import { loryProVideoH3 } from "./lory";
 import { useFormular } from "../stav/formular";
-import { Pilulka, Posuvnik, Prepinac } from "./prvky";
+import { Pilulka, Posuvnik, Prepinac, PopisekPole } from "./prvky";
 import { Pokrocile, Sekce } from "./formular";
 import { EditorLor, VolbaSeedu } from "./volby";
 import { t, tk } from "../i18n";
@@ -137,12 +137,14 @@ export function SlotSouboru({
   onChange,
   popisek,
   ztlumeny,
+  drobny,
 }: {
   druh: DruhSouboru;
   hodnota: Soubor | null;
   onChange: (s: Soubor | null) => void;
   popisek: string;
   ztlumeny?: boolean;
+  drobny?: boolean;
 }) {
   const vyber = useRef<HTMLInputElement>(null);
   const nahrani = useMutation({
@@ -154,23 +156,23 @@ export function SlotSouboru({
   const ikona = druh === "obrazek" ? <ImagePlus size={18} /> : druh === "video" ? <FileVideo size={18} /> : <FileAudio size={18} />;
   const delka = hodnota?.meta && druh !== "obrazek" ? ` · ${hodnota.meta.sekund.toFixed(1)} s` : "";
   return (
-    <div className={"grid gap-1.5 " + (ztlumeny ? "opacity-55" : "")}>
-      <span className="text-sm text-mid">{popisek}</span>
+    <div className={"grid gap-2 " + (ztlumeny ? "opacity-55" : "")}>
+      <PopisekPole drobny={drobny}>{popisek}</PopisekPole>
       <div className="flex items-center gap-2">
         {hodnota && druh === "obrazek" ? (
-          <img src={nahledVstupu(hodnota.jmeno)} alt={popisek} className="h-16 w-16 shrink-0 rounded-xl border border-obrys object-cover" />
+          <img src={nahledVstupu(hodnota.jmeno)} alt={popisek} className="h-16 w-16 shrink-0 rounded-polozka border border-obrys object-cover" />
         ) : null}
         <button
           type="button"
           onClick={() => vyber.current?.click()}
           disabled={nahrani.isPending}
-          className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-dashed border-obrys px-3 text-left text-[13px] font-semibold text-mid hover:border-primarni/60 hover:text-hi disabled:opacity-50"
+          className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-polozka border border-dashed border-obrys-silny bg-plocha2/40 px-3.5 text-left text-[13px] font-semibold text-mid transition-colors hover:border-primarni/70 hover:bg-primarni/5 hover:text-hi disabled:opacity-50"
         >
           {ikona}
           <span className="truncate">{nahrani.isPending ? t("Nahrávám…") : hodnota ? `${hodnota.nazev}${delka}` : t("Vybrat soubor")}</span>
         </button>
         {hodnota ? (
-          <button type="button" title={t("Odebrat")} aria-label={t("Odebrat")} onClick={() => onChange(null)} className="rounded-full p-1 text-low hover:text-varovani">
+          <button type="button" title={t("Odebrat")} aria-label={t("Odebrat")} onClick={() => onChange(null)} className="dotyk grid h-8 w-8 shrink-0 place-items-center rounded-full text-low transition-colors hover:bg-plocha3 hover:text-varovani">
             <X size={16} />
           </button>
         ) : null}
@@ -198,13 +200,14 @@ export function RadaFotek({ fotky, onChange, max, popisek }: { fotky: Soubor[]; 
         <SlotSouboru
           key={`${s.jmeno}-${i}`}
           druh="obrazek"
+          drobny
           popisek={`${popisek} ${i + 1}`}
           hodnota={s}
           onChange={(n) => onChange(n ? fotky.map((x, j) => (j === i ? n : x)) : fotky.filter((_, j) => j !== i))}
         />
       ))}
       {fotky.length < max ? (
-        <SlotSouboru druh="obrazek" popisek={t("Přidat ({pocet}/{max})", { pocet: fotky.length, max })} hodnota={null} onChange={(n) => n && onChange([...fotky, n])} />
+        <SlotSouboru druh="obrazek" drobny popisek={t("Přidat ({pocet}/{max})", { pocet: fotky.length, max })} hodnota={null} onChange={(n) => n && onChange([...fotky, n])} />
       ) : null}
     </div>
   );
@@ -250,22 +253,22 @@ export function vyctyAZvolena(popis: PopisKaret | undefined, scena: string, jmen
 
 export function PoleTextu({ popisek, hodnota, onChange, placeholder, radku = 3 }: { popisek: string; hodnota: string; onChange: (v: string) => void; placeholder?: string; radku?: number }) {
   return (
-    <label className="grid gap-1.5">
-      <span className="text-sm text-mid">{popisek}</span>
+    <label className="grid gap-2">
+      <PopisekPole>{popisek}</PopisekPole>
       {radku > 1 ? (
         <textarea
           value={hodnota}
           rows={radku}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full resize-y rounded-xl border border-obrys bg-pozadi/60 px-3 py-2 text-sm text-hi outline-none placeholder:text-low focus:border-primarni"
+          className="w-full resize-y rounded-polozka border border-obrys-silny bg-pozadi/60 px-3.5 py-2.5 text-sm leading-relaxed text-hi outline-none transition-colors placeholder:text-low hover:border-low focus:border-primarni"
         />
       ) : (
         <input
           value={hodnota}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full rounded-xl border border-obrys bg-pozadi/60 px-3 py-2 text-sm text-hi outline-none placeholder:text-low focus:border-primarni"
+          className="h-11 w-full rounded-polozka border border-obrys-silny bg-pozadi/60 px-3.5 text-sm text-hi outline-none transition-colors placeholder:text-low hover:border-low focus:border-primarni"
         />
       )}
     </label>
@@ -321,9 +324,9 @@ export function nazevPomeru(h: string): string {
 
 export function VyberZeSeznamu({ popisek, hodnota, moznosti, onChange }: { popisek: string; hodnota: string; moznosti: { id: string; nazev: string }[]; onChange: (v: string) => void }) {
   return (
-    <label className="grid gap-1.5">
-      <span className="text-sm text-mid">{popisek}</span>
-      <select value={hodnota} onChange={(e) => onChange(e.target.value)} className="w-full rounded-xl border border-obrys bg-pozadi/60 px-3 py-2 text-sm text-hi outline-none focus:border-primarni">
+    <label className="grid gap-2">
+      <PopisekPole>{popisek}</PopisekPole>
+      <select value={hodnota} onChange={(e) => onChange(e.target.value)} className="h-11 w-full rounded-polozka border border-obrys-silny bg-pozadi/60 px-3 text-sm text-hi outline-none transition-colors hover:border-low focus:border-primarni">
         {moznosti.map((m) => (
           <option key={m.id} value={m.id}>
             {m.nazev}

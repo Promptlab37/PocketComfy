@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { Check, ChevronDown, ChevronUp, Download, ExternalLink, Pause, Play, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Download, ExternalLink, HardDrive, KeyRound, ListOrdered, Pause, Play, Scale, Trash2, X } from "lucide-react";
 import {
   ChybaStahovace,
   chybiVybranym,
@@ -107,6 +107,22 @@ function Stitek({ children }: { children: string }) {
   );
 }
 
+const STAVOVE_STITKY = {
+  ok: "bg-ok/12 text-ok",
+  varovani: "bg-varovani/12 text-varovani",
+  akcent: "bg-akcent/15 text-akcent",
+  obrys: "text-varovani ring-1 ring-inset ring-varovani/45",
+  klid: "bg-plocha3 text-mid",
+} as const;
+
+function StavStitek({ druh, children }: { druh: keyof typeof STAVOVE_STITKY; children: ReactNode }) {
+  return (
+    <span className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold tabular-nums ${STAVOVE_STITKY[druh]}`}>
+      {children}
+    </span>
+  );
+}
+
 function vetaMaloMista(potreba: number, volno: number): string {
   return t("Na disku je volných jen {volno}, ke stažení je {potreba}. Uvolni místo, nebo uber karty.", { volno: gb(volno), potreba: gb(potreba) });
 }
@@ -166,7 +182,7 @@ export function Modely() {
     const vypnuto = e instanceof ChybaStahovace && e.kod === 503;
     return (
       <div className="grid gap-5">
-        <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Modely")}</h1>
+        <h1 className="nadpis-stranky">{t("Modely")}</h1>
         <Karta>
           <div className="text-sm leading-relaxed text-mid">
             {vypnuto ? t("Stahování modelů je na tomhle serveru vypnuté. Modely je potřeba nakopírovat do složky ComfyUI ručně.") : e.message}
@@ -179,7 +195,7 @@ export function Modely() {
   if (!p) {
     return (
       <div className="grid gap-5">
-        <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Modely")}</h1>
+        <h1 className="nadpis-stranky">{t("Modely")}</h1>
         <Karta>
           <div className="text-sm text-low pulz">{t("Načítá se…")}</div>
         </Karta>
@@ -236,8 +252,8 @@ export function Modely() {
   );
 
   return (
-    <div className="grid gap-5">
-      <h1 className="font-nadpis text-xl font-semibold text-hi">{t("Modely")}</h1>
+    <div className="mx-auto grid w-full max-w-[1500px] gap-5">
+      <h1 className="nadpis-stranky">{t("Modely")}</h1>
 
       {prvni && kartyWebu.length ? (
         <Karta className="grid gap-4 border-primarni/40">
@@ -274,18 +290,22 @@ export function Modely() {
         </Karta>
       ) : null}
 
-      <Karta className="flex flex-wrap items-center gap-x-8 gap-y-3">
-        <div>
-          <Popisek className="mb-1">{t("Disk")}</Popisek>
-          <div className="text-sm tabular-nums">
-            <span className="text-hi">{t("volno {gb}", { gb: gb(p.volno) })}</span>
-            <span className="text-low"> · </span>
-            <span className={nevejdeSe ? "font-bold text-chyba" : "text-mid"}>{t("stažené a stahované karty ještě potřebují {gb}", { gb: gb(vybrano.gb * 1e9) })}</span>
+      {                                                                                               }
+      <Karta className="grid gap-x-8 gap-y-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)] md:[&>.bunka+.bunka]:border-l md:[&>.bunka+.bunka]:border-linka md:[&>.bunka+.bunka]:pl-8">
+        <div className="bunka min-w-0">
+          <Popisek className="mb-1.5 flex items-center gap-2">
+            <HardDrive size={14} className="text-low" aria-hidden /> {t("Disk")}
+          </Popisek>
+          <div className="text-[15px] font-semibold tabular-nums text-hi">{t("volno {gb}", { gb: gb(p.volno) })}</div>
+          <div className={"mt-0.5 text-[13px] leading-relaxed tabular-nums " + (nevejdeSe ? "font-bold text-chyba" : "text-mid")}>
+            {t("stažené a stahované karty ještě potřebují {gb}", { gb: gb(vybrano.gb * 1e9) })}
           </div>
         </div>
-        <div className="min-w-0">
-          <Popisek className="mb-1">{t("Fronta")}</Popisek>
-          <div className="text-sm text-mid">
+        <div className="bunka min-w-0">
+          <Popisek className="mb-1.5 flex items-center gap-2">
+            <ListOrdered size={14} className="text-low" aria-hidden /> {t("Fronta")}
+          </Popisek>
+          <div className="text-[13px] leading-relaxed text-mid">
             {bezici ? (
               <>
                 <span className="text-hi">
@@ -299,20 +319,23 @@ export function Modely() {
             ) : p.pozastaveno ? (
               <span className="text-varovani">{t("pozastaveno")}</span>
             ) : (
-              <span className="text-low">{t("nic se nestahuje")}</span>
+              <span className="text-[15px] font-semibold text-hi">{t("nic se nestahuje")}</span>
             )}
             {ceka > 0 ? <span className="text-low"> · {t("čeká {pocet}", { pocet: ceka })}</span> : null}
           </div>
         </div>
-        <div className="min-w-0">
-          <Popisek className="mb-1">{t("Tokeny Hugging Face a Civitai")}</Popisek>
-          <Link to="/nastaveni#tokeny" className="text-sm font-semibold text-akcent hover:text-hi">
+        <div className="bunka min-w-0">
+          <Popisek className="mb-1.5 flex items-center gap-2">
+            <KeyRound size={14} className="text-low" aria-hidden /> {t("Tokeny Hugging Face a Civitai")}
+          </Popisek>
+          <Link to="/nastaveni#tokeny" className="dotyk group/odkaz inline-flex items-center gap-1 text-sm font-semibold text-akcent hover:text-hi">
             {t("Zadat v Nastavení")}
+            <ArrowRight size={14} className="transition-transform group-hover/odkaz:translate-x-0.5" aria-hidden />
           </Link>
         </div>
         {                                                                                 }
         {p.pozastaveno || stahujeSe ? (
-          <div className="ml-auto flex gap-2">
+          <div className="flex gap-2 md:col-span-3">
             {p.pozastaveno ? (
               <Tlacitko mala onClick={() => spust(pokracovat)} disabled={mutace.isPending}>
                 <Play size={14} /> {t("Pokračovat")}
@@ -325,7 +348,7 @@ export function Modely() {
           </div>
         ) : null}
         {nevejdeSe && p.volno != null ? (
-          <div role="alert" className="basis-full rounded-xl border border-chyba/40 bg-chyba/10 px-4 py-3 text-sm font-semibold text-hi">
+          <div role="alert" className="rounded-vyber border border-chyba/40 bg-chyba/10 px-4 py-3 text-sm font-semibold text-hi md:col-span-3">
             {vetaMaloMista(vybrano.gb * 1e9, p.volno)}
           </div>
         ) : null}
@@ -339,9 +362,9 @@ export function Modely() {
       <div className={`grid gap-5 ${p.fronta.length ? "lg:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_460px]" : ""}`}>
         <div className="grid content-start gap-5">
           <Karta>
-            <div className="mb-2 grid gap-1">
-              <Popisek>{t("Karty ({pocet})", { pocet: viditelne.length })}</Popisek>
-              <p className="text-[13px] text-low">
+            <div className="mb-3 grid gap-1.5 border-b border-linka pb-4">
+              <h2 className="text-[17px] font-semibold text-hi">{t("Karty ({pocet})", { pocet: viditelne.length })}</h2>
+              <p className="max-w-[90ch] text-[13px] leading-relaxed text-low">
                 {t("„Stáhnout“ stáhne modely karty, „Smazat soubory“ je smaže z disku (vždy se nejdřív zeptá). Rozbalením uvidíš jednotlivé soubory. „Základní“ = karty, které instalace nabízí jako první.")}
               </p>
             </div>
@@ -349,14 +372,16 @@ export function Modely() {
           </Karta>
           {ostatni.length ? (
             <Karta>
-              <Popisek>{t("Ostatní ({pocet})", { pocet: ostatni.length })}</Popisek>
-              <p className="mb-2 mt-1 text-[13px] text-low">{t("Staré karty, místo kterých jsou teď novější — nestahuj je. Pokud máš některou staženou, uvolníš místo tlačítkem Smazat soubory.")}</p>
+              <div className="mb-3 grid gap-1.5 border-b border-linka pb-4">
+                <h2 className="text-[17px] font-semibold text-hi">{t("Ostatní ({pocet})", { pocet: ostatni.length })}</h2>
+                <p className="max-w-[90ch] text-[13px] leading-relaxed text-low">{t("Staré karty, místo kterých jsou teď novější — nestahuj je. Pokud máš některou staženou, uvolníš místo tlačítkem Smazat soubory.")}</p>
+              </div>
               <div>{ostatni.map(radek)}</div>
             </Karta>
           ) : null}
           {sluzby.length ? (
             <Karta>
-              <Popisek className="mb-2">{t("Služby ({pocet})", { pocet: sluzby.length })}</Popisek>
+              <h2 className="mb-3 border-b border-linka pb-4 text-[17px] font-semibold text-hi">{t("Služby ({pocet})", { pocet: sluzby.length })}</h2>
               <div>
                 {sluzby.map((s) => (
                   <RadekSluzby key={s.id} s={s} p={p} probiha={mutace.isPending} naStahnout={() => stahniSluzbu(s.id)} />
@@ -431,7 +456,6 @@ function RadekKarty({
     (m) => (m.karty[k.id] === "nutny" || volby) && (m.stav === "chybi" || m.stav === "chyba" || m.stav === "souhlas"),
   );
   const chybiGb = volby ? k.gb_chybi_vse : k.gb_chybi_nutne;
-  const Sipka = rozbalena ? ChevronUp : ChevronDown;
   const maloMista = volno != null && chybiGb > 0 && (chybiGb * 1e9 > volno || (nevejdeSeVybrane && k.vybrana));
   const nazev = nazevKarty(k.id, k.nazev);
   const maVolitelne = k.volitelne_celkem > 0;
@@ -459,35 +483,39 @@ function RadekKarty({
   const stahujeSe = soubory.some((m) => m.karty[k.id] === "nutny" && (m.stav === "ceka" || m.stav === "bezi" || m.stav === "overuje" || m.stav === "pauza"));
   const lzeStahnout = !stara && keStazeni.length > 0;
 
+  const jenNepovinne = k.nutne_celkem === 0 && maVolitelne;
   return (
-    <div className="border-t border-obrys py-3 first:border-t-0">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <button type="button" onClick={naRozbalit} aria-expanded={rozbalena} className="flex min-w-0 flex-auto items-center gap-2 text-left">
-          <span className="font-semibold text-hi">{nazev}</span>
+    <div className="border-t border-linka first:border-t-0">
+      {                                                                                                 }
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+        <button type="button" onClick={naRozbalit} aria-expanded={rozbalena} className="dotyk group/radek flex min-w-0 flex-auto flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-lg text-left">
+          <ChevronRight size={16} className={"shrink-0 text-low transition-transform duration-200 group-hover/radek:text-hi " + (rozbalena ? "rotate-90" : "")} aria-hidden />
+          <span className="text-[15px] font-semibold text-hi">{nazev}</span>
           {k.vychozi ? (
             <span title={t("Patří do základní sady, kterou instalace nabízí jako první.")}>
               <Stitek>{t("základní")}</Stitek>
             </span>
           ) : null}
-          <Sipka size={16} className="shrink-0 text-low" />
-        </button>
-        <div className="order-last basis-full text-xs tabular-nums text-mid">
-          {k.nutne_celkem === 0
-            ? maVolitelne
-              ? t("modely podle zvolené metody — přes „+ nepovinné soubory“")
-              : t("bez vlastních modelů")
-            : k.nutne_hotovo >= k.nutne_celkem
-              ? t("staženo vše · {gb}", { gb: gb(k.gb_nutne * 1e9) })
-              : t("staženo {hotovo} z {celkem} souborů", { hotovo: k.nutne_hotovo, celkem: k.nutne_celkem })}
-          {chybiGb > 0 ? <span className="text-varovani"> · {t("zbývá stáhnout {gb}", { gb: gb(chybiGb * 1e9) })}</span> : null}
-
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {zaskrtnuta && (stazena || stahujeSe) ? (
-            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${stahujeSe ? "bg-akcent/15 text-akcent" : "bg-ok/15 text-ok"}`}>
-              {stahujeSe ? t("Stahuje se") : <><Check size={13} /> {t("Stažená")}</>}
-            </span>
+          {stahujeSe ? (
+            <StavStitek druh="akcent">
+              <span className="pulz h-1.5 w-1.5 rounded-full bg-current" aria-hidden /> {t("Stahuje se")}
+            </StavStitek>
+          ) : stazena ? (
+            <StavStitek druh="ok">
+              <Check size={13} strokeWidth={2.5} aria-hidden /> {t("Stažená")}
+            </StavStitek>
+          ) : k.nutne_celkem === 0 ? (
+            <StavStitek druh="klid">{maVolitelne ? t("Jen nepovinné modely") : t("Bez vlastních modelů")}</StavStitek>
+          ) : (
+            <StavStitek druh="varovani">{t("Chybí {gb}", { gb: gb(k.gb_chybi_nutne * 1e9) })}</StavStitek>
+          )}
+          {bezSouhlasu.length && !stazena ? (
+            <StavStitek druh="obrys">
+              <Scale size={12} aria-hidden /> {t("Čeká na licenci")}
+            </StavStitek>
           ) : null}
+        </button>
+        <div className="flex flex-wrap items-center gap-2">
           {maVolitelne && !stara ? (
             <button
               type="button"
@@ -495,8 +523,8 @@ function RadekKarty({
               onClick={naVolby}
               title={t("Ukáže i soubory, bez kterých karta funguje (další modely nebo doplňky na výběr).")}
               className={
-                "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors " +
-                (volby ? "vypln-cta border-transparent" : "border-obrys text-mid hover:text-hi")
+                "dotyk inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors " +
+                (volby ? "pilulka-vybrana" : "border-obrys text-mid hover:border-obrys-silny hover:bg-plocha3/50 hover:text-hi")
               }
             >
               {t("+ nepovinné soubory")}
@@ -519,40 +547,30 @@ function RadekKarty({
             </Tlacitko>
           ) : null}
           {zaskrtnuta ? (
-            <Tlacitko mala druh="vedlejsi" disabled={probiha} onClick={() => naPotvrzovani(!potvrzuje)} title={t("Smaže soubory karty z disku; nejdřív se zeptá.")}>
+            <Tlacitko mala druh="vedlejsi" className="border-transparent! font-semibold! text-mid! hover:border-obrys-silny! hover:text-hi!" disabled={probiha} onClick={() => naPotvrzovani(!potvrzuje)} title={t("Smaže soubory karty z disku; nejdřív se zeptá.")}>
               <Trash2 size={14} /> {t("Smazat soubory")}
             </Tlacitko>
           ) : null}
         </div>
       </div>
 
-      {POZNAMKA_KARTY[k.id] ? <div className="mt-1 text-xs text-low">{t(POZNAMKA_KARTY[k.id])}</div> : null}
-      {sdileneGb > 0.05 && !stara ? (
-        <div className="mt-1 text-xs text-low">
-          {t("Z toho: {casti}. Společné soubory se stáhnou jen jednou.", {
-            casti: [
-              ...sdilene.map((s) => t("{gb} společné {s}", { gb: gb(s.b), s: sKartami(s.karty) })),
-              ...(vlastniGb > 0.05 ? [t("{gb} jen pro tuhle kartu", { gb: gb(vlastniGb * 1e9) })] : []),
-            ].join("; "),
-          })}
-        </div>
-      ) : null}
-
-      {maloMista && volno != null ? (
-        <div className="mt-1 text-xs font-semibold text-chyba">
-          {t("Nevejde se: chybí {chybi}, na disku je volných {volno}.", { chybi: gb(chybiGb * 1e9), volno: gb(volno) })}
-        </div>
-      ) : null}
-
-      {                                                                                                 }
-      {bezSouhlasu.length ? (
-        <div className="mt-1 text-xs text-low">
-          {t("Čeká na souhlas s licencí {licence}", { licence: bezSouhlasu.map((lic) => nazevLicence(lic, p.licence[lic]?.nazev ?? lic)).join(", ") })}
+      {                                                                                                      }
+      {POZNAMKA_KARTY[k.id] || jenNepovinne || (maloMista && volno != null) ? (
+        <div className="-mt-1.5 grid gap-1 pb-3 pl-[26px] text-xs leading-relaxed">
+          {POZNAMKA_KARTY[k.id] ? <div className="text-low">{t(POZNAMKA_KARTY[k.id])}</div> : null}
+          {jenNepovinne ? (
+            <div className="max-w-[70ch] text-low">{t("Každá metoda má vlastní model. Zapni „+ nepovinné soubory“, rozbal řádek a stáhni jen ten, který chceš používat.")}</div>
+          ) : null}
+          {maloMista && volno != null ? (
+            <div className="font-semibold text-chyba">
+              {t("Nevejde se: chybí {chybi}, na disku je volných {volno}.", { chybi: gb(chybiGb * 1e9), volno: gb(volno) })}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
       {potvrzuje ? (
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-chyba/40 bg-chyba/10 px-3 py-2 text-sm">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-vyber border border-chyba/40 bg-chyba/10 px-3.5 py-2.5 text-sm leading-relaxed">
           <span className="text-hi">
             {keSmazani.length
               ? tn(
@@ -576,24 +594,53 @@ function RadekKarty({
       ) : null}
 
       {rozbalena ? (
-        <ul className="mt-3 grid gap-1.5 pl-2" aria-label={t("Soubory {nazev}", { nazev })}>
-          {soubory.map((m) => (
-            <li key={m.soubor} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <span className="flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-auto">
-                <span className={`h-2 w-2 shrink-0 rounded-full ${BARVY[m.stav]}`} aria-hidden />
-                <span className="min-w-0 break-all font-kod text-hi">{m.soubor}</span>
-              </span>
-              {m.karty[k.id] === "volitelny" ? <span className="text-low">{t("volitelný")}</span> : null}
-              <span className="tabular-nums text-low">{gb(m.velikost, 2)}</span>
-              <span className={m.stav === "chyba" ? "text-chyba" : m.stav === "hotovo" ? "text-ok" : "text-mid"}>{popisStavu(m)}</span>
-              {m.stav === "chybi" || m.stav === "chyba" ? (
-                <Tlacitko mala druh="vedlejsi" disabled={probiha} onClick={() => naStahnoutSoubor(m.soubor)} title={t("Stáhnout {nazev}", { nazev: m.soubor })}>
-                  <Download size={12} /> {t("Stáhnout")}
-                </Tlacitko>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <div className="vynor mb-3 grid gap-3 rounded-vyber border border-linka bg-plocha2/60 p-3.5 sm:ml-[26px] sm:p-4">
+          {                                                                                      }
+          <div className="grid gap-1 text-xs leading-relaxed text-mid">
+            {k.nutne_celkem > 0 ? (
+              <div className="tabular-nums">
+                {k.nutne_hotovo >= k.nutne_celkem
+                  ? t("staženo vše · {gb}", { gb: gb(k.gb_nutne * 1e9) })
+                  : t("staženo {hotovo} z {celkem} souborů", { hotovo: k.nutne_hotovo, celkem: k.nutne_celkem })}
+                {chybiGb > 0 ? <span className="text-varovani"> · {t("zbývá stáhnout {gb}", { gb: gb(chybiGb * 1e9) })}</span> : null}
+              </div>
+            ) : null}
+            {sdileneGb > 0.05 && !stara ? (
+              <div className="text-low">
+                {t("Z toho: {casti}. Společné soubory se stáhnou jen jednou.", {
+                  casti: [
+                    ...sdilene.map((s) => t("{gb} společné {s}", { gb: gb(s.b), s: sKartami(s.karty) })),
+                    ...(vlastniGb > 0.05 ? [t("{gb} jen pro tuhle kartu", { gb: gb(vlastniGb * 1e9) })] : []),
+                  ].join("; "),
+                })}
+              </div>
+            ) : null}
+            {                                                                                                 }
+            {bezSouhlasu.length ? (
+              <div className="text-low">
+                {t("Čeká na souhlas s licencí {licence}", { licence: bezSouhlasu.map((lic) => nazevLicence(lic, p.licence[lic]?.nazev ?? lic)).join(", ") })}
+              </div>
+            ) : null}
+          </div>
+          <ul className="grid border-t border-linka" aria-label={t("Soubory {nazev}", { nazev })}>
+            {soubory.map((m) => (
+              <li key={m.soubor} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-linka py-2 text-xs last:border-b-0 last:pb-0">
+                <span className="flex min-w-0 basis-full items-center gap-2.5 sm:flex-1 sm:basis-auto">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${BARVY[m.stav]}`} aria-hidden />
+                  <span className="min-w-0 break-all font-kod text-hi">{m.soubor}</span>
+                </span>
+                {m.karty[k.id] === "volitelny" ? <span className="text-low">{t("volitelný")}</span> : null}
+                <span className="tabular-nums text-low">{gb(m.velikost, 2)}</span>
+                <span className={m.stav === "chyba" ? "text-chyba" : m.stav === "hotovo" ? "text-ok" : "text-mid"}>{popisStavu(m)}</span>
+                {m.stav === "chybi" || m.stav === "chyba" ? (
+                  <Tlacitko mala druh="vedlejsi" disabled={probiha} onClick={() => naStahnoutSoubor(m.soubor)} title={t("Stáhnout {nazev}", { nazev: m.soubor })}>
+                    <Download size={12} /> {t("Stáhnout")}
+                  </Tlacitko>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
     </div>
   );
@@ -614,15 +661,17 @@ function RadekSluzby({
 }) {
   const lic = s.stav !== "hotovo" && s.licence && p.licence[s.licence]?.souhlas && !p.souhlasy.includes(s.licence) ? s.licence : null;
   const l = lic ? p.licence[lic] : null;
-  const barva = s.stav === "hotovo" ? "text-ok" : s.stav === "stahuje" ? "text-akcent" : s.stav === "castecne" ? "text-varovani" : "text-mid";
+  const stitek = s.stav === "hotovo" ? "ok" : s.stav === "stahuje" ? "akcent" : s.stav === "castecne" ? "varovani" : "klid";
   return (
-    <div className="border-t border-obrys py-3 first:border-t-0">
+    <div className="border-t border-linka py-3 first:border-t-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="min-w-0 flex-auto font-semibold text-hi">{nazevSluzbyModelu(s.id, s.nazev)}</span>
+        <span className="flex min-w-0 flex-auto flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <span className="text-[15px] font-semibold text-hi">{nazevSluzbyModelu(s.id, s.nazev)}</span>
+          <StavStitek druh={stitek}>{t(STAVY_SLUZEB[s.stav])}</StavStitek>
+        </span>
         <div className="text-xs tabular-nums text-mid">
           {s.znamo_souboru ? `${s.hotovo}/${s.znamo_souboru} · ` : ""}
           {gb(s.velikost)}
-          <span className={barva}> · {t(STAVY_SLUZEB[s.stav])}</span>
         </div>
         {s.rucne ? (
           s.stav === "hotovo" ? null : (
@@ -669,12 +718,17 @@ function LicenceKeSchvaleni({ p, probiha, naSouhlas }: { p: PrehledModelu; probi
   }
   if (!kdo.size) return null;
   return (
-    <Karta className="grid gap-3 border-varovani/30">
-      <div>
-        <div className="text-[15px] font-semibold text-hi">{t("Licence ke schválení")}</div>
-        <div className="mt-0.5 text-sm text-mid">{t("Bez souhlasu s licencí nejde stáhnout modely, které ji vyžadují.")}</div>
+    <Karta className="grid gap-4 border-varovani/35">
+      <div className="flex items-start gap-3.5">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-varovani/12 text-varovani" aria-hidden>
+          <Scale size={18} />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-semibold text-hi">{t("Licence ke schválení")}</h2>
+          <p className="mt-0.5 text-sm leading-relaxed text-mid">{t("Bez souhlasu s licencí nejde stáhnout modely, které ji vyžadují.")}</p>
+        </div>
       </div>
-      <ul className="grid">
+      <ul className="grid gap-3">
         {[...kdo].map(([lic, nazvy]) => {
           const l = p.licence[lic];
           const druhy = new Map<string, number>();
@@ -687,30 +741,40 @@ function LicenceKeSchvaleni({ p, probiha, naSouhlas }: { p: PrehledModelu; probi
           const modely = [...druhy].map(([d, n]) => (n > 1 ? tn(n, "{druh} (1 soubor)", "{druh} ({n} soubory)", "{druh} ({n} souborů)", { druh: t(d) }) : t(d)));
           const odkaz = l?.odkaz ?? ODKAZY_LICENCI[lic];
           return (
-            <li key={lic} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-obrys py-3 first:border-t-0">
-              {                                                                                               }
-              <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
-                <div className="text-sm font-semibold text-hi">{nazevLicence(lic, l?.nazev ?? lic)}</div>
-                <div className="mt-0.5 text-xs leading-relaxed text-low">{t("Potřebuje: {nazvy}", { nazvy: nazvy.join(", ") })}</div>
-                {modely.length ? (
-                  <div className="mt-0.5 text-xs leading-relaxed text-low">
-                    {t("Týká se: {modely}", { modely: modely.join(", ") })}
-                  </div>
-                ) : null}
+            <li key={lic} className="grid gap-3 rounded-vyber border border-linka bg-plocha2/60 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-x-6">
+              <div className="grid min-w-0 gap-2.5">
+                <div className="text-[15px] font-semibold text-hi">{nazevLicence(lic, l?.nazev ?? lic)}</div>
+                {                                                                   }
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-low">
+                  {tx("Potřebuje: {nazvy}", {
+                    nazvy: (
+                      <>
+                        {nazvy.map((nazev) => (
+                          <span key={nazev} className="inline-flex h-6 items-center rounded-full bg-plocha3 px-2.5 font-semibold text-mid">
+                            {nazev}
+                          </span>
+                        ))}
+                      </>
+                    ),
+                  })}
+                </div>
+                {modely.length ? <div className="text-xs leading-relaxed text-low">{t("Týká se: {modely}", { modely: modely.join(", ") })}</div> : null}
                 {l?.mimo_uzemi?.length ? (
-                  <div className="mt-1 text-xs leading-relaxed text-mid">
+                  <p className="max-w-[80ch] border-l-2 border-varovani/50 pl-3 text-[13px] leading-relaxed text-mid">
                     {t("Máš od autora modelu licenci pro použití v Česku a EU (u MiniMax H3 od firmy MiniMax), nebo jsi mimo území {uzemi}? Pak klikni „Souhlasím“. Bez takové licence veřejná licence použití v Česku nedovoluje.", { uzemi: l.mimo_uzemi.join(", ") })}
-                  </div>
+                  </p>
                 ) : null}
               </div>
-              {odkaz ? (
-                <a href={odkaz} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-semibold text-akcent hover:text-hi">
-                  {t("Text licence")} <ExternalLink size={12} />
-                </a>
-              ) : null}
-              <Tlacitko mala disabled={probiha} onClick={() => naSouhlas(lic)}>
-                {t("Souhlasím")}
-              </Tlacitko>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-col sm:items-end">
+                <Tlacitko disabled={probiha} onClick={() => naSouhlas(lic)}>
+                  <Check size={16} strokeWidth={2.5} /> {t("Souhlasím")}
+                </Tlacitko>
+                {odkaz ? (
+                  <a href={odkaz} target="_blank" rel="noreferrer" className="dotyk inline-flex items-center gap-1 text-[13px] font-semibold text-akcent hover:text-hi">
+                    {t("Text licence")} <ExternalLink size={12} />
+                  </a>
+                ) : null}
+              </div>
             </li>
           );
         })}
@@ -733,7 +797,7 @@ function PolozkaFrontyRadek({
   const pct = f.stav === "hotovo" ? 100 : procenta(f.stazeno, f.celkem);
   const aktivni = AKTIVNI.includes(f.stav);
   return (
-    <li className="grid gap-1.5 border-t border-obrys py-2.5 first:border-t-0">
+    <li className="grid gap-1.5 border-t border-linka py-2.5 first:border-t-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span className="min-w-0 basis-full break-all font-kod text-xs text-hi sm:flex-1 sm:basis-auto">{f.soubor.replace(/^sluzba:[^:]+:/, "")}</span>
         <span className={f.stav === "chyba" ? "text-chyba" : f.stav === "hotovo" ? "text-ok" : "text-mid"}>

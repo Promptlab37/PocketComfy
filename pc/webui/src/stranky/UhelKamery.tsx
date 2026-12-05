@@ -109,7 +109,7 @@ function Pudorys({ smer, odstup, onZmena }: { smer: number; odstup: number; onZm
       {AZIMUTY.map((nazev, i) => {
         const b = naKruhu(c, c, polomer + 16, i * 45);
         return (
-          <text key={nazev} x={b.x} y={b.y} textAnchor="middle" dominantBaseline="middle" className={i === smer ? "fill-akcent font-semibold" : "fill-low"} fontSize={i === smer ? 11 : 10}>
+          <text key={nazev} x={b.x} y={b.y} textAnchor="middle" dominantBaseline="middle" className={i === smer ? "fill-akcent font-semibold" : "fill-low"} fontSize={12}>
             {t(nazev)}
           </text>
         );
@@ -154,7 +154,7 @@ function Bokorys({ vyska, onZmena }: { vyska: number; onZmena: (vyska: number) =
       <circle cx={kamera.x} cy={kamera.y} r={17} className="fill-primarni" fillOpacity={0.25} />
       <circle cx={kamera.x} cy={kamera.y} r={9} className="fill-primarni cursor-grab" />
       <circle cx={kamera.x} cy={kamera.y} r={4} className="fill-plocha1" />
-      <text x={kamera.x} y={kamera.y - 22} textAnchor="middle" className="fill-akcent font-semibold" fontSize={11}>
+      <text x={kamera.x} y={kamera.y - 22} textAnchor="middle" className="fill-akcent font-semibold" fontSize={12}>
         {t(VYSKY[vyska])}
       </text>
     </svg>

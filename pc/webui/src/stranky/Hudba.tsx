@@ -48,10 +48,10 @@ function Pole({ hodnota, onChange, placeholder, radku }: { hodnota: string; onCh
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={radku}
-        className="w-full resize-y rounded-xl border border-obrys bg-pozadi px-3 py-2.5 pr-9 text-sm text-hi placeholder:text-low focus:border-primarni focus:outline-none"
+        className="w-full resize-y rounded-polozka border border-obrys-silny bg-pozadi/60 px-3.5 py-3 pr-10 text-[15px] leading-relaxed text-hi transition-colors placeholder:text-low hover:border-low focus:border-primarni focus:outline-none"
       />
       {hodnota ? (
-        <button type="button" onClick={() => onChange("")} title={t("Smazat")} aria-label={t("Smazat")} className="absolute right-2 top-2 rounded-full p-1 text-low hover:text-hi">
+        <button type="button" onClick={() => onChange("")} title={t("Smazat")} aria-label={t("Smazat")} className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full text-low transition-colors hover:bg-plocha3 hover:text-hi">
           <X size={16} />
         </button>
       ) : null}
@@ -106,26 +106,26 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
   return ramec({
     souhrn: [t(rezim.nazev), `${delka} s`, predelava ? null : t(plan.nazev)].filter(Boolean).join(" · "),
     pole: (
-      <div className="grid gap-2.5">
-        <div className="grid gap-4 rounded-2xl border border-obrys bg-plocha1 p-4">
-          <div className="text-sm font-semibold text-hi">{t("Skladba")}</div>
-          <label className="grid gap-1.5">
-            <span className="text-xs font-semibold text-low">{t("Styl")}</span>
+      <div className="grid gap-3">
+        <div className="pole-zadani grid gap-5 p-4 sm:p-5">
+          <div className="text-[17px] font-semibold text-hi">{t("Skladba")}</div>
+          <label className="grid gap-2">
+            <span className="nadpis-sekce">{t("Styl")}</span>
             <Pole hodnota={f.styl} onChange={(styl) => uprav({ styl })} placeholder={t("Žánr, nástroje, nálada, hlas zpěváka…")} radku={3} />
           </label>
           <TlacitkoPrekladu pole={[{ text: f.styl, nastav: (styl) => uprav({ styl }) }]} />
-          <label className="grid gap-1.5">
-            <span className="text-xs font-semibold text-low">{t("Text písně (nepovinný)")}</span>
+          <label className="grid gap-2">
+            <span className="nadpis-sekce">{t("Text písně (nepovinný)")}</span>
             <Pole hodnota={f.text} onChange={(text) => uprav({ text })} placeholder={t("Sloky a refrén anglicky; prázdné = instrumentálka")} radku={8} />
           </label>
           <div className="flex flex-wrap items-center justify-end gap-3">
-            {duvod ? <span className="min-w-0 flex-1 text-xs text-low">{duvod}</span> : null}
+            {duvod ? <span className="min-w-0 flex-1 text-right text-[13px] leading-snug text-mid">{duvod}</span> : null}
             <button
               type="button"
               onClick={odesli}
               disabled={!!duvod || odeslani.isPending}
               title={duvod ?? undefined}
-              className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap vypln-cta rounded-tlacitko px-5 text-[15px] font-bold disabled:cursor-not-allowed disabled:bg-none disabled:bg-obrys disabled:text-low"
+              className="cta-zvednute inline-flex h-12 shrink-0 items-center gap-2 whitespace-nowrap vypln-cta rounded-tlacitko px-6 text-[15px] font-bold transition-[filter,transform,box-shadow]"
             >
               <Music size={18} />
               {odeslani.isPending ? t("Odesílá se…") : t("Vygenerovat skladbu")}

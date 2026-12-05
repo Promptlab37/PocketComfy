@@ -393,15 +393,15 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
               </div>
             ) : null}
             {                  }
-            <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-obrys bg-plocha1 p-3">
-              <span className="min-w-0 flex-1 text-sm font-semibold text-hi">{t("Film")}</span>
-              {duvodFilmu ? <span className="basis-full text-xs text-low sm:order-none sm:basis-auto">{duvodFilmu}</span> : null}
+            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-karta border border-obrys-silny bg-plocha1 p-3 pl-5">
+              <span className="min-w-0 flex-1 text-[15px] font-semibold text-hi">{t("Film")}</span>
+              {duvodFilmu ? <span className="basis-full text-[13px] leading-snug text-mid sm:order-none sm:basis-auto">{duvodFilmu}</span> : null}
               <button
                 type="button"
                 onClick={odesli}
                 disabled={!!duvodFilmu || odeslani.isPending}
                 title={duvodFilmu ?? undefined}
-                className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap vypln-cta rounded-tlacitko px-5 text-[15px] font-bold disabled:cursor-not-allowed disabled:bg-none disabled:bg-obrys disabled:text-low"
+                className="cta-zvednute inline-flex h-12 shrink-0 items-center gap-2 whitespace-nowrap vypln-cta rounded-tlacitko px-6 text-[15px] font-bold transition-[filter,transform,box-shadow]"
               >
                 <Clapperboard size={18} />
                 {odeslani.isPending ? t("Odesílá se…") : t("Vygenerovat film")}

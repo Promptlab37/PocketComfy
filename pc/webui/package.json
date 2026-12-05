@@ -10,6 +10,7 @@
     "preview": "vite preview --port 5190 --strictPort",
     "lint": "oxlint src",
     "preklady": "node skripty/over_preklady.mjs",
+    "sdilene": "node --experimental-strip-types --no-warnings skripty/over_sdilene.mjs",
     "snimky": "node skripty/snimky.mjs",
     "z-appky": "node skripty/z_appky.mjs"
   },

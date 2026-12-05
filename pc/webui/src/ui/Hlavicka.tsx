@@ -87,7 +87,7 @@ export function Hlavicka() {
                 className={({ isActive }) =>
                   "relative flex items-center gap-2 whitespace-nowrap px-3 text-sm font-semibold transition-colors " +
                   (aktivni(s.cesta, isActive)
-                    ? "text-hi after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primarni"
+                    ? "text-hi after:absolute after:inset-x-3 after:top-auto after:-bottom-px after:h-0.5 after:rounded-full after:bg-primarni"
                     : "text-mid hover:text-hi")
                 }
               >

@@ -16,6 +16,10 @@ STALL = 30
 HF = "https://huggingface.co"
 
 
+STEJNE_SLOZKY = {"text_encoders": ("clip",), "clip": ("text_encoders",),
+                 "diffusion_models": ("unet",), "unet": ("diffusion_models",)}
+
+
 def _hf_token(cfg):
     t = cfg.get("hf_token") or os.environ.get("HF_TOKEN")
     if t:
@@ -117,14 +121,22 @@ class Stahovac:
         m = self.modely[soubor]
         cesty = [self.cesta(soubor)]
         if not m.get("koren"):
-            rel = os.path.join(m["slozka"].replace("/", os.sep), m.get("soubor") or soubor)
-            for d in self.dalsi_dirs:
-                cesty += [os.path.join(d, rel), os.path.join(d, "models", rel)]
+            jmeno = m.get("soubor") or soubor
+            casti = m["slozka"].split("/")
+            slozky = [m["slozka"]] + ["/".join([s] + casti[1:]) for s in STEJNE_SLOZKY.get(casti[0], ())]
+            for i, sl in enumerate(slozky):
+                rel = os.path.join(sl.replace("/", os.sep), jmeno)
+                if i > 0:
+                    cesty.append(os.path.join(self.models_dir, rel))
+                for d in self.dalsi_dirs:
+                    cesty += [os.path.join(d, rel), os.path.join(d, "models", rel)]
         return cesty
 
     def _sedi_velikost(self, soubor, cesta):
         vel = self.modely[soubor].get("velikost")
-        return vel is None or os.path.getsize(cesta) == vel
+        if vel is None:
+            return True
+        return abs(os.path.getsize(cesta) - vel) <= vel // 1000
 
     def kde_je(self, soubor):
         for c in self._mozne_cesty(soubor):

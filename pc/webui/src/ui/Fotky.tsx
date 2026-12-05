@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Info, X } from "lucide-react";
 import { nahrajObrazek } from "../api/comfy";
 import { ChybaUlohy } from "./ChybaUlohy";
 import { useDuvodComfy } from "./dostupnost";
@@ -179,7 +179,7 @@ export function PoleFotky({
     api.nahraj(Array.from(e.dataTransfer.files), 1);
   };
   return (
-    <div className="grid gap-2.5">
+    <div className="grid gap-3">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -187,10 +187,7 @@ export function PoleFotky({
         }}
         onDragLeave={() => setNad(false)}
         onDrop={pust}
-        className={
-          "rounded-2xl border bg-plocha1 shadow-[0_1px_0_color-mix(in_srgb,var(--barva-text-hi)_3%,transparent)_inset] transition-[border-color,box-shadow] " +
-          (nad ? "border-primarni shadow-[0_0_0_3px_color-mix(in_srgb,var(--barva-primarni)_28%,transparent)]" : "border-obrys")
-        }
+        className={"pole-zadani " + (nad ? "border-primarni! shadow-[0_0_0_3px_color-mix(in_srgb,var(--barva-primarni)_20%,transparent),0_0_48px_-12px_color-mix(in_srgb,var(--barva-primarni)_50%,transparent)]!" : "")}
       >
         <div className="p-3 pb-2">
           {fotka ? (
@@ -214,22 +211,32 @@ export function PoleFotky({
               type="button"
               onClick={vyber.otevri}
               disabled={api.nahrava}
-              className="flex min-h-[11rem] w-full flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-obrys px-4 text-center text-mid transition-colors hover:border-primarni/60 hover:text-hi disabled:opacity-50"
+              className="group/vyber flex min-h-[12rem] w-full flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-obrys-silny bg-plocha2/40 px-5 py-6 text-center text-mid transition-colors hover:border-primarni/70 hover:bg-primarni/5 hover:text-hi disabled:opacity-50"
             >
-              <ImagePlus size={28} />
-              <span className="text-[17px] font-semibold">{api.nahrava ? t("Nahrávám…") : textVyber}</span>
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-primarni/10 text-primarni transition-transform duration-200 group-hover/vyber:-translate-y-0.5" aria-hidden>
+                <ImagePlus size={22} />
+              </span>
+              <span className="max-w-[52ch] text-[16px] font-semibold leading-snug sm:text-[17px]">{api.nahrava ? t("Nahrávám…") : textVyber}</span>
             </button>
           )}
         </div>
         {predTlacitkem ? <div className="px-3 pb-2">{predTlacitkem}</div> : null}
-        <div className="flex flex-wrap items-center gap-3 px-3 pb-3 pl-5">
-          <div className="min-w-0 flex-1 text-xs text-low">{info}</div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-3 pb-3 sm:pl-5">
+          {info ? <div className="min-w-0 flex-1 basis-40 text-xs leading-relaxed text-low">{info}</div> : null}
+          {                                                                                              }
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-3">
+          {duvod && !comfy ? (
+            <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-snug text-mid">
+              <Info size={14} className="shrink-0 text-low" aria-hidden />
+              <span className="min-w-0">{duvod}</span>
+            </span>
+          ) : null}
           {fotka ? (
             <button
               type="button"
               onClick={vyber.otevri}
               disabled={api.nahrava}
-              className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-obrys px-4 text-sm font-semibold text-mid hover:border-primarni/60 hover:text-hi disabled:opacity-50"
+              className={"inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-tlacitko border border-obrys-silny px-4 text-sm font-semibold text-mid transition-colors hover:border-primarni/60 hover:text-hi disabled:opacity-50"}
             >
               {api.nahrava ? t("Nahrávám…") : t("Jiná fotka")}
             </button>
@@ -239,16 +246,16 @@ export function PoleFotky({
             onClick={onOdeslat}
             disabled={odesila || api.nahrava || !!duvod}
             title={duvod ?? undefined}
-            className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap vypln-cta rounded-tlacitko px-5 text-[15px] font-bold transition-[filter] disabled:cursor-not-allowed disabled:bg-none disabled:bg-obrys disabled:text-low"
+            className="cta-zvednute inline-flex h-12 shrink-0 items-center gap-2 whitespace-nowrap vypln-cta rounded-tlacitko px-6 text-[15px] font-bold transition-[filter,transform,box-shadow]"
           >
             {ikona}
             {odesila ? t("Odesílá se…") : popisek}
           </button>
+          </div>
         </div>
         {vyber.prvek}
       </div>
       <ChybaUlohy text={chyba} />
-      {duvod && !comfy ? <div className="px-1 text-xs text-low">{duvod}</div> : null}
       {pod}
     </div>
   );

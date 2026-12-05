@@ -11,3 +11,4 @@ launcher/config.json
 /artefakty/
 *.bak_*
 /dist/
+launcher/sdilene_nastaveni.json

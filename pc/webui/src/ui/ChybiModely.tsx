@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { Download } from "lucide-react";
+import { Download, PackageOpen } from "lucide-react";
 import { frontaZije, gb, licenceKeStazeni, nactiModely, stahnout, stahnoutSluzbu } from "../api/modely";
 import { nazevLicence } from "../i18n/karty";
 import { Tlacitko } from "./prvky";
@@ -32,7 +32,8 @@ export function PruhModely({ karta }: { karta: string }) {
   const gbChybi = chybi.reduce((s, m) => s + (m.velikost ?? 0), 0);
 
   return (
-    <div role="status" className="grid max-w-[1100px] gap-2 rounded-xl border border-varovani/40 bg-varovani/10 px-4 py-3 text-sm text-hi">
+    <div role="status" className="pruh-varovani grid max-w-[1100px] grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2.5 px-4 py-3.5 text-sm leading-relaxed text-hi [&>*:not(svg)]:col-start-2">
+      <PackageOpen size={16} className="col-start-1 row-start-1 mt-0.5 shrink-0 text-varovani" aria-hidden />
       <p>
         {stahujeSe
           ? t("Modely pro tuhle kartu se právě stahují ({gb}). Až to doběhne, karta půjde spustit — průběh je na stránce Modely.", { gb: gb(gbChybi) })
@@ -42,7 +43,7 @@ export function PruhModely({ karta }: { karta: string }) {
           : ""}
         {rucne ? " " + t("Část modelů se nedá stáhnout automaticky — návod je na stránce Modely.") : ""}
       </p>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {!stahujeSe && !licence.length && !stazeni.isSuccess ? (
           <Tlacitko mala onClick={() => stazeni.mutate()} disabled={stazeni.isPending}>
             <Download size={14} /> {t("Stáhnout teď ({gb})", { gb: gb(gbChybi) })}
@@ -74,7 +75,8 @@ export function PruhSluzby({ sluzba, co }: { sluzba: string; co: string }) {
   if (!s || s.stav === "hotovo") return null;
   const stahujeSe = s.stav === "stahuje";
   return (
-    <div role="status" className="grid gap-2 rounded-xl border border-varovani/40 bg-varovani/10 px-4 py-3 text-sm text-hi">
+    <div role="status" className="pruh-varovani grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2.5 px-4 py-3.5 text-sm leading-relaxed text-hi [&>*:not(svg)]:col-start-2">
+      <PackageOpen size={16} className="col-start-1 row-start-1 mt-0.5 shrink-0 text-varovani" aria-hidden />
       <p>
         {stahujeSe
           ? t("Modely pro volbu „{co}“ se právě stahují ({gb}).", { co, gb: gb(s.velikost) })
@@ -117,7 +119,7 @@ export function PruhSouboru({ soubory, co }: { soubory: string[]; co: string }) 
   const gbChybi = chybi.reduce((s, m) => s + (m.velikost ?? 0), 0);
   const licence = [...new Set(chybi.map((m) => m.licence).filter((l): l is string => !!l && !!p.licence[l]?.souhlas && !p.souhlasy.includes(l)))];
   return (
-    <div role="status" className="grid gap-2 rounded-xl border border-varovani/40 bg-varovani/10 px-3 py-2.5 text-[13px] text-hi">
+    <div role="status" className="pruh-varovani grid gap-2 px-3.5 py-3 text-[13px] leading-relaxed text-hi">
       <p>
         {stahujeSe
           ? t("Modely pro volbu „{co}“ se právě stahují ({gb}).", { co, gb: gb(gbChybi) })
