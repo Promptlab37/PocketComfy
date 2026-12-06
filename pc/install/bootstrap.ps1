@@ -61,7 +61,7 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $RepoUrl = "https://github.com/Promptlab37/PocketComfy.git"
-$PripnutaVerze = "main"
+$PripnutaVerze = "v0.5"
 $UvUrl = "https://github.com/astral-sh/uv/releases/download/0.12.23/uv-x86_64-pc-windows-msvc.zip"
 $UvSha = "75d05de6762778c31ee183398de7dd15093fad0ed90b1f236d8205ea5ec00c90"
 $GitUrl = "https://github.com/git-for-windows/git/releases/download/v2.56.0.windows.1/MinGit-2.56.0-64-bit.zip"

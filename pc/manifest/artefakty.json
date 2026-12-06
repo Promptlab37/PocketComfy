@@ -1,4 +1,8 @@
 {
- "verze": "",
- "pozn": "Zatim zadne vydani jadra a webu ve verejnem repu Promptlab37/PocketComfy. Vyplni pc/install/vydat.ps1 (url, sha256, velikost, vydani). Do te doby instalator bere artefakty z pc/artefakty (sestav_artefakty.ps1) nebo z -ArtefaktyZip."
+    "verze":  "8.07",
+    "soubor":  "pocketcomfy-artefakty-8.07.zip",
+    "url":  "https://github.com/Promptlab37/PocketComfy/releases/download/v0.5/pocketcomfy-artefakty-8.07.zip",
+    "sha256":  "bf7d31cfb09ead5ffeb04fcd36016be6be8420e44c56d4214ea70d068931a970",
+    "velikost":  9202269,
+    "vydani":  "v0.5"
 }
