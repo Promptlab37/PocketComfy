@@ -77,6 +77,7 @@ object HistoryCodec {
                     serverSubfolder = o.optString("srvSub"),
                     serverType = o.optString("srvType"),
                     serverBytes = o.optLong("srvBytes").coerceAtLeast(0L),
+                    pcZdroj = o.optString("pcZdroj"),
                 )
             }.getOrNull()
             if (item != null && ids.add(item.id)) items += item else damaged = true
@@ -100,7 +101,7 @@ object HistoryCodec {
                 .put("sHudbou", item.sHudbou)
                 .put("koren", item.filmKoren).put("upravy", item.upravy)
                 .put("rodic", item.filmRodic).put("planDialogu", item.planDialogu)
-                .put("casyTitulku", item.casyTitulku))
+                .put("casyTitulku", item.casyTitulku).put("pcZdroj", item.pcZdroj))
         }
     }.toString()
 }

@@ -7,6 +7,7 @@ import { KARTY, SKUPINY, karta, type IdKarty } from "../karty/karty";
 import { adresaObrazku } from "../api/comfy";
 import { upravProjekty, upravZaber, useProjekty, vlozPopisDoKarty, type Projekt, type Zaber } from "../stav/projekty";
 import { t } from "../i18n";
+import { NahledVystupu } from "../ui/NahledVystupu";
 
 const PRO_ZABER = SKUPINY.map((s) => ({ ...s, karty: s.karty.filter((k) => k !== "PROJEKT" && k !== "CHAT") })).filter((s) => s.karty.length);
 
@@ -62,7 +63,7 @@ function RadekZaberu({ p, z, poradi, pocet, ceka }: { p: Projekt; z: Zaber; pora
         jeVideo(z.vysledek.filename) ? (
           <video src={adresaObrazku(z.vysledek)} className="max-h-48 rounded-lg" muted controls preload="metadata" />
         ) : (
-          <img src={adresaObrazku(z.vysledek, true)} alt={nazev} className="max-h-48 justify-self-start rounded-lg" />
+          <NahledVystupu vystup={z.vysledek} sirka={512} alt={nazev} className="max-h-48 justify-self-start rounded-lg" />
         )
       ) : null}
       {rozbaleny ? (

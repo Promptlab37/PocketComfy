@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, Download, ImageIcon, ListChecks, Music, Play, RefreshCw, ServerOff, Trash2, Undo2, X } from "lucide-react";
+import { Box, Check, ChevronLeft, ChevronRight, Download, ImageIcon, Layers, ListChecks, Music, Play, RefreshCw, ServerOff, Trash2, Undo2, X } from "lucide-react";
 import { adresaObrazku, nactiHistorii, nactiVystupy } from "../api/comfy";
-import { MAX_VYPISU, hledejVGalerii, nactiSouboryGalerie, nactiZadaniGalerie, obnovitDoGalerie, smazatZGalerie, type SouborGalerie } from "../api/galerie";
+import {
+  MAX_VYPISU,
+  adresaNahledu,
+  hledejVGalerii,
+  nactiSouboryGalerie,
+  nactiZadaniGalerie,
+  obnovitDoGalerie,
+  smazatZGalerie,
+  srcsetNahledu,
+  verzeSouboru,
+  type SouborGalerie,
+} from "../api/galerie";
 import type { ObrazekVystupu } from "../api/jadro";
 import { nactiStavServeru } from "../api/server";
 import { Chyba, Karta, Tlacitko } from "../ui/prvky";
@@ -10,15 +21,56 @@ import { useDialog } from "../ui/dialog";
 import { DoKaret } from "../ui/DoKaret";
 import { SpustitComfy } from "../ui/Sluzby";
 import { t, tk, tn } from "../i18n";
+import { JE_MODEL_3D, useUlohy } from "../stav/ulohy";
+import { NahledModelu3d, Prohlizec3d } from "../ui/NahledModelu3d";
+import { KartaCiziUlohy } from "../ui/CiziUlohy";
+import { useLocation } from "react-router";
+
+const TEXT_MAZANI = tk("Smaže se z počítače, z webu i z appky. Kopie uložené do Fotek v telefonu zůstanou.");
+const CIZICH_NAHORE = 4;
+
+function CiziNahore() {
+  const { ciziUlohy } = useUlohy();
+  const [vse, setVse] = useState(false);
+  const kotva = useLocation().hash;
+  const ref = useRef<HTMLElement>(null);
+  const ma = ciziUlohy.length > 0;
+  useEffect(() => {
+    if (kotva === "#cizi" && ma) ref.current?.scrollIntoView({ block: "start" });
+  }, [kotva, ma]);
+  if (!ma) return null;
+  const aktivni = ciziUlohy.filter((u) => u.faze === "bezi" || u.faze === "ceka").length;
+  const ukazat = vse ? ciziUlohy : ciziUlohy.slice(0, CIZICH_NAHORE);
+  return (
+    <section id="cizi" ref={ref} aria-label={t("Z mobilu a jiných zařízení")} className="grid scroll-mt-24 gap-3">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h2 className="text-[15px] font-semibold text-hi">
+          {aktivni ? t("Právě se generuje na jiných zařízeních") : t("Nedávno z mobilu a jiných zařízení")}
+          <span className="ml-2 font-normal text-low">{ciziUlohy.length}</span>
+        </h2>
+        {ciziUlohy.length > CIZICH_NAHORE ? (
+          <button type="button" onClick={() => setVse((v) => !v)} className="text-[13px] font-semibold text-akcent hover:text-hi">
+            {vse ? t("Zobrazit méně") : t("Zobrazit všechny ({n})", { n: ciziUlohy.length })}
+          </button>
+        ) : null}
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] items-start gap-4">
+        {ukazat.map((u) => (
+          <KartaCiziUlohy key={u.promptId} uloha={u} />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const OBRAZEK = /\.(png|jpe?g|webp)$/i;
 const VIDEO = /\.(mp4|webm|mov|mkv)$/i;
 const ZVUK = /\.(mp3|wav|flac|ogg|m4a|opus)$/i;
 const PO_STRANCE = 60;
 
-type Filtr = "vse" | "obrazky" | "videa" | "zvuky";
-type Druh = "obrazek" | "video" | "zvuk";
-const DRUH_FILTRU: Record<Exclude<Filtr, "vse">, Druh> = { obrazky: "obrazek", videa: "video", zvuky: "zvuk" };
+type Filtr = "vse" | "obrazky" | "videa" | "zvuky" | "modely";
+type Druh = "obrazek" | "video" | "zvuk" | "3d";
+const DRUH_FILTRU: Record<Exclude<Filtr, "vse">, Druh> = { obrazky: "obrazek", videa: "video", zvuky: "zvuk", modely: "3d" };
 type Doba = "kdykoli" | "dnes" | "tyden" | "mesic";
 const DOBY: [Doba, string][] = [
   ["kdykoli", tk("Kdykoli")],
@@ -40,6 +92,45 @@ interface Polozka {
   druh: Druh;
   zadani: string | null;
   cas: number | null;
+  velikost?: number;
+  skupina?: string;
+}
+
+interface Dlazdice {
+  klic: string;
+  polozky: Polozka[];
+}
+
+const KLIC_SESKUPENI = "pocketcomfy.galerie.seskupit";
+function nactiSeskupeni(): boolean {
+  try {
+    return localStorage.getItem(KLIC_SESKUPENI) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+const pulnoc = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+
+function nazevDne(cas: number | null): string {
+  if (cas === null) return "";
+  const d = new Date(cas * 1000);
+  const ted = new Date();
+  const rozdil = Math.round((pulnoc(ted) - pulnoc(d)) / 86_400_000);
+  if (rozdil === 0) return t("Dnes");
+  if (rozdil === 1) return t("Včera");
+  return d.toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    ...(d.getFullYear() !== ted.getFullYear() ? { year: "numeric" } : {}),
+  });
+}
+
+function klicDne(cas: number | null): string {
+  if (cas === null) return "";
+  const d = new Date(cas * 1000);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
 function popisDlazdice(p: Polozka): string {
@@ -72,6 +163,7 @@ function druhSouboru(nazev: string): Druh | null {
   if (VIDEO.test(nazev)) return "video";
   if (OBRAZEK.test(nazev)) return "obrazek";
   if (ZVUK.test(nazev)) return "zvuk";
+  if (JE_MODEL_3D.test(nazev)) return "3d";
   return null;
 }
 
@@ -83,7 +175,7 @@ function polozkyServeru(soubory: SouborGalerie[], zadani: Map<string, string>, c
     const druh = druhSouboru(soubor.filename);
     const klic = klicSouboru(soubor);
     if (!druh || chybejici.has(klic)) continue;
-    vysledek.push({ soubor, video: druh === "video", druh, zadani: s.zadani ?? zadani.get(klic) ?? null, cas: s.cas });
+    vysledek.push({ soubor, video: druh === "video", druh, zadani: s.zadani ?? zadani.get(klic) ?? null, cas: s.cas, velikost: s.velikost, skupina: s.skupina });
   }
   return vysledek;
 }
@@ -93,7 +185,7 @@ function adresaSouboru(o: ObrazekVystupu, video: boolean, nahled: boolean): stri
   return adresaObrazku(o, nahled && !video);
 }
 
-const SOUBEZNE = 3;
+const SOUBEZNE = 8;
 let bezi = 0;
 const fronta: (() => void)[] = [];
 function vratSlot() {
@@ -101,10 +193,16 @@ function vratSlot() {
   for (let volno = SOUBEZNE - bezi; volno > 0 && fronta.length; volno = SOUBEZNE - bezi) fronta.shift()?.();
 }
 
-function Nahled({ src, video, alt, onError }: { src: string; video: boolean; alt: string; onError: () => void }) {
+const SIZES_DLAZDICE = "(min-width: 640px) 240px, 50vw";
+const SIZES_MALE = "(min-width: 640px) 120px, 25vw";
+
+function Nahled({ p, zeServeru, onError, sizes = SIZES_DLAZDICE }: { p: Polozka; zeServeru: boolean; onError: () => void; sizes?: string }) {
   const [prvek, setPrvek] = useState<HTMLElement | null>(null);
-  const [adresa, setAdresa] = useState<string | null>(null);
+  const [smi, setSmi] = useState(false);
+  const [zalozni, setZalozni] = useState(!zeServeru);
+  const [hraje, setHraje] = useState(false);
   const drzim = useRef(false);
+  const rel = cestaSouboru(p.soubor);
 
   const pust = useCallback(() => {
     if (drzim.current) {
@@ -114,13 +212,13 @@ function Nahled({ src, video, alt, onError }: { src: string; video: boolean; alt
   }, []);
 
   useEffect(() => {
-    if (!prvek || adresa) return;
+    if (!prvek || smi) return;
     let zruseno = false;
     const dostal = () => {
       if (zruseno) return;
       bezi++;
       drzim.current = true;
-      setAdresa(src);
+      setSmi(true);
     };
     const pozorovatel = new IntersectionObserver(
       (zaznamy) => {
@@ -129,22 +227,22 @@ function Nahled({ src, video, alt, onError }: { src: string; video: boolean; alt
         if (bezi < SOUBEZNE) dostal();
         else fronta.push(dostal);
       },
-      { rootMargin: "200px" },
+      { rootMargin: "300px" },
     );
     pozorovatel.observe(prvek);
     return () => {
       zruseno = true;
       pozorovatel.disconnect();
     };
-  }, [prvek, adresa, src]);
+  }, [prvek, smi]);
 
   useEffect(() => pust, [pust]);
 
   useEffect(() => {
-    if (!video || !adresa || !(prvek instanceof HTMLVideoElement)) return;
+    if (!p.video || !prvek) return;
     const dlazdice = prvek.closest("button") ?? prvek;
-    const hraj = () => void prvek.play().catch(() => undefined);
-    const stuj = () => prvek.pause();
+    const hraj = () => setHraje(true);
+    const stuj = () => setHraje(false);
     dlazdice.addEventListener("pointerenter", hraj);
     dlazdice.addEventListener("pointerleave", stuj);
     dlazdice.addEventListener("pointercancel", stuj);
@@ -157,39 +255,61 @@ function Nahled({ src, video, alt, onError }: { src: string; video: boolean; alt
       dlazdice.removeEventListener("focus", hraj);
       dlazdice.removeEventListener("blur", stuj);
     };
-  }, [video, adresa, prvek]);
+  }, [p.video, prvek]);
 
-  if (video) {
+  useEffect(() => {
+    if (!(prvek instanceof HTMLVideoElement)) return;
+    if (hraje) void prvek.play().catch(() => undefined);
+    else prvek.pause();
+  }, [hraje, prvek]);
+
+  const chyba = () => {
+    pust();
+    if (!smi) return;
+    if (!zalozni) setZalozni(true);
+    else onError();
+  };
+
+  if (p.video && zalozni) {
     return (
       <video
         ref={setPrvek}
-        src={adresa ?? undefined}
+        src={smi ? `${adresaSouboru(p.soubor, true, true)}#t=0.5` : undefined}
         muted
         loop
         playsInline
         preload="metadata"
         onLoadedMetadata={pust}
         onLoadedData={pust}
-        onError={() => {
-          pust();
-          if (adresa) onError();
-        }}
+        onError={chyba}
         className="aspect-square w-full bg-plocha1 object-cover"
       />
     );
   }
   return (
-    <img
-      ref={setPrvek}
-      src={adresa ?? undefined}
-      alt={adresa ? alt : ""}
-      onLoad={pust}
-      onError={() => {
-        pust();
-        if (adresa) onError();
-      }}
-      className="aspect-square w-full bg-plocha1 object-cover transition-transform duration-300 group-hover:scale-[1.03] [&:not([src])]:opacity-0"
-    />
+    <span ref={setPrvek} className="relative block aspect-square w-full bg-plocha1">
+      <img
+        src={!smi ? undefined : zalozni ? adresaSouboru(p.soubor, false, true) : adresaNahledu(rel, 384, verzeSouboru(p.cas, p.velikost))}
+        srcSet={smi && !zalozni ? srcsetNahledu(rel, verzeSouboru(p.cas, p.velikost)) : undefined}
+        sizes={smi && !zalozni ? sizes : undefined}
+        alt={smi ? p.soubor.filename : ""}
+        decoding="async"
+        onLoad={pust}
+        onError={chyba}
+        className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] [&:not([src])]:opacity-0"
+      />
+      {p.video && hraje ? (
+        <video
+          src={adresaSouboru(p.soubor, true, false)}
+          muted
+          loop
+          playsInline
+          autoPlay
+          preload="auto"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : null}
+    </span>
   );
 }
 
@@ -221,7 +341,16 @@ export function Galerie() {
   });
   const stavServeru = useQuery({ queryKey: ["stav-serveru"], queryFn: nactiStavServeru, refetchInterval: 10_000, retry: 1 });
   const comfyDole = stavServeru.data ? !stavServeru.data.comfyZije : false;
-  const [vybrano, setVybrano] = useState<number | null>(null);
+  const [detail, setDetail] = useState<{ seznam: Polozka[]; index: number; sada: boolean } | null>(null);
+  const [seskupit, setSeskupit] = useState(nactiSeskupeni);
+  const prepniSeskupeni = (ano: boolean) => {
+    setSeskupit(ano);
+    setPocet(PO_STRANCE);
+    try {
+      localStorage.setItem(KLIC_SESKUPENI, ano ? "1" : "0");
+    } catch {
+    }
+  };
   const [filtr, setFiltr] = useState<Filtr>("vse");
   const [doba, setDoba] = useState<Doba>("kdykoli");
   const [hledat, setHledat] = useState("");
@@ -303,27 +432,60 @@ export function Galerie() {
     () => (hledaSe ? [] : (zuzene ?? vsechny)).filter((p) => filtr === "vse" || p.druh === DRUH_FILTRU[filtr]),
     [hledaSe, zuzene, vsechny, filtr],
   );
-  const polozky = filtrovane.slice(0, pocet);
+  const dlazdice: Dlazdice[] = useMemo(() => {
+    const vysledek: Dlazdice[] = [];
+    const sady = new Map<string, Dlazdice>();
+    for (const p of filtrovane) {
+      const k = klicSouboru(p.soubor);
+      if (seskupit && p.skupina) {
+        const sada = sady.get(p.skupina);
+        if (sada) {
+          sada.polozky.push(p);
+          continue;
+        }
+        const nova = { klic: `sada:${p.skupina}`, polozky: [p] };
+        sady.set(p.skupina, nova);
+        vysledek.push(nova);
+      } else vysledek.push({ klic: k, polozky: [p] });
+    }
+    return vysledek;
+  }, [filtrovane, seskupit]);
+  const zobrazene = dlazdice.slice(0, pocet);
+  const polozky = useMemo(() => zobrazene.flatMap((d) => d.polozky), [zobrazene]);
+  const dny = useMemo(() => {
+    const vysledek: { klic: string; nazev: string; dlazdice: Dlazdice[] }[] = [];
+    for (const d of zobrazene) {
+      const k = klicDne(d.polozky[0].cas);
+      const posledni = vysledek.at(-1);
+      if (posledni && posledni.klic === k) posledni.dlazdice.push(d);
+      else vysledek.push({ klic: k, nazev: nazevDne(d.polozky[0].cas), dlazdice: [d] });
+    }
+    return vysledek;
+  }, [zobrazene]);
+  const zeServeru = !!serverGalerie.data;
+
+  const posun = (o: number) => setDetail((d) => (d ? { ...d, index: Math.max(0, Math.min(d.seznam.length - 1, d.index + o)) } : d));
 
   useEffect(() => {
-    if (vybrano === null) return;
+    if (detail === null) return;
     const klavesa = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLVideoElement && (e.key === "ArrowRight" || e.key === "ArrowLeft")) return;
-      if (e.key === "ArrowRight") setVybrano((v) => (v === null ? v : Math.min(polozky.length - 1, v + 1)));
-      if (e.key === "ArrowLeft") setVybrano((v) => (v === null ? v : Math.max(0, v - 1)));
+      if (e.key === "ArrowRight") posun(1);
+      if (e.key === "ArrowLeft") posun(-1);
       if (e.key === "Delete" && lzeMazat) smazAktualni();
     };
     window.addEventListener("keydown", klavesa);
     return () => window.removeEventListener("keydown", klavesa);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vybrano, polozky.length, lzeMazat]);
+  }, [detail, lzeMazat]);
 
-  const aktualni = vybrano !== null ? polozky[vybrano] : null;
+  const aktualni = detail ? (detail.seznam[detail.index] ?? null) : null;
   const poctyServeru = filtrAktivni ? (hledani.data?.pocty ?? null) : (serverGalerie.data?.pocty ?? null);
   const spocitej = (druh: Druh) => (poctyServeru ? (poctyServeru[druh] ?? 0) : (zuzene ?? vsechny).filter((p) => p.druh === druh).length);
   const pocetObrazku = spocitej("obrazek");
   const pocetVidei = spocitej("video");
   const pocetZvuku = spocitej("zvuk");
+  const pocetModelu = spocitej("3d");
   const naStropu = !filtrAktivni && !poctyServeru && (serverGalerie.data?.soubory.length ?? 0) >= MAX_VYPISU;
   const pocetText = (n: number) => (naStropu ? `${n}+` : String(n));
   const nacitani = serverGalerie.isFetching || vystupy.isFetching || historie.isFetching;
@@ -391,15 +553,30 @@ export function Galerie() {
   const smazAktualni = () => {
     if (!aktualni) return;
     void smaz([aktualni]);
-    setVybrano((v) => (v === null ? v : polozky.length <= 1 ? null : Math.min(v, polozky.length - 2)));
+    setDetail((d) => {
+      if (!d) return d;
+      const seznam = d.seznam.filter((_, i) => i !== d.index);
+      return seznam.length ? { ...d, seznam, index: Math.min(d.index, seznam.length - 1) } : null;
+    });
   };
 
-  const prepniOznaceni = (p: Polozka) =>
+  const smazSadu = () => {
+    if (!detail?.sada) return;
+    void smaz(detail.seznam);
+    setDetail(null);
+  };
+
+  const otevri = (d: Dlazdice) => {
+    if (d.polozky.length > 1) setDetail({ seznam: d.polozky, index: 0, sada: true });
+    else setDetail({ seznam: polozky, index: Math.max(0, polozky.indexOf(d.polozky[0])), sada: false });
+  };
+
+  const prepniDlazdici = (d: Dlazdice) =>
     setOznacene((s) => {
       const n = new Set(s);
-      const k = klicSouboru(p.soubor);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
+      const klice = d.polozky.map((p) => klicSouboru(p.soubor));
+      const vse = klice.every((k) => n.has(k));
+      klice.forEach((k) => (vse ? n.delete(k) : n.add(k)));
       return n;
     });
 
@@ -411,15 +588,17 @@ export function Galerie() {
         <h1 className="nadpis-stranky">{t("Galerie")}</h1>
         <p className="mt-1 text-sm leading-relaxed text-mid">{t("Všechny obrázky, videa a zvuky, které jsi vytvořil. Klikni na náhled — zvětší se a půjde stáhnout.")}</p>
       </div>
+      <CiziNahore />
       <div className="flex flex-wrap items-center justify-between gap-3">
         {                                                                                         }
         <div className="flex w-full items-center gap-0.5 rounded-full border border-obrys bg-plocha2 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label={t("Druh")}>
           {(
             [
-              ["vse", vsechny.length ? t("Vše ({pocet})", { pocet: pocetText(pocetObrazku + pocetVidei + pocetZvuku) }) : t("Vše"), t("Vše")],
+              ["vse", vsechny.length ? t("Vše ({pocet})", { pocet: pocetText(pocetObrazku + pocetVidei + pocetZvuku + pocetModelu) }) : t("Vše"), t("Vše")],
               ["obrazky", vsechny.length ? t("Obrázky ({pocet})", { pocet: pocetText(pocetObrazku) }) : t("Obrázky"), t("Obrázky")],
               ["videa", vsechny.length ? t("Videa ({pocet})", { pocet: pocetText(pocetVidei) }) : t("Videa"), t("Videa")],
               ["zvuky", vsechny.length ? t("Zvuky ({pocet})", { pocet: pocetText(pocetZvuku) }) : t("Zvuky"), t("Zvuky")],
+              ...(pocetModelu || filtr === "modely" ? [["modely", t("3D ({pocet})", { pocet: pocetText(pocetModelu) }), t("3D")]] : []),
             ] as [Filtr, string, string][]
           ).map(([hodnota, popis, kratky]) => (
             <button
@@ -428,7 +607,7 @@ export function Galerie() {
               onClick={() => {
                 setFiltr(hodnota);
                 setPocet(PO_STRANCE);
-                setVybrano(null);
+                setDetail(null);
               }}
               role="tab"
               aria-selected={filtr === hodnota}
@@ -468,6 +647,26 @@ export function Galerie() {
               </option>
             ))}
           </select>
+          <div className="inline-flex items-center gap-0.5 rounded-full border border-obrys bg-plocha2 p-0.5" role="radiogroup" aria-label={t("Zobrazení")}>
+            {(
+              [
+                [true, t("Seskupit")],
+                [false, t("Vše jednotlivě")],
+              ] as [boolean, string][]
+            ).map(([hodnota, popis]) => (
+              <button
+                key={popis}
+                type="button"
+                role="radio"
+                aria-checked={seskupit === hodnota}
+                onClick={() => prepniSeskupeni(hodnota)}
+                title={hodnota ? t("Výstupy jedné úlohy a stejného zadání vytvořené krátce po sobě drží pohromadě") : undefined}
+                className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors ${seskupit === hodnota ? "bg-plocha3 text-hi" : "text-mid hover:text-hi"}`}
+              >
+                {popis}
+              </button>
+            ))}
+          </div>
           {vyber ? (
             <>
               <span className="text-xs text-mid">{t("Vybráno {pocet}", { pocet: oznacene.size })}</span>
@@ -482,6 +681,7 @@ export function Galerie() {
                 type="button"
                 disabled={oznacene.size === 0}
                 onClick={() => void smaz(vsechny.filter((p) => oznacene.has(klicSouboru(p.soubor))))}
+                title={t(TEXT_MAZANI)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-chyba/60 px-3 py-1.5 text-xs font-semibold text-chyba hover:bg-chyba/10 disabled:opacity-40"
               >
                 <Trash2 size={14} /> {t("Smazat")}
@@ -567,73 +767,118 @@ export function Galerie() {
                   ? t("Zatím tu nejsou žádné obrázky.")
                   : filtr === "zvuky"
                     ? t("Zatím tu nejsou žádné zvuky.")
+                    : filtr === "modely"
+                      ? t("Zatím tu nejsou žádné 3D modely.")
                     : t("Zatím tu nic není. Co vygeneruješ, objeví se tady.")}
           </div>
         </Karta>
       ) : null}
-      {                                                                                                           }
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
-        {polozky.map((p, i) => (
-          <button
-            key={`${p.soubor.subfolder}/${p.soubor.filename}:${comfyDole ? "dole" : "bezi"}`}
-            type="button"
-            aria-label={
-              p.druh === "zvuk" ? t("Zvuk {soubor}", { soubor: p.soubor.filename }) : p.video ? t("Video {soubor}", { soubor: p.soubor.filename }) : t("Obrázek {soubor}", { soubor: p.soubor.filename })
-            }
-            onClick={() => (vyber ? prepniOznaceni(p) : setVybrano(i))}
-            className={`group relative overflow-hidden rounded-xl bg-plocha1 text-left ${
-              vyber && oznacene.has(klicSouboru(p.soubor)) ? "ring-2 ring-primarni ring-offset-2 ring-offset-pozadi" : ""
-            }`}
-            title={p.zadani ?? p.soubor.filename}
-          >
-            {vyber ? (
-              <span
-                className={`absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 ${
-                  oznacene.has(klicSouboru(p.soubor)) ? "vypln-cta border-transparent" : "border-na-zavoji/80 bg-zavoj/50"
-                }`}
-              >
-                {oznacene.has(klicSouboru(p.soubor)) ? <Check size={14} /> : null}
-              </span>
-            ) : null}
-            {p.druh === "zvuk" ? (
-              <div className="grid aspect-square w-full place-items-center bg-plocha1 p-3 text-center">
-                <Music className="text-akcent" size={34} />
-                <span className="line-clamp-2 break-all text-xs text-mid">{p.soubor.filename}</span>
-              </div>
-            ) : (
-              <Nahled
-                src={p.video ? `${adresaSouboru(p.soubor, true, true)}#t=0.5` : adresaSouboru(p.soubor, false, true)}
-                video={p.video}
-                alt={p.soubor.filename}
-                onError={schovej(p)}
-              />
-            )}
-            {p.video ? (
-              <span className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-zavoj/60 text-na-zavoji" aria-hidden>
-                <Play size={12} fill="currentColor" />
-              </span>
-            ) : null}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-zavoj/80 to-transparent px-2.5 pb-2 pt-6 text-xs font-medium text-na-zavoji opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              {popisDlazdice(p)}
-            </div>
-          </button>
-        ))}
-      </div>
-      {filtrovane.length > polozky.length ? (
+      {
+                                                                                                  }
+      {dny.map((den) => (
+        <section key={den.klic || "bez-data"} className="grid gap-2" aria-label={den.nazev || undefined}>
+          {den.nazev ? <h2 className="pt-1 text-[13px] font-semibold uppercase tracking-wide text-mid first-letter:uppercase">{den.nazev}</h2> : null}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
+            {den.dlazdice.map((d) => {
+              const p = d.polozky[0];
+              const sada = d.polozky.length > 1;
+              const oznaceno = d.polozky.every((x) => oznacene.has(klicSouboru(x.soubor)));
+              return (
+                <button
+                  key={`${d.klic}:${comfyDole ? "dole" : "bezi"}`}
+                  type="button"
+                  aria-label={
+                    sada
+                      ? tn(d.polozky.length, "Sada: {n} výstup", "Sada: {n} výstupy", "Sada: {n} výstupů") + (p.zadani ? ` — ${p.zadani}` : "")
+                      : p.druh === "zvuk"
+                        ? t("Zvuk {soubor}", { soubor: p.soubor.filename })
+                        : p.druh === "3d"
+                          ? t("3D model {soubor}", { soubor: p.soubor.filename })
+                          : p.video
+                            ? t("Video {soubor}", { soubor: p.soubor.filename })
+                            : t("Obrázek {soubor}", { soubor: p.soubor.filename })
+                  }
+                  onClick={() => (vyber ? prepniDlazdici(d) : otevri(d))}
+                  className={`group relative overflow-hidden rounded-xl bg-plocha1 text-left ${vyber && oznaceno ? "ring-2 ring-primarni ring-offset-2 ring-offset-pozadi" : ""}`}
+                  title={p.zadani ?? p.soubor.filename}
+                >
+                  {vyber ? (
+                    <span
+                      className={`absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 ${
+                        oznaceno ? "vypln-cta border-transparent" : "border-na-zavoji/80 bg-zavoj/50"
+                      }`}
+                    >
+                      {oznaceno ? <Check size={14} /> : null}
+                    </span>
+                  ) : null}
+                  {sada ? (
+                    <span className={`grid aspect-square w-full grid-cols-2 gap-0.5 bg-pozadi ${d.polozky.length === 2 ? "grid-rows-1" : "grid-rows-2"}`}>
+                      {d.polozky.slice(0, 4).map((x, i) => (
+                        <span key={klicSouboru(x.soubor)} className={`relative overflow-hidden bg-plocha1 [&>span]:h-full [&>span]:aspect-auto ${d.polozky.length === 3 && i === 0 ? "row-span-2" : ""}`}>
+                          <Nahled p={x} zeServeru={zeServeru} onError={schovej(x)} sizes={SIZES_MALE} />
+                        </span>
+                      ))}
+                    </span>
+                  ) : p.druh === "3d" ? (
+                    <NahledModelu3d
+                      src={adresaSouboru(p.soubor, true, false)}
+                      klic={`${klicSouboru(p.soubor)}:${p.velikost ?? ""}:${p.cas ?? ""}`}
+                      className="aspect-square w-full bg-plocha1"
+                      fallback={
+                        <div className="grid h-full w-full place-items-center p-3 text-center">
+                          <Box className="text-akcent" size={34} />
+                          <span className="line-clamp-2 break-all text-xs text-mid">{p.soubor.filename}</span>
+                        </div>
+                      }
+                    />
+                  ) : p.druh === "zvuk" ? (
+                    <div className="grid aspect-square w-full place-items-center bg-plocha1 p-3 text-center">
+                      <Music className="text-akcent" size={34} />
+                      <span className="line-clamp-2 break-all text-xs text-mid">{p.soubor.filename}</span>
+                    </div>
+                  ) : (
+                    <Nahled p={p} zeServeru={zeServeru} onError={schovej(p)} />
+                  )}
+                  {sada ? (
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-zavoj/70 px-2 py-0.5 text-[11px] font-bold tabular-nums text-na-zavoji" aria-hidden>
+                      <Layers size={12} /> ×{d.polozky.length}
+                    </span>
+                  ) : p.video ? (
+                    <span className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-zavoj/60 text-na-zavoji" aria-hidden>
+                      <Play size={12} fill="currentColor" />
+                    </span>
+                  ) : null}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-zavoj/80 to-transparent px-2.5 pb-2 pt-6 text-xs font-medium text-na-zavoji opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                    {popisDlazdice(p)}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      {dlazdice.length > zobrazene.length ? (
         <button
           type="button"
           onClick={() => setPocet((n) => n + PO_STRANCE)}
           className="mx-auto rounded-full border border-obrys px-5 py-2 text-sm font-semibold text-mid hover:text-hi"
         >
-          {t("Načíst další ({pocet})", { pocet: filtrovane.length - polozky.length })}
+          {t("Načíst další ({pocet})", { pocet: dlazdice.length - zobrazene.length })}
         </button>
       ) : null}
 
       {aktualni ? (
-        <RamDetailu popis={t("Náhled {soubor}", { soubor: aktualni.soubor.filename })} onClose={() => setVybrano(null)}>
+        <RamDetailu popis={t("Náhled {soubor}", { soubor: aktualni.soubor.filename })} onClose={() => setDetail(null)}>
           <div className="flex items-center justify-between gap-4 px-5 py-3">
             <div className="min-w-0">
-              <div className="truncate font-kod text-xs text-low">{aktualni.soubor.filename}</div>
+              <div className="truncate font-kod text-xs text-low">
+                {detail?.sada ? (
+                  <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-plocha2 px-2 py-0.5 font-sans font-semibold text-mid">
+                    <Layers size={12} /> {t("Sada {i} z {n}", { i: (detail?.index ?? 0) + 1, n: detail?.seznam.length ?? 0 })}
+                  </span>
+                ) : null}
+                {aktualni.soubor.filename}
+              </div>
               {aktualni.zadani ? (
                 <div className="mt-1 line-clamp-2 text-sm text-mid" title={aktualni.zadani}>
                   {aktualni.zadani}
@@ -649,19 +894,29 @@ export function Galerie() {
               >
                 <Download size={16} /> {t("Stáhnout")}
               </a>
+              {lzeMazat && detail?.sada ? (
+                <button
+                  type="button"
+                  onClick={smazSadu}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-chyba/60 px-4 py-2 text-sm font-bold text-chyba hover:bg-chyba/10"
+                  title={t(TEXT_MAZANI)}
+                >
+                  <Trash2 size={16} /> {t("Smazat celou sadu ({n})", { n: detail.seznam.length })}
+                </button>
+              ) : null}
               {lzeMazat ? (
                 <button
                   type="button"
                   onClick={smazAktualni}
                   className="inline-flex items-center gap-1.5 rounded-full border border-chyba/60 px-4 py-2 text-sm font-bold text-chyba hover:bg-chyba/10"
-                  title={t("Smazat (Delete)")}
+                  title={`${t("Smazat (Delete)")}\n${t(TEXT_MAZANI)}`}
                 >
                   <Trash2 size={16} /> {t("Smazat")}
                 </button>
               ) : null}
               <button
                 type="button"
-                onClick={() => setVybrano(null)}
+                onClick={() => setDetail(null)}
                 className="rounded-full border border-obrys p-2 text-mid hover:text-hi"
                 title={t("Zavřít (Esc)")}
                 aria-label={t("Zavřít náhled")}
@@ -673,15 +928,23 @@ export function Galerie() {
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-14 pb-5">
             <button
               type="button"
-              disabled={vybrano === 0}
-              onClick={() => setVybrano((v) => (v === null ? v : v - 1))}
+              disabled={detail?.index === 0}
+              onClick={() => posun(-1)}
               className="absolute left-3 rounded-full border border-obrys p-2 text-mid hover:text-hi disabled:opacity-20"
               title={t("Předchozí (šipka vlevo)")}
               aria-label={t("Předchozí")}
             >
               <ChevronLeft size={22} />
             </button>
-            {aktualni.druh === "zvuk" ? (
+            {aktualni.druh === "3d" ? (
+              <Prohlizec3d
+                key={aktualni.soubor.filename}
+                src={adresaSouboru(aktualni.soubor, true, false)}
+                popis={aktualni.zadani ?? aktualni.soubor.filename}
+                className="block h-full w-full max-w-5xl rounded-xl border border-obrys bg-plocha1"
+                fallback={<Box className="text-akcent" size={48} />}
+              />
+            ) : aktualni.druh === "zvuk" ? (
               <div className="grid w-full max-w-xl justify-items-center gap-4 rounded-xl border border-obrys bg-plocha1 p-8">
                 <Music className="text-akcent" size={48} />
                 <audio key={aktualni.soubor.filename} src={adresaSouboru(aktualni.soubor, true, false)} controls autoPlay className="w-full" />
@@ -704,8 +967,8 @@ export function Galerie() {
             )}
             <button
               type="button"
-              disabled={vybrano === polozky.length - 1}
-              onClick={() => setVybrano((v) => (v === null ? v : v + 1))}
+              disabled={!detail || detail.index >= detail.seznam.length - 1}
+              onClick={() => posun(1)}
               className="absolute right-3 rounded-full border border-obrys p-2 text-mid hover:text-hi disabled:opacity-20"
               title={t("Další (šipka vpravo)")}
               aria-label={t("Další")}
@@ -718,8 +981,9 @@ export function Galerie() {
 
       {smazano ? (
         <div className="fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 md:bottom-5 items-center gap-4 rounded-full border border-obrys bg-plocha1 px-5 py-2.5 shadow-lg">
-          <span className="text-sm text-hi">
+          <span className="grid text-sm text-hi">
             {tn(smazano.klice.length, "Smazána {n} položka", "Smazány {n} položky", "Smazáno {n} položek")}
+            <span className="text-xs text-mid">{t(TEXT_MAZANI)}</span>
           </span>
           <button type="button" onClick={() => void vrat()} className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-akcent hover:text-hi">
             <Undo2 size={16} /> {t("Vrátit")}

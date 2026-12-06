@@ -22,7 +22,10 @@ except ImportError:
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stahovac import Stahovac, _hf_token as stahovac_hf
 import galerie
+import mcp_pocketcomfy
 import sdilene
+import koncepty
+import lory_info
 import spoustec_sluzby
 import zabezpeceni
 
@@ -438,6 +441,10 @@ class Server:
         self.higgs_proxy = (higgs.get("proxy_url") or "").rstrip("/") or None
         self.spoustec = spoustec_sluzby.SpoustecSluzby(cfg, log, self.comfy_url, self.sluzby.get("higgs"), self.spust_sluzbu)
         self.sdilene = sdilene.Uloziste(sdilene.cesta_souboru(cfg, config_cesta, logy))
+        self.nahledy = galerie.Nahledy(
+            cfg.get("nahledy_dir") or os.path.join(os.path.dirname(os.path.normpath(logy)), "nahledy_galerie"),
+            ffmpeg=cfg.get("ffmpeg") or None, max_mb=int(cfg.get("nahledy_max_mb") or 1024), log=log)
+        self.koncepty = koncepty.Uloziste(koncepty.cesta_slozky(cfg, config_cesta, logy))
         self.app = web.Application(client_max_size=MAX_TELO, middlewares=[self._ochrana])
         self._konec = asyncio.Event()
         r = self.app.router
@@ -452,6 +459,19 @@ class Server:
             r.add_get(_cesta, self.h_sdilene)
             r.add_put(_cesta, self.h_sdilene_zapis)
             r.add_post(_cesta, self.h_sdilene_zapis)
+        for _cesta in ("/koncepty", "/api/koncepty"):
+            r.add_get(_cesta, self.h_koncepty)
+            r.add_get(_cesta + "/{karta}", self.h_koncept)
+            r.add_put(_cesta + "/{karta}", self.h_koncept_zapis)
+            r.add_post(_cesta + "/{karta}", self.h_koncept_zapis)
+        self.lory_info = lory_info.LoryInfo(lory_info.cesta_cache(cfg, config_cesta or os.path.abspath("config.json")), self.comfy_url, cfg, log)
+        self.skryte_cesta = os.path.join(os.path.dirname(os.path.abspath(config_cesta or "config.json")), "skryte_ulohy.json")
+        self.skryte = self._nacti_skryte()
+        for _cesta in ("/ulohy/skryte", "/api/ulohy/skryte"):
+            r.add_get(_cesta, self.h_skryte)
+            r.add_post(_cesta, self.h_skryte_pridat)
+        for _cesta in ("/lory/info", "/api/lory/info"):
+            r.add_get(_cesta, self.h_lory_info)
         r.add_get("/modely", self.h_modely)
         r.add_post("/modely/{akce}", self.h_modely_akce)
         r.add_route("*", "/core", self.h_core)
@@ -464,12 +484,16 @@ class Server:
         r.add_route("*", "/studio/{tail:.*}", self.h_studio)
         r.add_get("/galerie/soubory", self.h_galerie_soubory)
         r.add_get("/galerie/zadani", self.h_galerie_zadani)
+        r.add_get("/galerie/smazane", self.h_galerie_smazane)
+        r.add_get("/galerie/nahled", self.h_galerie_nahled)
+        r.add_post("/galerie/nahrat", self.h_galerie_nahrat)
         r.add_post("/galerie/{akce}", self.h_galerie_akce)
         r.add_get("/spoustec/status", self.h_spoustec_status)
         r.add_post("/spoustec/{akce}", self.h_spoustec_akce)
         r.add_get("/comfy/ws", self.h_comfy_ws)
         r.add_route("*", "/comfy", self.h_comfy)
         r.add_route("*", "/comfy/{tail:.*}", self.h_comfy)
+        mcp_pocketcomfy.zapoj(self)
         r.add_get("/{tail:.*}", self.h_web)
         self.app.on_startup.append(self._on_startup)
         self.app.on_cleanup.append(self._on_cleanup)
@@ -490,6 +514,10 @@ class Server:
                 a.router.add_get("/nastaveni/sdilene", self.h_sdilene)
                 a.router.add_put("/nastaveni/sdilene", self.h_sdilene_zapis)
                 a.router.add_post("/nastaveni/sdilene", self.h_sdilene_zapis)
+                a.router.add_get("/koncepty", self.h_koncepty)
+                a.router.add_get("/koncepty/{karta}", self.h_koncept)
+                a.router.add_put("/koncepty/{karta}", self.h_koncept_zapis)
+                a.router.add_post("/koncepty/{karta}", self.h_koncept_zapis)
                 self.spoustec.routy(a.router, "")
                 self.kompat.append(("spouštěč Higgs/Drama/Chat", int(porty.get("higgs_launcher") or PORT_KOMPAT_HIGGS), a))
         self.listen_kompat = cfg.get("listen_kompat") or "127.0.0.1"
@@ -502,6 +530,51 @@ class Server:
             self.job.prirad(s.proc, self.log)
         return ok, zprava
 
+    MAX_SKRYTYCH = 3000
+
+    def _nacti_skryte(self) -> list:
+        try:
+            with open(self.skryte_cesta, encoding="utf-8") as f:
+                d = json.load(f)
+            return [x for x in d if isinstance(x, str)][-self.MAX_SKRYTYCH:] if isinstance(d, list) else []
+        except (OSError, ValueError):
+            return []
+
+    async def h_skryte(self, request):
+        return self._json({"ids": self.skryte})
+
+    async def h_skryte_pridat(self, request):
+        try:
+            data = await request.json()
+        except Exception:
+            return self._json({"chyba": "čekám JSON"}, 400)
+        nove = [x for x in (data.get("ids") or []) if isinstance(x, str) and 0 < len(x) <= 120][:500]
+        if nove:
+            znama = set(self.skryte)
+            self.skryte = (self.skryte + [x for x in nove if x not in znama])[-self.MAX_SKRYTYCH:]
+            docasny = self.skryte_cesta + ".tmp"
+            with open(docasny, "w", encoding="utf-8") as f:
+                json.dump(self.skryte, f)
+            os.replace(docasny, self.skryte_cesta)
+        return self._json({"ids": self.skryte})
+
+    async def h_lory_info(self, request):
+        if self.session:
+            self.lory_info.spust(self.session)
+        return self._json({"lory": self.lory_info.verejne()})
+
+    async def _lory_info_po_startu(self):
+        for _ in range(120):
+            await asyncio.sleep(30)
+            try:
+                async with self.session.get(self.comfy_url + "/queue", timeout=aiohttp.ClientTimeout(total=5)) as r:
+                    q = await r.json() if r.status == 200 else None
+            except Exception:
+                q = None
+            if q and not q.get("queue_running") and not q.get("queue_pending"):
+                self.lory_info.spust(self.session)
+                return
+
     async def _on_startup(self, app):
         self.session = aiohttp.ClientSession(auto_decompress=False, timeout=aiohttp.ClientTimeout(total=None, sock_connect=10))
         self.hosty.spust_obnovu()
@@ -513,6 +586,8 @@ class Server:
                     if ok and s.bezi():
                         self.job.prirad(s.proc, self.log)
         app["hlidac"] = asyncio.create_task(self._hlidac())
+        app["nahledy"] = asyncio.create_task(self._predgeneruj_nahledy())
+        app["lory_info"] = asyncio.create_task(self._lory_info_po_startu())
         if self.models_dir and os.path.isfile(self.manifest_modely):
             try:
                 self.stahovac = Stahovac(self.manifest_modely, self.models_dir, self.cfg, self.log)
@@ -525,6 +600,8 @@ class Server:
 
     async def _on_cleanup(self, app):
         app["hlidac"].cancel()
+        app["nahledy"].cancel()
+        self.nahledy.zastav()
         if self.stahovac:
             await self.stahovac.zavri()
         for s in self.sluzby.values():
@@ -549,9 +626,28 @@ class Server:
             except Exception as e:
                 self.log(f"hlídač: {e}")
 
-    async def _zije(self, url):
+    async def _comfy_zije_mimo(self):
+        if await self._zije(self.comfy_url + "/system_stats", cekat=8):
+            self._comfy_naposled = time.time()
+            return True
+        return time.time() - getattr(self, "_comfy_naposled", 0) < 45
+
+    def _comfy_startuje_mimo(self):
+        if "comfyui" in self.sluzby:
+            return False
+        d = self.cfg.get("comfyui_dir")
+        if not d:
+            return False
         try:
-            async with self.session.get(url, timeout=aiohttp.ClientTimeout(total=4)) as r:
+            casy = [os.path.getmtime(os.path.join(d, "user", f)) for f in os.listdir(os.path.join(d, "user"))
+                    if f.startswith("comfyui") and f.endswith(".log") and ".prev" not in f]
+        except OSError:
+            return False
+        return bool(casy) and time.time() - max(casy) < 60
+
+    async def _zije(self, url, cekat=4):
+        try:
+            async with self.session.get(url, timeout=aiohttp.ClientTimeout(total=cekat)) as r:
                 return r.status == 200
         except Exception:
             return False
@@ -627,7 +723,8 @@ class Server:
                       "spoustec": "proxy" if self.higgs_proxy else "vestaveny"},
             "kompatibilni_porty": {n: {"port": p, "bezi": p in self._kompat_bezi} for n, p, _ in self.kompat},
             "comfy": self.comfy_url,
-            "comfyZije": self.sluzby["comfyui"].zije if "comfyui" in self.sluzby else await self._zije(self.comfy_url + "/system_stats"),
+            "comfyZije": self.sluzby["comfyui"].zije if "comfyui" in self.sluzby else await self._comfy_zije_mimo(),
+            "comfyStartuje": self._comfy_startuje_mimo(),
             "jadro": self.core_url,
             "jadroZije": self.sluzby["core"].zije if "core" in self.sluzby else await self._zije(self.core_url + "/status"),
             "web": bool(self.web_dist and os.path.isfile(os.path.join(self.web_dist, "index.html"))),
@@ -785,6 +882,43 @@ class Server:
         odpoved.headers["Cache-Control"] = "no-store"
         return odpoved
 
+    async def h_koncepty(self, request):
+        seznam = await asyncio.get_running_loop().run_in_executor(None, self.koncepty.seznam)
+        odpoved = self._json({"koncepty": seznam})
+        odpoved.headers["Cache-Control"] = "no-store"
+        return odpoved
+
+    async def h_koncept(self, request):
+        try:
+            k = await asyncio.get_running_loop().run_in_executor(None, self.koncepty.cti, request.match_info["karta"])
+        except koncepty.ChybaTvaru as e:
+            return self._json({"chyba": str(e)}, 400)
+        odpoved = self._json(k) if k else self._json({"chyba": "karta nemá rozpracovaný koncept"}, 404)
+        odpoved.headers["Cache-Control"] = "no-store"
+        return odpoved
+
+    async def h_koncept_zapis(self, request):
+        if request.content_length is not None and request.content_length > koncepty.MAX_BAJTU + 4096:
+            return self._json({"chyba": "Koncept je větší než %d kB." % (koncepty.MAX_BAJTU // 1024)}, 413)
+        try:
+            telo = await request.json()
+        except ValueError:
+            return self._json({"chyba": "tělo není JSON"}, 400)
+        karta = request.match_info["karta"]
+        try:
+            k, ulozeno = await asyncio.get_running_loop().run_in_executor(None, self.koncepty.zapis, karta, telo)
+        except koncepty.PrilisVelky as e:
+            return self._json({"chyba": str(e)}, 413)
+        except koncepty.ChybaTvaru as e:
+            return self._json({"chyba": str(e)}, 400)
+        except OSError as e:
+            return self._json({"chyba": f"koncept nejde zapsat: {e.__class__.__name__}"}, 500)
+        if ulozeno:
+            self.log("koncept: %s (%s)" % (karta, k["zdroj"]))
+        odpoved = self._json(dict(k, ulozeno=ulozeno))
+        odpoved.headers["Cache-Control"] = "no-store"
+        return odpoved
+
     async def h_modely(self, request):
         if not self.stahovac:
             return self._json({"chyba": "stahovač vypnutý — config nemá models_dir nebo chybí manifest/modely.json"}, 503)
@@ -874,10 +1008,69 @@ class Server:
             hotovo = self._spust_cteni_zadani(slozka)
             mapa = galerie.zadani_z_mezipameti(slozka)
             vysledek = await smycka.run_in_executor(None, lambda: galerie.hledej(slozka, limit, hledat, od, mapa))
+            await self._seskup(slozka, vysledek["soubory"])
             return self._json({**vysledek, "filtr": True, "zadani_hotovo": hotovo})
         polozky = await smycka.run_in_executor(None, galerie.vypis, slozka, limit)
         pocty = await smycka.run_in_executor(None, galerie.pocty, slozka)
+        await self._seskup(slozka, polozky)
+        self.nahledy.predgeneruj(slozka, 300)
         return self._json({"soubory": polozky, "pocty": pocty})
+
+    async def _ulohy_z_historie(self):
+        ted = time.time()
+        ulozene = getattr(self, "_historie_galerie", None)
+        if ulozene and ted - ulozene[0] < 20:
+            return ulozene[1]
+        mapa = {}
+        try:
+            async with self.session.get(self.comfy_url + "/history?max_items=300",
+                                        timeout=aiohttp.ClientTimeout(total=4)) as r:
+                if r.status == 200:
+                    mapa = galerie.ulohy_z_historie(await r.json(content_type=None))
+        except Exception:
+            mapa = ulozene[1] if ulozene else {}
+        self._historie_galerie = (ted, mapa)
+        return mapa
+
+    async def _seskup(self, slozka, polozky):
+        self._spust_cteni_zadani(slozka)
+        uloha = getattr(self, "_zadani_uloha", None)
+        if uloha is not None and uloha.done() and time.time() - getattr(self, "_zadani_start", 0) > 30:
+            self._zadani_start = time.time()
+            self._zadani_uloha = asyncio.get_running_loop().run_in_executor(None, galerie.zadani, slozka)
+        ulohy = await self._ulohy_z_historie()
+        meta = galerie.metadata_z_mezipameti(slozka)
+        galerie.seskup(polozky, meta, ulohy)
+        return polozky
+
+    async def _predgeneruj_nahledy(self):
+        await asyncio.sleep(5)
+        while True:
+            try:
+                slozka = await self._slozka_vystupu()
+                if slozka and os.path.isdir(slozka):
+                    self.nahledy.predgeneruj(slozka, 300)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                self.log(f"náhledy galerie: {e}")
+            await asyncio.sleep(60)
+
+    async def h_galerie_nahled(self, request):
+        slozka = await self._slozka_vystupu()
+        if not slozka or not os.path.isdir(slozka):
+            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+        rel = request.query.get("soubor", "")
+        try:
+            v = await asyncio.get_running_loop().run_in_executor(
+                None, self.nahledy.ziskej, slozka, rel, request.query.get("w", "384"))
+        except (ValueError, OSError) as e:
+            return self._json({"chyba": str(e)}, 404)
+        if not v:
+            return self._json({"chyba": "náhled nejde vytvořit"}, 404)
+        return web.FileResponse(v[0], headers={
+            "Content-Type": "image/webp",
+            "Cache-Control": "public, max-age=31536000, immutable" if request.query.get("v") else "no-cache"})
 
     def _spust_cteni_zadani(self, slozka):
         uloha = getattr(self, "_zadani_uloha", None)
@@ -906,6 +1099,48 @@ class Server:
             self._zadani_uloha = None
             return self._json({"chyba": str(uloha.exception())}, 500)
         return self._json({"zadani": galerie.zadani_z_mezipameti(slozka), "hotovo": False})
+
+    async def h_galerie_smazane(self, request):
+        slozka = await self._slozka_vystupu()
+        if not slozka or not os.path.isdir(slozka):
+            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+        try:
+            od = float(request.query.get("od") or 0)
+        except ValueError:
+            od = 0.0
+        v = await asyncio.get_running_loop().run_in_executor(None, galerie.smazane, slozka, od)
+        return self._json(v)
+
+    async def h_galerie_nahrat(self, request):
+        slozka = await self._slozka_vystupu()
+        if not slozka or not os.path.isdir(slozka):
+            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+        nazev = urllib.parse.unquote(request.headers.get("X-Nazev", ""))
+        sha = (request.headers.get("X-Sha256") or "").strip().lower() or None
+        try:
+            galerie.jmeno_nahrani(nazev)
+            if request.query.get("overit"):
+                velikost = int(request.headers.get("X-Velikost") or -1)
+                shodny = await asyncio.get_running_loop().run_in_executor(
+                    None, galerie.najdi_shodny, slozka, nazev, velikost, sha)
+                return self._json({"stav": "existuje", "soubor": shodny} if shodny else {"stav": "chybi"})
+        except ValueError as e:
+            return self._json({"chyba": str(e)}, 400)
+        docasna = os.path.join(slozka, galerie.KOS, "_nahravani")
+        os.makedirs(docasna, exist_ok=True)
+        docasny = os.path.join(docasna, f"{time.time_ns()}-{os.getpid()}.part")
+        try:
+            with open(docasny, "wb") as f:
+                async for blok in request.content.iter_chunked(1 << 20):
+                    f.write(blok)
+            v = await asyncio.get_running_loop().run_in_executor(None, galerie.uloz_nahrany, slozka, nazev, docasny, sha)
+        except ValueError as e:
+            return self._json({"chyba": str(e)}, 400)
+        finally:
+            if os.path.exists(docasny):
+                os.remove(docasny)
+        self.log(f"galerie: z mobilu {v['stav']} {v['soubor']}")
+        return self._json(v)
 
     async def h_galerie_akce(self, request):
         slozka = await self._slozka_vystupu()

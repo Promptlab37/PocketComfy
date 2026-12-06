@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Clapperboard } from "lucide-react";
 import { Chyba, Pilulka, Posuvnik } from "../ui/prvky";
-import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
+import { PoleZadani, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import {
   KrokBehu, NastaveniVidea, PLANOVACE, RadaFotek, SAMPLERY, VolbaVyctu, VyberZeSeznamu, ZAKLAD, nazevPomeru, param, paramsBehu, useKartaBehu,
   useUnetyH3, type Soubor, type ZakladFormulare,
@@ -127,18 +127,18 @@ export function FormularVideo({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
                   <VyberZeSeznamu popisek={t("Metoda výpočtu (sampler)")} hodnota={p("tkSampler", "euler")} moznosti={SAMPLERY.map((s) => ({ id: s, nazev: s }))} onChange={(v) => upravParams({ tkSampler: v })} />
                   <VyberZeSeznamu popisek={t("Průběh výpočtu (scheduler)")} hodnota={p("tkScheduler", "simple")} moznosti={PLANOVACE.map((s) => ({ id: s, nazev: s }))} onChange={(v) => upravParams({ tkScheduler: v })} />
                   <Posuvnik popisek={t("Posun šumu (sigma shift)")} hodnota={p("tkShiftObraz", 12)} min={1} max={20} krok={0.5} onChange={(v) => upravParams({ tkShiftObraz: v })} />
-                  <VyberZeSeznamu
+                  <VyberModelu
                     popisek={t("Jiný soubor modelu")}
-                    hodnota={p("tkUnet", "")}
-                    moznosti={[
-                      { id: "", nazev: t("Doporučený model") },
+                    zvoleny={p("tkUnet", "")}
+                    modely={[
+                      { id: "", title: t("Doporučený model") },
                       ...(unety.data ?? [])
                         .filter((n) => !/ref2va|singularity|image/i.test(n))
-                        .map((n) => ({ id: n, nazev: nazevModeluVidea(n) })),
+                        .map((n) => ({ id: n, title: nazevModeluVidea(n) })),
                     ]}
                     onChange={(v) => upravParams({ tkUnet: v })}
                   />
-                  <span className="text-xs text-low">{t("Ostatní modely jsou upravené verze modelu videa, které sis stáhl k jiným kartám. Mění styl a detail; doporučený funguje vždy.")}</span>
+                  <span className="text-xs text-low">{t("Ostatní modely jsou upravené verze modelu videa, které sis stáhl k jiným kartám. Mění styl a detail. Pokud si nejsi jistý, nech doporučený model.")}</span>
                 </div>
               </details>
               {f.fotky.length ? (

@@ -1,3 +1,4 @@
+import { nastavInfoLor, type InfoLory } from "../ui/lory";
 import { t } from "../i18n";
 
 export interface StavPodprocesu {
@@ -15,6 +16,7 @@ export interface StavServeru {
   sluzby: Record<string, StavPodprocesu>;
   higgs: { nakonfigurovano: boolean; spousti: boolean; port: number | null; zije: boolean | null };
   comfyZije: boolean;
+  comfyStartuje?: boolean;
   jadroZije: boolean;
 }
 
@@ -117,7 +119,11 @@ export async function ulozTokeny(tokeny: { hf?: string; civitai?: string }): Pro
 }
 
 export async function nactiLory(): Promise<string[]> {
-  const info = await cti<Record<string, { input?: { required?: { lora_name?: [string[]] } } }>>("/comfy/object_info/LoraLoader");
+  const [info, popisy] = await Promise.all([
+    cti<Record<string, { input?: { required?: { lora_name?: [string[]] } } }>>("/comfy/object_info/LoraLoader"),
+    cti<{ lory?: Record<string, InfoLory> }>("/lory/info").catch(() => ({ lory: {} })),
+  ]);
+  nastavInfoLor(popisy.lory ?? {});
   const seznam = info.LoraLoader?.input?.required?.lora_name?.[0];
   return Array.isArray(seznam) ? seznam : [];
 }

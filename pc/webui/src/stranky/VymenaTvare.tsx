@@ -5,7 +5,7 @@ import { odesliBeh } from "../api/beh";
 import { nahrajObrazek } from "../api/comfy";
 import { nactiLory } from "../api/server";
 import { useFormular } from "../stav/formular";
-import { Sekce, type CastiFormulare } from "../ui/formular";
+import { Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { nahledVstupu, PoleFotky, useFotky } from "../ui/Fotky";
 import { EditorMasky } from "../ui/EditorMasky";
 import { SlotFotky, VyberPilulek } from "../ui/vyber";
@@ -148,7 +148,7 @@ export function FormularVymenaTvare({ ramec, podPolem }: { ramec: (c: CastiFormu
     nastaveni: (
       <>
         <Sekce nazev={t("Čím")}>
-          <VyberPilulek moznosti={MOTORY} zvolena={f.motor} onChange={(motor) => uprav({ motor })} />
+          <VyberModelu modely={MOTORY.map((m) => ({ id: m.id, title: m.nazev, popis: m.id === "FLUX" ? t("Výměna tváře v místě, které označíš maskou.") : t("Výměna hlavy podle fotky; s doplňkem i celé postavy.") }))} zvoleny={f.motor} onChange={(motor) => uprav({ motor })} />
         </Sekce>
         {teloDostupne ? (
           <Sekce nazev={t("Co vyměnit")}>

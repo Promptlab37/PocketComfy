@@ -50,7 +50,32 @@ export async function zrusUlohu(promptId: string, bezi: boolean): Promise<void> 
   });
 }
 
-export type PolozkaFronty = [number, string, unknown, { client_id?: string } | undefined, unknown];
+export type PolozkaFronty = [number, string, unknown, ExtraData | undefined, unknown];
+
+export interface ExtraData {
+  client_id?: string;
+  create_time?: number;
+  pocketcomfy?: PopisUlohy;
+  [dalsi: string]: unknown;
+}
+
+export interface PopisUlohy {
+  zdroj?: "web" | "appka" | string;
+  karta?: string;
+  zadani?: string;
+  od?: number;
+  klient?: string;
+  beh?: string;
+  pomocny?: boolean;
+}
+
+export const MAX_ZADANI_POPISU = 300;
+
+export function extraWebu(karta: string, zadani: string, pomocny = false): ExtraData {
+  const p: PopisUlohy = { zdroj: "web", karta, zadani: zadani.trim().slice(0, MAX_ZADANI_POPISU), od: Date.now() };
+  if (pomocny) p.pomocny = true;
+  return { pocketcomfy: p };
+}
 
 export async function nactiFrontu(): Promise<{ queue_running: PolozkaFronty[]; queue_pending: PolozkaFronty[] }> {
   const odpoved = await fetch(`${COMFY}/queue`, { cache: "no-store" });
@@ -83,12 +108,12 @@ export function clientId(): string {
   const KLIC = "pocketcomfy.clientId";
   try {
     const u = sessionStorage.getItem(KLIC);
-    if (u) return u;
-    const nove = noveId();
+    if (u && u.startsWith("web-")) return u;
+    const nove = `web-${noveId()}`;
     sessionStorage.setItem(KLIC, nove);
     return nove;
   } catch {
-    return zalozniId ?? (zalozniId = noveId());
+    return zalozniId ?? (zalozniId = `web-${noveId()}`);
   }
 }
 let zalozniId: string | null = null;

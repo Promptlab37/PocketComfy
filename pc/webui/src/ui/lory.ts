@@ -1,4 +1,20 @@
 
+export interface InfoLory {
+  nazev: string | null;
+  verze?: string;
+  zaklad?: string;
+  rodina: string | null;
+  slova?: string[];
+  zdroj?: string | null;
+}
+
+let infoLor: Record<string, InfoLory> = {};
+export function nastavInfoLor(info: Record<string, InfoLory>) {
+  infoLor = info;
+}
+
+const RODINA_MOTOR: Record<string, MotorObrazku> = { QWEN21: "QWEN21", KLEIN9B: "KLEIN", FLUX3: "FLUX3", H3IMAGE: "H3IMAGE", ERNIE: "ERNIE" };
+
 const normalizuj = (jmeno: string) => jmeno.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const jeQwen21 = (n: string) => /qwenimage2(?![02-9])|qwen21(?![0-9])/.test(n);
@@ -27,6 +43,8 @@ function hodiSeH3Image(jmeno: string): boolean | null {
 }
 
 function hodiSe(motor: MotorObrazku, jmeno: string): boolean | null {
+  const zRodina = infoLor[jmeno]?.rodina;
+  if (zRodina && !(jeQwen21(normalizuj(jmeno)) && jeVestavena(normalizuj(jmeno)))) return RODINA_MOTOR[zRodina] === motor;
   if (motor === "H3IMAGE") return hodiSeH3Image(jmeno);
   if (motor === "SENSENOVA" || motor === "MING") return false;
   const n = normalizuj(jmeno);
@@ -51,6 +69,8 @@ export function loryProMotor(motor: MotorObrazku, vse: string[]): string[] {
 export function loryProVideoH3(vse: string[]): string[] {
   return vse
     .filter((j) => {
+      const rodina = infoLor[j]?.rodina;
+      if (rodina) return rodina === "H3";
       if (hodiSeH3Image(j) === true) return false;
       const lomitko = j.search(/[/\\]/);
       const slozka = lomitko < 0 ? "" : j.slice(0, lomitko).toLowerCase();
@@ -64,6 +84,8 @@ const TECHNICKE =
   /^(v\d+(\.\d+)*[a-z]?|r\d+|rank\d+|e\d+|ep\d+|epoch\d+|step\d+|\d+steps?|\d{3,}|bf16|fp16|fp8|fp32|int8|int4|nf4|q\d|pruned|lora|loras|final|test\d*|beta\d*|alpha\d*|hybrid|w\d+a\d+)$/i;
 
 export function citelnyNazevLory(soubor: string): string {
+  const zjisteny = infoLor[soubor]?.nazev?.trim();
+  if (zjisteny) return zjisteny.length > 60 ? zjisteny.slice(0, 57).trimEnd() + "…" : zjisteny;
   const jmeno = soubor.slice(soubor.search(/[^/\\]*$/)).replace(/\.[a-z0-9]+$/i, "");
   const nazev = jmeno
     .replace(/(^|[\s_-])v?\d+(\.\d+)+(?=$|[\s_-])/gi, " ")

@@ -193,8 +193,9 @@ fun imageEditHints(s: ImageEditScene): List<String> {
     val out = mutableListOf<String>()
     val text = s.prompt.lowercase()
     if (s.motor == EditMotor.QWEN21) {
-        if (s.references.isNotEmpty() && !Regex("<image\\d+>").containsMatchIn(s.prompt)) {
-            out += t("U více předloh napiš do zadání <image1>, <image2>… Model pak přesně ví, z které má co převzít.")
+
+        if (!s.qwen21Vylepsit && s.references.isNotEmpty() && !Regex("<image\\d+>").containsMatchIn(s.prompt)) {
+            out += t("Vylepšovač je vypnutý: u více předloh napiš do zadání <image1>, <image2>…, ať model ví, z které má co převzít.")
         }
         if (s.qwen21Resolution == Qwen21Resolution.NATIVE_2K) {
             out += t("Kódování referencí ve 2K bere výrazně víc paměti. Když dojde VRAM nebo RAM, vrať 1024 px a cache dej na INT8.")
@@ -202,8 +203,8 @@ fun imageEditHints(s: ImageEditScene): List<String> {
         return out
     }
     if (s.motor == EditMotor.H3IMAGE) {
-        if (s.references.isNotEmpty() && !Regex("<Picture \\d+>").containsMatchIn(s.prompt)) {
-            out += t("U více předloh napiš do zadání <Picture 1>, <Picture 2>… Model pak přesně ví, z které má co převzít.")
+        if (!s.vylepsit && s.references.isNotEmpty() && !Regex("<Picture \\d+>").containsMatchIn(s.prompt)) {
+            out += t("Vylepšovač je vypnutý: u více předloh napiš do zadání <Picture 1>, <Picture 2>…, ať model ví, z které má co převzít.")
         }
         return out
     }

@@ -252,8 +252,10 @@ fun FrontaPruh(
     onRemove: (Long) -> Unit,
     modifier: Modifier = Modifier,
     prvni: String? = null,
+
+    cizi: List<cz.promptlab.h3video.comfy.UlohyPocitace.Uloha> = emptyList(),
 ) {
-    if (fronta.isEmpty() && prvni == null) return
+    if (fronta.isEmpty() && prvni == null && cizi.isEmpty()) return
     var rozbaleno by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -273,8 +275,9 @@ fun FrontaPruh(
             Icon(Icons.Default.PlaylistPlay, null, Modifier.size(20.dp), Cyan)
             Spacer(Modifier.width(10.dp))
             Text(
-                if (fronta.isEmpty()) t("Právě běží")
-                else t("Ve frontě čeká %d").format(fronta.size),
+                if (fronta.isEmpty() && prvni == null) t("Na počítači: %d úloh z jiných zařízení").format(cizi.size)
+                else (if (fronta.isEmpty()) t("Právě běží") else t("Ve frontě čeká %d").format(fronta.size)) +
+                    (if (cizi.isNotEmpty()) " · " + t("na počítači dalších %d").format(cizi.size) else ""),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
@@ -293,6 +296,16 @@ fun FrontaPruh(
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.padding(bottom = 4.dp, end = 6.dp),
+                    )
+                }
+                cizi.forEach { u ->
+                    Text(
+                        radekCiziUlohy(u),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (u.stav == cz.promptlab.h3video.comfy.UlohyPocitace.Stav.BEZI) Cyan else TextLow,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(vertical = 3.dp, horizontal = 0.dp).padding(end = 6.dp),
                     )
                 }
                 fronta.forEachIndexed { i, run ->

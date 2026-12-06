@@ -6,11 +6,13 @@ import { doVideaJakoPostava } from "../api/odeslat";
 import { doKarty, odesliZnovu, prevezmiKartu } from "../api/odeslatKarty";
 import { CESTA_DRUHU, cestaUlohy, JE_MODEL_3D, JE_ZVUK, odeberUlohu, zrusMojiUlohu, type DruhUlohy, type Uloha, type ZivyStav } from "../stav/ulohy";
 import { Lightbox } from "./Lightbox";
+import { Prohlizec3d } from "./NahledModelu3d";
 import { LicenceModelu } from "./LicenceModelu";
 import { gb } from "../api/modely";
 import { ChybaUlohy } from "./ChybaUlohy";
 import { TEXT_NEZKOPIROVANO, TEXT_ZKOPIROVANO, useKopirovani } from "./kopirovani";
 import { t, tk } from "../i18n";
+import { NahledVystupu } from "./NahledVystupu";
 
 const NAZEV_DRUHU: Record<DruhUlohy, string> = {
   obrazek: tk("Obrázek"),
@@ -118,10 +120,17 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
               <audio src={adresaObrazku(vystup)} controls preload="metadata" className="w-full" />
             </div>
           ) : JE_MODEL_3D.test(vystup.filename) ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
-              <Box size={30} className="text-low" />
-              <span className="font-kod text-xs text-mid">{vystup.filename}</span>
-            </div>
+            <Prohlizec3d
+              src={adresaObrazku(vystup)}
+              popis={u.zadani || vystup.filename}
+              className="absolute inset-0 block h-full w-full"
+              fallback={
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
+                  <Box size={30} className="text-low" />
+                  <span className="font-kod text-xs text-mid">{vystup.filename}</span>
+                </div>
+              }
+            />
           ) : JE_VIDEO.test(vystup.filename) ? (
             <video
               src={adresaObrazku(vystup)}
@@ -134,7 +143,8 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
             />
           ) : (
             <button type="button" className="absolute inset-0" onClick={() => setVelky(0)} title={t("Zvětšit náhled")}>
-              <img src={adresaObrazku(vystup)} alt={vystup.filename} className="h-full w-full object-contain" />
+              {                                                                                       }
+              <NahledVystupu vystup={vystup} verze={u.promptId} sirka={768} alt={vystup.filename} className="h-full w-full object-contain" />
             </button>
           )
         ) : s.nahled ? (

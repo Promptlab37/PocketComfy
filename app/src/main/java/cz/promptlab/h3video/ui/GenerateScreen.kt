@@ -288,13 +288,18 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
         )
 
         val frontaNahore by vm.queue.collectAsStateWithLifecycle()
-        if (frontaNahore.isNotEmpty()) {
-            FrontaPruh(frontaNahore, onRemove = { vm.removeFromQueue(it) })
+
+        SledovatUlohyPocitace(vm, sHistorii = false)
+        val ciziNahore by vm.ciziFronta.collectAsStateWithLifecycle()
+        if (frontaNahore.isNotEmpty() || ciziNahore.isNotEmpty()) {
+            FrontaPruh(frontaNahore, onRemove = { vm.removeFromQueue(it) }, cizi = ciziNahore)
             Spacer(Modifier.height(12.dp))
         }
 
         val skryteKarty by vm.skryteKartyUcinne.collectAsStateWithLifecycle()
         ModeTabs(mode, skryteKarty) { vm.setMode(it) }
+
+        RozpracovaneKarty(vm)
 
         val ovlada = cz.promptlab.h3video.data.ovladaProKartu(
             mode, aioScene.mode,

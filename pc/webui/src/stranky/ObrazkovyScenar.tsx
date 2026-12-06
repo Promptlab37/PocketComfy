@@ -328,7 +328,7 @@ export function FormularObrazkovyScenar({ ramec, podPolem }: { ramec: (c: CastiF
               <input value={p.jmeno} onChange={(e) => upravPostavu(p.key, { jmeno: e.target.value })} placeholder={t("Jméno")} className={VSTUP} aria-label={t("Jméno")} />
               <SlotSouboru druh="obrazek" popisek={t("Fotka")} hodnota={p.fotka} onChange={(fotka) => upravPostavu(p.key, { fotka })} />
               <input value={p.popis} onChange={(e) => upravPostavu(p.key, { popis: e.target.value })} placeholder={t("Oblečení, věk… (nepovinné)")} className={VSTUP} aria-label={t("Popis")} />
-              <VyberHlasu popisek={t("Hlas")} hlas={p.hlas} onChange={(hlas, hlasNazev) => upravPostavu(p.key, { hlas, hlasNazev })} />
+              <VyberHlasu povinny popisek={t("Hlas")} hlas={p.hlas} onChange={(hlas, hlasNazev) => upravPostavu(p.key, { hlas, hlasNazev })} />
             </div>
           ))}
           <button type="button" className={PRIDAT} onClick={() => uprav((st) => ({ postavy: [...st.postavy, { key: dalsiKlic(st), jmeno: "", fotka: null, popis: "", hlas: "", hlasNazev: "" }] }))}>

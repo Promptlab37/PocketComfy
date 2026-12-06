@@ -6,7 +6,20 @@ import java.io.File
 fun VideoItem.Companion.videosDir(ctx: Context): File =
     File(ctx.filesDir, "videos").also { it.mkdirs() }
 
-fun VideoItem.file(ctx: Context): File = file(VideoItem.videosDir(ctx))
+object VystupyPcSoubory {
+    val soubory = java.util.concurrent.ConcurrentHashMap<String, File>()
+}
+
+fun vystupPcJakoVysledek(f: File, mode: String = ""): VideoItem {
+    val id = "pc:" + f.absolutePath
+    VystupyPcSoubory.soubory[id] = f
+    return VideoItem(
+        id = id, fileName = f.name, prompt = "", createdAt = System.currentTimeMillis(), seconds = 0f,
+        resolution = "", seed = 0L, twoImages = false, mode = mode,
+    )
+}
+
+fun VideoItem.file(ctx: Context): File = VystupyPcSoubory.soubory[id] ?: file(VideoItem.videosDir(ctx))
 
 fun VideoItem.naServeru(ctx: Context): Boolean = naServeru(VideoItem.videosDir(ctx))
 
@@ -83,6 +96,19 @@ class HistoryStore(private val ctx: Context) {
 
     fun removeEntry(item: VideoItem) = synchronized(lock) {
         persist(allLocked().filterNot { it.id == item.id })
+    }
+
+    fun nastavPcZdroj(cesty: Map<String, String>) = synchronized(lock) {
+        if (cesty.isEmpty()) return@synchronized
+        persist(allLocked().map { item -> cesty[item.id]?.let { item.copy(pcZdroj = it) } ?: item })
+    }
+
+    fun odeberSoubory(ids: Set<String>): List<VideoItem> = synchronized(lock) {
+        val vse = allLocked()
+        val pryc = vse.filter { it.id in ids }
+        pryc.forEach { runCatching { it.file(ctx).delete() } }
+        if (pryc.isNotEmpty()) persist(vse.filterNot { it.id in ids })
+        pryc
     }
 
     fun removeEntries(ids: Set<String>) = synchronized(lock) {

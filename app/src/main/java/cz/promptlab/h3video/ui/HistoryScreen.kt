@@ -51,7 +51,15 @@ fun HistoryScreen(
     smazane: List<VideoItem> = emptyList(), onUndo: () -> Unit = {}, modifier: Modifier = Modifier,
 
     onVisibleChange: (List<String>) -> Unit = {},
+
+    serverPocket: Boolean = false,
 ) {
+
+    fun textSmazani(polozky: List<VideoItem>, mistni: String): String =
+        if (serverPocket && polozky.any { it.cestaNaPc.isNotBlank() })
+            t("Smaže se z počítače, z webu i z appky. Kopie uložené do Fotek v telefonu zůstanou.")
+        else mistni
+
     var kind by rememberSaveable { mutableStateOf<MediaKind?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
@@ -191,7 +199,8 @@ fun HistoryScreen(
     if (deleteIds.isNotEmpty()) {
         AlertDialog(onDismissRequest = { deleteIds = arrayListOf() },
             title = { Text(t("Smazat vybrané položky?")) },
-            text = { Text(t("Počet položek: %d. Odstraní se kopie v aplikaci. Soubory uložené do telefonu zůstanou zachované.").format(deleteIds.size)) },
+            text = { Text(textSmazani(items.filter { it.id in deleteIds },
+                t("Počet položek: %d. Odstraní se kopie v aplikaci. Soubory uložené do telefonu zůstanou zachované.").format(deleteIds.size))) },
             confirmButton = { TextButton(onClick = {
                 onDeleteMany(items.filter { it.id in deleteIds })
                 deleteIds = arrayListOf(); selectedIds = arrayListOf(); selecting = false
@@ -208,7 +217,7 @@ fun HistoryScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(item.displayTitle, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Text(t("Odstraní se kopie v aplikaci. Soubory uložené do telefonu zůstanou zachované."))
+                    Text(textSmazani(listOf(item), t("Odstraní se kopie v aplikaci. Soubory uložené do telefonu zůstanou zachované.")))
                 }
             },
             confirmButton = { TextButton(onClick = { onDelete(item); deleteId = null }) { Text(t("Odstranit"), color = Danger) } },

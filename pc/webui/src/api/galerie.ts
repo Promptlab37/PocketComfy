@@ -7,6 +7,23 @@ export interface SouborGalerie {
   velikost: number;
   cas: number;
   zadani?: string;
+  skupina?: string;
+}
+
+export const SIRKY_NAHLEDU = [256, 384, 512] as const;
+
+export function adresaNahledu(soubor: string, sirka: number, verze?: string): string {
+  const p = new URLSearchParams({ soubor, w: String(sirka) });
+  if (verze) p.set("v", verze);
+  return `/galerie/nahled?${p.toString()}`;
+}
+
+export function verzeSouboru(cas?: number | null, velikost?: number): string | undefined {
+  return cas == null ? undefined : `${Math.round(cas * 1000).toString(36)}-${(velikost ?? 0).toString(36)}`;
+}
+
+export function srcsetNahledu(soubor: string, verze?: string): string {
+  return SIRKY_NAHLEDU.map((w) => `${adresaNahledu(soubor, w, verze)} ${w}w`).join(", ");
 }
 
 export interface VysledekSmazani {

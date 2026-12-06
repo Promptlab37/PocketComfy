@@ -5,6 +5,7 @@ import { Napoveda, Popisek, UvnitrSekce } from "./prvky";
 import { ChybaUlohy } from "./ChybaUlohy";
 import { useDuvodComfy } from "./dostupnost";
 import { t } from "../i18n";
+export { VyberModelu } from "./VyberModelu";
 
 export interface CastiFormulare {
   pole: ReactNode;
@@ -41,49 +42,6 @@ export function Pokrocile({ souhrn, children }: { souhrn: string; children: Reac
         <UvnitrSekce>{children}</UvnitrSekce>
       </div>
     </details>
-  );
-}
-
-export function VyberModelu<T extends { id: string; title: string; popis?: string }>({
-  modely,
-  zvoleny,
-  onChange,
-}: {
-  modely: T[];
-  zvoleny?: string;
-  onChange: (id: string) => void;
-}) {
-  return (
-    <div className="grid overflow-hidden rounded-vyber border border-obrys bg-plocha2/50" role="radiogroup" aria-label="Model">
-      {modely.map((m) => {
-        const aktivni = m.id === zvoleny;
-        return (
-          <button
-            key={m.id}
-            type="button"
-            role="radio"
-            aria-checked={aktivni}
-            onClick={() => onChange(m.id)}
-            className={
-              "relative grid gap-0.5 border-t border-linka px-3.5 py-2.5 text-left transition-colors first:border-t-0 " +
-              (aktivni ? "bg-primarni/10 shadow-[inset_2px_0_0_var(--barva-primarni)]" : "hover:bg-plocha3/60")
-            }
-          >
-            <span className="flex items-center gap-2.5">
-              <span
-                className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors ${aktivni ? "border-primarni" : "border-low"}`}
-                aria-hidden
-              >
-                {aktivni ? <span className="h-2 w-2 rounded-full bg-primarni" /> : null}
-              </span>
-              <span className={`text-sm font-semibold ${aktivni ? "text-hi" : "text-mid"}`}>{m.title}</span>
-            </span>
-            {                                                                                 }
-            {m.popis ? <span className={`pl-[26px] text-xs leading-relaxed ${aktivni ? "text-mid" : "text-low"}`}>{m.popis}</span> : null}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 

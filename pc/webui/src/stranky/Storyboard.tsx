@@ -7,10 +7,10 @@ import { KLIC_STORYBOARD } from "../api/odeslatKarty";
 import { nactiLory } from "../api/server";
 import { useFormular } from "../stav/formular";
 import { Chyba, Posuvnik } from "../ui/prvky";
-import { PoleZadani, Pokrocile, Sekce, VyberPomeru, type CastiFormulare } from "../ui/formular";
+import { PoleZadani, Pokrocile, Sekce, VyberModelu, VyberPomeru, type CastiFormulare } from "../ui/formular";
 import { VolbaSeedu } from "../ui/volby";
 import { PrepinacVylepseni, TlacitkoVylepseni } from "../ui/VylepsitZadani";
-import { DveLory, VyberPilulek, type VolbaLory } from "../ui/vyber";
+import { DveLory, type VolbaLory } from "../ui/vyber";
 import { loryProMotor } from "../ui/lory";
 import { pocetPanelu, rozmeryH3, sceneH3, VolbyH3Image, VYCHOZI_H3, type VolbyH3 } from "../ui/h3image";
 import { t, tk, tn } from "../i18n";
@@ -154,12 +154,12 @@ export function FormularStoryboard({ ramec, podPolem }: { ramec: (c: CastiFormul
     nastaveni: (
       <>
         <Sekce nazev={t("Model")}>
-          <VyberPilulek
-            moznosti={[
-              { id: "qwen21" as const, nazev: "Qwen Image 2.1" },
-              { id: "h3image" as const, nazev: "MiniMax H3 Image" },
+          <VyberModelu
+            modely={[
+              { id: "qwen21" as const, title: "Qwen Image 2.1", popis: t("Storyboard s 9 záběry na jednom listu.") },
+              { id: "h3image" as const, title: "MiniMax H3 Image", popis: t("Storyboard se 4 až 16 záběry a volitelným tvarem panelů.") },
             ]}
-            zvolena={f.model}
+            zvoleny={f.model}
             onChange={(model) => uprav({ model })}
           />
         </Sekce>
@@ -167,7 +167,7 @@ export function FormularStoryboard({ ramec, podPolem }: { ramec: (c: CastiFormul
           <VolbyH3Image v={f.h3} uprav={(z) => uprav((s) => ({ h3: { ...s.h3, ...z } }))} storyboard nabidkaLor={nabidkaLor} />
         ) : (
           <>
-            <Sekce nazev={t("Poměr stran")} vpravo={<span className="text-xs tabular-nums text-low">{t("{rozmer} px", { rozmer: `${w}×${h}` })}</span>}>
+            <Sekce nazev={t("Poměr stran")} vpravo={<span className="text-xs tabular-nums text-low">{w && h ? t("{rozmer} px", { rozmer: `${w}×${h}` }) : nabidka.isPending ? t("Načítá se…") : null}</span>}>
               <VyberPomeru pomery={pomery} zvoleny={pomer?.id} onChange={(id) => uprav({ pomer: id })} />
             </Sekce>
             <Sekce nazev={t("LoRA")}>

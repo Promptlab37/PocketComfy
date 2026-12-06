@@ -9,6 +9,7 @@ import { adresaObrazku, JE_VIDEO } from "../api/comfy";
 import { cestaUlohy, JE_MODEL_3D, JE_ZVUK, useUlohy, zavriSkoncene, type Uloha, type ZivyStav } from "../stav/ulohy";
 import { KartaUlohy, popisStavu, useTed } from "../ui/KartaUlohy";
 import { Lightbox } from "../ui/Lightbox";
+import { NahledModelu3d } from "../ui/NahledModelu3d";
 import type { CastiFormulare } from "../ui/formular";
 import { NavigaceKaret } from "../ui/NavigaceKaret";
 import { karta as kartaPodleId, kartaPodleCesty, NAHRADNI, type DruhVystupu, type IdKarty } from "../karty/karty";
@@ -17,7 +18,9 @@ import { zapamatujKartu } from "../karty/skryte";
 import { useComfyProKartu } from "../ui/dostupnost";
 import { SpustitComfy } from "../ui/Sluzby";
 import { PruhModely } from "../ui/ChybiModely";
+import { NaposledyRozpracovane, PruhKonceptu } from "../ui/Koncepty";
 import { lokal, t, tk, tn } from "../i18n";
+import { NahledVystupu } from "../ui/NahledVystupu";
 
 const JE_OBRAZEK = /\.(png|jpe?g|webp)$/i;
 
@@ -118,13 +121,13 @@ function Naposledy({ druh }: { druh: DruhVystupu }) {
                 >
                   {druh === "video" ? (
                     <>
-                      <video src={`${adresaObrazku(o)}#t=0.5`} muted preload="metadata" playsInline className="h-full w-full object-cover opacity-85 transition-[opacity,transform] duration-300 group-hover:scale-[1.04] group-hover:opacity-100" />
+                      <NahledVystupu vystup={o} sizes="150px" className="h-full w-full object-cover opacity-85 transition-[opacity,transform] duration-300 group-hover:scale-[1.04] group-hover:opacity-100" />
                       <span className="absolute bottom-2 left-2 grid h-7 w-7 place-items-center rounded-full bg-zavoj/60 text-na-zavoji backdrop-blur-sm">
                         <Play size={13} className="translate-x-px fill-current" />
                       </span>
                     </>
                   ) : (
-                    <img src={adresaObrazku(o, true)} alt="" loading="lazy" className="h-full w-full object-cover opacity-85 transition-[opacity,transform] duration-300 group-hover:scale-[1.04] group-hover:opacity-100" />
+                    <NahledVystupu vystup={o} sizes="150px" className="h-full w-full object-cover opacity-85 transition-[opacity,transform] duration-300 group-hover:scale-[1.04] group-hover:opacity-100" />
                   )}
                   <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-zavoj/60 text-na-zavoji opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden>
                     <Maximize2 size={13} />
@@ -136,7 +139,18 @@ function Naposledy({ druh }: { druh: DruhVystupu }) {
             <ul className="grid gap-2">
               {polozky.map((o) => (
                 <li key={`${o.subfolder}/${o.filename}`} className="flex flex-wrap items-center gap-3 rounded-vyber border border-obrys bg-plocha1 px-3.5 py-2.5 transition-colors hover:border-obrys-silny">
-                  {druh === "zvuk" ? <Music size={18} className="shrink-0 text-low" /> : <Box size={18} className="shrink-0 text-low" />}
+                  {druh === "zvuk" ? (
+                    <Music size={18} className="shrink-0 text-low" />
+                  ) : (
+                    <button type="button" onClick={() => setVelky(o)} title={t("Zvětšit náhled")} className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-zavoj/30 ring-1 ring-inset ring-obrys hover:ring-primarni">
+                      <NahledModelu3d
+                        src={adresaObrazku(o)}
+                        klic={`${o.subfolder}/${o.filename}:${o.cas}`}
+                        className="h-full w-full"
+                        fallback={<span className="grid h-full w-full place-items-center text-low"><Box size={18} /></span>}
+                      />
+                    </button>
+                  )}
                   {                                                                              }
                   <span className="min-w-0 flex-1 truncate text-sm text-mid">
                     {druh === "zvuk" ? t("Skladba z {kdy}", { kdy: kdyVznikla(o.cas) }) : t("Model z {kdy}", { kdy: kdyVznikla(o.cas) })}
@@ -165,7 +179,7 @@ function ZacniModely({ p }: { p: PrehledModelu }) {
       <h1 className="nadpis-stranky">{t("Nejdřív si stáhni modely")}</h1>
       <p className="text-[15px] leading-relaxed text-mid">
         {t(
-          "Server je nainstalovaný, ale zatím nemá žádné modely. Pro začátek máš na stránce Modely předvybrané obrázky a rychlé video a stáhneš je jedním tlačítkem. Modely ostatních karet se stáhnou samy, až kartu poprvé použiješ.",
+          "Nejdřív si na stránce Modely vyber, co chceš tvořit, potvrď potřebné licence a spusť stahování. Další modely můžeš přidat kdykoli později. Karta tě upozorní, pokud jí něco chybí.",
         )}
       </p>
       {proWeb.length ? <p className="text-[15px] font-semibold tabular-nums text-hi">{t("Ke stažení je asi {gb} GB.", { gb: gbWeb })}</p> : null}
@@ -269,12 +283,14 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
 
       <div className="grid min-w-0 content-start gap-6 px-4 pb-28 pt-5 sm:px-6 md:pb-10 lg:px-8 lg:pt-6 2xl:px-12">
         <NavigaceKaret otevrena={karta} />
+        <NaposledyRozpracovane otevrena={karta} />
         {                                                                            }
         <div className="max-w-[1100px] pt-1">
           <h1 className="nadpis-stranky">{t(k.title)}</h1>
           <p className="mt-1.5 max-w-[70ch] text-[15px] leading-relaxed text-mid">{t(k.detail)}</p>
         </div>
         <PruhComfy />
+        <PruhKonceptu karta={karta} />
         {                                                                                                  }
         {karta === "UPRAVA_VIDEA" ? null : <PruhModely karta={karta} />}
         {nad ? <div className="grid max-w-[1100px] gap-3 empty:hidden">{nad}</div> : null}
@@ -285,14 +301,14 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
         {k.vystup ? (
           <section ref={vysledky} aria-label={t("Výsledky")} className="grid min-w-0 scroll-mt-20 content-start gap-4">
             {moje.length ? (
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
                 <h2 className="text-[15px] font-semibold text-hi">
                   {t("Moje úlohy")}
                   <span className="ml-2 font-normal text-low">
                     {bezicich ? t("{bezi} běží · {hotove} hotové", { bezi: bezicich, hotove: skoncenych }) : moje.length}
                   </span>
                 </h2>
-                <div className="ml-auto flex items-center gap-4 text-[13px]">
+                <div className="flex items-center gap-4 text-[13px]">
                   {skoncenych > 1 ? (
                     <button type="button" onClick={() => zavriSkoncene((u) => kartaUlohy(u) === karta)} className="font-semibold text-mid hover:text-hi">
                       {t("Zavřít hotové")}
@@ -300,7 +316,7 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
                   ) : null}
                   {k.vystup === "obrazek" || k.vystup === "video" ? (
                     <Link to="/galerie" className="font-semibold text-akcent hover:text-hi">
-                      {t("Galerie")}
+                      {t("Všechny výsledky v Galerii →")}
                     </Link>
                   ) : null}
                 </div>
@@ -325,6 +341,11 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
                 ]
                   .filter(Boolean)
                   .join(" ")}
+                {s.ciziUlohy.length ? (
+                  <Link to="/galerie#cizi" className="ml-2 font-semibold text-akcent hover:text-hi">
+                    {t("Zobrazit →")}
+                  </Link>
+                ) : null}
               </p>
             ) : null}
 

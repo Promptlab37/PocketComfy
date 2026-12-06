@@ -47,11 +47,19 @@ data class VideoItem(
     val planDialogu: String = "",
 
     val casyTitulku: String = "",
+
+    val pcZdroj: String = "",
 ) {
 
     val doostreno: Boolean get() = FilmVerze.upravy(this).any { it == FilmVerze.OSTRENI || it == FilmVerze.REGEN }
 
     fun naServeru(slozka: File): Boolean = serverFile.isNotBlank() && !file(slozka).isFile
+
+    val cestaNaPc: String
+        get() = pcZdroj.ifBlank {
+            if (serverFile.isNotBlank() && serverType.ifBlank { "output" } == "output")
+                (if (serverSubfolder.isBlank()) serverFile else "$serverSubfolder/$serverFile") else ""
+        }
 
     val displayTitle: String
         get() = title.ifBlank { prompt.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(96) ?: fileName }

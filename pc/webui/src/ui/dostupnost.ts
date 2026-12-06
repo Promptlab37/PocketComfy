@@ -12,7 +12,7 @@ export function useComfyProKartu(): { duvod: string; startuje: boolean; spravuje
   const s = stav.data;
   if (!s || s.comfyZije) return null;
   const p = s.sluzby.comfyui;
-  if (p?.bezi) return { duvod: t("ComfyUI se teprve spouští — za chvíli půjde generovat."), startuje: true, spravuje: true };
+  if (p?.bezi || s.comfyStartuje) return { duvod: t("ComfyUI se teprve spouští — za chvíli půjde generovat."), startuje: true, spravuje: true };
   return { duvod: t("ComfyUI neběží — teď nejde nic vytvořit."), startuje: false, spravuje: !!p };
 }
 

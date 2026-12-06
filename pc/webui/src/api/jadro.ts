@@ -1,4 +1,5 @@
 import { aktualniJazyk, t, tk } from "../i18n";
+import { clientId as idKlienta, extraWebu } from "./comfy";
 
 export const JADRO = "/core";
 
@@ -244,7 +245,7 @@ export async function posliJson<T>(cesta: string, telo: unknown): Promise<T> {
   try {
     odpoved = await fetch(JADRO + cesta, {
       method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
+      headers: { "Content-Type": "application/json; charset=utf-8", "X-PocketComfy-Klient": idKlienta() },
       body: JSON.stringify(telo),
     });
   } catch {
@@ -265,8 +266,8 @@ export const postavGrafUpravy = (p: PozadavekUpravy) => posliJson<VysledekUpravy
 export const nactiNabidkuStoryboardu = () => ctiJson<NabidkaStoryboardu>("/karty/storyboard/nabidka");
 export const postavNavrhStoryboardu = (dej: string) => posliJson<NavrhStoryboardu>("/karty/storyboard/navrh", { dej });
 export const postavGrafStoryboardu = (p: PozadavekStoryboardu) => posliJson<VysledekStoryboardu>("/karty/storyboard/graf", p);
-export const odesliGraf = (graf: Graf, clientId: string) =>
-  posliJson<{ prompt_id: string }>("/komfy/odeslat", { graf, client_id: clientId });
+export const odesliGraf = (graf: Graf, clientId: string, karta = "", zadani = "", pomocny = false) =>
+  posliJson<{ prompt_id: string }>("/komfy/odeslat", { graf, client_id: clientId, extra_data: extraWebu(karta, zadani, pomocny) });
 
 export interface HistorieUlohy {
   prompt: [number, string, Graf, Record<string, unknown>, string[]];

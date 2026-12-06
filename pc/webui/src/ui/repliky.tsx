@@ -3,6 +3,7 @@ import { Loader2, Mic, RotateCcw } from "lucide-react";
 import { adresaVstupu, useHlasy, usePredkrok } from "../api/predkroky";
 import { Chyba } from "./prvky";
 import { t, tk } from "../i18n";
+import { VyberModelu } from "./VyberModelu";
 
 export const HLASOVE_MODELY: Record<string, string> = { higgs: tk("Rychlejší hlas"), drama: tk("Hlas s víc emocemi") };
 
@@ -22,7 +23,7 @@ export function nahravkaPlati(n: Nahravka | null | undefined, text: string, hlas
 
 const VYBER = "w-full rounded-xl border border-obrys bg-plocha2 px-3 py-2 text-sm text-hi focus:border-primarni focus:outline-none";
 
-export function VyberHlasu({ hlas, onChange, popisek }: { hlas: string; onChange: (id: string, nazev: string) => void; popisek?: string }) {
+export function VyberHlasu({ hlas, onChange, popisek, povinny = false }: { hlas: string; onChange: (id: string, nazev: string) => void; popisek?: string; povinny?: boolean }) {
   const hlasy = useHlasy();
   return (
     <label className="grid min-w-0 gap-1">
@@ -32,7 +33,7 @@ export function VyberHlasu({ hlas, onChange, popisek }: { hlas: string; onChange
         value={hlas}
         onChange={(e) => onChange(e.target.value, hlasy.data?.find((h) => h.id === e.target.value)?.name ?? e.target.value)}
       >
-        <option value="">{hlasy.isLoading ? t("Načítám hlasy…") : t("Bez hlasu (namluví H3)")}</option>
+        <option value="">{hlasy.isLoading ? t("Načítám hlasy…") : povinny ? t("Vybrat hlas") : t("Bez hlasu (namluví H3)")}</option>
         {(hlasy.data ?? []).map((h) => (
           <option key={h.id} value={h.id}>
             {h.name}
@@ -47,13 +48,7 @@ export function VyberHlasu({ hlas, onChange, popisek }: { hlas: string; onChange
 
 export function VyberModeluHlasu({ model, onChange }: { model: string; onChange: (m: string) => void }) {
   return (
-    <select className={VYBER + " w-auto"} value={model} onChange={(e) => onChange(e.target.value)} aria-label={t("Hlasový model")}>
-      {Object.entries(HLASOVE_MODELY).map(([k, n]) => (
-        <option key={k} value={k}>
-          {t(n)}
-        </option>
-      ))}
-    </select>
+    <VyberModelu popisek={t("Hlasový model")} modely={Object.entries(HLASOVE_MODELY).map(([id, title]) => ({ id, title: t(title) }))} zvoleny={model} onChange={onChange} />
   );
 }
 

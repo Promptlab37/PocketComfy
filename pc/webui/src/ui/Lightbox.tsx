@@ -1,14 +1,16 @@
 import { useRef } from "react";
-import { Download, X } from "lucide-react";
+import { Box, Download, X } from "lucide-react";
 import { adresaObrazku, JE_VIDEO } from "../api/comfy";
 import type { ObrazekVystupu } from "../api/jadro";
 import { useDialog } from "./dialog";
 import { t } from "../i18n";
+import { Prohlizec3d, UMI_NAHLED_3D } from "./NahledModelu3d";
 
 export function Lightbox({ soubor, popis, onClose }: { soubor: ObrazekVystupu; popis?: string; onClose: () => void }) {
   const kontejner = useRef<HTMLDivElement>(null);
   useDialog(kontejner, onClose);
   const video = JE_VIDEO.test(soubor.filename);
+  const model = UMI_NAHLED_3D.test(soubor.filename);
   return (
     <div
       ref={kontejner}
@@ -38,7 +40,14 @@ export function Lightbox({ soubor, popis, onClose }: { soubor: ObrazekVystupu; p
         </div>
       </div>
       <div className="flex min-h-0 flex-1 items-center justify-center px-4 pb-5" onClick={(e) => e.stopPropagation()}>
-        {video ? (
+        {model ? (
+          <Prohlizec3d
+            src={adresaObrazku(soubor)}
+            popis={popis || soubor.filename}
+            className="block h-full w-full max-w-5xl"
+            fallback={<Box size={48} className="text-low" />}
+          />
+        ) : video ? (
           <video src={adresaObrazku(soubor)} controls autoPlay playsInline className="max-h-full max-w-full rounded-xl border border-obrys bg-zavoj" />
         ) : (
           <img src={adresaObrazku(soubor)} alt={popis || soubor.filename} className="max-h-full max-w-full rounded-xl border border-obrys object-contain" />

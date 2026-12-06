@@ -15,12 +15,14 @@ export interface Karta {
 
 const POPIS_WEBU: Partial<Record<IdKarty, string>> = {
   ALLINONE: tk("Video z popisu, z fotky nebo z několika fotek. Umí i navázat na hotové video."),
-  THREESTEP: tk("Nejrychlejší cesta k videu: napíšeš, co se má dít, a za pár minut je hotovo."),
+  THREESTEP: tk("Vytvoří video z popisu. Můžeš přidat fotky jako předlohu vzhledu."),
   LONGMM: tk("Delší scéna složená ze záběrů, které na sebe plynule navazují."),
   SBFILM: tk("Z obrázku storyboardu (víc políček s dějem) udělá jedno video."),
   MODEL3D: tk("Z fotky předmětu udělá 3D model, který otevřeš v 3D programu nebo hře."),
-  UPSCALE: tk("Zvětší fotku do vysokého rozlišení a doostří detaily."),
-  MUSIC: tk("Celá píseň se zpěvem z tvého textu a popisu stylu."),
+  UPSCALE: tk("Zvětší fotku, doostří ji nebo upraví její vzhled podle zvolené metody."),
+  MUSIC: tk("Vytvoří hudbu podle popisu stylu. S textem písně přidá i zpěv."),
+  SBLIST: tk("Z děje vytvoří přehled záběrů na jednom listu."),
+  FACESWAP: tk("Vymění hlavu nebo tvář podle referenční fotky."),
   CHAT: tk("Ptej se jazykového modelu, který běží na tvém počítači."),
   PROJEKT: tk("Plán filmu: záběry v pořadí, ke každému popis a hotový výsledek. Vyrábí se v ostatních kartách."),
 };
@@ -132,6 +134,10 @@ export function karta(id: IdKarty): Karta {
 }
 
 export const NABIZENE: IdKarty[] = SKUPINY.flatMap((s) => s.karty);
+
+export function nazevKarty(cesta: string): string {
+  return kartaPodleCesty(cesta)?.title ?? "";
+}
 
 export function kartaPodleCesty(cesta: string): Karta | null {
   return KARTY.find((k) => cesta === k.cesta || cesta.startsWith(`${k.cesta}/`)) ?? null;

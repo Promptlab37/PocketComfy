@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clapperboard } from "lucide-react";
 import { Chyba, Pilulka, Posuvnik } from "../ui/prvky";
-import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
+import { PoleZadani, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import {
   KrokBehu, NastaveniVidea, PoleTextu, RadaFotek, SlotSouboru, VolbaVyctu, VyberZeSeznamu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu,
   vyctyAZvolena, type Siroky, type Soubor, type ZakladFormulare,
@@ -211,7 +211,7 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
         {rezim === "POSTAVA" ? (
           <>
             <Sekce nazev={t("Čím")}>
-              <VolbaVyctu hodnoty={vyctyAZvolena(popis.data, "scailScene", "motorPostavy")} zvolena={motor} popisky={MOTORY} onChange={(h) => upravScenu({ motorPostavy: h })} />
+              <VyberModelu modely={vyctyAZvolena(popis.data, "scailScene", "motorPostavy").map((id) => ({ id, title: t(MOTORY[id] ?? id) }))} zvoleny={motor} onChange={(h) => upravScenu({ motorPostavy: h })} />
             </Sekce>
             <SlotSouboru druh="obrazek" popisek={t("Nová postava")} hodnota={f.postava} onChange={(postava) => uprav({ postava })} />
             {delka >= 3 ? (

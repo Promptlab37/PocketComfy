@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -85,6 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cz.promptlab.h3video.data.VideoItem
 import cz.promptlab.h3video.engine.GenState
@@ -343,7 +345,26 @@ private fun RootObsah(vm: MainViewModel) {
 
                     Tab.GALLERY -> galleryState.SaveableStateProvider("gallery") {
                         val smazane by vm.smazane.collectAsStateWithLifecycle()
-                        HistoryScreen(
+
+                        var naPocitaci by rememberSaveable { mutableStateOf(false) }
+                        val zivotGalerie = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                        LaunchedEffect(zivotGalerie) {
+                            zivotGalerie.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                                vm.srovnejGalerii()
+                            }
+                        }
+                        Column(Modifier.fillMaxSize()) {
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = !naPocitaci, onClick = { naPocitaci = false },
+                                label = { Text(t("V telefonu")) })
+                            FilterChip(selected = naPocitaci, onClick = { naPocitaci = true },
+                                label = { Text(t("Na počítači")) })
+                        }
+                        if (naPocitaci) cz.promptlab.h3video.ui.NaPocitaciScreen(vm, Modifier.weight(1f))
+                        else HistoryScreen(
+                            modifier = Modifier.weight(1f),
+                            serverPocket = vm.jeServerPocket,
                             items = history,
                             totalBytes = historyBytes,
                             onOpen = { opened = it },
@@ -356,6 +377,7 @@ private fun RootObsah(vm: MainViewModel) {
                             smazane = smazane,
                             onUndo = { vm.undoDelete() },
                         )
+                        }
                     }
 
                     Tab.SETTINGS -> SettingsScreen(vm)
@@ -402,7 +424,10 @@ private fun RootObsah(vm: MainViewModel) {
                         .navigationBarsPadding()
                 ) {
                     val fronta by vm.queue.collectAsStateWithLifecycle()
+                    cz.promptlab.h3video.ui.SledovatUlohyPocitace(vm, sHistorii = false)
+                    val cizi by vm.ciziFronta.collectAsStateWithLifecycle()
                     ProgressScreen(
+                        cizi = cizi,
                         state = s,
                         onMinimize = { progressExpanded = false },
                         onCancel = { vm.zastavBeh() },

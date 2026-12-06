@@ -6,7 +6,7 @@ import { KLIC_UPRAVA } from "../api/odeslatKarty";
 import { nactiLory } from "../api/server";
 import { useFormular } from "../stav/formular";
 import { Posuvnik, Prepinac, Varovani } from "../ui/prvky";
-import { PoleZadani, Pokrocile, Sekce, type CastiFormulare } from "../ui/formular";
+import { PoleZadani, Pokrocile, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { RadekFotek, useFotky } from "../ui/Fotky";
 import { PrepinacVylepseni } from "../ui/VylepsitZadani";
 import { DveLory, VyberPilulek, type VolbaLory } from "../ui/vyber";
@@ -111,16 +111,16 @@ const MAZANI = /odeber|smaž|smaz|vymaž|vymaz|remove|delete|erase/;
 
 const stitekPomeru = (a: string) => (/_(\d+)_(\d+)$/.exec(a) ?? ["", "1", "1"]).slice(1, 3).join(":");
 
-function rady(f: Formular, motor: Motor): string[] {
-  const predlohy = f.fotky.length > 1;
+function rady(f: Formular, motor: Motor, vylepsuje: boolean): string[] {
+  const predlohy = f.fotky.length > 1 && !vylepsuje;
   if (motor === "QWEN21") {
     return [
-      predlohy && !/<image\d+>/.test(f.zadani) ? t("U více předloh napiš do zadání <image1>, <image2>… Model pak přesně ví, z které má co převzít.") : null,
+      predlohy && !/<image\d+>/.test(f.zadani) ? t("Vylepšovač je vypnutý: u více předloh napiš do zadání <image1>, <image2>…, ať model ví, z které má co převzít.") : null,
       f.qwen21Resolution === "NATIVE_2K" ? t("Kódování referencí ve 2K bere výrazně víc paměti. Když dojde VRAM nebo RAM, vrať 1024 px a cache dej na INT8.") : null,
     ].filter((x): x is string => !!x);
   }
   if (motor === "H3IMAGE") {
-    return predlohy && !/<Picture \d+>/.test(f.zadani) ? [t("U více předloh napiš do zadání <Picture 1>, <Picture 2>… Model pak přesně ví, z které má co převzít.")] : [];
+    return predlohy && !/<Picture \d+>/.test(f.zadani) ? [t("Vylepšovač je vypnutý: u více předloh napiš do zadání <Picture 1>, <Picture 2>…, ať model ví, z které má co převzít.")] : [];
   }
   const text = f.zadani.toLowerCase();
   return [
@@ -285,7 +285,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
                 nastav={(zadani) => uprav({ zadani })}
               />
             ) : null}
-            {rady(f, motor.id).map((r) => (
+            {rady(f, motor.id, sVylepsenim && !!(f as unknown as Record<string, unknown>)[poleVylepseni]).map((r) => (
               <Varovani key={r} text={r} />
             ))}
             {podPolem}
@@ -296,9 +296,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
     nastaveni: (
       <>
         <Sekce nazev={t("Čím upravit")}>
-          <p className="text-xs text-low">{t("Vyber model podle toho, co chceš upravit.")}</p>
-          <VyberPilulek moznosti={MOTORY.map((m) => ({ id: m.id, nazev: m.nazev, title: t(m.popis) }))} zvolena={motor.id} onChange={(m) => uprav({ motor: m })} />
-          <p className="text-xs text-low">{t(motor.popis)}</p>
+          <VyberModelu modely={MOTORY.map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))} zvoleny={motor.id} onChange={(m) => uprav({ motor: m })} />
         </Sekce>
 
         {sLorou ? (
@@ -315,7 +313,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
         {motor.id === "SENSENOVA" ? (
           <Sekce nazev={t("Rozlišení")} vpravo={<span className="text-sm font-semibold text-akcent">{t("podle fotky · 4 Mpx")}</span>}>
             <Prepinac zapnuto={f.sensenovaTurbo} onChange={(sensenovaTurbo) => uprav({ sensenovaTurbo })} popisek={t("Turbo")} />
-            <p className="text-xs text-low">{t("8 kroků místo 50 — asi dvakrát rychlejší, méně detailu.")}</p>
+            <p className="text-xs text-low">{t("Turbo použije 8 kroků místo 50. Rychlejší výpočet, méně detailu.")}</p>
             <Prepinac zapnuto={f.sensenovaSamooprava} onChange={(sensenovaSamooprava) => uprav({ sensenovaSamooprava })} popisek={t("Samooprava textu v obrázku")} />
             <p className="text-xs text-low">{t("Model si obrázek po vygenerování přečte a chybné nápisy opraví. Delší běh.")}</p>
           </Sekce>
@@ -330,7 +328,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
               <span className="text-sm text-mid">{t("Velikost předloh")}</span>
               <VyberPilulek moznosti={ROZLISENI.map((r) => ({ id: r.id, nazev: t(r.nazev) }))} zvolena={f.qwen21Resolution} onChange={(qwen21Resolution) => uprav({ qwen21Resolution })} />
               <Prepinac zapnuto={f.qwen21Transparent} onChange={(qwen21Transparent) => uprav({ qwen21Transparent })} popisek={t("Průhledné pozadí")} />
-              <p className="text-xs text-low">{t("Pozadí výsledku bude průhledné (soubor PNG).")}</p>
+              <p className="text-xs text-low">{t("Zapnutím získáš průhledné pozadí ve výsledném PNG.")}</p>
             </Sekce>
           </>
         ) : null}

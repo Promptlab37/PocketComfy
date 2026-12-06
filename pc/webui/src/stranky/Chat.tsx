@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, History, MessageSquare, Plus, Trash2, Volume2, VolumeX } from "lucide-react";
 import { Chyba, Pilulka, Posuvnik, Tlacitko } from "../ui/prvky";
-import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
+import { PoleZadani, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { useFormular } from "../stav/formular";
 import { t, tk } from "../i18n";
 
@@ -317,18 +317,12 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
         <Sekce nazev={t("Model")}>
           {                                                                  }
           {MODELY.length > 1 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {MODELY.map((m) => (
-                <Pilulka key={m.id} aktivni={m.id === s.model} onClick={() => !pise && vyberModel(m.id)}>
-                  {m.nazev}
-                </Pilulka>
-              ))}
-            </div>
+            <VyberModelu disabled={pise} modely={MODELY.map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))} zvoleny={s.model} onChange={vyberModel} />
           ) : (
             <div className="text-sm font-semibold text-hi">{model.nazev}</div>
           )}
           <div className="text-xs text-low">
-            {t(model.popis)}
+            {MODELY.length === 1 ? t(model.popis) : null}
             {bezi ? ` · ${t("běží")}` : ""}
           </div>
           {stavServeru.data?.pocitac_generuje ? <div className="text-xs text-varovani">{t("Počítač právě generuje obrázek nebo video. Chat počká, až doběhne.")}</div> : null}

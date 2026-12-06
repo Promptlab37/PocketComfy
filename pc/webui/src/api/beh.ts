@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ctiJson, posliJson } from "./jadro";
 import { sClaudem } from "../stav/claude";
 import { pridejUlohu } from "../stav/ulohy";
-import type { IdKarty } from "../karty/karty";
+import { nazevKarty, type IdKarty } from "../karty/karty";
+import { MAX_ZADANI_POPISU } from "./comfy";
 
 export type StavBehu = "CEKA" | "PRIPRAVA" | "PREDKROK" | "FRONTA" | "BEZI" | "HOTOVO" | "CHYBA" | "ZRUSENO";
 
@@ -42,6 +43,7 @@ export interface TeloBehu {
   karta: IdKarty;
   zadani: Record<string, unknown>;
   vstupy: Record<string, unknown>;
+  pocketcomfy?: { karta: string; zadani: string };
 }
 export type ZadostBehu = TeloBehu;
 
@@ -128,7 +130,8 @@ export interface PopisUlohy {
 }
 
 export async function odesliBeh(zadost: TeloBehu, popis: PopisUlohy, klic: string, formular: Record<string, unknown>): Promise<string> {
-  const z = await spustBeh(zadost);
+  const nazev = popis.stitek || nazevKarty(popis.cesta);
+  const z = await spustBeh({ ...zadost, pocketcomfy: { karta: nazev, zadani: popis.zadani.slice(0, MAX_ZADANI_POPISU) } });
   const pozadavek: PozadavekBehu = { zadost, klic, formular };
   pridejUlohu({
     promptId: `beh:${z.id}`,

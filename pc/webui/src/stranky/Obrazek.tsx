@@ -202,7 +202,7 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
       <>
         <Sekce nazev={t("Model")} vpravo={<span className="text-xs text-low">{t("Nevíš? Nech předvybraný model.")}</span>}>
           {nabidka.isPending ? <div className="pulz text-sm text-low">{t("Načítá se nabídka modelů…")}</div> : null}
-          <VyberModelu modely={modely.map((m) => ({ ...m, popis: m.podtitul ? t(m.podtitul) : m.podtitul }))} zvoleny={model?.id} onChange={(id) => uprav({ model: id, kroky: null, cfg: null })} />
+          {!nabidka.isPending ? <VyberModelu modely={modely.map((m) => ({ ...m, popis: m.podtitul ? t(m.podtitul) : m.podtitul }))} zvoleny={model?.id} onChange={(id) => uprav({ model: id, kroky: null, cfg: null })} /> : null}
         </Sekce>
 
         {h3 ? (
@@ -217,7 +217,7 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
               <Sekce nazev="Qwen Image 2.1">
                 <Prepinac zapnuto={f.qwen21Dvak} onChange={(qwen21Dvak) => uprav({ qwen21Dvak })} popisek={t("Generovat ve 2K")} />
                 <p className="text-xs text-low">
-                  {t("Čtyřnásobek pixelů a výrazně víc paměti i času. Vypnuto = okolo 1 megapixelu jako ostatní modely karty.")}
+                  {t("Čtyřnásobek pixelů a výrazně víc paměti i času. Vypnuto = okolo 1 megapixelu.")}
                 </p>
                 <Prepinac zapnuto={f.qwen21Detailer} onChange={(qwen21Detailer) => uprav({ qwen21Detailer })} popisek={t("Víc drobných detailů")} />
               </Sekce>
@@ -226,7 +226,7 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
             {model?.id === "sensenova" ? (
               <Sekce nazev="SenseNova U1.6">
                 <Prepinac zapnuto={f.sensenovaTurbo} onChange={(sensenovaTurbo) => uprav({ sensenovaTurbo })} popisek={t("Turbo")} />
-                <p className="text-xs text-low">{t("8 kroků místo 50 — asi dvakrát rychlejší, méně detailu.")}</p>
+                <p className="text-xs text-low">{t("Turbo použije 8 kroků místo 50. Rychlejší výpočet, méně detailu.")}</p>
                 <Prepinac zapnuto={f.sensenovaSamooprava} onChange={(sensenovaSamooprava) => uprav({ sensenovaSamooprava })} popisek={t("Samooprava textu v obrázku")} />
                 <p className="text-xs text-low">{t("Model si obrázek po vygenerování přečte a chybné nápisy opraví. Delší běh.")}</p>
               </Sekce>

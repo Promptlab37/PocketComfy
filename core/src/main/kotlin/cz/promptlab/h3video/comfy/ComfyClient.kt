@@ -119,6 +119,27 @@ class ComfyClient(baseUrl: String) {
         }
     }
 
+    fun uploadDoKonceptu(file: java.io.File, name: String): String {
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("image", name, file.asRequestBody("application/octet-stream".toMediaType()))
+            .addFormDataPart("type", "input")
+            .addFormDataPart("subfolder", cz.promptlab.h3video.data.Koncepty.PODSLOZKA)
+            .addFormDataPart("overwrite", "true")
+            .build()
+        val req = Request.Builder().url("$base/upload/image").post(body).build()
+        http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) throw ComfyException(
+                "upload koncept ${r.code}",
+                t("Server odmítl soubor (HTTP %d).").format(r.code)
+            )
+            val j = JSONObject(r.body!!.string())
+            val n = j.getString("name")
+            val sub = j.optString("subfolder", "")
+            return if (sub.isEmpty()) n else "$sub/$n"
+        }
+    }
+
     fun uploadMedia(file: java.io.File, name: String): String {
         val mime = when (name.substringAfterLast('.', "").lowercase()) {
             "mp4", "m4v" -> "video/mp4"
@@ -285,7 +306,9 @@ class ComfyClient(baseUrl: String) {
             .put("client_id", clientId)
             .put("prompt_id", promptId)
 
-        if (extraData != null) payload.put("extra_data", extraData)
+        val vychozi = if (clientId.startsWith(UlohyPocitace.PREDPONA_APPKY)) vychoziPopis?.let { runCatching { it() }.getOrNull() } else null
+        val extra = UlohyPocitace.doplnExtra(extraData, vychozi)
+        if (extra != null) payload.put("extra_data", extra)
         val req = Request.Builder()
             .url("$base/prompt")
             .post(payload.toString().toRequestBody(JSON))
@@ -486,6 +509,90 @@ class ComfyClient(baseUrl: String) {
         return -1L
     }
 
+    fun frontaJson(): JSONObject? = runCatching {
+        get("/queue").use { r -> if (r.isSuccessful) JSONObject(r.body!!.string()) else null }
+    }.getOrNull()
+
+    fun historieJson(max: Int): JSONObject? = runCatching {
+        get("/history?max_items=$max").use { r -> if (r.isSuccessful) JSONObject(r.body!!.string()) else null }
+    }.getOrNull()
+
+    val korenPocket: String? get() = if (base.endsWith("/comfy")) base.removeSuffix("/comfy") else null
+
+    private fun pocket(cesta: String): String =
+        (korenPocket ?: throw ComfyException("bez pocketcomfy", t("Tohle umí jen server PocketComfy na počítači."))) + cesta
+
+    private fun jsonOdpoved(r: Response): JSONObject {
+        val text = r.body?.string().orEmpty()
+        val j = runCatching { JSONObject(text) }.getOrNull()
+        if (!r.isSuccessful || j == null) throw ComfyException(
+            "galerie ${r.code}: ${text.take(200)}",
+            j?.optString("chyba")?.takeIf { it.isNotBlank() } ?: t("Server odpověděl %d.").format(r.code),
+        )
+        return j
+    }
+
+    fun nahledUrl(cesta: String, sirka: Int, verze: String? = null): String? {
+        val koren = korenPocket ?: return null
+        val b = "$koren/galerie/nahled".toHttpUrlOrNull()?.newBuilder() ?: return null
+        b.addQueryParameter("soubor", cesta).addQueryParameter("w", sirka.toString())
+        if (!verze.isNullOrBlank()) b.addQueryParameter("v", verze)
+        return b.build().toString()
+    }
+
+    fun galerieSoubory(max: Int = 2000): JSONObject? = runCatching {
+        http.newCall(Request.Builder().url(pocket("/galerie/soubory?max=$max")).build()).execute().use { r ->
+            if (r.isSuccessful) JSONObject(r.body!!.string()) else null
+        }
+    }.getOrNull()
+
+    fun galerieSmazane(odSekund: Double): JSONObject? = runCatching {
+        http.newCall(Request.Builder().url(pocket("/galerie/smazane?od=$odSekund")).build()).execute().use { r ->
+            if (r.isSuccessful) JSONObject(r.body!!.string()) else null
+        }
+    }.getOrNull()
+
+    fun skryteUlohy(): Set<String> = runCatching {
+        http.newCall(Request.Builder().url(pocket("/ulohy/skryte")).build()).execute().use { r ->
+            if (!r.isSuccessful) return@use emptySet()
+            val pole = JSONObject(r.body!!.string()).optJSONArray("ids") ?: return@use emptySet()
+            (0 until pole.length()).mapNotNull { pole.optString(it).takeIf { s -> s.isNotBlank() } }.toSet()
+        }
+    }.getOrDefault(emptySet())
+
+    fun skryjUlohy(ids: List<String>): Boolean = runCatching {
+        val telo = JSONObject().put("ids", ids.toJsonArray())
+        http.newCall(Request.Builder().url(pocket("/ulohy/skryte")).post(telo.toString().toRequestBody(JSON)).build())
+            .execute().use { it.isSuccessful }
+    }.getOrDefault(false)
+
+    fun galerieSmazat(soubory: List<String>): JSONObject {
+        val telo = JSONObject().put("soubory", soubory.toJsonArray())
+        return http.newCall(Request.Builder().url(pocket("/galerie/smazat")).post(telo.toString().toRequestBody(JSON)).build())
+            .execute().use { jsonOdpoved(it) }
+    }
+
+    fun galerieObnovit(davka: String): JSONObject {
+        val telo = JSONObject().put("davka", davka)
+        return http.newCall(Request.Builder().url(pocket("/galerie/obnovit")).post(telo.toString().toRequestBody(JSON)).build())
+            .execute().use { jsonOdpoved(it) }
+    }
+
+    fun galerieNahraj(soubor: File, nazev: String, sha256: String): String {
+        fun pozadavek(overit: Boolean) = Request.Builder()
+            .url(pocket("/galerie/nahrat" + if (overit) "?overit=1" else ""))
+            .header("X-Nazev", java.net.URLEncoder.encode(nazev, "UTF-8").replace("+", "%20"))
+            .header("X-Velikost", soubor.length().toString())
+            .header("X-Sha256", sha256)
+            .post(if (overit) ByteArray(0).toRequestBody(OKTETY) else soubor.asRequestBody(OKTETY))
+            .build()
+        val over = http.newCall(pozadavek(true)).execute().use { jsonOdpoved(it) }
+        if (over.optString("stav") == "existuje" && over.optString("soubor").isNotBlank()) return over.optString("soubor")
+        val v = http.newCall(pozadavek(false)).execute().use { jsonOdpoved(it) }
+        return v.optString("soubor").takeIf { it.isNotBlank() }
+            ?: throw ComfyException("nahrani bez cesty", t("Server soubor nepřijal."))
+    }
+
     fun openWebSocket(clientId: String, listener: WebSocketListener): WebSocket {
         val wsBase = base.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://")
         val req = Request.Builder().url("$wsBase/ws?clientId=$clientId").build()
@@ -553,6 +660,9 @@ class ComfyClient(baseUrl: String) {
         const val LAUNCHER_PORT = 8190
         const val UPLOAD_SUBFOLDER = "h3app"
         private val JSON = "application/json; charset=utf-8".toMediaType()
+        private val OKTETY = "application/octet-stream".toMediaType()
+
+        @Volatile var vychoziPopis: (() -> JSONObject?)? = null
 
         private fun List<String>.toJsonArray() =
             org.json.JSONArray().also { a -> forEach { a.put(it) } }

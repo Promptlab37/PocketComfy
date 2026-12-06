@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { BookOpen, Clapperboard, FileText, Loader2, Trash2, Users, Wand2 } from "lucide-react";
 import { Chyba, Pilulka, Prepinac } from "../ui/prvky";
-import { Sekce, type CastiFormulare } from "../ui/formular";
+import { Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { useDuvodComfy } from "../ui/dostupnost";
-import { KrokBehu, RadaFotek, SlotSouboru, VolbaVyctu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, vyctyAZvolena, type Siroky, type Soubor, type ZakladFormulare } from "../ui/beh";
+import { KrokBehu, RadaFotek, SlotSouboru, VolbaVyctu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, vyctyAZvolena, podleRychlosti, type Siroky, type Soubor, type ZakladFormulare } from "../ui/beh";
 import { VolbaSeedu } from "../ui/volby";
 import { StavPredkroku } from "../ui/StavPredkroku";
-import { RadekRepliky, VyberHlasu } from "../ui/repliky";
+import { RadekRepliky, VyberHlasu, VyberModeluHlasu } from "../ui/repliky";
 import { usePredkrok, useReplikyFilmu, type ReplikaFilmu } from "../api/predkroky";
 import { karta } from "../karty/karty";
 import { t, tk } from "../i18n";
@@ -45,8 +45,8 @@ const VYCHOZI: Formular = {
 const ZDROJE: Record<string, string> = { STORYBOARD: tk("Mám storyboard"), DEJ: tk("Vytvořit z děje"), SCENAR: tk("Storyboard + scénář") };
 const MODELY: Record<string, string> = { TURBO: tk("Rychlé"), KVALITA: tk("Kvalitní"), TRIPLUSDVA: tk("Ostřejší (dva průchody)"), SINGULARITY: tk("Ostré HD") };
 const POPIS_MODELU: Record<string, string> = {
-  TURBO: tk("Výsledek za pár minut v běžné kvalitě."),
-  KVALITA: tk("Lepší obraz i hlas, trvá asi dvakrát déle."),
+  TURBO: tk("Rychlejší výpočet v běžné kvalitě."),
+  KVALITA: tk("Pečlivější obraz i hlas za cenu delšího výpočtu."),
   TRIPLUSDVA: tk("Dva průchody: nejdřív hrubě, pak doladí — ostřejší, pomalejší."),
   SINGULARITY: tk("Nejdřív menší video, pak z něj dopočítá ostré HD."),
 };
@@ -428,20 +428,13 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
           ))}
         </Sekce>
         <Sekce nazev={t("Rychlost a kvalita")}>
-          <VolbaVyctu rychlost hodnoty={vyctyAZvolena(popis.data, S, "model")} zvolena={model} popisky={MODELY} onChange={(h) => upravScenu({ model: h })} />
-          {POPIS_MODELU[model] ? <p className="text-xs text-low">{t(POPIS_MODELU[model])}</p> : null}
+          <VyberModelu popisek={t("Rychlost a kvalita")} modely={podleRychlosti(vyctyAZvolena(popis.data, S, "model")).map((id) => ({ id, title: t(MODELY[id] ?? id), popis: POPIS_MODELU[id] ? t(POPIS_MODELU[id]) : undefined }))} zvoleny={model} onChange={(h) => upravScenu({ model: h })} />
         </Sekce>
         <Sekce nazev={t("Tvar obrazu")}>
           <VolbaVyctu hodnoty={vyctyAZvolena(popis.data, S, "pomer")} zvolena={pomer} popisky={POMERY} onChange={(h) => upravScenu({ pomer: h })} />
         </Sekce>
         <Sekce nazev={t("Hlas")}>
-          <div className="flex flex-wrap gap-1.5">
-            {["higgs", "drama"].map((m) => (
-              <Pilulka key={m} aktivni={hlasovyModel === m} onClick={() => upravScenu({ hlasovyModel: m })}>
-                {m === "higgs" ? t("Rychlejší hlas") : t("Hlas s víc emocemi")}
-              </Pilulka>
-            ))}
-          </div>
+          <VyberModeluHlasu model={hlasovyModel} onChange={(m) => upravScenu({ hlasovyModel: m })} />
           <p className="text-xs text-low">{t("Čím se namluví repliky postav.")}</p>
           <Prepinac zapnuto={s("zamcenaStopa", false)} onChange={(v) => upravScenu({ zamcenaStopa: v })} popisek={t("Zamknout zvukovou stopu")} />
           <p className="text-xs text-low">{t("Zapnuto: namluvené repliky zůstanou přesně, jak jsou, a video se jim přizpůsobí. Vypnuto: zvuk dotvoří i video model.")}</p>

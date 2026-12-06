@@ -129,6 +129,8 @@ fun ProgressScreen(
     fronta: List<cz.promptlab.h3video.engine.QueuedRun> = emptyList(),
     onRemoveFromQueue: (Long) -> Unit = {},
 
+    cizi: List<cz.promptlab.h3video.comfy.UlohyPocitace.Uloha> = emptyList(),
+
     nadpis: String? = null,
 ) {
     val progress by animateFloatAsState(
@@ -425,13 +427,14 @@ fun ProgressScreen(
         }
 
         Spacer(Modifier.height(10.dp))
-        if (fronta.isNotEmpty()) {
+        if (fronta.isNotEmpty() || cizi.isNotEmpty()) {
 
             FrontaPruh(
                 fronta,
                 onRemove = onRemoveFromQueue,
                 modifier = Modifier.padding(horizontal = 4.dp),
                 prvni = state.label.ifBlank { null },
+                cizi = cizi,
             )
         }
         }

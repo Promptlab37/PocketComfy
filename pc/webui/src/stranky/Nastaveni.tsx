@@ -161,6 +161,30 @@ export function Nastaveni() {
       </section>
         </div>
       </details>
+
+      {                                                                    }
+      <details id="o-aplikaci" className="group/oaplikaci border-t border-obrys pt-6">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-hi [&::-webkit-details-marker]:hidden">
+          <ChevronRight size={16} className="text-low transition-transform group-open/oaplikaci:rotate-90" />
+          {t("O aplikaci")}
+        </summary>
+        <dl className="mt-4 grid grid-cols-[7rem_minmax(0,1fr)] gap-x-5 gap-y-2.5 text-sm">
+          <dt className="text-low">{t("Aplikace")}</dt>
+          <dd className="text-hi">PocketComfy</dd>
+          <dt className="text-low">{t("Verze")}</dt>
+          <dd className="tabular-nums text-hi">{server.data?.verze_serveru ?? s?.verze ?? "–"}</dd>
+          <dt className="text-low">{t("Autor")}</dt>
+          <dd className="text-hi">{t("Vytvořil Josef Tarič, PromptLab")}</dd>
+          <dt className="text-low">{t("Web")}</dt>
+          <dd>
+            <a href="https://promptlab.cz" target="_blank" rel="noopener noreferrer" className="font-semibold text-akcent hover:text-hi">
+              promptlab.cz
+            </a>
+          </dd>
+          <dt className="text-low">{t("Licence")}</dt>
+          <dd className="font-kod text-hi">FSL-1.1-MIT</dd>
+        </dl>
+      </details>
     </div>
   );
 }

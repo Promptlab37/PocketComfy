@@ -131,7 +131,7 @@ export function RozbalovaciLora({
 function ZadnaLora() {
   const dotaz = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false });
   if (dotaz.isPending) return <p className="text-xs text-low">{t("Načítám seznam LoRA…")}</p>;
-  if (dotaz.isError) return <p className="text-xs text-varovani">{t("Seznam LoRA se teď nedá načíst — ComfyUI neodpovídá.")}</p>;
+  if (dotaz.isError) return <p className="text-xs text-varovani">{t("Seznam LoRA se nepodařilo načíst.")}{" "}<Link to="/nastaveni#sluzby" className="text-akcent hover:text-hi">{t("Zkontrolovat služby")}</Link></p>;
   return (
     <p className="text-xs text-low">
       {t("Pro tenhle model nemáš žádnou LoRA.")}{" "}

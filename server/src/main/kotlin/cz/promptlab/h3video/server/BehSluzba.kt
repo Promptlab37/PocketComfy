@@ -159,12 +159,21 @@ class BehSluzba(
         val nahrada = spoustec()
         val bk: Spoustec = nahrada ?: run {
             val most = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).", "bez_comfy")
+
+            val popis = telo.optJSONObject("pocketcomfy")
             val k = BehKarty(
-                most.klient, rozmery = { f -> rozmeryVstupu(most, f) }, obrazy = AwtObrazy,
+                most.klient, clientId = UlohaPocketcomfy.clientIdWebu(),
+                rozmery = { f -> rozmeryVstupu(most, f) }, obrazy = AwtObrazy,
                 claude = ClaudeVolba.proPozadavek(claude, telo),
                 snimkyVidea = { f -> kotlinx.coroutines.withContext(Dispatchers.IO) { SnimkyVidea.konecAZacatek(f) } },
                 namlouvani = higgsUrl?.let { url -> NamlouvaniHiggs(url) { jmeno, cil -> stahniVstup(most, jmeno, cil) } },
                 modely = modelyUrl?.let { cz.promptlab.h3video.comfy.ZajisteniModelu(cz.promptlab.h3video.comfy.ModelyKlient(it)) },
+                extraData = UlohaPocketcomfy.extra(
+                    karta = popis?.optString("karta").orEmpty().ifBlank { mode.title },
+                    zadani = popis?.optString("zadani"),
+                    klient = UlohaPocketcomfy.klient(telo.optString(UlohaPocketcomfy.KLIC_KLIENTA)),
+                    beh = beh.id,
+                ),
             )
             object : Spoustec {
                 override suspend fun spust(z: ZadaniBehu, n: NahraneSoubory, h: HlaseniBehu) = k.spust(z, n, h)

@@ -2,6 +2,7 @@ import { odesliGraf, postavGrafObrazku, postavGrafVidea, type PozadavekObrazku, 
 import { adresaObrazku, clientId, nahrajObrazek } from "./comfy";
 import type { ObrazekVystupu } from "./jadro";
 import { pridejUlohu, tridyZGrafu } from "../stav/ulohy";
+import { nazevKarty } from "../karty/karty";
 import { gb, kontrolaGrafu, type KontrolaGrafu } from "./modely";
 import { t } from "../i18n";
 
@@ -19,7 +20,7 @@ export async function zkontroluj(graf: unknown) {
 export async function odesliObrazek(p: PozadavekObrazku, modelTitle: string, pomer: string): Promise<string> {
   const v = await postavGrafObrazku(p);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId());
+  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/obrazek"), p.zadani);
   pridejUlohu({
     promptId: prompt_id,
     druh: "obrazek",
@@ -39,7 +40,7 @@ export async function odesliObrazek(p: PozadavekObrazku, modelTitle: string, pom
 export async function odesliVideo(p: PozadavekVidea, title: string): Promise<string> {
   const v = await postavGrafVidea(p);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId());
+  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/video"), p.zadani);
   pridejUlohu({
     promptId: prompt_id,
     druh: "video",

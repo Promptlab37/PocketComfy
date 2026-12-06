@@ -164,6 +164,8 @@ enum class Mode(
     );
 
     val title: String get() = t(titleCs)
+
+    val titleCesky: String get() = titleCs
     val short: String get() = t(shortCs)
     val detail: String get() = t(detailCs)
 

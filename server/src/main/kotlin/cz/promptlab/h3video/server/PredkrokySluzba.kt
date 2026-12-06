@@ -279,7 +279,7 @@ class PredkrokySluzba(
         u.poznamka = "Čistím bubliny na listu"
         val bajty = stahni(list)
         val k = most().klient
-        val cisty = PredkrokyObrazu.bubliny(k, "pocketcomfy-predkrok", bajty, repliky, AwtObrazy, { nahrajObrazek(it) })
+        val cisty = PredkrokyObrazu.bubliny(k, UlohaPocketcomfy.clientIdWebu(), bajty, repliky, AwtObrazy, { nahrajObrazek(it) })
         val zmeneno = cisty !== bajty
         return JSONObject().put("list", if (zmeneno) nahrajObrazek(cisty) else list).put("zmeneno", zmeneno)
     }
@@ -507,6 +507,14 @@ class PredkrokySluzba(
         return bk.textZGrafu(wf, uzel)
     }
 
+    private fun pomocneBehKarty(m: KomfyMost, telo: JSONObject) = BehKarty(
+        m.klient, clientId = UlohaPocketcomfy.clientIdWebu(), obrazy = AwtObrazy,
+        extraData = UlohaPocketcomfy.extra(
+            karta = telo.optString("karta"), zadani = null,
+            klient = UlohaPocketcomfy.klient(telo.optString(UlohaPocketcomfy.KLIC_KLIENTA)), pomocny = true,
+        ),
+    )
+
     private fun spustText(u: Uloha, bk: BehKarty, cl: cz.promptlab.h3video.beh.ClaudePisatel? = null) =
         cz.promptlab.h3video.beh.PredkrokyFilmu.SpustText { wf, uzel, krok ->
             u.poznamka = if (krok != null) "Píšu – krok ${krok + 1}" else "Píšu"
@@ -609,7 +617,7 @@ class PredkrokySluzba(
         val m = most()
         return { u ->
             if (!withContext(Dispatchers.IO) { m.klient.isAlive() }) throw ComfyException("comfy nezije", "ComfyUI neodpovídá.")
-            prace(u, scena, BehKarty(m.klient, obrazy = AwtObrazy))
+            prace(u, scena, pomocneBehKarty(m, telo))
         }
     }
 
@@ -623,7 +631,7 @@ class PredkrokySluzba(
         val m = most()
         return { u ->
             if (!withContext(Dispatchers.IO) { m.klient.isAlive() }) throw ComfyException("comfy nezije", "ComfyUI neodpovídá.")
-            val bk = BehKarty(m.klient, obrazy = AwtObrazy)
+            val bk = pomocneBehKarty(m, telo)
             val cl = claudeZTela(telo)
             val sp = object : cz.promptlab.h3video.beh.VylepseniTlacitkem.Server {
                 override fun objectInfo(trida: String): JSONObject? = m.klient.objectInfo(trida)
@@ -750,7 +758,7 @@ class PredkrokySluzba(
         val zadaniBehu = cz.promptlab.h3video.beh.PrevodZadani.jakoAppka(zadani)
         val m = most()
         return { u ->
-            val bk = BehKarty(m.klient, obrazy = AwtObrazy)
+            val bk = pomocneBehKarty(m, telo)
             val h = bk.nahled(zadaniBehu, vstupy, object : HlaseniBehu {
                 override fun stav(faze: FazeBehu, postup: Float, poznamka: String?) {
                     u.postup = maxOf(u.postup, postup); u.poznamka = poznamka

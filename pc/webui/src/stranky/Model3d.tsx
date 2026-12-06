@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Box } from "lucide-react";
 import { odesliBeh } from "../api/beh";
 import { useFormular } from "../stav/formular";
-import { Sekce, type CastiFormulare } from "../ui/formular";
+import { Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { PoleFotky, useFotky } from "../ui/Fotky";
 import { SlotFotky, VyberPilulek } from "../ui/vyber";
 import { Prepinac } from "../ui/prvky";
@@ -151,12 +151,13 @@ export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare
           <p className="text-xs text-low">{t("Jak jemný je tvar a jak ostrý povrch. Vyšší čísla = hezčí, ale déle a víc paměti.")}</p>
           <div className="grid gap-1.5">
             <span className="text-sm text-mid">{t("Čím počítat")}</span>
-            <VyberPilulek
-              moznosti={MOTORY.filter((m) => m.id !== "PIXAL3D_MV").map((m) => ({ id: m.id, nazev: t(m.nazev), title: m.popis ? t(m.popis) : undefined }))}
-              zvolena={motor.id === "PIXAL3D_MV" ? "PIXAL3D" : motor.id}
+            <VyberModelu
+              popisek={t("Čím počítat")}
+              modely={MOTORY.filter((m) => m.id !== "PIXAL3D_MV").map((m) => ({ id: m.id, title: t(m.nazev), popis: m.popis ? t(m.popis) : undefined }))}
+              zvoleny={motor.id === "PIXAL3D_MV" ? "PIXAL3D" : motor.id}
               onChange={(m) => uprav({ motor: m })}
             />
-            {motor.popis ? <p className="text-xs text-low">{t(motor.popis)}</p> : null}
+            {vicePohledu && motor.popis ? <p className="text-xs text-low">{t(motor.popis)}</p> : null}
             {motor.id !== "TRELLIS" ? (
               <Prepinac
                 zapnuto={motor.id === "PIXAL3D_MV"}

@@ -4,7 +4,7 @@ import { Maximize2 } from "lucide-react";
 import { odesliBeh } from "../api/beh";
 import { KLIC_ZVETSIT } from "../api/odeslatKarty";
 import { useFormular } from "../stav/formular";
-import { Sekce, type CastiFormulare } from "../ui/formular";
+import { Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { PoleFotky, useFotky } from "../ui/Fotky";
 import { Posuvnik, Prepinac } from "../ui/prvky";
 import { VyberPilulek } from "../ui/vyber";
@@ -151,9 +151,7 @@ export function FormularZvetsit({ ramec, podPolem }: { ramec: (c: CastiFormulare
     nastaveni: (
       <>
         <Sekce nazev={t("Čím zvětšit")}>
-          <p className="text-xs text-low">{t("Každá metoda zvětšuje jinak — co dělá, je napsané pod výběrem.")}</p>
-          <VyberPilulek moznosti={METODY.map((m) => ({ id: m.id, nazev: t(m.nazev), title: t(m.popis) }))} zvolena={metoda.id} onChange={(m) => uprav({ metoda: m })} />
-          <p className="text-xs text-low">{t(metoda.popis)}</p>
+          <VyberModelu popisek={t("Čím zvětšit")} modely={METODY.map((m) => ({ id: m.id, title: t(m.nazev), popis: t(m.popis) }))} zvoleny={metoda.id} onChange={(m) => uprav({ metoda: m })} />
           {SOUBORY_METODY[metoda.id] ? <PruhSouboru soubory={SOUBORY_METODY[metoda.id] ?? []} co={t(metoda.nazev)} /> : null}
         </Sekce>
 

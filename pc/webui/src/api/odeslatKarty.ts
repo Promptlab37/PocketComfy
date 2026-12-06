@@ -18,6 +18,7 @@ import { odesliObrazek, odesliVideo, prevezmiNastaveni, zapis, zkontroluj } from
 import { pridejUlohu, textZVystupu, tridyZGrafu, type Uloha } from "../stav/ulohy";
 import { odesliBeh, sNovymSeedem, type PozadavekBehu } from "./beh";
 import { t, tk, tn } from "../i18n";
+import { nazevKarty } from "../karty/karty";
 
 export const KLIC_UPRAVA = "pocketcomfy.uprava";
 export const KLIC_ZVETSIT = "pocketcomfy.zvetsit";
@@ -28,7 +29,7 @@ const jenJmeno = (cesta: string) => cesta.slice(cesta.lastIndexOf("/") + 1);
 export async function odesliUpravu(p: PozadavekUpravy, modelTitle: string): Promise<string> {
   const v = await postavGrafUpravy(p);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId());
+  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/uprava"), p.zadani);
   pridejUlohu({
     promptId: prompt_id,
     druh: "uprava",
@@ -48,7 +49,7 @@ export async function odesliUpravu(p: PozadavekUpravy, modelTitle: string): Prom
 export async function odesliZvetseni(p: PozadavekZvetseni, modelTitle: string, velikost: string): Promise<string> {
   const v = await postavGrafZvetseni(p);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId());
+  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/zvetsit"), jenJmeno(p.fotka));
   pridejUlohu({
     promptId: prompt_id,
     druh: "zvetsit",
@@ -98,7 +99,7 @@ export async function odesliStoryboard(
     naKrok?.(TEXT_KROK_NAVRH);
     const n = await postavNavrhStoryboardu(p.dej);
     await zkontroluj(n.graf);
-    const navrh = await odesliGraf(n.graf, clientId());
+    const navrh = await odesliGraf(n.graf, clientId(), nazevKarty("/storyboard"), p.dej, true);
     const text = await pockejNaNavrh(navrh.prompt_id, n.uzelTextu);
     try {
       v = await postavGrafStoryboardu({ ...p, navrh: text });
@@ -109,7 +110,7 @@ export async function odesliStoryboard(
   if (!v) throw new Error(t(TEXT_NAVRH_SELHAL));
   naKrok?.(TEXT_KROK_LIST);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId());
+  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/storyboard"), p.dej);
   pridejUlohu({
     promptId: prompt_id,
     druh: "storyboard",

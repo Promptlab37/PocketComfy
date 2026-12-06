@@ -7,7 +7,7 @@ import { nactiLory } from "../api/server";
 import { loryProVideoH3 } from "./lory";
 import { useFormular } from "../stav/formular";
 import { Pilulka, Posuvnik, Prepinac, PopisekPole } from "./prvky";
-import { Pokrocile, Sekce } from "./formular";
+import { Pokrocile, Sekce, VyberModelu } from "./formular";
 import { EditorLor, VolbaSeedu } from "./volby";
 import { t, tk } from "../i18n";
 
@@ -300,8 +300,8 @@ const PROFILY: Record<string, string> = {
   FAST: tk("Nejrychlejší"),
 };
 const POPIS_PROFILU: Record<string, string> = {
-  TURBO: tk("Výsledek za pár minut v běžné kvalitě. Dobrá volba pro začátek."),
-  FULL: tk("Lepší obraz i hlas, trvá asi dvakrát déle."),
+  TURBO: tk("Rychlejší výpočet v běžné kvalitě. Dobrá volba pro začátek."),
+  FULL: tk("Pečlivější obraz i hlas za cenu delšího výpočtu."),
   V2_QUALITY: tk("Nejvíc se drží zadání a fotek, je nejpomalejší."),
   SINGULARITY: tk("Nejdřív menší video, pak z něj dopočítá ostré HD. Pomalejší."),
   FAST: tk("Nejrychlejší zkouška nápadu — nepoužije ale fotky postav."),
@@ -387,8 +387,7 @@ export function NastaveniVidea({
     <>
       {ovlada.profil ? (
         <Sekce nazev={t("Rychlost a kvalita")}>
-          <VolbaVyctu rychlost hodnoty={hodnotyVyctu(popis?.params, "profile")} zvolena={profil} popisky={PROFILY} onChange={(h) => upravParams({ profile: h })} />
-          {POPIS_PROFILU[profil] ? <div className="text-xs text-low">{t(POPIS_PROFILU[profil])}</div> : null}
+          <VyberModelu popisek={t("Rychlost a kvalita")} modely={podleRychlosti(hodnotyVyctu(popis?.params, "profile")).map((id) => ({ id, title: t(PROFILY[id] ?? id), popis: POPIS_PROFILU[id] ? t(POPIS_PROFILU[id]) : undefined }))} zvoleny={profil} onChange={(h) => upravParams({ profile: h })} />
         </Sekce>
       ) : null}
       {ovlada.pomer ? (

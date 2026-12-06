@@ -1,12 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
-import { Boxes, LayoutGrid, Loader2, Settings, Sparkles } from "lucide-react";
+import { Boxes, LayoutGrid, Loader2, Settings, Smartphone, Sparkles } from "lucide-react";
 import { nactiStavServeru, type StavServeru } from "../api/server";
 import { cestaUlohy, pocetBezicich, useUlohy } from "../stav/ulohy";
 import { useHlidacProjektu } from "../stav/projekty";
 import { SpustitComfy } from "./Sluzby";
-import { JAZYKY, nastavJazyk, t, tk, useJazyk } from "../i18n";
+import { RadekCiziUlohy } from "./CiziUlohy";
+import { JAZYKY, nastavJazyk, t, tk, tn, useJazyk } from "../i18n";
 import { karta, kartaPodleCesty } from "../karty/karty";
 import { kartaKOtevreni, usePosledniKarty, useSkryteKarty } from "../karty/skryte";
 
@@ -27,10 +28,92 @@ function PrepinacJazyka() {
       title={druhy.nazev}
       aria-label={`${t("Jazyk")}: ${druhy.nazev}`}
       onClick={() => nastavJazyk(druhy.id)}
-      className="inline-flex shrink-0 rounded-full border border-obrys px-2 py-1 text-xs font-semibold text-low transition-colors hover:text-hi"
+      className="hidden shrink-0 rounded-full sm:inline-flex border border-obrys px-2 py-1 text-xs font-semibold text-low transition-colors hover:text-hi"
     >
       {druhy.zkratka}
     </button>
+  );
+}
+
+function CiziVHlavicce() {
+  const { ciziUlohy, cizi } = useUlohy();
+  const [otevreno, setOtevreno] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const navigace = useNavigate();
+  useEffect(() => {
+    if (!otevreno) return;
+    const mimo = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOtevreno(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOtevreno(false);
+    };
+    document.addEventListener("pointerdown", mimo);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", mimo);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [otevreno]);
+  const aktivni = ciziUlohy.filter((u) => u.faze === "bezi" || u.faze === "ceka").length;
+  const veFronte = Math.max(aktivni, cizi.celkem);
+  if (!ciziUlohy.length && !veFronte) return null;
+  const titulek = veFronte
+    ? tn(veFronte, "{n} úloha z jiného zařízení ve frontě", "{n} úlohy z jiných zařízení ve frontě", "{n} úloh z jiných zařízení ve frontě")
+    : t("Nedávno z jiných zařízení");
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOtevreno((o) => !o)}
+        aria-expanded={otevreno}
+        aria-haspopup="true"
+        title={titulek}
+        aria-label={titulek}
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${
+          veFronte ? "border-primarni/50 text-hi" : "border-obrys text-mid hover:text-hi"
+        }`}
+      >
+        {cizi.bezi ? <Loader2 size={13} className="animate-spin text-primarni" /> : <Smartphone size={13} />}
+        <span className="tabular-nums">{veFronte || ciziUlohy.length}</span>
+        <span className="hidden lg:inline">{veFronte ? t("z jiných zařízení") : t("nedávno odjinud")}</span>
+      </button>
+      {otevreno ? (
+        <div
+          role="dialog"
+          aria-label={t("Z mobilu a jiných zařízení")}
+          className="fixed inset-x-3 top-[calc(var(--vyska-hlavicky,56px)+6px)] z-40 max-h-[70vh] overflow-y-auto rounded-2xl border border-obrys bg-plocha1 p-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[22rem]"
+        >
+          <div className="px-2 pb-1 pt-1 text-[13px] font-semibold text-hi">{t("Z mobilu a jiných zařízení")}</div>
+          {ciziUlohy.length ? (
+            <ul className="grid">
+              {ciziUlohy.map((u) => (
+                <RadekCiziUlohy
+                  key={u.promptId}
+                  uloha={u}
+                  onOtevri={() => {
+                    setOtevreno(false);
+                    navigace("/galerie#cizi");
+                  }}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="px-2 py-2 text-xs text-mid">{t("Ve frontě jsou úlohy jiného programu — podrobnosti neposlal.")}</p>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setOtevreno(false);
+              navigace("/galerie#cizi");
+            }}
+            className="mt-1 w-full rounded-xl px-2 py-2 text-left text-xs font-semibold text-akcent hover:bg-plocha2"
+          >
+            {t("Otevřít v Galerii →")}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -75,8 +158,10 @@ export function Hlavicka() {
     <>
       <header ref={ref} className="sticky top-0 z-20 border-b border-obrys bg-pozadi/90 backdrop-blur">
         <div className="flex h-14 w-full items-stretch gap-x-6 px-4 sm:px-6 lg:px-8 2xl:px-12">
-          <div className="flex items-center leading-none">
+          {                                                                                    }
+          <div className="flex flex-col justify-center leading-none">
             <span className="font-nadpis text-[18px] font-semibold text-hi">PocketComfy</span>
+            <span className="mt-1 font-kod text-[10px] tracking-[0.06em] text-low">by PromptLab</span>
           </div>
           {                                                                                        }
           <nav className="hidden flex-1 items-stretch gap-1 md:flex" aria-label={t("Stránky")}>
@@ -96,7 +181,8 @@ export function Hlavicka() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
+            <CiziVHlavicce />
             {bezi ? (
               <button
                 type="button"
@@ -159,10 +245,10 @@ interface CastStavu {
 }
 
 function castiStavu(s: StavServeru): CastStavu[] {
-  const podproces = (id: string, nazev: string, zije: boolean): CastStavu => {
+  const podproces = (id: string, nazev: string, zije: boolean, startuje = false): CastStavu => {
     const p = s.sluzby[id];
     if (zije) return { id, nazev, ok: true, ceka: false, text: t("{nazev}: běží", { nazev }) };
-    if (p?.bezi) return { id, nazev, ok: false, ceka: true, text: t("{nazev}: startuje…", { nazev }) };
+    if (p?.bezi || startuje) return { id, nazev, ok: false, ceka: true, text: t("{nazev}: startuje…", { nazev }) };
     if (p && !p.chteno) return { id, nazev, ok: false, ceka: true, text: t("{nazev}: vypnuté", { nazev }) };
     return {
       id,
@@ -172,7 +258,7 @@ function castiStavu(s: StavServeru): CastStavu[] {
       text: p?.posledni_chyba ? t("{nazev}: nedostupné ({chyba})", { nazev, chyba: p.posledni_chyba }) : t("{nazev}: nedostupné", { nazev }),
     };
   };
-  const casti = [podproces("comfyui", "ComfyUI", s.comfyZije), podproces("core", t("Příprava úloh"), s.jadroZije)];
+  const casti = [podproces("comfyui", "ComfyUI", s.comfyZije, !!s.comfyStartuje), podproces("core", t("Příprava úloh"), s.jadroZije)];
   if (s.higgs.nakonfigurovano) {
     casti.push(
       s.higgs.zije

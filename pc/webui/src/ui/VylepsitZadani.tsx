@@ -137,8 +137,8 @@ export function VylepsitZadani(p: Vlastnosti) {
       <div className="grid gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-obrys bg-plocha1 px-4 py-2.5">
           <Nadpis
-            nazev={t("Vylepšit zadání")}
-            veta={p.vice ? t("Přeložit: všechna pole hned přeloží do angličtiny přímo v nich. Doplňovat podrobnosti tahle karta neumí.") : t("Přeložit: hned přeloží zadání do angličtiny přímo v poli. Doplňovat podrobnosti tahle karta neumí.")}
+            nazev={t("Přeložit do angličtiny")}
+            veta={p.vice ? t("Model rozumí nejlépe anglicky. Tlačítko přeloží všechna pole přímo v nich.") : t("Model rozumí nejlépe anglicky. Tlačítko přeloží zadání přímo v poli.")}
           />
           <span className="flex shrink-0 items-center gap-2">
             {p.puvodni !== null ? <TlacitkoVratit onClick={p.onVratit} vypnuto={p.preklad.pracuje} /> : null}

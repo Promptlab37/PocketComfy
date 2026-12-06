@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { UDALOST_PREVZIT } from "../api/odeslat";
+import { useKoncept } from "./konceptySync";
 
 function nacti<T extends object>(klic: string, vychozi: T): T {
   try {
@@ -28,6 +29,8 @@ export function useFormular<T extends object>(klic: string, vychozi: T) {
     return () => window.removeEventListener(UDALOST_PREVZIT, naPrevzeti);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [klic]);
+
+  useKoncept(klic, f, setF, vychozi);
 
   const uprav = (zmena: Partial<T> | ((s: T) => Partial<T>)) => setF((s) => ({ ...s, ...(typeof zmena === "function" ? zmena(s) : zmena) }));
   return [f, uprav] as const;

@@ -1,0 +1,45 @@
+package cz.promptlab.h3video.data
+
+internal val SLOVNIK_POCITAC: Map<String, String> = mapOf(
+    "Z webu na počítači" to "From the web on the PC",
+    "Z mobilu" to "From a phone",
+    "Z jiného zařízení" to "From another device",
+    "%d. ve frontě" to "#%d in queue",
+    "Jiný nástroj" to "Other tool",
+    "Počítač teď neodpovídá – úlohy a výstupy z něj se ukážou, až se spojí." to
+        "The PC is not responding – its jobs and outputs will show up once it connects.",
+    "Nahrávám do počítače %d/%d" to "Uploading to the PC %d/%d",
+    "Úlohy na počítači" to "Jobs on the PC",
+    "Z webu ani z jiného zařízení teď nic neběží a za posledních 24 h nic nevzniklo." to
+        "Nothing from the web or another device is running now, and nothing was made in the last 24 h.",
+    "Další hotové úlohy z jiných nástrojů: %d" to "Other finished jobs from other tools: %d",
+    "Všechny výstupy na počítači" to "All outputs on the PC",
+    "Výpis všech výstupů z počítače umí jen server PocketComfy na počítači." to
+        "Listing all outputs on the PC needs the PocketComfy server on the PC.",
+    "Na počítači zatím žádné výstupy nejsou." to "There are no outputs on the PC yet.",
+    "Zobrazit další (%d)" to "Show more (%d)",
+    "Seskupit" to "Group",
+    "Vše jednotlivě" to "All separately",
+    "Dnes" to "Today",
+    "Včera" to "Yesterday",
+    "Sada %d z %d" to "Set %d of %d",
+    "Smazat celou sadu (%d)" to "Delete the whole set (%d)",
+    "Předchozí" to "Previous",
+    "Další" to "Next",
+    "Smazáno z počítače: %d" to "Deleted from the PC: %d",
+    "Smazat výstup?" to "Delete output?",
+    "Smaže se z počítače, z webu i z appky. Kopie uložené do Fotek v telefonu zůstanou." to
+        "It will be deleted from the PC, the web and the app. Copies saved to Photos on your phone stay.",
+    "Výstupů: %d" to "Outputs: %d",
+    "Zavřít (výsledek zůstává v Galerii)" to "Close (the result stays in the Gallery)",
+    "Soubor se z počítače nepodařilo stáhnout." to "The file could not be downloaded from the PC.",
+    "Uložit do telefonu" to "Save to phone",
+    "Smazat z počítače" to "Delete from the PC",
+    "V telefonu" to "On the phone",
+    "Na počítači" to "On the PC",
+    "Na počítači: %d úloh z jiných zařízení" to "On the PC: %d jobs from other devices",
+    "na počítači dalších %d" to "%d more on the PC",
+    "Tohle umí jen server PocketComfy na počítači." to "This needs the PocketComfy server on the PC.",
+    "Server odpověděl %d." to "The server answered %d.",
+    "Server soubor nepřijal." to "The server did not accept the file.",
+)

@@ -2,7 +2,7 @@ package cz.promptlab.h3video.data
 
 object Slovnik {
 
-    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F }
+    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F + SLOVNIK_POCITAC + SLOVNIK_KONCEPTY }
 
     private val ZAKLAD: Map<String, String> = mapOf(
         "Vybrat" to "Select",
@@ -102,8 +102,8 @@ object Slovnik {
         "INT4 — čtvrtinová cache" to "INT4 — quarter-size cache",
         "Automaticky je nejbezpečnější. INT8 cache zabere polovinu, INT4 čtvrtinu, ale může lehce snížit přesnost úpravy. Vypnutí cache šetří paměť za cenu pomalejšího běhu." to
             "Automatic is safest. INT8 halves the cache and INT4 quarters it, but may slightly reduce edit accuracy. Disabling the cache saves memory at the cost of a slower run.",
-        "U více předloh napiš do zadání <image1>, <image2>… Model pak přesně ví, z které má co převzít." to
-            "With multiple references, use <image1>, <image2>… in the prompt so the model knows exactly what to take from each.",
+        "Vylepšovač je vypnutý: u více předloh napiš do zadání <image1>, <image2>…, ať model ví, z které má co převzít." to
+            "The enhancer is off: with several references, write <image1>, <image2>… in the prompt so the model knows what to take from which.",
         "Kódování referencí ve 2K bere výrazně víc paměti. Když dojde VRAM nebo RAM, vrať 1024 px a cache dej na INT8." to
             "Encoding references at 2K uses substantially more memory. If VRAM or RAM runs out, return to 1024 px and set the cache to INT8.",
 

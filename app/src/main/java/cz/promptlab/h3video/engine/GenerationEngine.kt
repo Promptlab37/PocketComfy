@@ -259,7 +259,9 @@ object GenerationEngine {
     var rodicBehu: String = ""
         private set
 
-    private val clientId = UUID.randomUUID().toString()
+    private val clientId = cz.promptlab.h3video.comfy.UlohyPocitace.noveIdKlienta()
+
+    @Volatile private var popisBehu: JSONObject? = null
 
     @Volatile private var currentNode: String? = null
     @Volatile private var nodeStartedAt: Long = 0L
@@ -701,6 +703,10 @@ object GenerationEngine {
         settings.activeInpaint = inpaintRun
         settings.activeLong = longRun
         settings.activeModel3d = model3dRun
+        popisBehu = cz.promptlab.h3video.comfy.UlohyPocitace.popisAppky(
+            params.mode.titleCesky,
+            aioScene?.prompt?.takeIf { it.isNotBlank() } ?: h3ImageScene?.prompt?.takeIf { it.isNotBlank() } ?: params.prompt,
+        )
         settings.activeDruh = when {
             danceRun -> "dance"
             animateRun -> "animate"
@@ -1737,7 +1743,8 @@ object GenerationEngine {
         var attempt = 0
         while (true) {
             try {
-                client.queuePrompt(wf, clientId, promptId)
+                client.queuePrompt(wf, clientId, promptId,
+                    cz.promptlab.h3video.comfy.UlohyPocitace.doplnExtra(null, popisBehu))
                 return
             } catch (e: ComfyException) {
                 throw e
@@ -2042,6 +2049,8 @@ object GenerationEngine {
             serverSubfolder = if (jenServer) subfolder else "",
             serverType = if (jenServer) type else "",
             serverBytes = naServeru.coerceAtLeast(0L),
+
+            pcZdroj = if (type == "output") (if (subfolder.isBlank()) filename else "$subfolder/$filename") else "",
 
             filmNaServeru = if ((sbFilmRun || hudbaRun || ostreniRun || postRun) && !jenObrazek) filename else "",
             filmSlozka = if ((sbFilmRun || hudbaRun || ostreniRun || postRun) && !jenObrazek) subfolder else "",

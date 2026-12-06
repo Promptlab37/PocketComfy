@@ -216,7 +216,7 @@ export function FormularDialogy({ ramec, podPolem }: { ramec: (c: CastiFormulare
                 className="rounded-xl border border-obrys bg-plocha2 px-3 py-2 text-sm text-hi"
                 aria-label={t("Vzhled")}
               />
-              <VyberHlasu popisek={t("Hlas")} hlas={p.hlas} onChange={(hlas, hlasNazev) => upravPostavu(p.key, { hlas, hlasNazev })} />
+              <VyberHlasu povinny popisek={t("Hlas")} hlas={p.hlas} onChange={(hlas, hlasNazev) => upravPostavu(p.key, { hlas, hlasNazev })} />
             </div>
           ))}
           {f.postavy.length < MAX_POSTAV ? (

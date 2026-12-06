@@ -61,6 +61,8 @@ class BehKarty(
     val namlouvani: DialogAio.Namlouvani? = null,
 
     val modely: cz.promptlab.h3video.comfy.ZajisteniModelu? = null,
+
+    val extraData: JSONObject? = null,
 ) : RetezUseku.Most {
     @Volatile private var promptId: String? = null
 
@@ -103,7 +105,7 @@ class BehKarty(
             val pid = UUID.randomUUID().toString().lowercase()
             promptId = pid
             hlaseni.stav(FazeBehu.FRONTA, 0.86f)
-            klient.queuePrompt(hotovy.graf, clientId, pid)
+            klient.queuePrompt(hotovy.graf, clientId, pid, extraData)
             hlaseni.odeslano(pid, hotovy.graf)
             return vysledek(pid, sleduj(pid, hotovy, hlaseni), hotovy)
         }
@@ -112,7 +114,7 @@ class BehKarty(
         val pid = UUID.randomUUID().toString().lowercase()
         promptId = pid
         hlaseni.stav(FazeBehu.FRONTA, 0.06f)
-        klient.queuePrompt(hotovy.graf, clientId, pid)
+        klient.queuePrompt(hotovy.graf, clientId, pid, extraData)
         hlaseni.odeslano(pid, hotovy.graf)
         val history = sleduj(pid, hotovy, hlaseni)
         return vysledek(pid, history, hotovy)
@@ -276,7 +278,7 @@ class BehKarty(
                 zajistiModely(wf, hlaseni)
                 val pid = UUID.randomUUID().toString().lowercase()
                 promptId = pid
-                klient.queuePrompt(wf, clientId, pid)
+                klient.queuePrompt(wf, clientId, pid, extraData)
                 val hotovy = HotovyGraf(wf, o.seed, 0, emptyMap(), null)
                 val nazevCasti = poznamka
                 sleduj(pid, hotovy, object : HlaseniBehu {
@@ -315,7 +317,7 @@ class BehKarty(
         wf: JSONObject, uzel: String = cz.promptlab.h3video.comfy.ImagePromptBuilder.N_PREVIEW, hlas: () -> Unit,
     ): String {
         val pid = UUID.randomUUID().toString().lowercase()
-        klient.queuePrompt(wf, clientId, pid)
+        klient.queuePrompt(wf, clientId, pid, extraData)
         try {
             while (true) {
                 val h = klient.history(pid)

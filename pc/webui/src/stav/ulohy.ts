@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import type { Graf, ObrazekVystupu } from "../api/jadro";
-import { clientId, nactiFrontu, nactiUlohuZHistorie, zrusUlohu, type PolozkaFronty } from "../api/comfy";
+import { clientId, nactiFrontu, nactiHistorii, nactiUlohuZHistorie, zrusUlohu } from "../api/comfy";
+import type { HistorieUlohy } from "../api/jadro";
+import { ciziUlohy, type CiziUloha } from "./ciziUlohy";
 import { sledujComfy } from "../api/wsComfy";
 import { ChybaSluzby } from "../api/jadro";
 import { nactiBeh, zrusBeh, type LicenceBehu, type StavBehu, type ZaznamBehu } from "../api/beh";
@@ -70,8 +72,17 @@ const PRAZDNY: ZivyStav = {
 };
 
 let ulohy: Uloha[] = nacti();
+const KLIC_SKRYTE = "pocketcomfy.skryteUlohy";
+let skryte = new Set<string>(nactiSkryte());
+let skryteNactena = 0;
 let stavy: Record<string, ZivyStav> = {};
 let cizi = { celkem: 0, bezi: false };
+let ciziSeznam: CiziUloha[] = [];
+let historie: Record<string, HistorieUlohy> | null = null;
+let historieNactena = 0;
+let ciziVeFronte = new Set<string>();
+const HISTORIE_MS = 15_000;
+const HISTORIE_POLOZEK = 40;
 const poradiVzorkovacu = new Map<string, string[]>();
 let aktualneBezi: string | null = null;
 let verze = 0;
@@ -85,6 +96,53 @@ function nacti(): Uloha[] {
   } catch {
     return [];
   }
+}
+
+function nactiSkryte(): string[] {
+  try {
+    const s = JSON.parse(localStorage.getItem(KLIC_SKRYTE) ?? "[]") as unknown;
+    return Array.isArray(s) ? s.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function ulozSkryte() {
+  try {
+    localStorage.setItem(KLIC_SKRYTE, JSON.stringify([...skryte].slice(-3000)));
+  } catch {
+  }
+}
+
+async function obnovSkryte() {
+  if (Date.now() - skryteNactena < HISTORIE_MS) return;
+  skryteNactena = Date.now();
+  try {
+    const r = await fetch("/ulohy/skryte", { cache: "no-store" });
+    if (!r.ok) return;
+    const d = (await r.json()) as { ids?: unknown };
+    if (Array.isArray(d.ids)) {
+      for (const x of d.ids) if (typeof x === "string") skryte.add(x);
+      ulozSkryte();
+      const pryc = ulohy.filter((u) => (skryte.has(u.promptId) || (u.behId && skryte.has(u.behId))) && skoncila(stav(u.promptId).faze));
+      if (pryc.length) {
+        ulohy = ulohy.filter((u) => !pryc.includes(u));
+        uloz();
+        oznam();
+      }
+    }
+  } catch {
+  }
+}
+
+export function skryjUlohy(ids: string[]) {
+  const nove = ids.filter((x) => x && !skryte.has(x));
+  if (!nove.length) return;
+  skryte = new Set([...skryte, ...nove]);
+  ulozSkryte();
+  ciziSeznam = ciziSeznam.filter((u) => !nove.includes(u.promptId));
+  oznam();
+  void fetch("/ulohy/skryte", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: nove }) }).catch(() => undefined);
 }
 
 function uloz() {
@@ -124,6 +182,8 @@ export function pridejUlohu(u: Uloha) {
 }
 
 export function odeberUlohu(id: string) {
+  const u = ulohy.find((x) => x.promptId === id);
+  skryjUlohy(u?.behId ? [id, u.behId] : [id]);
   ulohy = ulohy.filter((u) => u.promptId !== id);
   uloz();
   const { [id]: pryc, ...zbytek } = stavy;
@@ -152,12 +212,13 @@ interface Snimek {
   ulohy: Uloha[];
   stavy: Record<string, ZivyStav>;
   cizi: { celkem: number; bezi: boolean };
+  ciziUlohy: CiziUloha[];
 }
-let snimek: Snimek = { ulohy, stavy, cizi };
+let snimek: Snimek = { ulohy, stavy, cizi, ciziUlohy: ciziSeznam };
 let snimekVerze = -1;
 function vezmiSnimek(): Snimek {
   if (snimekVerze !== verze) {
-    snimek = { ulohy, stavy, cizi };
+    snimek = { ulohy, stavy, cizi, ciziUlohy: ciziSeznam };
     snimekVerze = verze;
   }
   return snimek;
@@ -210,13 +271,7 @@ export async function synchronizuj() {
     const fronta = await nactiFrontu();
     const bezi = new Set(fronta.queue_running.map((p) => p[1]));
     const cekajici = fronta.queue_pending.toSorted((a, b) => a[0] - b[0]);
-    const moje = new Set(ulohy.map((u) => u.promptId));
-    const ja = clientId();
-    const jeCizi = (p: PolozkaFronty) => !moje.has(p[1]) && p[3]?.client_id !== ja;
-    cizi = {
-      celkem: fronta.queue_running.filter(jeCizi).length + cekajici.filter(jeCizi).length,
-      bezi: fronta.queue_running.some(jeCizi),
-    };
+    await prepocitejCizi(fronta);
     for (const u of ulohy) {
       const s = stav(u.promptId);
       if (skoncila(s.faze)) continue;
@@ -242,6 +297,29 @@ export async function synchronizuj() {
     probiha = false;
     naplanuj();
   }
+}
+
+async function prepocitejCizi(fronta: Awaited<ReturnType<typeof nactiFrontu>>) {
+  await obnovSkryte();
+  const moje = {
+    promptIds: new Set([...ulohy.map((u) => u.promptId), ...skryte]),
+    behIds: new Set([...ulohy.flatMap((u) => (u.behId ? [u.behId] : [])), ...skryte]),
+    clientId: clientId(),
+  };
+  let v = ciziUlohy(fronta, historie, moje);
+  const ted = new Set(v.ulohy.filter((u) => u.faze === "bezi" || u.faze === "ceka").map((u) => u.promptId));
+  const dobehla = [...ciziVeFronte].some((id) => !ted.has(id));
+  ciziVeFronte = ted;
+  if (dobehla || Date.now() - historieNactena > HISTORIE_MS) {
+    try {
+      historie = await nactiHistorii(HISTORIE_POLOZEK);
+      historieNactena = Date.now();
+      v = ciziUlohy(fronta, historie, moje);
+    } catch {
+    }
+  }
+  cizi = { celkem: v.celkem, bezi: v.bezi };
+  ciziSeznam = v.ulohy;
 }
 
 export const JE_ZVUK = /\.(mp3|wav|flac|ogg|m4a|opus)$/i;
@@ -289,7 +367,40 @@ async function dotahniBeh(u: Uloha) {
   try {
     prevezmiBeh(u.promptId, await nactiBeh(u.behId!));
   } catch (e) {
-    if (e instanceof ChybaSluzby && e.kod === 404) zmen(u.promptId, { faze: "chyba", chyba: KOD_ULOHA_NEZNAMA, konec: Date.now() });
+    if (e instanceof ChybaSluzby && e.kod === 404) await dohledejBehVComfy(u);
+  }
+}
+
+function behGrafu(extra: unknown): string | null {
+  const p = (extra as { pocketcomfy?: { beh?: unknown } } | undefined)?.pocketcomfy;
+  return typeof p?.beh === "string" ? p.beh : null;
+}
+
+async function dohledejBehVComfy(u: Uloha) {
+  try {
+    const fronta = await nactiFrontu();
+    if ([...fronta.queue_running, ...fronta.queue_pending].some((p) => behGrafu(p[3]) === u.behId)) {
+      zmen(u.promptId, { faze: "bezi", poradi: null });
+      return;
+    }
+    const historie = Object.values(await nactiHistorii(100))
+      .filter((h) => behGrafu(h.prompt?.[3]) === u.behId)
+      .toSorted((a, b) => b.prompt[0] - a.prompt[0]);
+    const posledni = historie[0];
+    if (!posledni) {
+      zmen(u.promptId, { faze: "chyba", chyba: KOD_ULOHA_NEZNAMA, konec: Date.now() });
+      return;
+    }
+    if (posledni.status?.status_str === "error") {
+      zmen(u.promptId, { faze: "chyba", chyba: KOD_ULOHA_SELHALA, konec: Date.now() });
+      return;
+    }
+    const vystupy: ObrazekVystupu[] = [];
+    for (const v of Object.values(posledni.outputs ?? {})) for (const o of v.images ?? []) if (o.type === "output") vystupy.push(o);
+    zmen(u.promptId, vystupy.length
+      ? { faze: "hotovo", procenta: 100, vystupy, konec: stav(u.promptId).konec ?? Date.now() }
+      : { faze: "chyba", chyba: KOD_ULOHA_NEZNAMA, konec: Date.now() });
+  } catch {
   }
 }
 

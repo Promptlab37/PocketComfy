@@ -2,9 +2,9 @@ import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clapperboard } from "lucide-react";
 import { Chyba, Posuvnik, Prepinac } from "../ui/prvky";
-import { PoleZadani, Pokrocile, Sekce, type CastiFormulare } from "../ui/formular";
+import { PoleZadani, Pokrocile, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import {
-  KrokBehu, PoleTextu, RadaFotek, SlotSouboru, VolbaVyctu, VyberZeSeznamu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, type Siroky, vyctyAZvolena,
+  KrokBehu, PoleTextu, RadaFotek, SlotSouboru, VolbaVyctu, VyberZeSeznamu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, type Siroky, vyctyAZvolena, podleRychlosti,
   type Soubor, type ZakladFormulare,
 } from "../ui/beh";
 import { VolbaSeedu } from "../ui/volby";
@@ -180,14 +180,12 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
           </Sekce>
         ) : null}
         <Sekce nazev={t("Rychlost a kvalita")}>
-          <VolbaVyctu
-            rychlost
-            hodnoty={vyctyAZvolena(popis.data, S, "model")}
-            zvolena={model}
-            popisky={MODELY}
+          <VyberModelu
+            popisek={t("Rychlost a kvalita")}
+            modely={podleRychlosti(vyctyAZvolena(popis.data, S, "model")).map((id) => ({ id, title: t(MODELY[id] ?? id), popis: POPIS_MODELU[id] ? t(POPIS_MODELU[id]) : undefined }))}
+            zvoleny={model}
             onChange={(h) => upravScenu({ model: h, kroky: KROKY_MODELU[h] ?? s("kroky", 7), dvaPruchodyVolba: -1 })}
           />
-          {POPIS_MODELU[model] ? <p className="text-xs text-low">{t(POPIS_MODELU[model])}</p> : null}
         </Sekce>
         {prvni ? (
           <>

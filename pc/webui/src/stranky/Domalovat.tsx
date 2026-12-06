@@ -5,7 +5,7 @@ import { odesliBeh } from "../api/beh";
 import { nahrajObrazek } from "../api/comfy";
 import { nactiLory } from "../api/server";
 import { useFormular } from "../stav/formular";
-import { Pokrocile, Sekce, type CastiFormulare } from "../ui/formular";
+import { Pokrocile, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { nahledVstupu, PoleFotky, useFotky } from "../ui/Fotky";
 import { EditorMasky } from "../ui/EditorMasky";
 import { BARVA_RAMECKU, rameckyMasky } from "../ui/odstraneni";
@@ -73,6 +73,42 @@ function podilFotky(f: Formular): number {
   const w = 1 + dil("VLEVO") + dil("VPRAVO");
   const h = 1 + dil("NAHORU") + dil("DOLU");
   return Math.floor(100 / (w * h) + 1e-9);
+}
+
+function NahledRozsireni({ adresa, f, rozmer }: { adresa: string; f: Formular; rozmer: { w: number; h: number } | null }) {
+  const dil = (s: Smer) => (f.smery.includes(s) ? (f.procenta[s] ?? PROCENT_VYCHOZI) / 100 : 0);
+  const l = dil("VLEVO"), r = dil("VPRAVO"), n = dil("NAHORU"), d = dil("DOLU");
+  if ((!l && !r && !n && !d) || !rozmer) return null;
+  const sirka = 1 + l + r;
+  const vyska = 1 + n + d;
+  const pruh = (styl: React.CSSProperties, popis: string, svisly: boolean) => (
+    <div
+      className="absolute flex items-center justify-center text-[11px] font-semibold text-hi"
+      style={{
+        ...styl,
+        backgroundImage: "repeating-linear-gradient(45deg, color-mix(in srgb, var(--barva-primarni) 28%, transparent) 0 6px, transparent 6px 12px)",
+      }}
+    >
+      <span className={"rounded-full bg-zavoj/75 px-2 py-0.5 " + (svisly ? "[writing-mode:vertical-rl]" : "")}>{popis}</span>
+    </div>
+  );
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-plocha1" aria-hidden>
+      {                                                                        }
+      <div className="relative max-h-full max-w-full border border-dashed border-primarni/70" style={{ aspectRatio: `${rozmer.w * sirka} / ${rozmer.h * vyska}`, height: "100%" }}>
+        <img
+          src={adresa}
+          alt=""
+          className="absolute"
+          style={{ left: `${(l / sirka) * 100}%`, top: `${(n / vyska) * 100}%`, width: `${(1 / sirka) * 100}%`, height: `${(1 / vyska) * 100}%` }}
+        />
+        {n ? pruh({ left: 0, right: 0, top: 0, height: `${(n / vyska) * 100}%` }, `+${Math.round(n * 100)} %`, false) : null}
+        {d ? pruh({ left: 0, right: 0, bottom: 0, height: `${(d / vyska) * 100}%` }, `+${Math.round(d * 100)} %`, false) : null}
+        {l ? pruh({ left: 0, top: `${(n / vyska) * 100}%`, bottom: `${(d / vyska) * 100}%`, width: `${(l / sirka) * 100}%` }, `+${Math.round(l * 100)} %`, true) : null}
+        {r ? pruh({ right: 0, top: `${(n / vyska) * 100}%`, bottom: `${(d / vyska) * 100}%`, width: `${(r / sirka) * 100}%` }, `+${Math.round(r * 100)} %`, true) : null}
+      </div>
+    </div>
+  );
 }
 
 function useRozmer(jmeno: string) {
@@ -256,7 +292,9 @@ export function FormularDomalovat({ ramec, podPolem }: { ramec: (c: CastiFormula
           chyba={odeslani.isError ? (odeslani.error as Error).message : ulozeniMasky.isError ? (ulozeniMasky.error as Error).message : fotky.chyba}
           odesila={odeslani.isPending}
           naFotce={
-            masku && f.fotka ? (
+            !masku && f.fotka ? (
+              <NahledRozsireni adresa={nahledVstupu(f.fotka, false)} f={f} rozmer={rozmer} />
+            ) : masku && f.fotka ? (
               <>
                 {f.maska && odstranit ? <RameckyOdstraneni maska={f.maska} /> : null}
                 {f.maska && !odstranit ? (
@@ -334,9 +372,9 @@ export function FormularDomalovat({ ramec, podPolem }: { ramec: (c: CastiFormula
           <Pokrocile souhrn={souhrnNastaveni}>
             <Sekce nazev={t("Čím domalovat")}>
               <p className="text-xs text-low">{t("Když se výsledek nepovede, zkus jiný model — každý kreslí jinak")}</p>
-              <VyberPilulek
-                moznosti={MODELY.map((m) => ({ id: m.id, nazev: m.nazev, title: t(m.popis) }))}
-                zvolena={f.model}
+              <VyberModelu
+                modely={MODELY.map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))}
+                zvoleny={f.model}
                 onChange={(m) => uprav({ model: m })}
               />
             </Sekce>

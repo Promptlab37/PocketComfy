@@ -85,8 +85,8 @@ class HttpSluzba(
                     val zmena = t.optJSONObject("params") ?: throw ChybaZadani("Chybí „params“ (pole GenParams k uložení).", "nastaveni")
                     odpovez(ex, 200, JSONObject().put("params", nastaveni.uloz(zmena)))
                 }
-                metoda == "POST" && cesta == "/beh" -> odpovez(ex, 202, behy.spust(telo(ex)).json())
-                metoda == "POST" && cesta == "/beh/nahled" -> odpovez(ex, 202, predkroky.spust("nahled", telo(ex)).json())
+                metoda == "POST" && cesta == "/beh" -> odpovez(ex, 202, behy.spust(teloSKlientem(ex)).json())
+                metoda == "POST" && cesta == "/beh/nahled" -> odpovez(ex, 202, predkroky.spust("nahled", teloSKlientem(ex)).json())
                 metoda == "GET" && cesta == "/predkroky" -> odpovez(ex, 200, predkroky.popis())
                 metoda == "GET" && cesta == "/predkroky/hlasy" -> odpovez(ex, 200, predkroky.hlasy())
 
@@ -102,7 +102,7 @@ class HttpSluzba(
                     odpovez(ex, 200, u.json())
                 }
                 metoda == "POST" && cesta.startsWith("/predkroky/") && cesta.count { it == '/' } == 2 ->
-                    odpovez(ex, 202, predkroky.spust(cesta.removePrefix("/predkroky/"), telo(ex)).json())
+                    odpovez(ex, 202, predkroky.spust(cesta.removePrefix("/predkroky/"), teloSKlientem(ex)).json())
                 metoda == "GET" && cesta == "/beh" ->
                     odpovez(ex, 200, JSONObject().put("behy", JSONArray(behy.seznam().map { it.json() })))
                 metoda == "GET" && cesta.startsWith("/beh/") && !cesta.endsWith("/zrusit") -> {
@@ -114,7 +114,7 @@ class HttpSluzba(
                         ?: return chyba(ex, 404, "Běh neexistuje.", "neni_beh")
                     odpovez(ex, 200, b.json())
                 }
-                metoda == "POST" && cesta == "/komfy/odeslat" -> odpovez(ex, 200, odeslat(telo(ex)))
+                metoda == "POST" && cesta == "/komfy/odeslat" -> odpovez(ex, 200, odeslat(telo(ex), klientZHlavicky(ex)))
                 metoda == "GET" && cesta == "/komfy/fronta" -> pruchozi(ex, "/queue")
                 metoda == "GET" && cesta.startsWith("/komfy/historie/") -> {
                     val id = cesta.removePrefix("/komfy/historie/")
@@ -154,12 +154,14 @@ class HttpSluzba(
 
         .put("claude", JSONObject().put("povolen", claude).put("vychozi", ClaudeVolba.vychozi))
 
-    private fun odeslat(telo: JSONObject): JSONObject {
+    private fun odeslat(telo: JSONObject, klient: String? = null): JSONObject {
         val most = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).")
         val graf = telo.optJSONObject("graf") ?: throw ChybaZadani("Chybí „graf“ (objekt uzlů pro ComfyUI).")
         if (graf.isEmpty) throw ChybaZadani("Graf je prázdný.")
-        val clientId = telo.optString("client_id").ifBlank { "pocketcomfy-core-server" }
-        val id = most.odeslat(graf, clientId, telo.optJSONObject("extra_data"))
+
+        val clientId = telo.optString("client_id").ifBlank { UlohaPocketcomfy.clientIdWebu() }
+        val extra = UlohaPocketcomfy.doplnOdeslani(telo.optJSONObject("extra_data"), klient ?: UlohaPocketcomfy.klient(clientId))
+        val id = most.odeslat(graf, clientId, extra)
         return JSONObject().put("prompt_id", id)
     }
 
@@ -206,6 +208,17 @@ class HttpSluzba(
         }
         val r = cz.promptlab.h3video.beh.KartyBehu.rozmerObrazku(p)
         return JSONObject().put("sirka", r?.first ?: JSONObject.NULL).put("vyska", r?.second ?: JSONObject.NULL)
+    }
+
+    private fun klientZHlavicky(ex: HttpExchange): String? =
+        UlohaPocketcomfy.klient(ex.requestHeaders.getFirst(UlohaPocketcomfy.HLAVICKA_KLIENTA))
+
+    private fun teloSKlientem(ex: HttpExchange): JSONObject {
+        val klient = klientZHlavicky(ex)
+        val t = telo(ex)
+        t.remove(UlohaPocketcomfy.KLIC_KLIENTA)
+        if (klient != null) t.put(UlohaPocketcomfy.KLIC_KLIENTA, klient)
+        return t
     }
 
     private fun telo(ex: HttpExchange): JSONObject {
