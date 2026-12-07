@@ -265,12 +265,12 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
                 </Akce>
               ) : null}
               {obrazek ? (
-                <Akce onClick={() => doDalsi("uprava")} title={t("Poslat obrázek do karty Úprava")} disabled={!!prace}>
+                <Akce onClick={() => doDalsi("uprava")} title={t("Upravit v kartě Obrázek")} disabled={!!prace}>
                   <Wand2 size={14} /> {prace === "uprava" ? t("Nahrávám…") : t("Upravit")}
                 </Akce>
               ) : null}
               {obrazek && u.druh !== "zvetsit" ? (
-                <Akce onClick={() => doDalsi("zvetsit")} title={t("Poslat obrázek do karty Zvětšit")} disabled={!!prace}>
+                <Akce onClick={() => doDalsi("zvetsit")} title={t("Zvětšit v kartě Vylepšit fotku")} disabled={!!prace}>
                   <Maximize2 size={14} /> {prace === "zvetsit" ? t("Nahrávám…") : t("Zvětšit")}
                 </Akce>
               ) : null}

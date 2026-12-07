@@ -92,6 +92,7 @@ export function PoleZadani({
   odesila,
   pod,
   volitelne,
+  bezTextu,
   tichyDuvod,
 }: {
   hodnota: string;
@@ -106,9 +107,10 @@ export function PoleZadani({
   odesila: boolean;
   pod?: ReactNode;
   volitelne?: boolean;
+  bezTextu?: boolean;
   tichyDuvod?: boolean;
 }) {
-  const prazdne = !volitelne && !hodnota.trim();
+  const prazdne = !volitelne && !bezTextu && !hodnota.trim();
   const comfy = useDuvodComfy();
   const duvod = comfy ?? duvodKarty ?? (prazdne ? t("Nejdřív napiš, co chceš vytvořit.") : null);
   const pole = useRef<HTMLTextAreaElement>(null);
@@ -118,7 +120,7 @@ export function PoleZadani({
   return (
     <div className="grid gap-3">
       <div className="pole-zadani">
-        <textarea
+        {bezTextu ? <div className="h-3" /> : <textarea
           ref={pole}
           value={hodnota}
           onChange={(e) => onChange(e.target.value)}
@@ -128,7 +130,7 @@ export function PoleZadani({
           aria-label={t("Zadání")}
           aria-describedby={duvodUTlacitka ? idDuvodu : undefined}
           className="bez-obrysu block max-h-[50vh] min-h-[8.5rem] w-full resize-none bg-transparent px-5 pb-3 pt-5 text-[17px] leading-[1.6] text-hi outline-none [field-sizing:content] placeholder:text-low sm:min-h-[9.5rem] sm:px-6 sm:text-[18px]"
-        />
+        />}
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3 px-3 pb-3 sm:pl-6">
           {prilohy ? <div className="min-w-0 flex-1 basis-48">{prilohy}</div> : null}
           {                                                                                                  }

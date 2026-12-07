@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Clapperboard } from "lucide-react";
 import { Chyba, Pilulka, Posuvnik } from "../ui/prvky";
-import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
+import { Pokrocile, PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
 import { KrokBehu, PoleTextu, SlotSouboru, VolbaVyctu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, type Siroky, vyctyAZvolena, type Soubor, type ZakladFormulare } from "../ui/beh";
 import { VolbaSeedu } from "../ui/volby";
 import { karta } from "../karty/karty";
@@ -157,7 +157,9 @@ export function FormularPohyb({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
             <PoleTextu popisek={t("Prostředí")} hodnota={f.prostredi} onChange={(prostredi) => uprav({ prostredi })} radku={2} />
           </>
         )}
-        <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
+        <Pokrocile souhrn={f.seedNahodny ? t("seed náhodný") : `seed ${f.seed}`}>
+          <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
+        </Pokrocile>
       </>
     ),
   });

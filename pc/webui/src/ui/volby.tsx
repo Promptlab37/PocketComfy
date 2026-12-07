@@ -20,7 +20,7 @@ export function VolbaSeedu({
   return (
     <div className="grid gap-2">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-mid">{t("Náhoda (seed)")}</span>
+        <span className="text-sm text-mid" title={t("Pevný seed pomáhá porovnávat varianty stejného zadání.")}>{t("Seed")}</span>
         <div className="flex gap-1.5">
           <Pilulka aktivni={nahodny} onClick={() => onChange({ seedNahodny: true })}>
             {t("Náhodný")}
@@ -30,9 +30,6 @@ export function VolbaSeedu({
           </Pilulka>
         </div>
       </div>
-      <p className="text-xs text-low">
-        {t("Náhodný = každý běh dopadne jinak. Pevné číslo = stejné zadání dá stejný výsledek, hodí se k drobným úpravám.")}
-      </p>
       {!nahodny ? (
         <div className="flex gap-2">
           <input

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { MOTIVY, nastavVzhled, useVzhled, type MotivAppky } from "../vzhled";
-import { karta, NABIZENE, SKUPINY, type IdKarty } from "../karty/karty";
-import { lzeSkryt, nastavViditelnost, useSkryteKarty, zobrazitVsechny } from "../karty/skryte";
+import { NASTROJE, SKUPINY } from "../karty/karty";
+import { lzeSkryt, lzeSkrytNastroj, nastavViditelnost, nastavViditelnostNastroje, useSkryteKarty, viditelneVolby, zobrazitVsechny } from "../karty/skryte";
 import { t } from "../i18n";
 
 const prechod = (m: MotivAppky) => (m.cta.length > 1 ? `linear-gradient(to bottom right, ${m.cta.join(", ")})` : m.cta[0]);
@@ -46,12 +46,12 @@ export function VolbaVzhledu() {
 
 export function KartyVAplikaci() {
   const skryte = useSkryteKarty();
-  const zobrazeno = NABIZENE.filter((k) => !skryte.has(k)).length;
+  const zobrazeno = NASTROJE.filter((n) => viditelneVolby(n, skryte).length).length;
   return (
     <section className="grid gap-4 border-t border-obrys pt-6">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-[15px] font-semibold text-hi">{t("Karty v aplikaci")}</h2>
-        <span className="text-sm text-mid">{t("Zobrazeno {n} z {celkem}", { n: zobrazeno, celkem: NABIZENE.length })}</span>
+        <span className="text-sm text-mid">{t("Zobrazeno {n} z {celkem}", { n: zobrazeno, celkem: NASTROJE.length })}</span>
         {skryte.size ? (
           <button type="button" onClick={zobrazitVsechny} className="ml-auto text-[13px] font-semibold text-akcent hover:text-hi">
             {t("Zobrazit všechny")}
@@ -64,9 +64,29 @@ export function KartyVAplikaci() {
         {SKUPINY.map((s) => (
           <div key={s.id} className="karta grid content-start gap-1 px-3.5 py-3">
             <div className="nadpis-sekce px-1 pb-1">{t(s.title)}</div>
-            {s.karty.map((id) => (
-              <RadekKarty key={id} id={id} skryta={skryte.has(id)} jdeZmenit={skryte.has(id) || lzeSkryt(id, skryte)} />
-            ))}
+            {s.nastroje.map((n) => {
+              const skryta = !viditelneVolby(n, skryte).length;
+              return (
+                <div key={n.id}>
+                  <RadekKarty nazev={t(n.title)} skryta={skryta} jdeZmenit={skryta || lzeSkrytNastroj(n, skryte)} onZmena={() => nastavViditelnostNastroje(n, skryta)} />
+                  {                                                                         }
+                  {n.karty.length > 1 && !skryta ? (
+                    <div className="pl-8">
+                      {n.karty.map((id, i) => (
+                        <RadekKarty
+                          key={id}
+                          mensi
+                          nazev={t(n.volby[i])}
+                          skryta={skryte.has(id)}
+                          jdeZmenit={skryte.has(id) || lzeSkryt(id, skryte)}
+                          onZmena={() => nastavViditelnost(id, skryte.has(id))}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>
@@ -74,17 +94,16 @@ export function KartyVAplikaci() {
   );
 }
 
-function RadekKarty({ id, skryta, jdeZmenit }: { id: IdKarty; skryta: boolean; jdeZmenit: boolean }) {
-  const k = karta(id);
+function RadekKarty({ nazev, skryta, jdeZmenit, onZmena, mensi }: { nazev: string; skryta: boolean; jdeZmenit: boolean; onZmena: () => void; mensi?: boolean }) {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={!skryta}
-      aria-label={t("Zobrazit v nabídce: {nazev}", { nazev: t(k.title) })}
+      aria-label={t("Zobrazit v nabídce: {nazev}", { nazev })}
       disabled={!jdeZmenit}
       title={jdeZmenit ? undefined : t("Poslední kartu skrýt nejde")}
-      onClick={() => nastavViditelnost(id, skryta)}
+      onClick={onZmena}
       className="flex items-center gap-3 rounded-[10px] px-1 py-1.5 text-left transition-colors hover:bg-plocha3/60 disabled:cursor-not-allowed"
     >
       <span
@@ -97,7 +116,7 @@ function RadekKarty({ id, skryta, jdeZmenit }: { id: IdKarty; skryta: boolean; j
       >
         {skryta ? null : <Check size={14} strokeWidth={3} />}
       </span>
-      <span className={`text-[15px] ${skryta ? "text-mid" : "text-hi"}`}>{t(k.title)}</span>
+      <span className={`${mensi ? "text-[13px]" : "text-[15px]"} ${skryta ? "text-mid" : "text-hi"}`}>{nazev}</span>
     </button>
   );
 }

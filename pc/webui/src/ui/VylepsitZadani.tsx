@@ -98,7 +98,7 @@ export function VylepsitZadani(p: Vlastnosti) {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-obrys bg-plocha1 px-4 py-2.5">
           <Nadpis
             nazev={t("Vylepšit zadání")}
-            veta={t("Přeložit: hned přeloží do angličtiny přímo v poli. Automaticky: při generování zadání přeloží a doplní podrobnosti (v poli se nezmění).")}
+            veta={t("Přeloží zadání a doplní podrobnosti až při generování.")}
           />
           <span className="flex shrink-0 flex-wrap items-center gap-2">
             {(p.puvodni ?? null) !== null && p.onVratit ? <TlacitkoVratit onClick={p.onVratit} vypnuto={p.jenPrelozit?.pracuje} /> : null}
@@ -138,7 +138,7 @@ export function VylepsitZadani(p: Vlastnosti) {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-obrys bg-plocha1 px-4 py-2.5">
           <Nadpis
             nazev={t("Přeložit do angličtiny")}
-            veta={p.vice ? t("Model rozumí nejlépe anglicky. Tlačítko přeloží všechna pole přímo v nich.") : t("Model rozumí nejlépe anglicky. Tlačítko přeloží zadání přímo v poli.")}
+            veta={t("Model rozumí nejlépe anglicky.")}
           />
           <span className="flex shrink-0 items-center gap-2">
             {p.puvodni !== null ? <TlacitkoVratit onClick={p.onVratit} vypnuto={p.preklad.pracuje} /> : null}
@@ -165,7 +165,7 @@ export function VylepsitZadani(p: Vlastnosti) {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-obrys bg-plocha1 px-4 py-2.5">
         <Nadpis
           nazev={t("Vylepšit zadání")}
-          veta={nejde && p.nedostupne ? p.nedostupne : (p.veta ?? (p.jenPrelozit ? t("Přeložit: jen do angličtiny. Vylepšit: přeloží a doplní podrobnosti. Výsledek uvidíš přímo v poli.") : t("Přeloží zadání do angličtiny a doplní podrobnosti. Výsledek uvidíš přímo v poli.")))}
+          veta={nejde && p.nedostupne ? p.nedostupne : (p.veta ?? t("Přeloží zadání a doplní podrobnosti."))}
         />
         <span className="flex shrink-0 flex-wrap items-center gap-2">
           {p.jenPrelozit ? <JenPrelozit p={p.jenPrelozit} vypnuto={p.pracuje} /> : null}

@@ -128,7 +128,7 @@ function rady(f: Formular, motor: Motor, vylepsuje: boolean): string[] {
       ? t("Mazání věcí z obrázku tenhle model spolehlivě neumí — je to jeho ") + t("nejslabší úloha. Zkus místo mazání popsat, co má být na tom místě místo toho.")
       : null,
     predlohy ? t("Obě předlohy jdou do modelu naráz: první je scéna, druhá vkládaná osoba. ") + t("U dvou lidí drž rozlišení kolem 1 MP, výš se podoba rozpadá.") : null,
-    f.megapixels > 1.2 ? t("Nad zhruba 1 MP se u tohohle modelu začíná obsah zdvojovat. ") + t("Radši uprav v menším a zvětši potom v kartě All in One.") : null,
+    f.megapixels > 1.2 ? t("Nad zhruba 1 MP se u tohohle modelu začíná obsah zdvojovat. ") + t("Radši uprav v menším a zvětši potom v kartě Vylepšit fotku.") : null,
   ].filter((x): x is string => !!x);
 }
 
@@ -295,7 +295,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
     ),
     nastaveni: (
       <>
-        <Sekce nazev={t("Čím upravit")}>
+        <Sekce nazev={t("Model")}>
           <VyberModelu modely={MOTORY.map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))} zvoleny={motor.id} onChange={(m) => uprav({ motor: m })} />
         </Sekce>
 
@@ -323,12 +323,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
           <>
             <Sekce nazev={t("Volby modelu")}>
               <Prepinac zapnuto={f.qwen21Detailer} onChange={(qwen21Detailer) => uprav({ qwen21Detailer })} popisek={t("Víc drobných detailů")} />
-              <Posuvnik popisek={t("Počet kroků")} hodnota={f.qwen21Steps} min={10} max={50} krok={1} onChange={(qwen21Steps) => uprav({ qwen21Steps })} />
-              <p className="text-xs text-low">{t("Víc kroků = víc detailu, ale déle to trvá. Běžně stačí 25, nejvíc detailu dá 40–50.")}</p>
-              <span className="text-sm text-mid">{t("Velikost předloh")}</span>
-              <VyberPilulek moznosti={ROZLISENI.map((r) => ({ id: r.id, nazev: t(r.nazev) }))} zvolena={f.qwen21Resolution} onChange={(qwen21Resolution) => uprav({ qwen21Resolution })} />
               <Prepinac zapnuto={f.qwen21Transparent} onChange={(qwen21Transparent) => uprav({ qwen21Transparent })} popisek={t("Průhledné pozadí")} />
-              <p className="text-xs text-low">{t("Zapnutím získáš průhledné pozadí ve výsledném PNG.")}</p>
             </Sekce>
           </>
         ) : null}
@@ -344,10 +339,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
           <Pokrocile
             souhrn={
               motor.id === "QWEN21"
-                ? t("paměť fotek: {kam} · {presnost}", {
-                    kam: t(CACHE_KAM.find((c) => c.id === f.qwen21CacheDevice)?.nazev ?? CACHE_KAM[0].nazev),
-                    presnost: t(CACHE_PRESNOST.find((c) => c.id === f.qwen21CachePrecision)?.nazev ?? CACHE_PRESNOST[0].nazev),
-                  })
+                ? tn(f.qwen21Steps, "{n} krok", "{n} kroky", "{n} kroků")
                 : motor.id === "FLUX3"
                   ? t("rozměry podle předlohy")
                   : `${stitekPomeru(f.aspect)} · ${mp} MP`
@@ -366,6 +358,11 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
                 <p className="text-xs text-low">{t("Nad 1 MP se u dvou lidí začíná rozpadat podoba.")}</p>
               </Sekce>
             ) : (
+              <>
+              <Posuvnik popisek={t("Počet kroků")} hodnota={f.qwen21Steps} min={10} max={50} krok={1} onChange={(qwen21Steps) => uprav({ qwen21Steps })} />
+              <Sekce nazev={t("Velikost předloh")}>
+                <VyberPilulek moznosti={ROZLISENI.map((r) => ({ id: r.id, nazev: t(r.nazev) }))} zvolena={f.qwen21Resolution} onChange={(qwen21Resolution) => uprav({ qwen21Resolution })} />
+              </Sekce>
               <Sekce nazev={t("Paměť pro fotky")}>
                 <p className="text-xs text-low">{t("Model si vložené fotky zpracuje jednou a pamatuje si je po celou úpravu. Když si nejsi jistý, nech Automaticky.")}</p>
                 <span className="text-sm text-mid">{t("Kde si je pamatovat")}</span>
@@ -377,6 +374,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
                   onChange={(qwen21CachePrecision) => uprav({ qwen21CachePrecision })}
                 />
               </Sekce>
+              </>
             )}
           </Pokrocile>
         ) : null}

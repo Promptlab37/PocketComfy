@@ -57,11 +57,11 @@ val SLOVNIK_A: Map<String, String> = mapOf(
     "Rozlišení %s je o %d %% víc bodů než " +
         "plátno modelu (%s). Generovat se to dá, jen to trvá " +
         "déle a detaily bývají měkčí – ostřejší HD spíš vyjde z nativu a zvětšení " +
-        "v kartě All in One." to
+        "v kartě Upravit video." to
         "Resolution %s has %d %% more pixels than " +
         "the model's canvas (%s). It can be generated, it just takes " +
         "longer and details tend to be softer – sharper HD usually comes from native plus upscaling " +
-        "in the All in One card.",
+        "in the Edit video card.",
 
     "Oprava staré fotky" to "Old photo restoration",
 

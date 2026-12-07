@@ -205,31 +205,12 @@ fun ImageEditSection(vm: MainViewModel) {
     }
 
     if (scene.motor == EditMotor.QWEN21) SectionCard(
-        title = t("Qwen Image 2.1"),
-        subtitle = t("Nativní 2K, více předloh a průhledné RGBA")
+        title = t("Průhlednost"),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            LabeledSlider(
-                label = t("Počet kroků"),
-                value = t("%d kroků").format(scene.qwen21Steps),
-                position = scene.qwen21Steps.toFloat(),
-                range = 10f..50f,
-                onChange = { vm.setEditQwen21Steps(it.roundToInt()) },
-                note = t("Oficiální workflow začíná na 25. Pro maximum detailu použij 40–50."),
-            )
-            Column {
-                Text(t("Velikost referencí"), style = MaterialTheme.typography.labelMedium, color = TextLow)
-                Spacer(Modifier.height(8.dp))
-                PillRow(
-                    items = Qwen21Resolution.entries.toList(),
-                    selected = scene.qwen21Resolution,
-                    label = { it.label },
-                    onSelect = { vm.setEditQwen21Resolution(it) },
-                )
-            }
             EditToggleRow(
                 t("Průhledné pozadí (RGBA)"),
-                t("Přidá do zadání výslovný pokyn k alfa kanálu. Výsledek zůstane PNG."),
+                "",
                 scene.qwen21Transparent,
             ) { vm.setEditQwen21Transparent(it) }
         }
@@ -257,10 +238,10 @@ fun ImageEditSection(vm: MainViewModel) {
     }
 
     if (scene.motor != EditMotor.H3IMAGE && scene.motor != EditMotor.SENSENOVA && scene.motor != EditMotor.MING) SkladaciSekce(
-        title = t("Nastavení"),
+        title = t("Pokročilé"),
 
         souhrn = if (scene.motor == EditMotor.QWEN21) {
-            t("cache %s · %s").format(scene.qwen21CacheDevice.label, scene.qwen21CachePrecision.label)
+            t("%d kroků").format(scene.qwen21Steps)
         } else if (scene.motor == EditMotor.FLUX3) {
             t("rozměry podle předlohy")
         } else scene.resolution.label,
@@ -299,6 +280,29 @@ fun ImageEditSection(vm: MainViewModel) {
                     onChange = { vm.setEditMegapixels((it * 10).roundToInt() / 10f) },
                     note = t("Nad 1 MP se u dvou lidí začíná rozpadat podoba."),
                 )
+            }
+        }
+
+        if (scene.motor == EditMotor.QWEN21) SectionCard(title = t("Výpočet")) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                LabeledSlider(
+                    label = t("Počet kroků"),
+                    value = t("%d kroků").format(scene.qwen21Steps),
+                    position = scene.qwen21Steps.toFloat(),
+                    range = 10f..50f,
+                    onChange = { vm.setEditQwen21Steps(it.roundToInt()) },
+                    note = t("Oficiální workflow začíná na 25. Pro maximum detailu použij 40–50."),
+                )
+                Column {
+                    Text(t("Velikost referencí"), style = MaterialTheme.typography.labelMedium, color = TextLow)
+                    Spacer(Modifier.height(8.dp))
+                    PillRow(
+                        items = Qwen21Resolution.entries.toList(),
+                        selected = scene.qwen21Resolution,
+                        label = { it.label },
+                        onSelect = { vm.setEditQwen21Resolution(it) },
+                    )
+                }
             }
         }
 

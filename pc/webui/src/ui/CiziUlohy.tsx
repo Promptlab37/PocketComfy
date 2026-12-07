@@ -87,10 +87,10 @@ function AkceCiziUlohy({ vystup }: { vystup: ObrazekVystupu }) {
     <div className="flex flex-wrap items-center gap-2 px-4 pb-3" data-akce-cizi>
       {obrazek ? (
         <>
-          <button type="button" className={tl} disabled={!!prace} title={t("Poslat obrázek do karty Úprava")} onClick={() => void akce("uprava", () => doKarty(vystup, "uprava"), kartaPodleId("EDIT").cesta)}>
+          <button type="button" className={tl} disabled={!!prace} title={t("Upravit v kartě Obrázek")} onClick={() => void akce("uprava", () => doKarty(vystup, "uprava"), kartaPodleId("EDIT").cesta)}>
             <Wand2 size={14} /> {prace === "uprava" ? t("Nahrávám…") : t("Upravit")}
           </button>
-          <button type="button" className={tl} disabled={!!prace} title={t("Poslat obrázek do karty Zvětšit")} onClick={() => void akce("zvetsit", () => doKarty(vystup, "zvetsit"), kartaPodleId("UPSCALE").cesta)}>
+          <button type="button" className={tl} disabled={!!prace} title={t("Zvětšit v kartě Vylepšit fotku")} onClick={() => void akce("zvetsit", () => doKarty(vystup, "zvetsit"), kartaPodleId("UPSCALE").cesta)}>
             <Maximize2 size={14} /> {prace === "zvetsit" ? t("Nahrávám…") : t("Zvětšit")}
           </button>
           <button type="button" className={tl} disabled={!!prace} title={t("Nahrát obrázek jako fotku postavy do karty Video")} onClick={() => void akce("video", () => doVideaJakoPostava(vystup), kartaPodleId("THREESTEP").cesta)}>

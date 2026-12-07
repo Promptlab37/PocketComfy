@@ -127,7 +127,7 @@ object ServerAudit {
             return@buildString
         }
         if (!r.aioOk) {
-            append(t("Chybí balík ComfyUI-ALLinONE-MinimaxH3 — bez něj nejedou karty All in One a Dialogy.")).append('\n')
+            append(t("Chybí balík ComfyUI-ALLinONE-MinimaxH3 — bez něj nejedou karty Video a Dialogy.")).append('\n')
             append("  https://github.com/LeonQ8/ComfyUI-ALLinONE-MinimaxH3\n\n")
         }
         if (r.missingNodes.isNotEmpty()) {

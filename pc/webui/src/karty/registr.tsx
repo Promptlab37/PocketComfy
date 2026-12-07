@@ -17,7 +17,6 @@ import { FormularPohyb } from "../stranky/Pohyb";
 import { FormularUpravitVideo } from "../stranky/UpravitVideo";
 import { FormularVylepsitVideo } from "../stranky/VylepsitVideo";
 import { FormularChat } from "../stranky/Chat";
-import { FormularProjekt } from "../stranky/Projekt";
 import { FormularDialogy } from "../stranky/Dialogy";
 import { FormularFilmStoryboard } from "../stranky/FilmStoryboard";
 import { FormularObrazkovyScenar } from "../stranky/ObrazkovyScenar";
@@ -47,7 +46,6 @@ export const FORMULARE: Partial<Record<IdKarty, ComponentType<VlastnostiFormular
   UPRAVA_VIDEA: FormularUpravitVideo,
   VYLEPSENI_VIDEA: FormularVylepsitVideo,
   CHAT: FormularChat,
-  PROJEKT: FormularProjekt,
   TALK: FormularDialogy,
   SBFILM: FormularFilmStoryboard,
   SCENAR: FormularObrazkovyScenar,

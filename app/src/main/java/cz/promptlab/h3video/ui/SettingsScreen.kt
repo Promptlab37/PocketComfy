@@ -45,6 +45,7 @@ import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cz.promptlab.h3video.data.volba
 import cz.promptlab.h3video.AuditState
 import cz.promptlab.h3video.MainViewModel
 import cz.promptlab.h3video.UpdateState
@@ -821,10 +822,11 @@ private fun KartyVAplikaci(vm: MainViewModel) {
     val stav by vm.stavVoleb.collectAsStateWithLifecycle()
     val kontroluje by vm.kontrolaVoleb.collectAsStateWithLifecycle()
     val chyba by vm.kontrolaVolebChyba.collectAsStateWithLifecycle()
-    val vsechny = cz.promptlab.h3video.data.NABIZENE_KARTY
     SkladaciSekce(
         title = t("Karty v aplikaci"),
-        souhrn = t("Zobrazeno %d z %d").format(vsechny.count { it !in ucinne }, vsechny.size),
+        souhrn = cz.promptlab.h3video.data.Nastroj.entries.let { k ->
+            t("Zobrazeno %d z %d").format(k.count { it.viditelne(ucinne).isNotEmpty() }, k.size)
+        },
         klic = "nastaveni-karty",
     ) {
 
@@ -837,8 +839,17 @@ private fun KartyVAplikaci(vm: MainViewModel) {
         cz.promptlab.h3video.data.Skupina.entries.forEach { sk ->
             SectionCard(title = sk.title) {
                 Column {
-                    sk.karty.forEach { karta ->
-                        RadekKarty(vm, karta, skryteKarty, skryteVolby, ucinne, stav)
+                    sk.nastroje.forEach { n ->
+
+                        if (n.karty.size > 1) Text(
+                            n.title,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TextMid,
+                            modifier = Modifier.padding(start = 4.dp, top = 10.dp),
+                        )
+                        n.karty.forEach { karta ->
+                            RadekKarty(vm, karta, skryteKarty, skryteVolby, ucinne, stav)
+                        }
                     }
                 }
             }
@@ -907,7 +918,7 @@ private fun RadekKarty(
         )
         Column(Modifier.weight(1f)) {
             Text(
-                karta.title,
+                karta.volba,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (karta in ucinne) TextMid else TextHi,
             )

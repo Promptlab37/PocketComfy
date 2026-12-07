@@ -4,7 +4,6 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { Boxes, LayoutGrid, Loader2, Settings, Smartphone, Sparkles } from "lucide-react";
 import { nactiStavServeru, type StavServeru } from "../api/server";
 import { cestaUlohy, pocetBezicich, useUlohy } from "../stav/ulohy";
-import { useHlidacProjektu } from "../stav/projekty";
 import { SpustitComfy } from "./Sluzby";
 import { RadekCiziUlohy } from "./CiziUlohy";
 import { JAZYKY, nastavJazyk, t, tk, tn, useJazyk } from "../i18n";
@@ -120,7 +119,6 @@ function CiziVHlavicce() {
 export function Hlavicka() {
   const status = useQuery({ queryKey: ["stav-serveru"], queryFn: nactiStavServeru, refetchInterval: 10_000, retry: 1 });
   const ulohy = useUlohy();
-  useHlidacProjektu(ulohy);
   const bezi = pocetBezicich(ulohy);
   const navigace = useNavigate();
   const cesta = useLocation().pathname;

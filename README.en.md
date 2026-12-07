@@ -20,14 +20,14 @@ home: your graphics card does the work, the phone and the browser are just the c
 
 <br>
 
-<img src="docs/screenshoty/en-01-allinone.png" width="24%" alt="All in One card">&nbsp;
+<img src="docs/screenshoty/en-01-allinone.png" width="24%" alt="Video card">&nbsp;
 <img src="docs/screenshoty/en-02-image.png" width="24%" alt="Image card">&nbsp;
-<img src="docs/screenshoty/en-03-outpaint.png" width="24%" alt="Inpaint → Extend the image">&nbsp;
+<img src="docs/screenshoty/en-03-outpaint.png" width="24%" alt="Retouch → Extend the image">&nbsp;
 <img src="docs/screenshoty/en-04-server-check.png" width="24%" alt="Server check">
 
 <br>
 
-<img src="docs/screenshoty/en-web-01.png" width="49%" alt="Web on the PC: New image with a finished result">&nbsp;
+<img src="docs/screenshoty/en-web-01.png" width="49%" alt="Web on the PC: Image with a finished result">&nbsp;
 <img src="docs/screenshoty/en-web-02.png" width="49%" alt="Web on the PC in the Aurora theme">
 
 </div>
@@ -52,7 +52,7 @@ and no pre-installed Python are needed.
    The address for the app is in the web under **Settings** (Copy button). The app asks for it on first start; paste
    it and tap **Test connection**.
 3. **First image and video.** The **Image** card: type a few words and tap **Generate image**. Video is made by the
-   **All in One** card. The app and the web download missing models by themselves the first time you use a card (or
+   **Video** card. The app and the web download missing models by themselves the first time you use a card (or
    download them in advance on the Models page, which also shows their size and licence).
 
 **Claude is optional** and off by default: without it, storyboards and prompts are written by a local model on your
@@ -131,38 +131,27 @@ directly to any ComfyUI started with `--listen 0.0.0.0`. Away from home, use [Ta
 
 ## 🃏 Cards
 
-Cards are grouped into **Video · Image · Audio · 3D**, plus a **Project** board for planning a film shot by shot and
-a **Chat** card. The app and the web interface have the same cards.
+Thirteen cards grouped into **Video · Image · Audio · 3D · Chat**. The app and the web interface have the same cards.
 
 **Video**
 
-| Card | Models | What it does |
-|---|---|---|
-| **All in One** | MiniMax H3 | video from text, an image, references or keyframes; video extension; character sheet |
-| **Dialogue** | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | characters from photos speak your lines |
-| **Long video** | MiniMax H3 | up to six connected segments at once, each with its own prompt |
-| **Long MiniMax** | MiniMax H3 | one scene shot by shot, each continuing from the previous latent |
-| **Film from storyboard** | MiniMax H3 + SbReader / SbWriter | one continuous video from a storyboard, length from the panels; or shots planned from a short plot |
-| **Picture script** | MiniMax H3 | scenes from pictures or text in sequence, with characters and lines |
-| **Scene blocking** | MiniMax H3 | place characters and the camera, the video follows them |
-| **Quick video** | MiniMax H3 + 3-step LoRA | three low-res steps, latent upscale, two refinement steps |
-| **Character motion** | Wan-Dancer / Wan-Animate 2 | a character from a photo dances to music or repeats motion from a video |
-| **Edit video** | MiniMax H3 · SCAIL-2 · Wan 2.2 | repaint an object, swap a character, follow a pose or edit a video by instruction |
-| **Enhance video** | SeedVR2 / RTX Video SR · FILM | upscale a video or make it smoother (frame interpolation) |
+| Card | Options | Models | What it does |
+|---|---|---|---|
+| **Video** | All options · Quick draft · Continuous shots | MiniMax H3 | video from text, an image, references or keyframes; extension; a longer scene shot by shot |
+| **Dialogue** | | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | characters from photos speak your lines |
+| **Film** | From a storyboard · From scenes · Draw storyboard | MiniMax H3 + SbReader / SbWriter | a film from a storyboard, a short plot, or scenes with characters and lines |
+| **Scene blocking** | | MiniMax H3 | place characters and the camera, the video follows them |
+| **Character motion** | | Wan-Dancer / Wan-Animate 2 | a character from a photo dances to music or repeats motion from a video |
+| **Edit video** | Change content · Improve quality | MiniMax H3 · SCAIL-2 · Wan 2.2 · SeedVR2 / RTX Video SR · FILM | repaint an object, swap a character, edit by instruction; upscale or smooth a video |
 
 **Image**
 
-| Card | Models | What it does |
-|---|---|---|
-| **Image** | Qwen Image 2.1, FLUX 3 Klein, FLUX.2 Klein 9B, ERNIE Image Turbo, SenseNova U1.6, Ming-Image 0.2, MiniMax H3 Image | a new image from text |
-| **H3 Image** | MiniMax H3 Image | image from text, edit from photos, or a storyboard |
-| **Storyboard 3×3** | MiniMax H3 Image | nine shots of a plot as one storyboard |
-| **Image edit** | Qwen Image 2.1, FLUX.2 Klein, FLUX 3 Klein, MiniMax H3 Image, SenseNova U1.6, Ming-Image 0.2 | "give her a red jacket", the face stays |
-| **Inpaint** | Flux Fill, FLUX.2 Klein, Qwen Image 2.1 | repaints only the area you scribble over; or extends the image in any direction |
-| **Camera angle** | Qwen Image Edit 2511 + Multiple Angles LoRA | the same subject from another viewpoint, no typing |
-| **Photo restore** | Qwen Image 2.1 | an old or damaged photo like new, including colourisation |
-| **Face swap** | Qwen Image 2.1 + BFS, or Flux Fill + ACE++ | scribble over a face, pick a new one (only with the consent of the people shown) |
-| **Upscale photo** | SeedVR2 · DLSS 5 · Kandinsky ImageSR 2.0 · smart upscale · realistic photo | tiled upscaling, sharpening, or grain and depth like a real photo |
+| Card | Options | Models | What it does |
+|---|---|---|---|
+| **Image** | From text · With a photo | Qwen Image 2.1, FLUX 3 Klein, FLUX.2 Klein 9B, ERNIE Image Turbo, SenseNova U1.6, Ming-Image 0.2, MiniMax H3 Image | a new image from text; add a photo to edit it or to base a new image on it |
+| **Retouch** | Inpaint and extend · Swap the face | Flux Fill, FLUX.2 Klein, Qwen Image 2.1, BFS, ACE++ | repaints the area you scribble over, extends the image, swaps a face (only with the consent of the people shown) |
+| **Camera angle** | | Qwen Image Edit 2511 + Multiple Angles LoRA | the same subject from another viewpoint, no typing |
+| **Enhance photo** | Upscale · Restore an old photo | SeedVR2 · DLSS 5 · Kandinsky ImageSR 2.0 · Qwen Image 2.1 | upscaling and sharpening; repair of an old or damaged photo |
 
 **Audio, 3D and Chat**
 

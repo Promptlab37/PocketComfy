@@ -1396,8 +1396,8 @@ object Slovnik {
         "Napiš, co se má na fotce změnit." to "Write what should change in the photo.",
         "Nad zhruba 1 MP se u tohohle modelu začíná obsah zdvojovat. " to
             "Above roughly 1 MP this model starts duplicating content. ",
-        "Radši uprav v menším a zvětši potom v kartě All in One." to
-            "Better to edit smaller and upscale afterwards on the All in One card.",
+        "Radši uprav v menším a zvětši potom v kartě Vylepšit fotku." to
+            "Better to edit smaller and upscale afterwards in Enhance photo.",
         "U dvou lidí drž rozlišení kolem 1 MP, výš se podoba rozpadá." to
             "With two people keep the resolution around 1 MP; higher and the likeness breaks.",
         "S nízkým viděním předlohy podoba lidí ujíždí — pro věrné obličeje " to

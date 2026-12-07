@@ -784,8 +784,8 @@ export function Galerie() {
               const sada = d.polozky.length > 1;
               const oznaceno = d.polozky.every((x) => oznacene.has(klicSouboru(x.soubor)));
               return (
+                <div key={`${d.klic}:${comfyDole ? "dole" : "bezi"}`} className="group/dl relative">
                 <button
-                  key={`${d.klic}:${comfyDole ? "dole" : "bezi"}`}
                   type="button"
                   aria-label={
                     sada
@@ -799,7 +799,7 @@ export function Galerie() {
                             : t("Obrázek {soubor}", { soubor: p.soubor.filename })
                   }
                   onClick={() => (vyber ? prepniDlazdici(d) : otevri(d))}
-                  className={`group relative overflow-hidden rounded-xl bg-plocha1 text-left ${vyber && oznaceno ? "ring-2 ring-primarni ring-offset-2 ring-offset-pozadi" : ""}`}
+                  className={`group relative block w-full overflow-hidden rounded-xl bg-plocha1 text-left ${vyber && oznaceno ? "ring-2 ring-primarni ring-offset-2 ring-offset-pozadi" : ""}`}
                   title={p.zadani ?? p.soubor.filename}
                 >
                   {vyber ? (
@@ -852,6 +852,20 @@ export function Galerie() {
                     {popisDlazdice(p)}
                   </div>
                 </button>
+                {                                                                                                  }
+                {lzeMazat && !vyber ? (
+                  <button
+                    type="button"
+                    onClick={() => void smaz(d.polozky)}
+                    title={`${sada ? t("Smazat celou sadu ({n})", { n: d.polozky.length }) : t("Smazat")}
+${t(TEXT_MAZANI)}`}
+                    aria-label={sada ? t("Smazat celou sadu ({n})", { n: d.polozky.length }) : t("Smazat")}
+                    className="absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-zavoj/70 text-na-zavoji opacity-0 transition-opacity hover:bg-chyba hover:text-white focus-visible:opacity-100 group-hover/dl:opacity-100 [@media(hover:none)]:opacity-100"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                ) : null}
+                </div>
               );
             })}
           </div>

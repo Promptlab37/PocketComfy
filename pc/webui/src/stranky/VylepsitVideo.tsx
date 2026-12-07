@@ -13,10 +13,9 @@ const OBNOVA_MAX_S = 15;
 interface Formular extends ZakladFormulare {
   scena: Record<string, unknown>;
   video: Soubor | null;
-  poznamka: string;
 }
 
-const VYCHOZI: Formular = { ...ZAKLAD, scena: {}, video: null, poznamka: "" };
+const VYCHOZI: Formular = { ...ZAKLAD, scena: {}, video: null };
 const REZIMY: Record<string, string> = { ZVETSIT: tk("Zvětšit"), ZPLYNULIT: tk("Zplynulit"), OBNOVIT: tk("Obnovit detaily") };
 const ZVETSOVACE: Record<string, string> = { SEEDVR2: tk("Dokreslit detaily (pomalé)"), RTX: tk("Jen zaostřit (rychlé)") };
 const NASOBKY = [2, 3, 4];
@@ -51,7 +50,7 @@ export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFor
         },
         vstupy: rezim === "ZVETSIT" ? { video: f.video.jmeno } : { interpVideo: f.video.jmeno },
       },
-      info: { zadani: f.poznamka.trim() || f.video.nazev, nazev: `${titul} · ${t(REZIMY[rezim] ?? rezim)}`, pomer: m ? `${m.sirka}×${m.vyska}` : "", sekundy: Math.round(m?.sekund ?? 0), cesta: karta("VYLEPSENI_VIDEA").cesta },
+      info: { zadani: f.video.nazev, nazev: `${titul} · ${t(REZIMY[rezim] ?? rezim)}`, pomer: m ? `${m.sirka}×${m.vyska}` : "", sekundy: Math.round(m?.sekund ?? 0), cesta: karta("VYLEPSENI_VIDEA").cesta },
     });
   };
 
@@ -59,16 +58,16 @@ export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFor
     souhrn: [titul, t(REZIMY[rezim] ?? rezim), f.video?.nazev ?? null].filter(Boolean).join(" · "),
     pole: (
       <PoleZadani
-        hodnota={f.poznamka}
-        onChange={(v) => uprav({ poznamka: v })}
+        bezTextu
+        hodnota=""
+        onChange={() => undefined}
         onOdeslat={odesli}
-        placeholder={t("Poznámka k úloze (nepovinné)")}
+        placeholder=""
         popisek={t("Vylepšit video")}
         ikona={<Sparkles size={18} />}
         duvod={duvod}
         chyba={odeslani.isError ? (odeslani.error as Error).message : null}
         odesila={odeslani.isPending}
-        volitelne
         prilohy={<SlotSouboru druh="video" popisek={t("Video")} hodnota={f.video} onChange={(video) => uprav({ video })} />}
         pod={
           <>

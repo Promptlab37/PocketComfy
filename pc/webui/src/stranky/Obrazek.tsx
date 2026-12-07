@@ -1,14 +1,17 @@
 import { useMemo, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
+import { useNavigate } from "react-router";
 import { nactiNabidkuObrazku, TEXT_SERVER_NEODPOVIDA } from "../api/jadro";
 import { aspektJadra, odesliBeh, usePopisKaret } from "../api/beh";
-import { KLIC_OBRAZEK } from "../api/odeslat";
+import { KLIC_OBRAZEK, zapis } from "../api/odeslat";
+import { KLIC_UPRAVA } from "../api/odeslatKarty";
 import { nactiLory } from "../api/server";
 import { useFormular } from "../stav/formular";
 import { Chyba, Posuvnik, Prepinac } from "../ui/prvky";
 import { PoleZadani, Pokrocile, Sekce, VyberModelu, VyberPomeru, type CastiFormulare } from "../ui/formular";
 import { VolbaSeedu } from "../ui/volby";
+import { RadekFotek, useFotky } from "../ui/Fotky";
 import { PrepinacVylepseni } from "../ui/VylepsitZadani";
 import { DveLory, type VolbaLory } from "../ui/vyber";
 import { loryProMotor, type MotorObrazku } from "../ui/lory";
@@ -84,6 +87,13 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
   const kroky = f.kroky ?? model?.kroky ?? 20;
   const cfg = f.cfg ?? model?.cfg ?? 1;
   const motor = MOTOR[model?.id ?? ""] ?? "QWEN21";
+  const navigace = useNavigate();
+  const fotky = useFotky(1, (zmena) => {
+    const nove = zmena([]);
+    if (!nove.length) return;
+    zapis(KLIC_UPRAVA, { fotky: nove, motor: motor === "ERNIE" ? "QWEN21" : motor, ...(f.zadani.trim() ? { zadani: f.zadani } : {}) });
+    void navigace("/uprava");
+  });
   const poleVylepseni = POLE_VYLEPSENI(model?.id ?? "");
   const vylepsit = f[poleVylepseni];
   const vzorkovani = model && model.id !== "sensenova" && model.id !== "ming";
@@ -179,10 +189,11 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
         onChange={(v) => uprav({ zadani: v })}
         onOdeslat={odesli}
         placeholder={h3 ? t("Liška v zasněženém lese, ranní světlo") : t("Popiš, co má na obrázku být — jednoduše a bez záporů")}
+        prilohy={<RadekFotek fotky={[]} api={fotky} popisek={() => t("Fotka")} textPrvni={t("Přidat fotku (nepovinné)")} textDalsi={() => ""} />}
         popisek={t("Vygenerovat obrázek")}
         ikona={<Sparkles size={18} />}
         duvod={duvod}
-        chyba={odeslani.isError ? (odeslani.error as Error).message : null}
+        chyba={odeslani.isError ? (odeslani.error as Error).message : fotky.chyba}
         odesila={odeslani.isPending}
         pod={
           <>
@@ -200,7 +211,7 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
     ),
     nastaveni: (
       <>
-        <Sekce nazev={t("Model")} vpravo={<span className="text-xs text-low">{t("Nevíš? Nech předvybraný model.")}</span>}>
+        <Sekce nazev={t("Model")}>
           {nabidka.isPending ? <div className="pulz text-sm text-low">{t("Načítá se nabídka modelů…")}</div> : null}
           {!nabidka.isPending ? <VyberModelu modely={modely.map((m) => ({ ...m, popis: m.podtitul ? t(m.podtitul) : m.podtitul }))} zvoleny={model?.id} onChange={(id) => uprav({ model: id, kroky: null, cfg: null })} /> : null}
         </Sekce>
@@ -217,7 +228,7 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
               <Sekce nazev="Qwen Image 2.1">
                 <Prepinac zapnuto={f.qwen21Dvak} onChange={(qwen21Dvak) => uprav({ qwen21Dvak })} popisek={t("Generovat ve 2K")} />
                 <p className="text-xs text-low">
-                  {t("Čtyřnásobek pixelů a výrazně víc paměti i času. Vypnuto = okolo 1 megapixelu.")}
+                  {t("Čtyřikrát víc pixelů, ale i delší výpočet.")}
                 </p>
                 <Prepinac zapnuto={f.qwen21Detailer} onChange={(qwen21Detailer) => uprav({ qwen21Detailer })} popisek={t("Víc drobných detailů")} />
               </Sekce>

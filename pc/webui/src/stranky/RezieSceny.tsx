@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Clapperboard, Plus, Trash2 } from "lucide-react";
 import { Chyba, Pilulka, Posuvnik } from "../ui/prvky";
-import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
+import { Pokrocile, PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
 import { KrokBehu, SlotSouboru, ZAKLAD, paramsBehu, useKartaBehu, type Soubor, type ZakladFormulare } from "../ui/beh";
 import { upravPrevis } from "../api/predkroky";
 import type { SadaPrevis } from "../api/beh";
@@ -420,7 +420,9 @@ export function FormularRezieSceny({ ramec, podPolem }: { ramec: (c: CastiFormul
             </Pilulka>
           </div>
         </Sekce>
-        <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
+        <Pokrocile souhrn={f.seedNahodny ? t("seed náhodný") : `seed ${f.seed}`}>
+          <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
+        </Pokrocile>
       </>
     ),
   });

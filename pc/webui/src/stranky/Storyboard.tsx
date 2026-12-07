@@ -142,7 +142,7 @@ export function FormularStoryboard({ ramec, podPolem }: { ramec: (c: CastiFormul
                 text={f.dej}
                 nastav={(dej) => uprav({ dej })}
                 telo={{ druh: "obrazek", model: "storyboard" }}
-                veta={t("Přeložit: jen do angličtiny. Vylepšit: rozvede děj a doplní podrobnosti. Výsledek uvidíš přímo v poli.")}
+                veta={t("Rozvede děj a doplní podrobnosti.")}
               />
             )}
             {nabidka.isError ? <Chyba text={(nabidka.error as Error).message} /> : null}

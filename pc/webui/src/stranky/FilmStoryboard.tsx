@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { BookOpen, Clapperboard, FileText, Loader2, Trash2, Users, Wand2 } from "lucide-react";
 import { Chyba, Pilulka, Prepinac } from "../ui/prvky";
-import { Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
+import { Pokrocile, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { useDuvodComfy } from "../ui/dostupnost";
 import { KrokBehu, RadaFotek, SlotSouboru, VolbaVyctu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, vyctyAZvolena, podleRychlosti, type Siroky, type Soubor, type ZakladFormulare } from "../ui/beh";
 import { VolbaSeedu } from "../ui/volby";
@@ -435,11 +435,12 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
         </Sekce>
         <Sekce nazev={t("Hlas")}>
           <VyberModeluHlasu model={hlasovyModel} onChange={(m) => upravScenu({ hlasovyModel: m })} />
-          <p className="text-xs text-low">{t("Čím se namluví repliky postav.")}</p>
           <Prepinac zapnuto={s("zamcenaStopa", false)} onChange={(v) => upravScenu({ zamcenaStopa: v })} popisek={t("Zamknout zvukovou stopu")} />
-          <p className="text-xs text-low">{t("Zapnuto: namluvené repliky zůstanou přesně, jak jsou, a video se jim přizpůsobí. Vypnuto: zvuk dotvoří i video model.")}</p>
+          <p className="text-xs text-low">{t("Namluvené repliky zůstanou beze změny a video se jim přizpůsobí.")}</p>
         </Sekce>
-        <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
+        <Pokrocile souhrn={f.seedNahodny ? t("seed náhodný") : `seed ${f.seed}`}>
+          <VolbaSeedu nahodny={f.seedNahodny} seed={f.seed} onChange={(z) => uprav(z)} />
+        </Pokrocile>
       </>
     ),
   });

@@ -1039,9 +1039,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return t("Profil %s jde jen v Referenci a Dialozích – přepni profil.").format(p.profile.title)
         }
         return when (p.mode) {
-
-            Mode.PROJEKT -> cz.promptlab.h3video.data.projektProblem(_projekt.value)
-            Mode.CHAT -> null
+            Mode.PROJEKT, Mode.CHAT -> null
             Mode.TALK -> validateScene(_scene.value)
             Mode.SCENAR -> cz.promptlab.h3video.data.ScenarFilm.problem(_scenar.value)
             Mode.LONG -> longProblem(_long.value)
@@ -1083,7 +1081,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val vsechnySceny: List<StateFlow<Any?>> get() = listOf(
         _params, _scene, _aio, _edit, _upscale, _music,
-        _restore, _angle, _swap, _inpaint, _long, _model3d, _dance, _animate, _longMm, _sbFilm, _projekt,
+        _restore, _angle, _swap, _inpaint, _long, _model3d, _dance, _animate, _longMm, _sbFilm,
         _uprava, _vylepseni, _pohyb, _previs, _scenar, _h3image,
         _aioAvailable, _inpaintLoras,
     )
@@ -1157,7 +1155,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             out += t("Rozlišení %s je o %d %% víc bodů než " +
                 "plátno modelu (%s). Generovat se to dá, jen to trvá " +
                 "déle a detaily bývají měkčí – ostřejší HD spíš vyjde z nativu a zvětšení " +
-                "v kartě All in One.").format(p.resolution.label, p.nativeOverhead, p.nativeResolution.label)
+                "v kartě Upravit video.").format(p.resolution.label, p.nativeOverhead, p.nativeResolution.label)
         }
         return out
     }
@@ -2855,15 +2853,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         break
                     }
                 }
-            }
-        }
-    }
-
-    init {
-        viewModelScope.launch {
-            GenerationEngine.state.collect { st ->
-
-                if (st is GenState.Done) pripojKCekajicimuZaberu(st.item.id)
             }
         }
     }
@@ -5069,6 +5058,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             updateEdit { it.copy(source = target, thumb = thumb, motor = cz.promptlab.h3video.data.EditMotor.QWEN21) }
             setMode(Mode.EDIT)
             selectTab(Tab.CREATE)
+        }
+    }
+
+    fun pridejFotkuKObrazku(uri: Uri?) {
+        if (uri == null) return
+        viewModelScope.launch {
+            val target = editStore.imageFile("source")
+            val thumb = withContext(Dispatchers.IO) {
+                ImageUtils.importToApp(getApplication(), uri, target)
+            } ?: return@launch
+            val model = cz.promptlab.h3video.comfy.T2iModel.zId(_params.value.zimageModel)
+            val zadani = if (model == cz.promptlab.h3video.comfy.T2iModel.H3IMAGE) _h3image.value.prompt else _params.value.prompt
+            updateEdit {
+                it.references.forEach { r -> runCatching { r.file.delete() } }
+                it.withReferences(emptyList()).copy(
+                    source = target, thumb = thumb,
+                    motor = cz.promptlab.h3video.data.EditMotor.entries.firstOrNull { m -> m.name == model.name }
+                        ?: cz.promptlab.h3video.data.EditMotor.QWEN21,
+                    prompt = zadani.ifBlank { it.prompt },
+                )
+            }
+            setMode(Mode.EDIT)
         }
     }
 
@@ -9153,126 +9164,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .trim('_')
             .ifBlank { "predloha.mp3" }
             .take(80)
-
-    private val projektStore = cz.promptlab.h3video.data.ProjektStore(app)
-
-    private val _projekt = MutableStateFlow(cz.promptlab.h3video.data.ProjektScene())
-    val projekt: StateFlow<cz.promptlab.h3video.data.ProjektScene> = _projekt.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            val nactene = withContext(Dispatchers.IO) { projektStore.load() }
-            if (nactene.projekty.isNotEmpty()) _projekt.value = nactene
-        }
-    }
-
-    private fun updateProjekt(
-        zmena: (cz.promptlab.h3video.data.ProjektScene) -> cz.promptlab.h3video.data.ProjektScene,
-    ) {
-        _projekt.value = zmena(_projekt.value)
-        projektStore.save(_projekt.value)
-    }
-
-    fun novyProjekt(nazev: String) = updateProjekt { s ->
-        val p = cz.promptlab.h3video.data.Projekt(
-            id = System.currentTimeMillis(),
-            nazev = nazev.ifBlank { t("Nový projekt") },
-        )
-        s.copy(projekty = s.projekty + p, otevreny = p.id)
-    }
-
-    fun otevriProjekt(id: Long?) = updateProjekt { it.copy(otevreny = id) }
-
-    fun prejmenujProjekt(id: Long, nazev: String) = updateProjekt { s ->
-        s.copy(projekty = s.projekty.map { if (it.id == id) it.copy(nazev = nazev) else it })
-    }
-
-    fun smazProjekt(id: Long) = updateProjekt { s ->
-        s.copy(
-            projekty = s.projekty.filterNot { it.id == id },
-            otevreny = if (s.otevreny == id) null else s.otevreny,
-        )
-    }
-
-    private fun upravOtevreny(
-        zmena: (cz.promptlab.h3video.data.Projekt) -> cz.promptlab.h3video.data.Projekt,
-    ) = updateProjekt { s ->
-        val id = s.otevreny ?: return@updateProjekt s
-        s.copy(projekty = s.projekty.map { if (it.id == id) zmena(it) else it })
-    }
-
-    fun pridejZaber() = upravOtevreny { p ->
-        p.copy(
-            zabery = p.zabery + cz.promptlab.h3video.data.Zaber(id = System.nanoTime()),
-        )
-    }
-
-    fun upravZaber(
-        zaberId: Long,
-        zmena: (cz.promptlab.h3video.data.Zaber) -> cz.promptlab.h3video.data.Zaber,
-    ) = upravOtevreny { it.uprav(zaberId, zmena) }
-
-    fun presunZaber(zaberId: Long, kam: Int) = upravOtevreny { it.presun(zaberId, kam) }
-
-    fun smazZaber(zaberId: Long) = upravOtevreny { it.smaz(zaberId) }
-
-    fun pripravZaber(zaberId: Long) {
-        val s = _projekt.value
-        val z = s.projekt?.zabery?.firstOrNull { it.id == zaberId } ?: return
-
-        val puvodni = z.karta ?: return
-        pohybRezimPro(puvodni)?.let { setPohybRezim(it) }
-        val karta = puvodni.nahradniKarta
-        updateProjekt { it.copy(cekaZaber = zaberId) }
-        update { it.copy(mode = karta) }
-        if (z.popis.isNotBlank()) vlozPopisDoKarty(karta, z.popis)
-    }
-
-    private fun pripojKCekajicimuZaberu(vysledekId: String) {
-        val ceka = _projekt.value.cekaZaber ?: return
-        updateProjekt { s ->
-            s.copy(
-                projekty = s.projekty.map { p ->
-                    if (p.zabery.none { it.id == ceka }) p
-                    else p.uprav(ceka) { it.copy(vysledek = vysledekId) }
-                },
-                cekaZaber = null,
-            )
-        }
-    }
-
-    fun zrusCekaniNaZaber() = updateProjekt { it.copy(cekaZaber = null) }
-
-    fun pripojVysledek(zaberId: Long, vysledekId: String?) =
-        upravZaber(zaberId) { it.copy(vysledek = vysledekId) }
-
-    private fun vlozPopisDoKarty(karta: Mode, popis: String) {
-        when (karta) {
-            Mode.ALLINONE -> updateAio { if (it.prompt.isBlank()) it.copy(prompt = popis) else it }
-            Mode.EDIT -> updateEdit { if (it.prompt.isBlank()) it.copy(prompt = popis) else it }
-            Mode.H3IMAGE -> updateH3Image {
-                if (it.storyboard) { if (it.dej.isBlank()) it.copy(dej = popis) else it }
-                else if (it.prompt.isBlank()) it.copy(prompt = popis) else it
-            }
-            Mode.LONGMM -> updateLongMm { if (it.prompt.isBlank()) it.copy(prompt = popis) else it }
-            Mode.UPRAVA_VIDEA -> updateUprava { if (it.popis.isBlank()) it.copy(popis = popis) else it }
-            Mode.POHYB -> when (_pohyb.value) {
-                cz.promptlab.h3video.data.PohybRezim.HUDBA ->
-                    updateDance { if (it.popis.isBlank()) it.copy(popis = popis) else it }
-                cz.promptlab.h3video.data.PohybRezim.VIDEO ->
-                    updateAnimate { if (it.prostredi.isBlank()) it.copy(prostredi = popis) else it }
-            }
-            Mode.VYLEPSENI_VIDEA -> Unit
-
-            Mode.LONG -> updateLong {
-                if (it.startPrompt.isBlank()) it.copy(startPrompt = popis) else it
-            }
-
-            Mode.MODEL3D, Mode.UPSCALE, Mode.RESTORE, Mode.ANGLE,
-            Mode.FACESWAP, Mode.PROJEKT, Mode.CHAT -> Unit
-            else -> update { if (it.prompt.isBlank()) it.copy(prompt = popis) else it }
-        }
-    }
 
     private val h3ImageStore = cz.promptlab.h3video.data.H3ImageStore(app)
 

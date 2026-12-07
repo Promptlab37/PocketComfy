@@ -51,8 +51,8 @@ val SLOVNIK_D: Map<String, String> = mapOf(
     "Hodnota z workflow je 3." to "The workflow value is 3.",
     "Postavit 3D model" to "Build the 3D model",
     "Vygenerovat dlouhé video" to "Generate a long video",
-    "Tři kroky na malém rozlišení, zvětšení v latentu, dva kroky navrch" to
-        "Three steps at low resolution, a latent upscale, two more steps on top",
+    "Hodí se na vyzkoušení nápadu" to
+        "Good for trying out an idea",
     "Popiš, co se má ve videu dít — jednoduše a bez záporů" to
         "Describe what should happen in the video — simply, without negatives",
     "Pozornost" to "Attention",

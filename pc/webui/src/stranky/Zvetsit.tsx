@@ -89,7 +89,7 @@ export function FormularZvetsit({ ramec, podPolem }: { ramec: (c: CastiFormulare
 
   const velikost =
     metoda.id === "SEEDVR2"
-      ? f.grid
+      ? t("asi {tisic} tis. px", { tisic: Number(f.grid[0]) * 3 })
       : metoda.id === "DLSS"
         ? f.dlssNasobek
         : metoda.id === "CHYTRE"
@@ -157,9 +157,8 @@ export function FormularZvetsit({ ramec, podPolem }: { ramec: (c: CastiFormulare
 
         {metoda.id === "SEEDVR2" ? (
           <Sekce nazev={t("Velikost zvětšení")}>
-            <p className="text-xs text-low">{t("Fotka se rozdělí na dlaždice, každá se zvětší na 3200 px a slepí se")}</p>
             <VyberPilulek
-              moznosti={GRIDY.map((g) => ({ id: g, nazev: t("{mrizka} · ~{tisic} tis. px", { mrizka: g, tisic: Number(g[0]) * 3 }) }))}
+              moznosti={GRIDY.map((g) => ({ id: g, nazev: t("asi {tisic} tis. px", { tisic: Number(g[0]) * 3 }) }))}
               zvolena={f.grid}
               onChange={(grid) => uprav({ grid })}
             />

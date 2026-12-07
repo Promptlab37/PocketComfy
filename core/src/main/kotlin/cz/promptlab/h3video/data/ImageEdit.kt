@@ -220,7 +220,7 @@ fun imageEditHints(s: ImageEditScene): List<String> {
     }
     if (s.megapixels > 1.2f) {
         out += t("Nad zhruba 1 MP se u tohohle modelu začíná obsah zdvojovat. ") +
-            t("Radši uprav v menším a zvětši potom v kartě All in One.")
+            t("Radši uprav v menším a zvětši potom v kartě Vylepšit fotku.")
     }
     return out
 }

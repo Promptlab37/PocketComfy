@@ -159,28 +159,94 @@ export const MODY = [
 
 export type IdKarty = (typeof MODY)[number]["id"];
 
-export const SKUPINY: { id: string; title: string; karty: IdKarty[] }[] = [
-  {
-    "id": "PROJEKT",
-    "title": "Projekt",
-    "karty": [
-      "PROJEKT"
-    ]
-  },
+export const SKUPINY: { id: string; title: string; karty: IdKarty[]; nastroje: { id: string; title: string; karty: IdKarty[]; volby: string[] }[] }[] = [
   {
     "id": "VIDEO",
     "title": "Video",
     "karty": [
       "ALLINONE",
-      "TALK",
+      "THREESTEP",
       "LONGMM",
+      "TALK",
       "SBFILM",
       "SCENAR",
+      "SBLIST",
       "PREVIS",
-      "THREESTEP",
       "POHYB",
       "UPRAVA_VIDEA",
       "VYLEPSENI_VIDEA"
+    ],
+    "nastroje": [
+      {
+        "id": "VIDEO",
+        "title": "Video",
+        "karty": [
+          "ALLINONE",
+          "THREESTEP",
+          "LONGMM"
+        ],
+        "volby": [
+          "Všechny možnosti",
+          "Rychlý návrh",
+          "Navazující záběry"
+        ]
+      },
+      {
+        "id": "DIALOGY",
+        "title": "Dialogy",
+        "karty": [
+          "TALK"
+        ],
+        "volby": [
+          "Dialogy"
+        ]
+      },
+      {
+        "id": "FILM",
+        "title": "Film",
+        "karty": [
+          "SBFILM",
+          "SCENAR",
+          "SBLIST"
+        ],
+        "volby": [
+          "Ze storyboardu",
+          "Ze scén",
+          "Nakreslit storyboard"
+        ]
+      },
+      {
+        "id": "REZIE",
+        "title": "Režie scény",
+        "karty": [
+          "PREVIS"
+        ],
+        "volby": [
+          "Režie scény"
+        ]
+      },
+      {
+        "id": "POHYB",
+        "title": "Pohyb postavy",
+        "karty": [
+          "POHYB"
+        ],
+        "volby": [
+          "Pohyb postavy"
+        ]
+      },
+      {
+        "id": "UPRAVIT_VIDEO",
+        "title": "Upravit video",
+        "karty": [
+          "UPRAVA_VIDEA",
+          "VYLEPSENI_VIDEA"
+        ],
+        "volby": [
+          "Změnit obsah",
+          "Zlepšit kvalitu"
+        ]
+      }
     ]
   },
   {
@@ -188,13 +254,60 @@ export const SKUPINY: { id: string; title: string; karty: IdKarty[] }[] = [
     "title": "Obrázek",
     "karty": [
       "IMAGE",
-      "SBLIST",
       "EDIT",
       "INPAINT",
-      "ANGLE",
-      "RESTORE",
       "FACESWAP",
-      "UPSCALE"
+      "ANGLE",
+      "UPSCALE",
+      "RESTORE"
+    ],
+    "nastroje": [
+      {
+        "id": "OBRAZEK",
+        "title": "Obrázek",
+        "karty": [
+          "IMAGE",
+          "EDIT"
+        ],
+        "volby": [
+          "Z textu",
+          "S fotkou"
+        ]
+      },
+      {
+        "id": "RETUS",
+        "title": "Retuš",
+        "karty": [
+          "INPAINT",
+          "FACESWAP"
+        ],
+        "volby": [
+          "Domalovat a rozšířit",
+          "Vyměnit tvář"
+        ]
+      },
+      {
+        "id": "UHEL",
+        "title": "Úhel kamery",
+        "karty": [
+          "ANGLE"
+        ],
+        "volby": [
+          "Úhel kamery"
+        ]
+      },
+      {
+        "id": "VYLEPSIT_FOTKU",
+        "title": "Vylepšit fotku",
+        "karty": [
+          "UPSCALE",
+          "RESTORE"
+        ],
+        "volby": [
+          "Zvětšit",
+          "Opravit starou fotku"
+        ]
+      }
     ]
   },
   {
@@ -202,6 +315,18 @@ export const SKUPINY: { id: string; title: string; karty: IdKarty[] }[] = [
     "title": "Zvuk",
     "karty": [
       "MUSIC"
+    ],
+    "nastroje": [
+      {
+        "id": "HUDBA",
+        "title": "Hudba",
+        "karty": [
+          "MUSIC"
+        ],
+        "volby": [
+          "Hudba"
+        ]
+      }
     ]
   },
   {
@@ -209,6 +334,18 @@ export const SKUPINY: { id: string; title: string; karty: IdKarty[] }[] = [
     "title": "3D",
     "karty": [
       "MODEL3D"
+    ],
+    "nastroje": [
+      {
+        "id": "MODEL3D",
+        "title": "3D model",
+        "karty": [
+          "MODEL3D"
+        ],
+        "volby": [
+          "3D model"
+        ]
+      }
     ]
   },
   {
@@ -216,6 +353,18 @@ export const SKUPINY: { id: string; title: string; karty: IdKarty[] }[] = [
     "title": "Chat",
     "karty": [
       "CHAT"
+    ],
+    "nastroje": [
+      {
+        "id": "CHAT",
+        "title": "Chat",
+        "karty": [
+          "CHAT"
+        ],
+        "volby": [
+          "Chat"
+        ]
+      }
     ]
   }
 ];

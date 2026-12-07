@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { NABIZENE, SKUPINY, type IdKarty } from "./karty";
+import { NABIZENE, nastrojKarty, SKUPINY, type IdKarty, type Nastroj } from "./karty";
 import { casZmeny, cizi, kOdeslani, platneId, prevezmi, rozeber, sluc, teloZapisu, type Vzdaleny } from "./skryteSync";
 
 const KLIC_SKRYTE = "pocketcomfy.skryteKarty";
@@ -49,6 +49,19 @@ export function nastavViditelnost(karta: IdKarty, viditelna: boolean) {
   if (viditelna) nove.delete(karta);
   else nove.add(karta);
   zmenMistne(nove);
+}
+
+export function viditelneVolby(n: Nastroj, mnozina: ReadonlySet<IdKarty>, otevrena?: IdKarty): IdKarty[] {
+  return n.karty.filter((k) => !mnozina.has(k) || k === otevrena);
+}
+
+export function lzeSkrytNastroj(n: Nastroj, mnozina: ReadonlySet<IdKarty> = skryte): boolean {
+  return NABIZENE.some((k) => !n.karty.includes(k) && !mnozina.has(k));
+}
+
+export function nastavViditelnostNastroje(n: Nastroj, viditelny: boolean) {
+  if (!viditelny && !lzeSkrytNastroj(n)) return;
+  zmenMistne(new Set(viditelny ? [...skryte].filter((k) => !n.karty.includes(k)) : [...skryte, ...n.karty]));
 }
 
 export function zobrazitVsechny() {
@@ -161,8 +174,9 @@ export function viditelneSkupiny(mnozina: ReadonlySet<IdKarty>, otevrena?: IdKar
 }
 
 export function zapamatujKartu(karta: IdKarty, skupina: string | null) {
-  if (posledni["*"] === karta && (!skupina || posledni[skupina] === karta)) return;
-  posledni = { ...posledni, "*": karta, ...(skupina ? { [skupina]: karta } : {}) };
+  const klicKarty = `karta:${nastrojKarty(karta).id}`;
+  if (posledni["*"] === karta && posledni[klicKarty] === karta && (!skupina || posledni[skupina] === karta)) return;
+  posledni = { ...posledni, "*": karta, [klicKarty]: karta, ...(skupina ? { [skupina]: karta } : {}) };
   pis(KLIC_POSLEDNI, posledni);
   oznam();
 }

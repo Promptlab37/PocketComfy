@@ -117,6 +117,22 @@ function karty() {
       i = j + 1;
     } else i++;
   }
+  const popisky = {};
+  for (let n = tk.indexOf("Mode.volba"); n < tk.length && tk[n] !== "else"; n++) {
+    if (typeof tk[n] === "string" && tk[n].startsWith("Mode.") && tk[n + 1] === "-" && tk[n + 5]?.s) popisky[tk[n].slice(5)] = tk[n + 5].s;
+  }
+  const nastroje = {};
+  let q = tk.findIndex((x, n) => x === "class" && tk[n + 1] === "Nastroj");
+  q = tk.indexOf("{", q) + 1;
+  for (; q < tk.length && tk[q] !== ";"; q++) {
+    if (!/^[A-Z][A-Z0-9_]*$/.test(tk[q]) || tk[q + 1] !== "(") continue;
+    const id = tk[q];
+    const seznam = [];
+    let j = q + 3;
+    for (; tk[j] !== ")"; j++) if (typeof tk[j] === "string" && tk[j].startsWith("Mode.")) seznam.push(tk[j].slice(5));
+    nastroje[id] = { id, title: tk[q + 2].s, karty: seznam, volby: seznam.map((m) => popisky[m] ?? mody.find((x) => x.id === m).title) };
+    q = j + 1;
+  }
   const skupiny = [];
   let k = tk.findIndex((x, n) => x === "class" && tk[n + 1] === "Skupina");
   k = tk.indexOf("{", k) + 1;
@@ -133,9 +149,9 @@ function karty() {
           if (hloubka === 0) break;
           hloubka--;
         }
-        if (typeof tk[j] === "string" && tk[j].startsWith("Mode.")) seznam.push(tk[j].slice(5));
+        if (typeof tk[j] === "string" && tk[j].startsWith("Nastroj.")) seznam.push(nastroje[tk[j].slice(8)]);
       }
-      skupiny.push({ id, title, karty: seznam });
+      skupiny.push({ id, title, karty: seznam.flatMap((n) => n.karty), nastroje: seznam });
       k = j + 1;
     } else k++;
   }
@@ -308,7 +324,7 @@ function souborKaret({ mody, skupiny }) {
     `export const MODY = ${JSON.stringify(mody, null, 2)} as const;\n\n` +
     `export type IdKarty = (typeof MODY)[number]["id"];\n\n` +
     `/** Skupiny v nabídce v pořadí appky (enum Skupina). Karty mimo skupiny se nenabízejí. */\n` +
-    `export const SKUPINY: { id: string; title: string; karty: IdKarty[] }[] = ${JSON.stringify(skupiny, null, 2)};\n`
+    `export const SKUPINY: { id: string; title: string; karty: IdKarty[]; nastroje: { id: string; title: string; karty: IdKarty[]; volby: string[] }[] }[] = ${JSON.stringify(skupiny, null, 2)};\n`
   );
 }
 

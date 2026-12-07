@@ -20,14 +20,14 @@ neopouštějí domov: počítá tvoje grafická karta, telefon a prohlížeč js
 
 <br>
 
-<img src="docs/screenshoty/cs-01-allinone.png" width="24%" alt="Karta All in One">&nbsp;
+<img src="docs/screenshoty/cs-01-allinone.png" width="24%" alt="Karta Video">&nbsp;
 <img src="docs/screenshoty/cs-02-image.png" width="24%" alt="Karta Obrázek">&nbsp;
-<img src="docs/screenshoty/cs-03-outpaint.png" width="24%" alt="Domalovat → Rozšířit obrázek">&nbsp;
+<img src="docs/screenshoty/cs-03-outpaint.png" width="24%" alt="Retuš → Rozšířit obrázek">&nbsp;
 <img src="docs/screenshoty/cs-04-server-check.png" width="24%" alt="Kontrola serveru">
 
 <br>
 
-<img src="docs/screenshoty/cs-web-01.png" width="49%" alt="Web na PC: Nový obrázek s hotovým výsledkem">&nbsp;
+<img src="docs/screenshoty/cs-web-01.png" width="49%" alt="Web na PC: Obrázek s hotovým výsledkem">&nbsp;
 <img src="docs/screenshoty/cs-web-02.png" width="49%" alt="Web na PC ve vzhledu Aurora">
 
 </div>
@@ -51,7 +51,7 @@ nejsou potřeba.
    Adresu pro appku najdeš ve webu v **Nastavení** (tlačítko Kopírovat). Appka se na ni zeptá při prvním spuštění;
    vlož ji a klepni na **Otestovat spojení**.
 3. **První obrázek a video.** Karta **Obrázek**: napiš pár slov a klepni na **Vygenerovat obrázek**. Video dělá
-   karta **All in One**. Chybějící modely si appka i web stáhnou samy při prvním použití karty (nebo je stáhneš
+   karta **Video**. Chybějící modely si appka i web stáhnou samy při prvním použití karty (nebo je stáhneš
    předem na stránce Modely, kde vidíš i jejich velikost a licenci).
 
 **Claude je volitelný** a ve výchozím stavu vypnutý: bez něj píše storyboard a prompty místní model na tvém PC
@@ -128,38 +128,27 @@ ComfyUI spuštěnému s `--listen 0.0.0.0`. Mimo domácí síť přes [Tailscale
 
 ## 🃏 Karty
 
-Karty jsou seskupené do **Video · Obrázek · Zvuk · 3D**, k tomu nástěnka **Projekt** na plánování filmu záběr po
-záběru a karta **Chat**. Stejné karty má appka i web na PC.
+Třináct karet ve skupinách **Video · Obrázek · Zvuk · 3D · Chat**. Stejné karty má appka i web na PC.
 
 **Video**
 
-| Karta | Modely | Co dělá |
-|---|---|---|
-| **All in One** | MiniMax H3 | video z textu, obrázku, referencí nebo klíčových snímků; prodloužení videa; list postavy |
-| **Dialogy** | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | postavy z fotek řeknou tvoje repliky |
-| **Dlouhé video** | MiniMax H3 | až šest navazujících úseků najednou, každý s vlastním zadáním |
-| **Long MiniMax** | MiniMax H3 | záběr po záběru jedné scény, každý navazuje na latent předchozího |
-| **Film ze storyboardu** | MiniMax H3 + SbReader / SbWriter | ze storyboardu jedno souvislé video, délka podle panelů; nebo záběry naplánuje z krátkého děje |
-| **Obrázkový scénář** | MiniMax H3 | scény z obrázků nebo textu za sebou, s postavami a replikami |
-| **Režie scény** | MiniMax H3 | rozestavíš postavy a kameru, video se natočí podle nich |
-| **Rychlé video** | MiniMax H3 + LoRA na 3 kroky | tři kroky v nízkém rozlišení, zvětšení v latentu, dva dotahovací kroky |
-| **Pohyb postavy** | Wan-Dancer / Wan-Animate 2 | postava z fotky tančí do hudby, nebo zopakuje pohyb z videa |
-| **Upravit video** | MiniMax H3 · SCAIL-2 · Wan 2.2 | přemaluje objekt, vymění postavu, řídí se pózou nebo upraví video podle pokynu |
-| **Vylepšit video** | SeedVR2 / RTX Video SR · FILM | zvětší video, nebo ho zplynulí (interpolace snímků) |
+| Karta | Volby | Modely | Co dělá |
+|---|---|---|---|
+| **Video** | Všechny možnosti · Rychlý návrh · Navazující záběry | MiniMax H3 | video z textu, obrázku, referencí nebo klíčových snímků; prodloužení; delší scéna po záběrech |
+| **Dialogy** | | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | postavy z fotek řeknou tvoje repliky |
+| **Film** | Ze storyboardu · Ze scén · Nakreslit storyboard | MiniMax H3 + SbReader / SbWriter | film ze storyboardu, z krátkého děje nebo ze scén s postavami a replikami |
+| **Režie scény** | | MiniMax H3 | rozestavíš postavy a kameru, video se natočí podle nich |
+| **Pohyb postavy** | | Wan-Dancer / Wan-Animate 2 | postava z fotky tančí do hudby, nebo zopakuje pohyb z videa |
+| **Upravit video** | Změnit obsah · Zlepšit kvalitu | MiniMax H3 · SCAIL-2 · Wan 2.2 · SeedVR2 / RTX Video SR · FILM | přemaluje objekt, vymění postavu, upraví video podle pokynu; zvětší ho nebo zplynulí |
 
 **Obrázek**
 
-| Karta | Modely | Co dělá |
-|---|---|---|
-| **Obrázek** | Qwen Image 2.1, FLUX 3 Klein, FLUX.2 Klein 9B, ERNIE Image Turbo, SenseNova U1.6, Ming-Image 0.2, MiniMax H3 Image | nový obrázek z textu |
-| **H3 Image** | MiniMax H3 Image | obrázek z textu, úprava podle fotek nebo storyboard |
-| **Storyboard 3×3** | MiniMax H3 Image | z děje devět záběrů jako jeden storyboard |
-| **Úprava obrázku** | Qwen Image 2.1, FLUX.2 Klein, FLUX 3 Klein, MiniMax H3 Image, SenseNova U1.6, Ming-Image 0.2 | „dej jí červenou bundu", tvář zůstane |
-| **Domalovat** | Flux Fill, FLUX.2 Klein, Qwen Image 2.1 | přemaluje jen místo, které začmáráš; nebo rozšíří obrázek libovolným směrem |
-| **Úhel kamery** | Qwen Image Edit 2511 + Multiple Angles LoRA | tentýž objekt z jiného místa, bez psaní |
-| **Oprava fotky** | Qwen Image 2.1 | stará nebo poškozená fotka jako nová, včetně kolorizace |
-| **Výměna tváře** | Qwen Image 2.1 + BFS, nebo Flux Fill + ACE++ | začmáráš obličej, vybereš nový (jen se souhlasem zobrazených lidí) |
-| **Zvětšit fotku** | SeedVR2 · DLSS 5 · Kandinsky ImageSR 2.0 · chytré zvětšení · realistická fotka | zvětšení po dlaždicích, doostření, nebo zrno a hloubka jako u skutečné fotky |
+| Karta | Volby | Modely | Co dělá |
+|---|---|---|---|
+| **Obrázek** | Z textu · S fotkou | Qwen Image 2.1, FLUX 3 Klein, FLUX.2 Klein 9B, ERNIE Image Turbo, SenseNova U1.6, Ming-Image 0.2, MiniMax H3 Image | nový obrázek z textu; s přidanou fotkou ji upraví, nebo podle ní vytvoří nový |
+| **Retuš** | Domalovat a rozšířit · Vyměnit tvář | Flux Fill, FLUX.2 Klein, Qwen Image 2.1, BFS, ACE++ | přemaluje místo, které začmáráš, rozšíří obrázek, vymění tvář (jen se souhlasem zobrazených lidí) |
+| **Úhel kamery** | | Qwen Image Edit 2511 + Multiple Angles LoRA | tentýž objekt z jiného místa, bez psaní |
+| **Vylepšit fotku** | Zvětšit · Opravit starou fotku | SeedVR2 · DLSS 5 · Kandinsky ImageSR 2.0 · Qwen Image 2.1 | zvětšení a doostření; oprava staré nebo poškozené fotky |
 
 **Zvuk, 3D a Chat**
 

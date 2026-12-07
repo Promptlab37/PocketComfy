@@ -50,7 +50,7 @@ val SLOVNIK_B: Map<String, String> = mapOf(
     "Čekám na spojení – zkouším to dál." to "Waiting for a connection – still trying.",
 
     "Server má všechno (%d druhů uzlů, balík All in One i modely)." to "The server has everything (%d node types, the All in One package and the models).",
-    "Chybí balík ComfyUI-ALLinONE-MinimaxH3 — bez něj nejedou karty All in One a Dialogy." to "The ComfyUI-ALLinONE-MinimaxH3 package is missing — the All in One and Dialogue cards won't work without it.",
+    "Chybí balík ComfyUI-ALLinONE-MinimaxH3 — bez něj nejedou karty Video a Dialogy." to "The ComfyUI-ALLinONE-MinimaxH3 pack is missing — the Video and Dialogue cards won't work without it.",
     "CHYBĚJÍCÍ UZLY — doinstaluj balík a restartuj ComfyUI:" to "MISSING NODES — install the package and restart ComfyUI:",
     "neznámý balík — hledej název uzlu v ComfyUI-Manageru" to "unknown package — search for the node name in ComfyUI-Manager",
     "chybí:" to "missing:",

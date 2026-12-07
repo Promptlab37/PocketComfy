@@ -11,8 +11,8 @@ import { KartaUlohy, popisStavu, useTed } from "../ui/KartaUlohy";
 import { Lightbox } from "../ui/Lightbox";
 import { NahledModelu3d } from "../ui/NahledModelu3d";
 import type { CastiFormulare } from "../ui/formular";
-import { NavigaceKaret } from "../ui/NavigaceKaret";
-import { karta as kartaPodleId, kartaPodleCesty, NAHRADNI, type DruhVystupu, type IdKarty } from "../karty/karty";
+import { NavigaceKaret, VolbyKarty } from "../ui/NavigaceKaret";
+import { karta as kartaPodleId, kartaPodleCesty, NAHRADNI, nastrojKarty, type DruhVystupu, type IdKarty } from "../karty/karty";
 import { FORMULARE } from "../karty/registr";
 import { zapamatujKartu } from "../karty/skryte";
 import { useComfyProKartu } from "../ui/dostupnost";
@@ -88,16 +88,15 @@ function Naposledy({ druh }: { druh: DruhVystupu }) {
 
   return (
     <div className="grid gap-6">
-      {                                                                                                           }
-      <div className={"prazdny-stav flex items-center gap-4 px-5 " + (polozky.length ? "py-4" : "flex-col py-12 text-center sm:py-16")}>
-        <span className={"grid shrink-0 place-items-center rounded-full bg-primarni/10 text-primarni " + (polozky.length ? "h-10 w-10" : "h-14 w-14")} aria-hidden>
-          <IkonaDruhu size={polozky.length ? 18 : 24} />
-        </span>
-        <div className="min-w-0">
+      {                                                                                      }
+      {polozky.length || soubory.isPending ? null : (
+        <div className="prazdny-stav flex flex-col items-center gap-4 px-5 py-12 text-center sm:py-16">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-primarni/10 text-primarni" aria-hidden>
+            <IkonaDruhu size={24} />
+          </span>
           <div className="text-[15px] font-semibold text-hi">{t("Výsledky se objeví tady")}</div>
-          <p className="mt-0.5 text-[13px] leading-relaxed text-mid">{t("Další zadání můžeš posílat hned, řadí se do fronty.")}</p>
         </div>
-      </div>
+      )}
       {polozky.length ? (
         <div className="grid gap-3">
           <div className="flex items-baseline justify-between gap-3">
@@ -256,12 +255,17 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
     const f = s.stav(u.promptId).faze;
     return f === "ceka" || f === "bezi";
   };
-  const moje = s.ulohy.filter((u) => kartaUlohy(u) === karta);
+  const nastroj = nastrojKarty(karta);
+  const patriSem = (u: Uloha) => {
+    const id = kartaUlohy(u);
+    return !!id && nastroj.karty.includes(id);
+  };
+  const moje = s.ulohy.filter(patriSem);
   const comfy = useComfyProKartu();
   const bezicich = moje.filter(bezi).length;
   const posledniBezici = moje.find(bezi);
   const skoncenych = moje.length - bezicich;
-  const jinde = s.ulohy.filter((u) => kartaUlohy(u) !== karta && bezi(u)).length;
+  const jinde = s.ulohy.filter((u) => !patriSem(u) && bezi(u)).length;
 
   const minipruh = posledniBezici ? (
     <Minipruh
@@ -285,9 +289,12 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
         <NavigaceKaret otevrena={karta} />
         <NaposledyRozpracovane otevrena={karta} />
         {                                                                            }
-        <div className="max-w-[1100px] pt-1">
-          <h1 className="nadpis-stranky">{t(k.title)}</h1>
-          <p className="mt-1.5 max-w-[70ch] text-[15px] leading-relaxed text-mid">{t(k.detail)}</p>
+        <div className="grid max-w-[1100px] gap-3 pt-1">
+          <div>
+            <h1 className="nadpis-stranky">{t(nastroj.title)}</h1>
+            <p className="mt-1.5 max-w-[70ch] text-[15px] leading-relaxed text-mid">{t(k.detail)}</p>
+          </div>
+          <VolbyKarty otevrena={karta} />
         </div>
         <PruhComfy />
         <PruhKonceptu karta={karta} />
@@ -310,7 +317,7 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
                 </h2>
                 <div className="flex items-center gap-4 text-[13px]">
                   {skoncenych > 1 ? (
-                    <button type="button" onClick={() => zavriSkoncene((u) => kartaUlohy(u) === karta)} className="font-semibold text-mid hover:text-hi">
+                    <button type="button" onClick={() => zavriSkoncene(patriSem)} className="font-semibold text-mid hover:text-hi">
                       {t("Zavřít hotové")}
                     </button>
                   ) : null}

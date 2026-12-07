@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Box } from "lucide-react";
 import { odesliBeh } from "../api/beh";
 import { useFormular } from "../stav/formular";
-import { Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
+import { Pokrocile, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { PoleFotky, useFotky } from "../ui/Fotky";
 import { SlotFotky, VyberPilulek } from "../ui/vyber";
 import { Prepinac } from "../ui/prvky";
@@ -142,15 +142,12 @@ export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare
     ),
     nastaveni: (
       <>
-        <Sekce nazev={t("Jak hotový model použiješ")}>
-          <p className="text-xs text-low">{t("Liší se hlavně povrch modelu (barvy, lesk) a délka výpočtu")}</p>
+        <Sekce nazev={t("Kvalita")}>
           <VyberPilulek moznosti={KVALITY.map((k) => ({ id: k.id, nazev: t(k.nazev), title: t(k.popis) }))} zvolena={kvalita.id} onChange={(k) => uprav({ kvalita: k })} />
           <p className="text-xs text-low">{t(kvalita.popis)}</p>
         </Sekce>
-        <Sekce nazev={t("Detail")}>
-          <p className="text-xs text-low">{t("Jak jemný je tvar a jak ostrý povrch. Vyšší čísla = hezčí, ale déle a víc paměti.")}</p>
+        <Sekce nazev={t("Model")}>
           <div className="grid gap-1.5">
-            <span className="text-sm text-mid">{t("Čím počítat")}</span>
             <VyberModelu
               popisek={t("Čím počítat")}
               modely={MOTORY.filter((m) => m.id !== "PIXAL3D_MV").map((m) => ({ id: m.id, title: t(m.nazev), popis: m.popis ? t(m.popis) : undefined }))}
@@ -166,6 +163,8 @@ export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare
               />
             ) : null}
           </div>
+        </Sekce>
+        <Pokrocile souhrn={pbr ? t("{n}×{n} px", { n: f.textura }) : t("Jemnost tvaru")}>
           <div className="grid gap-1.5">
             <span className="text-sm text-mid">{t("Jemnost tvaru")}</span>
             <VyberPilulek
@@ -176,7 +175,7 @@ export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare
           </div>
           {pbr ? (
             <div className="grid gap-1.5">
-              <span className="text-sm text-mid">{t("Ostrost povrchu (velikost textury v pixelech)")}</span>
+              <span className="text-sm text-mid">{t("Velikost textury")}</span>
               <VyberPilulek
                 moznosti={TEXTURY.map((x) => ({ id: x, nazev: NAROCNE_TEXTURY.has(x) ? t("{n}×{n} px • náročné", { n: x }) : t("{n}×{n} px", { n: x }) }))}
                 zvolena={f.textura}
@@ -184,7 +183,7 @@ export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare
               />
             </div>
           ) : null}
-        </Sekce>
+        </Pokrocile>
       </>
     ),
   });

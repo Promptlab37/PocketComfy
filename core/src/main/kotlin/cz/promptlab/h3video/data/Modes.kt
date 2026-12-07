@@ -181,6 +181,8 @@ enum class Mode(
             DANCE, ANIMATE -> POHYB
 
             H3IMAGE -> IMAGE
+
+            PROJEKT -> SBFILM
             else -> this
         }
 
@@ -191,29 +193,64 @@ enum class Mode(
             this == UPRAVA_VIDEA || this == VYLEPSENI_VIDEA
 }
 
-enum class Skupina(private val titleCs: String, val karty: List<Mode>) {
-    PROJEKT("Projekt", listOf(Mode.PROJEKT)),
-    VIDEO(
-        "Video",
-        listOf(
-            Mode.ALLINONE, Mode.TALK, Mode.LONGMM, Mode.SBFILM, Mode.SCENAR, Mode.PREVIS,
-            Mode.THREESTEP, Mode.POHYB,
-            Mode.UPRAVA_VIDEA, Mode.VYLEPSENI_VIDEA,
-        ),
-    ),
-    OBRAZEK(
-        "Obrázek",
-        listOf(
-
-            Mode.IMAGE, Mode.SBLIST, Mode.EDIT, Mode.INPAINT, Mode.ANGLE,
-            Mode.RESTORE, Mode.FACESWAP, Mode.UPSCALE,
-        ),
-    ),
-    ZVUK("Zvuk", listOf(Mode.MUSIC)),
-    TRID("3D", listOf(Mode.MODEL3D)),
+enum class Nastroj(private val titleCs: String, val karty: List<Mode>) {
+    VIDEO("Video", listOf(Mode.ALLINONE, Mode.THREESTEP, Mode.LONGMM)),
+    DIALOGY("Dialogy", listOf(Mode.TALK)),
+    FILM("Film", listOf(Mode.SBFILM, Mode.SCENAR, Mode.SBLIST)),
+    REZIE("Režie scény", listOf(Mode.PREVIS)),
+    POHYB("Pohyb postavy", listOf(Mode.POHYB)),
+    UPRAVIT_VIDEO("Upravit video", listOf(Mode.UPRAVA_VIDEA, Mode.VYLEPSENI_VIDEA)),
+    OBRAZEK("Obrázek", listOf(Mode.IMAGE, Mode.EDIT)),
+    RETUS("Retuš", listOf(Mode.INPAINT, Mode.FACESWAP)),
+    UHEL("Úhel kamery", listOf(Mode.ANGLE)),
+    VYLEPSIT_FOTKU("Vylepšit fotku", listOf(Mode.UPSCALE, Mode.RESTORE)),
+    HUDBA("Hudba", listOf(Mode.MUSIC)),
+    MODEL3D("3D model", listOf(Mode.MODEL3D)),
     CHAT("Chat", listOf(Mode.CHAT));
 
     val title: String get() = t(titleCs)
+
+    fun viditelne(skryte: Set<Mode>, otevrena: Mode? = null): List<Mode> =
+        karty.filter { it !in skryte || it == otevrena }
+}
+
+val Mode.nastroj: Nastroj get() = Nastroj.entries.first { nahradniKarta in it.karty }
+
+val Mode.volba: String
+    get() = when (this) {
+        Mode.ALLINONE -> t("Všechny možnosti")
+        Mode.THREESTEP -> t("Rychlý návrh")
+        Mode.LONGMM -> t("Navazující záběry")
+        Mode.SBFILM -> t("Ze storyboardu")
+        Mode.SCENAR -> t("Ze scén")
+        Mode.SBLIST -> t("Nakreslit storyboard")
+        Mode.UPRAVA_VIDEA -> t("Změnit obsah")
+        Mode.VYLEPSENI_VIDEA -> t("Zlepšit kvalitu")
+        Mode.IMAGE -> t("Z textu")
+        Mode.EDIT -> t("S fotkou")
+        Mode.INPAINT -> t("Domalovat a rozšířit")
+        Mode.FACESWAP -> t("Vyměnit tvář")
+        Mode.UPSCALE -> t("Zvětšit")
+        Mode.RESTORE -> t("Opravit starou fotku")
+        else -> title
+    }
+
+enum class Skupina(private val titleCs: String, val nastroje: List<Nastroj>) {
+    VIDEO(
+        "Video",
+        listOf(Nastroj.VIDEO, Nastroj.DIALOGY, Nastroj.FILM, Nastroj.REZIE, Nastroj.POHYB, Nastroj.UPRAVIT_VIDEO),
+    ),
+    OBRAZEK("Obrázek", listOf(Nastroj.OBRAZEK, Nastroj.RETUS, Nastroj.UHEL, Nastroj.VYLEPSIT_FOTKU)),
+    ZVUK("Zvuk", listOf(Nastroj.HUDBA)),
+    TRID("3D", listOf(Nastroj.MODEL3D)),
+    CHAT("Chat", listOf(Nastroj.CHAT));
+
+    val karty: List<Mode> get() = nastroje.flatMap { it.karty }
+
+    val title: String get() = t(titleCs)
+
+    fun viditelneNastroje(skryte: Set<Mode>, otevrena: Mode? = null): List<Nastroj> =
+        nastroje.filter { it.viditelne(skryte, otevrena).isNotEmpty() }
 }
 
 val NABIZENE_KARTY: List<Mode> get() = Skupina.entries.flatMap { it.karty }

@@ -107,8 +107,7 @@ fun Model3dSection(vm: MainViewModel) {
     }
 
     SectionCard(
-        title = t("Co má z modelu vylézt"),
-        subtitle = t("Rozdíl není v tvaru, ale v tom, co se s modelem dá dělat dál")
+        title = t("Kvalita"),
     ) {
         Column {
             PillRow(
@@ -120,23 +119,22 @@ fun Model3dSection(vm: MainViewModel) {
         }
     }
 
-    SectionCard(
-        title = t("Detail"),
-        subtitle = t("Jemnost sítě a velikost textury")
+    val motory = nabidkaVoleb(vm, cz.promptlab.h3video.data.Mode.MODEL3D, Model3dMotor.entries.toList()) { it.name }
+    if (motory.size > 1) SectionCard(title = t("Model")) {
+        PillRow(
+            items = motory,
+            selected = scene.motor,
+            label = { it.nazev },
+            onSelect = { vm.setModel3dMotor(it) },
+        )
+    }
+
+    SkladaciSekce(
+        title = t("Pokročilé"),
+        souhrn = if (scene.kvalita.jePbr) "${scene.detail} · ${scene.textura}×${scene.textura}" else "${scene.detail}",
+        klic = "pokrocile-3d",
     ) {
-        Column {
-            val motory = nabidkaVoleb(vm, cz.promptlab.h3video.data.Mode.MODEL3D, Model3dMotor.entries.toList()) { it.name }
-            if (motory.size > 1) {
-                Text(t("Čím počítat"), style = MaterialTheme.typography.labelMedium, color = TextLow)
-                Spacer(Modifier.height(8.dp))
-                PillRow(
-                    items = motory,
-                    selected = scene.motor,
-                    label = { it.nazev },
-                    onSelect = { vm.setModel3dMotor(it) },
-                )
-                Spacer(Modifier.height(14.dp))
-            }
+        SectionCard(title = t("Detail")) { Column {
 
             if (Model3dScene.DETAILY.size > 1) {
                 Text(t("Jemnost tvaru"), style = MaterialTheme.typography.labelMedium, color = TextLow)
@@ -164,7 +162,6 @@ fun Model3dSection(vm: MainViewModel) {
                     onSelect = { vm.setModel3dTextura(it) },
                 )
             }
-
-        }
+        } }
     }
 }

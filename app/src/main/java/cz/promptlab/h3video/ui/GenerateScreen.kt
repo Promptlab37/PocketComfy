@@ -104,6 +104,8 @@ import cz.promptlab.h3video.data.MAX_SECONDS
 import cz.promptlab.h3video.data.sizeStepsFor
 import cz.promptlab.h3video.data.MIN_SECONDS
 import cz.promptlab.h3video.data.Mode
+import cz.promptlab.h3video.data.volba
+import cz.promptlab.h3video.data.nastroj
 import cz.promptlab.h3video.data.viditelne
 import cz.promptlab.h3video.data.Profile
 import cz.promptlab.h3video.data.Resolution
@@ -344,6 +346,7 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
         if (mode == Mode.IMAGE) {
 
             KnihovnaPostavTlacitko(vm)
+            PridatFotkuKObrazku(vm)
             TxtImageSection(vm, params)
         }
 
@@ -353,10 +356,6 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
 
         if (mode == Mode.SBLIST) {
             SbListSection(vm, params)
-        }
-
-        if (mode == Mode.PROJEKT) {
-            ProjektSection(vm)
         }
 
         if (mode == Mode.MUSIC) {
@@ -680,7 +679,7 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
             Spacer(Modifier.height(6.dp))
         }
 
-        if (mode != Mode.PROJEKT) Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
 
         val fronta by vm.queue.collectAsStateWithLifecycle()
 
@@ -846,8 +845,8 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun ThreeStepSection(vm: MainViewModel, params: cz.promptlab.h3video.data.GenParams) {
     SectionCard(
-        title = t("Rychlé video"),
-        subtitle = t("Tři kroky na malém rozlišení, zvětšení v latentu, dva kroky navrch")
+        title = t("Rychlý návrh"),
+        subtitle = t("Hodí se na vyzkoušení nápadu")
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             DarkTextField(
@@ -916,6 +915,21 @@ private fun ThreeStepSection(vm: MainViewModel, params: cz.promptlab.h3video.dat
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+@Composable
+private fun PridatFotkuKObrazku(vm: MainViewModel) {
+    val vyber = rememberLauncherForActivityResult(cz.promptlab.h3video.ui.VyberMedii()) { vm.pridejFotkuKObrazku(it) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlineButton(t("Přidat fotku (nepovinné)"), modifier = Modifier.fillMaxWidth()) {
+            vyber.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        Text(
+            t("Fotku upravíš, nebo podle ní vznikne nový obrázek."),
+            style = MaterialTheme.typography.bodySmall, color = TextLow,
+        )
+    }
+}
+
 @Composable
 private fun TxtImageSection(vm: MainViewModel, params: cz.promptlab.h3video.data.GenParams) {
 
@@ -1255,7 +1269,9 @@ private fun LoraCard(vm: MainViewModel, params: cz.promptlab.h3video.data.GenPar
 @Composable
 private fun ModeTabs(selected: Mode, skryte: Set<Mode>, onSelect: (Mode) -> Unit) {
     val skupina = selected.skupina ?: cz.promptlab.h3video.data.Skupina.VIDEO
-    val karty = skupina.viditelne(skryte, selected)
+    val nastroje = skupina.viditelneNastroje(skryte, selected)
+    val nastroj = selected.nastroj
+    val volby = nastroj.viditelne(skryte, selected)
 
     val konfigurace = androidx.compose.ui.platform.LocalConfiguration.current
     val meritkoSkupin = remember(konfigurace.screenWidthDp, konfigurace.fontScale) {
@@ -1266,7 +1282,9 @@ private fun ModeTabs(selected: Mode, skryte: Set<Mode>, onSelect: (Mode) -> Unit
         mutableStateOf(mapOf<String, String>())
     }
     LaunchedEffect(selected) {
-        selected.skupina?.let { posledni.value = posledni.value + (it.name to selected.name) }
+        selected.skupina?.let {
+            posledni.value = posledni.value + (it.name to selected.name) + ("karta:" + nastroj.name to selected.name)
+        }
     }
     Column {
 
@@ -1311,14 +1329,24 @@ private fun ModeTabs(selected: Mode, skryte: Set<Mode>, onSelect: (Mode) -> Unit
                 }
             }
         }
-        if (karty.size > 1) {
+        if (nastroje.size > 1) {
             Spacer(Modifier.height(6.dp))
             PasKaret(
-                polozky = karty,
-                vybrana = selected,
-                popisek = { it.short },
-                onVyber = onSelect,
+                polozky = nastroje,
+                vybrana = nastroj,
+                popisek = { it.title },
+                onVyber = { n ->
+
+                    val nabidka = n.viditelne(skryte)
+                    if (n != nastroj) onSelect(
+                        nabidka.firstOrNull { it.name == posledni.value["karta:" + n.name] } ?: nabidka.first()
+                    )
+                },
             )
+        }
+        if (volby.size > 1) {
+            Spacer(Modifier.height(10.dp))
+            PillRow(items = volby, selected = selected, label = { it.volba }, onSelect = onSelect)
         }
     }
 }

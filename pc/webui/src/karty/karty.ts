@@ -14,17 +14,22 @@ export interface Karta {
 }
 
 const POPIS_WEBU: Partial<Record<IdKarty, string>> = {
-  ALLINONE: tk("Video z popisu, z fotky nebo z několika fotek. Umí i navázat na hotové video."),
-  THREESTEP: tk("Vytvoří video z popisu. Můžeš přidat fotky jako předlohu vzhledu."),
-  LONGMM: tk("Delší scéna složená ze záběrů, které na sebe plynule navazují."),
-  SBFILM: tk("Z obrázku storyboardu (víc políček s dějem) udělá jedno video."),
+  ALLINONE: tk("Video z textu, z fotky nebo podle předloh."),
+  THREESTEP: tk("Krátké video za zlomek času. Hodí se na vyzkoušení nápadu."),
+  LONGMM: tk("Delší scéna po záběrech, které na sebe plynule navazují."),
+  IMAGE: tk("Nový obrázek podle popisu. Přidej fotku a obrázek vznikne podle ní."),
+  EDIT: tk("Uprav fotku, nebo podle ní vytvoř nový obrázek."),
+  ANGLE: tk("Stejný člověk nebo předmět z jiné strany."),
+  INPAINT: tk("Označ místo na fotce a napiš, co tam má být."),
+  RESTORE: tk("Opraví škrábance, vybledlé barvy a rozmazané obličeje."),
+  SCENAR: tk("Poskládej film ze scén s postavami a replikami."),
+  SBFILM: tk("Film ze storyboardu nebo přímo z děje."),
   MODEL3D: tk("Z fotky předmětu udělá 3D model, který otevřeš v 3D programu nebo hře."),
-  UPSCALE: tk("Zvětší fotku, doostří ji nebo upraví její vzhled podle zvolené metody."),
+  UPSCALE: tk("Větší a ostřejší fotka."),
   MUSIC: tk("Vytvoří hudbu podle popisu stylu. S textem písně přidá i zpěv."),
   SBLIST: tk("Z děje vytvoří přehled záběrů na jednom listu."),
   FACESWAP: tk("Vymění hlavu nebo tvář podle referenční fotky."),
   CHAT: tk("Ptej se jazykového modelu, který běží na tvém počítači."),
-  PROJEKT: tk("Plán filmu: záběry v pořadí, ke každému popis a hotový výsledek. Vyrábí se v ostatních kartách."),
 };
 
 export const SLUZBY_MODELU: Record<string, string> = {
@@ -35,14 +40,16 @@ export const SLUZBY_MODELU: Record<string, string> = {
 };
 
 const NAZEV_WEBU: Partial<Record<IdKarty, string>> = {
-  IMAGE: tk("Nový obrázek"),
+  IMAGE: tk("Obrázek z textu"),
   SBLIST: tk("Nakreslit storyboard"),
   EDIT: tk("Úprava obrázku"),
   ANGLE: tk("Úhel kamery"),
   RESTORE: tk("Oprava fotky"),
   FACESWAP: tk("Výměna tváře"),
   MODEL3D: tk("3D model"),
-  LONGMM: tk("Dlouhé video"),
+  ALLINONE: tk("Video"),
+  THREESTEP: tk("Rychlý návrh videa"),
+  LONGMM: tk("Navazující záběry"),
   LONG: tk("Dlouhé video (stará verze)"),
   H3IMAGE: tk("MiniMax H3 Image"),
   DANCE: tk("Dance (nahradil ji Pohyb postavy)"),
@@ -85,6 +92,7 @@ export const NAHRADNI: Partial<Record<IdKarty, IdKarty>> = {
   DANCE: "POHYB",
   ANIMATE: "POHYB",
   H3IMAGE: "IMAGE",
+  PROJEKT: "SBFILM",
 };
 
 export type DruhVystupu = "obrazek" | "video" | "zvuk" | "3d";
@@ -131,6 +139,14 @@ const PODLE_ID = new Map(KARTY.map((k) => [k.id, k]));
 
 export function karta(id: IdKarty): Karta {
   return PODLE_ID.get(id)!;
+}
+
+export type Nastroj = (typeof SKUPINY)[number]["nastroje"][number];
+export const NASTROJE: Nastroj[] = SKUPINY.flatMap((s) => s.nastroje);
+
+export function nastrojKarty(id: IdKarty): Nastroj {
+  const cil = NAHRADNI[id] ?? id;
+  return NASTROJE.find((n) => n.karty.includes(cil)) ?? NASTROJE[0];
 }
 
 export const NABIZENE: IdKarty[] = SKUPINY.flatMap((s) => s.karty);
