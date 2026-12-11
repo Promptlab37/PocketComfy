@@ -624,6 +624,8 @@ object AioBuilder {
                 if (!wf.inputs("3").has("strength")) wf.inputs("3").put("strength", 1.0)
                 if (!wf.inputs("3").has("image_encoding")) wf.inputs("3").put("image_encoding", "8-bit RGB")
             }
+
+            Upscaler.RECAVSR -> Unit
         }
         return wf
     }
@@ -646,7 +648,7 @@ object AioBuilder {
         "CLIPLoader", "UNETLoader", "VAELoader", "MiniMaxH3SigmaShift",
         "LoraLoaderModelOnly", "MiniMaxH3MemoryEfficientSageAttentionPatch",
         "ModelPreviewOverrideKJ", "MiniMaxH3TeaCache",
-        "SeedVR2LoadDiTModel", "SeedVR2LoadVAEModel" -> Stage.MODELS
+        "SeedVR2LoadDiTModel", "SeedVR2LoadVAEModel", "ReCaVSRLoader" -> Stage.MODELS
 
         "LoadImage", "LoadVideo", "LoadAudio", "GetVideoComponents",
         "MiniMaxH3CustomKeyframes", "MiniMaxH3ExistingVideoMaskedContext",
@@ -656,7 +658,7 @@ object AioBuilder {
         "RandomNoise", "BasicScheduler", "KSamplerSelect",
         "PrimitiveStringMultiline", "StringConcatenate" -> Stage.ENCODING
 
-        "SamplerCustomAdvanced", "SeedVR2VideoUpscaler", "RTXVideoSuperResolution" -> Stage.SAMPLING
+        "SamplerCustomAdvanced", "SeedVR2VideoUpscaler", "RTXVideoSuperResolution", "ReCaVSRUpscale" -> Stage.SAMPLING
 
         "VAEDecode", "VAEDecodeAudio" -> Stage.DECODING
 
@@ -669,7 +671,7 @@ object AioBuilder {
 
     fun rangeForClass(cls: String?): Pair<Float, Float> = when (cls) {
         "CLIPLoader", "UNETLoader", "VAELoader",
-        "SeedVR2LoadDiTModel", "SeedVR2LoadVAEModel" -> 0.00f to 0.03f
+        "SeedVR2LoadDiTModel", "SeedVR2LoadVAEModel", "ReCaVSRLoader" -> 0.00f to 0.03f
 
         "MiniMaxH3SigmaShift", "LoraLoaderModelOnly",
         "MiniMaxH3MemoryEfficientSageAttentionPatch", "ModelPreviewOverrideKJ" -> 0.03f to 0.04f
@@ -683,7 +685,7 @@ object AioBuilder {
         "PrimitiveStringMultiline", "StringConcatenate" -> 0.075f to 0.08f
 
         "SamplerCustomAdvanced", "SeedVR2VideoUpscaler",
-        "RTXVideoSuperResolution" -> 0.08f to 0.86f
+        "RTXVideoSuperResolution", "ReCaVSRUpscale" -> 0.08f to 0.86f
 
         "VAEDecodeAudio" -> 0.86f to 0.87f
         "VAEDecode" -> 0.87f to 0.89f
@@ -695,7 +697,7 @@ object AioBuilder {
     }
 
     fun reportsSteps(cls: String?): Boolean =
-        cls == "SamplerCustomAdvanced" || cls == "SeedVR2VideoUpscaler"
+        cls == "SamplerCustomAdvanced" || cls == "SeedVR2VideoUpscaler" || cls == "ReCaVSRUpscale"
 
     fun nodeClasses(wf: JSONObject): Map<String, String> =
         wf.keys().asSequence().mapNotNull { id ->

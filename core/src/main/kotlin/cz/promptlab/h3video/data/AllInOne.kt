@@ -69,7 +69,11 @@ enum class Upscaler(
     val sablona: String,
 ) {
     SEEDVR2("seedvr2", "SeedVR2", "Kvalitnější, ale pomalé – dopočítává detaily", "upscale.json"),
-    RTX("rtx", "RTX Video SR", "Rychlé, jede na grafice NVIDIA", "upscale_rtx.json");
+    RTX("rtx", "RTX Video SR", "Rychlé, jede na grafice NVIDIA", "upscale_rtx.json"),
+
+    RECAVSR("recavsr", "ReCaVSR", "Ostré a rychlé, drží tváře – Full HD na 4K", "");
+
+    val vlastniGraf: Boolean get() = sablona.isEmpty()
 
     val nazev: String get() = t(nazevCs)
     val popis: String get() = t(popisCs)

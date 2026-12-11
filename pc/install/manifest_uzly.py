@@ -24,6 +24,7 @@ BALIKY = [
     ("ComfyUI-Smart-Upscaler", "https://github.com/HallettVisual/ComfyUI-Smart-Upscaler", "Zvětšit fotku (chytré zvětšení)", "zamek", False),
     ("ComfyUI-BingImageSelector", "https://github.com/concarne000/ComfyUI-BingImageSelector", "Hledat obrázky na internetu", "zamek", True),
     ("ComfyUI-DLSS5-Enhancer", "https://github.com/Blueforcer/ComfyUI-DLSS5-Enhancer", "Zvětšit fotku (DLSS 5, po instalaci install_runtime.py)", "zamek", True),
+    ("ComfyUI-ReCaVSR", "https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR", "Vylepšit video (ReCaVSR)", "bez", True),
     ("ComfyUI_Nvidia_VFX_Nodes", "https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes", "Vylepšit video (RTX), Film ze storyboardu (Doostřit)", "zamek", True),
     ("ComfyUI-KSR-Unofficial", "https://github.com/the-aSak/ComfyUI-KSR-Unofficial", "Zvětšit fotku (Kandinsky ImageSR)", "zamek", False),
     ("ComfyUI-Optical-Realism", "https://github.com/skatardude10/ComfyUI-Optical-Realism", "Zvětšit fotku (realistická fotka)", "zamek", False),

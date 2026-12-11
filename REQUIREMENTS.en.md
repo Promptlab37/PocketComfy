@@ -44,6 +44,7 @@ The pinned commit is the version the app is tested with; a newer package version
 | [ComfyUI-Smart-Upscaler](https://github.com/HallettVisual/ComfyUI-Smart-Upscaler) | Upscale photo (smart upscale) | `62c9b2aff0` | no |
 | [ComfyUI-BingImageSelector](https://github.com/concarne000/ComfyUI-BingImageSelector) | Search images on the web | `17aab87ec9` | yes |
 | [ComfyUI-DLSS5-Enhancer](https://github.com/Blueforcer/ComfyUI-DLSS5-Enhancer) | Upscale photo (DLSS 5, after install run install_runtime.py) | `796ed5927a` | yes |
+| [ComfyUI-ReCaVSR](https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR) | Enhance video (ReCaVSR) | `831769467c` | yes |
 | [ComfyUI_Nvidia_VFX_Nodes](https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes) | Enhance video (RTX), Film from storyboard (Sharpen) | `38d790ded0` | yes |
 | [ComfyUI-KSR-Unofficial](https://github.com/the-aSak/ComfyUI-KSR-Unofficial) | Upscale photo (Kandinsky ImageSR) | `d4d6038c91` | no |
 | [ComfyUI-Optical-Realism](https://github.com/skatardude10/ComfyUI-Optical-Realism) | Upscale photo (realistic photo) | `565b6b2f57` | no |
@@ -105,6 +106,7 @@ in `pc/manifest/modely.json`; the Models page on the PC verifies them while down
 | `elusarcas-qwen2-1-detailer-v1.safetensors` | `loras` | 0.1 GB | *Image*, *Image edit*, Photo restore | [reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora](https://huggingface.co/reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora) | see the model page |
 | `ernie-image-turbo-Q8_0.gguf` | `diffusion_models` | 8.7 GB | *Image* | [unsloth/ERNIE-Image-Turbo-GGUF](https://huggingface.co/unsloth/ERNIE-Image-Turbo-GGUF) | see the model page |
 | `film_net_fp16.safetensors` | `frame_interpolation` | 0.1 GB | Enhance video | [Comfy-Org/frame_interpolation](https://huggingface.co/Comfy-Org/frame_interpolation) | see the model page |
+| `flashdecoder.safetensors` | `recavsr` | 0.2 GB | *Enhance video* | [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) | see the model page |
 | `flux-2-klein-9b.safetensors` | `diffusion_models` | 9.4 GB | *Image*, *Image edit*, *Inpaint* | [black-forest-labs/FLUX.2-klein-9b-fp8](https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8) (gated) | FLUX Klein licence (accept it on Hugging Face) |
 | `FLUX.1-Turbo-Alpha.safetensors` | `loras` | 0.7 GB | *Face swap* | [alimama-creative/FLUX.1-Turbo-Alpha](https://huggingface.co/alimama-creative/FLUX.1-Turbo-Alpha) | see the model page |
 | `flux1-Fill-Dev_FP8.safetensors` | `diffusion_models` | 11.9 GB | *Face swap*, *Inpaint* | [Academia-SD/flux1-Fill-Dev-FP8](https://huggingface.co/Academia-SD/flux1-Fill-Dev-FP8) | see the model page |
@@ -152,6 +154,7 @@ in `pc/manifest/modely.json`; the Models page on the PC verifies them while down
 | `p_qwen_image_2.1_8step_v0.1.safetensors` | `loras` | 0.3 GB | *Face swap* | [ameno-tech/Pruna-Qwen-Image-2.1](https://huggingface.co/ameno-tech/Pruna-Qwen-Image-2.1) | see the model page |
 | `pixal3d_int8_convrot.safetensors` | `diffusion_models` | 5.6 GB | *3D model* | [Comfy-Org/Pixal3D](https://huggingface.co/Comfy-Org/Pixal3D) | see the model page |
 | `pixal3d_multiview_int8_convrot.safetensors` | `diffusion_models` | 5.6 GB | *3D model* | [Comfy-Org/Pixal3D](https://huggingface.co/Comfy-Org/Pixal3D) | see the model page |
+| `prompt.safetensors` | `recavsr` | 0.0 GB | *Enhance video* | [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) | see the model page |
 | `Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors` | `loras` | 0.1 GB | *Inpaint* | [prithivMLmods/Qwen-Image-2.1-Object-Remover-Bbox-turbo](https://huggingface.co/prithivMLmods/Qwen-Image-2.1-Object-Remover-Bbox-turbo) | see the model page |
 | `qwen-image-2.1-outpaint-v2.safetensors` | `loras` | 0.2 GB | Inpaint | [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA) | see the model page |
 | `Qwen-Image-Edit-2511-Lightning-8steps-V1.0-fp32.safetensors` | `loras` | 1.7 GB | *Camera angle* | [lightx2v/Qwen-Image-Edit-2511-Lightning](https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning) | see the model page |
@@ -183,6 +186,7 @@ in `pc/manifest/modely.json`; the Models page on the PC verifies them while down
 | `TAEQwenImage21_AcademiaSD.safetensors` | `vae_approx` | 0.0 GB | *Image*, *Storyboard*, *Image edit*, *Photo restore*, *Face swap*, *Inpaint*, *Upscale photo* | [AcademiaSD/TAE-Qwen-Image-2.1](https://huggingface.co/AcademiaSD/TAE-Qwen-Image-2.1) | see the model page |
 | `TaoMate-H3-3step-ComfyUI.safetensors` | `loras/h3` | 2.5 GB | Quick video, *Long MiniMax*, *Film from storyboard*, *Picture script* | [drbaph/MiniMax-H3-Turbo-Lora-ComfyUI](https://huggingface.co/drbaph/MiniMax-H3-Turbo-Lora-ComfyUI) | MiniMax H3 Community License |
 | `texture_fix_vae_for_qwen_image_2.1_bf16.safetensors` | `vae` | 0.7 GB | Image, Storyboard, Image edit, Photo restore, Face swap, Inpaint, *Upscale photo* | [madebyollin/texture-fix-vae-for-qwen-image-2.1](https://huggingface.co/madebyollin/texture-fix-vae-for-qwen-image-2.1) | Qwen Research License (non-commercial research only) |
+| `transformer_int8_convrot.safetensors` | `recavsr` | 6.3 GB | *Enhance video* | [PedroMarinhoDev/ReCaVSR-ComfyUI](https://huggingface.co/PedroMarinhoDev/ReCaVSR-ComfyUI) | see the model page |
 | `trellis_2_int8_convrot.safetensors` | `diffusion_models` | 5.3 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | see the model page |
 | `trellis_2_shape_vae_bf16.safetensors` | `vae` | 1.1 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | see the model page |
 | `trellis_2_texture_vae_bf16.safetensors` | `vae` | 0.9 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | see the model page |

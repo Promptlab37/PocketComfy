@@ -500,6 +500,15 @@ private fun UpscaleSekce(vm: MainViewModel, scene: AioScene) {
                     onChange = { vm.setAioUpscaleMultiplier(it.roundToInt()) },
                     note = t("Jede na grafice NVIDIA přes ovladač, model se nespouští."),
                 )
+
+                Upscaler.RECAVSR -> LabeledSlider(
+                    label = t("Kolikrát zvětšit"),
+                    value = "${scene.upscaleMultiplier}×",
+                    position = scene.upscaleMultiplier.toFloat(),
+                    range = 2f..4f,
+                    onChange = { vm.setAioUpscaleMultiplier(it.roundToInt()) },
+                    note = t("Full HD 2× = 4K. Video s víc záběry zvětšuj po záběrech – po střihu se obraz chvíli vlní."),
+                )
             }
         }
     }

@@ -43,6 +43,7 @@ Připnutý commit je verze, se kterou je appka vyzkoušená; novější verze ba
 | [ComfyUI-Smart-Upscaler](https://github.com/HallettVisual/ComfyUI-Smart-Upscaler) | Zvětšit fotku (chytré zvětšení) | `62c9b2aff0` | ne |
 | [ComfyUI-BingImageSelector](https://github.com/concarne000/ComfyUI-BingImageSelector) | Hledat obrázky na internetu | `17aab87ec9` | ano |
 | [ComfyUI-DLSS5-Enhancer](https://github.com/Blueforcer/ComfyUI-DLSS5-Enhancer) | Zvětšit fotku (DLSS 5, po instalaci install_runtime.py) | `796ed5927a` | ano |
+| [ComfyUI-ReCaVSR](https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR) | Vylepšit video (ReCaVSR) | `831769467c` | ano |
 | [ComfyUI_Nvidia_VFX_Nodes](https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes) | Vylepšit video (RTX), Film ze storyboardu (Doostřit) | `38d790ded0` | ano |
 | [ComfyUI-KSR-Unofficial](https://github.com/the-aSak/ComfyUI-KSR-Unofficial) | Zvětšit fotku (Kandinsky ImageSR) | `d4d6038c91` | ne |
 | [ComfyUI-Optical-Realism](https://github.com/skatardude10/ComfyUI-Optical-Realism) | Zvětšit fotku (realistická fotka) | `565b6b2f57` | ne |
@@ -104,6 +105,7 @@ součty SHA-256 jsou v `pc/manifest/modely.json`; stránka Modely na PC je ově�
 | `elusarcas-qwen2-1-detailer-v1.safetensors` | `loras` | 0,1 GB | *Obrázek*, *Úprava obrázku*, Oprava fotky | [reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora](https://huggingface.co/reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora) | Viz stránka modelu |
 | `ernie-image-turbo-Q8_0.gguf` | `diffusion_models` | 8,7 GB | *Obrázek* | [unsloth/ERNIE-Image-Turbo-GGUF](https://huggingface.co/unsloth/ERNIE-Image-Turbo-GGUF) | Viz stránka modelu |
 | `film_net_fp16.safetensors` | `frame_interpolation` | 0,1 GB | Vylepšit video | [Comfy-Org/frame_interpolation](https://huggingface.co/Comfy-Org/frame_interpolation) | Viz stránka modelu |
+| `flashdecoder.safetensors` | `recavsr` | 0,2 GB | *Vylepšit video* | [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) | Viz stránka modelu |
 | `flux-2-klein-9b.safetensors` | `diffusion_models` | 9,4 GB | *Obrázek*, *Úprava obrázku*, *Domalovat* | [black-forest-labs/FLUX.2-klein-9b-fp8](https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8) (gated) | FLUX Klein (BFL, licenci je potřeba odklepnout na Hugging Face) |
 | `FLUX.1-Turbo-Alpha.safetensors` | `loras` | 0,7 GB | *Výměna tváře* | [alimama-creative/FLUX.1-Turbo-Alpha](https://huggingface.co/alimama-creative/FLUX.1-Turbo-Alpha) | Viz stránka modelu |
 | `flux1-Fill-Dev_FP8.safetensors` | `diffusion_models` | 11,9 GB | *Výměna tváře*, *Domalovat* | [Academia-SD/flux1-Fill-Dev-FP8](https://huggingface.co/Academia-SD/flux1-Fill-Dev-FP8) | Viz stránka modelu |
@@ -151,6 +153,7 @@ součty SHA-256 jsou v `pc/manifest/modely.json`; stránka Modely na PC je ově�
 | `p_qwen_image_2.1_8step_v0.1.safetensors` | `loras` | 0,3 GB | *Výměna tváře* | [ameno-tech/Pruna-Qwen-Image-2.1](https://huggingface.co/ameno-tech/Pruna-Qwen-Image-2.1) | Viz stránka modelu |
 | `pixal3d_int8_convrot.safetensors` | `diffusion_models` | 5,6 GB | *3D model* | [Comfy-Org/Pixal3D](https://huggingface.co/Comfy-Org/Pixal3D) | Viz stránka modelu |
 | `pixal3d_multiview_int8_convrot.safetensors` | `diffusion_models` | 5,6 GB | *3D model* | [Comfy-Org/Pixal3D](https://huggingface.co/Comfy-Org/Pixal3D) | Viz stránka modelu |
+| `prompt.safetensors` | `recavsr` | 0,0 GB | *Vylepšit video* | [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) | Viz stránka modelu |
 | `Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors` | `loras` | 0,1 GB | *Domalovat* | [prithivMLmods/Qwen-Image-2.1-Object-Remover-Bbox-turbo](https://huggingface.co/prithivMLmods/Qwen-Image-2.1-Object-Remover-Bbox-turbo) | Viz stránka modelu |
 | `qwen-image-2.1-outpaint-v2.safetensors` | `loras` | 0,2 GB | Domalovat | [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA) | Viz stránka modelu |
 | `Qwen-Image-Edit-2511-Lightning-8steps-V1.0-fp32.safetensors` | `loras` | 1,7 GB | *Úhel kamery* | [lightx2v/Qwen-Image-Edit-2511-Lightning](https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning) | Viz stránka modelu |
@@ -182,6 +185,7 @@ součty SHA-256 jsou v `pc/manifest/modely.json`; stránka Modely na PC je ově�
 | `TAEQwenImage21_AcademiaSD.safetensors` | `vae_approx` | 0,0 GB | *Obrázek*, *Storyboard*, *Úprava obrázku*, *Oprava fotky*, *Výměna tváře*, *Domalovat*, *Zvětšit fotku* | [AcademiaSD/TAE-Qwen-Image-2.1](https://huggingface.co/AcademiaSD/TAE-Qwen-Image-2.1) | Viz stránka modelu |
 | `TaoMate-H3-3step-ComfyUI.safetensors` | `loras/h3` | 2,5 GB | Rychlé video, *Long MiniMax*, *Film ze storyboardu*, *Obrázkový scénář* | [drbaph/MiniMax-H3-Turbo-Lora-ComfyUI](https://huggingface.co/drbaph/MiniMax-H3-Turbo-Lora-ComfyUI) | MiniMax H3 Community License |
 | `texture_fix_vae_for_qwen_image_2.1_bf16.safetensors` | `vae` | 0,7 GB | Obrázek, Storyboard, Úprava obrázku, Oprava fotky, Výměna tváře, Domalovat, *Zvětšit fotku* | [madebyollin/texture-fix-vae-for-qwen-image-2.1](https://huggingface.co/madebyollin/texture-fix-vae-for-qwen-image-2.1) | Qwen Research License (jen nekomerční výzkum) |
+| `transformer_int8_convrot.safetensors` | `recavsr` | 6,3 GB | *Vylepšit video* | [PedroMarinhoDev/ReCaVSR-ComfyUI](https://huggingface.co/PedroMarinhoDev/ReCaVSR-ComfyUI) | Viz stránka modelu |
 | `trellis_2_int8_convrot.safetensors` | `diffusion_models` | 5,3 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | Viz stránka modelu |
 | `trellis_2_shape_vae_bf16.safetensors` | `vae` | 1,1 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | Viz stránka modelu |
 | `trellis_2_texture_vae_bf16.safetensors` | `vae` | 0,9 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | Viz stránka modelu |

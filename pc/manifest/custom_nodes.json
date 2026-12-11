@@ -162,6 +162,15 @@
   "karty": "Zvětšit fotku (DLSS 5, po instalaci install_runtime.py)"
  },
  {
+  "nazev": "ComfyUI-ReCaVSR",
+  "zdroj": "git",
+  "url": "https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR",
+  "commit": "831769467c89b35ee47926189ac8189be63883d1",
+  "pip": "bez",
+  "volitelny": true,
+  "karty": "Vylepšit video (ReCaVSR)"
+ },
+ {
   "nazev": "ComfyUI_Nvidia_VFX_Nodes",
   "zdroj": "git",
   "url": "https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes",

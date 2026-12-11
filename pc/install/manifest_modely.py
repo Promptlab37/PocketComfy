@@ -155,7 +155,8 @@ KARTY = {
                          "?qwen3vl_32b_minimax_h3_int8_convrot.safetensors", "?wan2.2_bernini_r_high_noise_int8_convrot.safetensors",
                          "?wan2.2_bernini_r_low_noise_int8_convrot.safetensors", "?lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors",
                          "?umt5_xxl_fp8_e4m3fn_scaled.safetensors", "?Wan2_1_VAE_bf16.safetensors"] + LLM_VIDEO, sluzby=["seedvc"]),
-    "vylepseni_videa": dict(nazev="Vylepšit video", soubory=["+film_net_fp16.safetensors"]),
+    "vylepseni_videa": dict(nazev="Vylepšit video", soubory=["+film_net_fp16.safetensors", "?transformer_int8_convrot.safetensors",
+                            "?prompt.safetensors", "?flashdecoder.safetensors"]),
     "chat": dict(nazev="Chat", soubory=["+gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf", "?gemma-4-26B-A4B-it-mmproj-BF16.gguf"]),
 }
 

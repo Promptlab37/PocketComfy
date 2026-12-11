@@ -27,6 +27,10 @@ object Katalog {
         "ComfyUI-KSR-Unofficial (Kandinsky ImageSR 2.0)", "https://github.com/the-aSak/ComfyUI-KSR-Unofficial",
         "Zvětšit fotku — Kandinsky ImageSR"
     )
+    private val RECAVSR = Balik(
+        "ComfyUI-ReCaVSR", "https://github.com/PedroMarinhoDev/ComfyUI-ReCaVSR",
+        "Vylepšit video — zvětšení ReCaVSR"
+    )
     private val RGTHREE = Balik(
         "rgthree-comfy", "https://github.com/rgthree/rgthree-comfy",
         "video karty, Výměna tváře"
@@ -177,6 +181,8 @@ object Katalog {
     private val UZLY: Map<String, Balik> = mapOf(
         "KandinskySRModelLoader" to KSR,
         "KandinskySRUpscale" to KSR,
+        "ReCaVSRLoader" to RECAVSR,
+        "ReCaVSRUpscale" to RECAVSR,
         "Power Lora Loader (rgthree)" to RGTHREE,
         "Any Switch (rgthree)" to RGTHREE,
         "SeedVR2VideoUpscaler" to SEEDVR2,
@@ -698,6 +704,19 @@ object Katalog {
         "kandinsky_imagesr_2.0.safetensors" to Soubor(
             "models/diffusion_models", "Zvětšit — Kandinsky ImageSR (10,3 GB)",
             "$HF/hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI-Unofficial/resolve/main/kandinsky_imagesr_2.0.safetensors"
+        ),
+
+        "transformer_int8_convrot.safetensors" to Soubor(
+            "models/recavsr", "Vylepšit video — zvětšení ReCaVSR (6,3 GB)",
+            "$HF/PedroMarinhoDev/ReCaVSR-ComfyUI/resolve/main/recavsr/transformer_int8_convrot.safetensors"
+        ),
+        "prompt.safetensors" to Soubor(
+            "models/recavsr", "Vylepšit video — zvětšení ReCaVSR",
+            "$HF/kopper/ReCaVSR/resolve/main/prompt.safetensors"
+        ),
+        "flashdecoder.safetensors" to Soubor(
+            "models/recavsr", "Vylepšit video — zvětšení ReCaVSR (0,2 GB)",
+            "$HF/kopper/ReCaVSR/resolve/main/flashdecoder.safetensors"
         ),
         "ae.safetensors" to Soubor(
             "models/vae", "Zvětšit — Kandinsky ImageSR, VAE FLUX.1 (0,3 GB)",

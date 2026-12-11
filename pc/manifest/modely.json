@@ -1,6 +1,6 @@
 {
  "verze": 2,
- "vytvoreno": "2026-12-04",
+ "vytvoreno": "2026-12-11",
  "licence": {
   "minimax-h3": {
    "nazev": "MiniMax H3 Community License",
@@ -1453,6 +1453,18 @@
     {
      "soubor": "film_net_fp16.safetensors",
      "nutny": true
+    },
+    {
+     "soubor": "transformer_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "prompt.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "flashdecoder.safetensors",
+     "nutny": false
     }
    ],
    "sluzby": []
@@ -2179,6 +2191,27 @@
    "velikost": 68882302,
    "sha256": "f226e51375dc839d4b40e5c3d63da560dd1ea1c962364ec78f5adf2d05db05c0"
   },
+  "flashdecoder.safetensors": {
+   "soubor": "flashdecoder.safetensors",
+   "slozka": "recavsr",
+   "popis": "Vylepšit video — zvětšení ReCaVSR (0,2 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "kopper/ReCaVSR",
+     "cesta": "flashdecoder.safetensors",
+     "rev": "9c874580eedeea516f31ee1f7c562a311dbf9cf7",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "vylepseni_videa": "volitelny"
+   },
+   "velikost": 228723776,
+   "sha256": "f4feb3e7b0b65f98e15bb709a1ba28dfaada7c06bf7fc0ce4cdbcb58803034e8"
+  },
   "flux-2-klein-9b.safetensors": {
    "soubor": "flux-2-klein-9b.safetensors",
    "slozka": "diffusion_models",
@@ -2766,7 +2799,7 @@
      "typ": "hf",
      "repo": "Comfy-Org/MiniMax-H3-Image",
      "cesta": "diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
-     "rev": "a70325ac34ca5c0c83df578bb5e02237460c1d8d",
+     "rev": "bacff39403ac8e4a4cb6e34d5a130455b3da3bf2",
      "gated": false
     }
    ],
@@ -2790,7 +2823,7 @@
      "typ": "hf",
      "repo": "Comfy-Org/MiniMax-H3-Image",
      "cesta": "vae/minimax_h3_image_vae_fp16.safetensors",
-     "rev": "a70325ac34ca5c0c83df578bb5e02237460c1d8d",
+     "rev": "bacff39403ac8e4a4cb6e34d5a130455b3da3bf2",
      "gated": false
     }
    ],
@@ -3147,6 +3180,27 @@
    "velikost": 5584555824,
    "sha256": "6b1eb3328930d921d3b57508d9c46cceec1c174dcedeebc14f176ab67d49f477"
   },
+  "prompt.safetensors": {
+   "soubor": "prompt.safetensors",
+   "slozka": "recavsr",
+   "popis": "Vylepšit video — zvětšení ReCaVSR",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "kopper/ReCaVSR",
+     "cesta": "prompt.safetensors",
+     "rev": "9c874580eedeea516f31ee1f7c562a311dbf9cf7",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "vylepseni_videa": "volitelny"
+   },
+   "velikost": 4194392,
+   "sha256": "325ee3b5ec7d8bd43bc7ab186be5272dec0877c04e7c01a46fd0893260c9c6a5"
+  },
   "qwen-image-2.1-outpaint-v2.safetensors": {
    "soubor": "qwen-image-2.1-outpaint-v2.safetensors",
    "slozka": "loras",
@@ -3214,7 +3268,7 @@
   "qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors": {
    "soubor": "qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors",
    "slozka": "text_encoders",
-   "popis": "✨ Vylepšit zadání u úprav — Qwen 2.1 PE-I2I (9,5 GB, nepovinné)",
+   "popis": "Vylepšit zadání u úprav — Qwen 2.1 PE-I2I (9,5 GB, nepovinné)",
    "zdroje": [
     {
      "typ": "hf",
@@ -3235,7 +3289,7 @@
   "qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors": {
    "soubor": "qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors",
    "slozka": "text_encoders",
-   "popis": "✨ Vylepšit zadání na kartě Obrázek — Qwen 2.1 PE-T2I (9,5 GB, nepovinné)",
+   "popis": "Vylepšit zadání na kartě Obrázek — Qwen 2.1 PE-T2I (9,5 GB, nepovinné)",
    "zdroje": [
     {
      "typ": "hf",
@@ -3696,6 +3750,27 @@
    },
    "velikost": 675509688,
    "sha256": "36f56608b02077a50a08ea3dbcdb88351298ceba49948f41f9f87186378e6908"
+  },
+  "transformer_int8_convrot.safetensors": {
+   "soubor": "transformer_int8_convrot.safetensors",
+   "slozka": "recavsr",
+   "popis": "Vylepšit video — zvětšení ReCaVSR (6,3 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "PedroMarinhoDev/ReCaVSR-ComfyUI",
+     "cesta": "recavsr/transformer_int8_convrot.safetensors",
+     "rev": "2fffebd4413433ad4b8be7aec44b7fb60c897d6a",
+     "gated": false
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "vylepseni_videa": "volitelny"
+   },
+   "velikost": 6266935048,
+   "sha256": "70f77ac653a29dcab8cb8d5f5300acf27d9a3a45e9baf273fa4526fa43f66c9d"
   },
   "trellis_2_int8_convrot.safetensors": {
    "soubor": "trellis_2_int8_convrot.safetensors",

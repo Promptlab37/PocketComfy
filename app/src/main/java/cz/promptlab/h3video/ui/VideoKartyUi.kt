@@ -378,6 +378,14 @@ fun VylepseniVideaSection(vm: MainViewModel) {
                         range = 2f..4f,
                         onChange = { vm.setVylepseniNasobekRtx(it.roundToInt()) },
                     )
+                    Upscaler.RECAVSR -> LabeledSlider(
+                        label = t("Kolikrát zvětšit"),
+                        value = "${s.upscaleMultiplier}×",
+                        position = s.upscaleMultiplier.toFloat(),
+                        range = 2f..4f,
+                        onChange = { vm.setVylepseniNasobekRtx(it.roundToInt()) },
+                        note = t("Full HD 2× = 4K. Video s víc záběry zvětšuj po záběrech – po střihu se obraz chvíli vlní."),
+                    )
                 }
             }
         }

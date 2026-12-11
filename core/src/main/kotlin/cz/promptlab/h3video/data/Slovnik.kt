@@ -1140,6 +1140,9 @@ object Slovnik {
         "Kvalitnější, ale pomalé – dopočítává detaily" to
             "Better quality but slow — it reconstructs detail",
         "Rychlé, jede na grafice NVIDIA" to "Fast, runs on the NVIDIA GPU",
+        "Ostré a rychlé, drží tváře – Full HD na 4K" to "Sharp and fast, keeps faces — Full HD to 4K",
+        "Full HD 2× = 4K. Video s víc záběry zvětšuj po záběrech – po střihu se obraz chvíli vlní." to
+            "Full HD 2× = 4K. Upscale a video with several shots one shot at a time — after a cut the picture ripples for a moment.",
         "Napiš, co se má ve videu dít." to "Write what should happen in the video.",
         "Napiš, co se má dít v prodloužení." to "Write what should happen in the extension.",
         "Vyber snímek, ze kterého se má vyjít." to "Pick the frame to start from.",

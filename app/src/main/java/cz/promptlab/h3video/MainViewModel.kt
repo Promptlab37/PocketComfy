@@ -4820,6 +4820,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         R.raw.workflow_dlss_enhance,
                         R.raw.workflow_realfoto,
                         R.raw.workflow_kandinsky_sr,
+                        R.raw.workflow_recavsr,
                         R.raw.workflow_trellis2,
                         R.raw.workflow_yue2_music,
                         R.raw.workflow_ace_faceswap,

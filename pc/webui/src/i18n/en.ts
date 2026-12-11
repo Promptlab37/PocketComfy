@@ -701,6 +701,9 @@ export const EN: Record<string, string> = {
   "Přesnost": "Precision",
   "Dokreslit detaily (pomalé)": "Add detail (slow)",
   "Jen zaostřit (rychlé)": "Sharpen only (fast)",
+  "ReCaVSR – ostré, drží tváře": "ReCaVSR – sharp, keeps faces",
+  "Full HD 2× = 4K. Video s víc záběry zvětšuj po záběrech – po střihu se obraz chvíli vlní.":
+    "Full HD 2× = 4K. Upscale a video with several shots one shot at a time — after a cut the picture ripples for a moment.",
   "Zvětšit 2× nebo 4×": "Enlarge 2× or 4×",
   "Stejná fotka dá vždy stejný výsledek.": "The same photo always gives the same result.",
   "4 = doporučeno. Méně drží předlohu věrněji, víc dokreslí výraznější detail.": "4 = recommended. Less stays truer to the original, more adds stronger detail.",

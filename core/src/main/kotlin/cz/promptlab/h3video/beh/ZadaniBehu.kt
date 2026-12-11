@@ -77,7 +77,7 @@ data class ZadaniBehu(
                 model3dScene != null || animateScene != null || interpScene != null ||
                 hlasScene != null || scailScene != null || cnScene != null || previsScene != null ||
                 berniniScene != null -> null
-            aioScene != null -> aioScene.sablona
+            aioScene != null -> aioScene.sablona.takeIf { it.isNotEmpty() }
             params.mode == Mode.TALK -> "r2v.json"
             else -> null
         }

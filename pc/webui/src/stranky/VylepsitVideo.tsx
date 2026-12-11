@@ -17,7 +17,11 @@ interface Formular extends ZakladFormulare {
 
 const VYCHOZI: Formular = { ...ZAKLAD, scena: {}, video: null };
 const REZIMY: Record<string, string> = { ZVETSIT: tk("Zvětšit"), ZPLYNULIT: tk("Zplynulit"), OBNOVIT: tk("Obnovit detaily") };
-const ZVETSOVACE: Record<string, string> = { SEEDVR2: tk("Dokreslit detaily (pomalé)"), RTX: tk("Jen zaostřit (rychlé)") };
+const ZVETSOVACE: Record<string, string> = {
+  SEEDVR2: tk("Dokreslit detaily (pomalé)"),
+  RTX: tk("Jen zaostřit (rychlé)"),
+  RECAVSR: tk("ReCaVSR – ostré, drží tváře"),
+};
 const NASOBKY = [2, 3, 4];
 
 export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
@@ -93,6 +97,9 @@ export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFor
             ) : (
               <Posuvnik popisek={t("Kolikrát zvětšit")} hodnota={s("upscaleMultiplier", 2)} min={2} max={4} krok={1} onChange={(v) => upravScenu({ upscaleMultiplier: v })} format={(v) => `${v}×`} />
             )}
+            {upscaler === "RECAVSR" ? (
+              <p className="text-sm text-mid">{t("Full HD 2× = 4K. Video s víc záběry zvětšuj po záběrech – po střihu se obraz chvíli vlní.")}</p>
+            ) : null}
           </>
         ) : null}
         {rezim === "ZPLYNULIT" ? (

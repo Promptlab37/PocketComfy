@@ -1131,7 +1131,7 @@ object GenerationEngine {
             cnScene != null -> null
             previsScene != null -> null
             berniniScene != null -> null
-            aioScene != null -> aioScene.sablona
+            aioScene != null -> aioScene.sablona.takeIf { it.isNotEmpty() }
             params.mode == cz.promptlab.h3video.data.Mode.TALK -> "r2v.json"
             else -> null
         }

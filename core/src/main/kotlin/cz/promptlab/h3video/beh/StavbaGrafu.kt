@@ -368,6 +368,10 @@ object StavbaGrafu {
                 sila = inpaintScene.sila,
             )
 
+            z.aioScene != null && z.aioScene.mode == cz.promptlab.h3video.data.AioMode.UPSCALE &&
+                z.aioScene.upscaler == cz.promptlab.h3video.data.Upscaler.RECAVSR ->
+                cz.promptlab.h3video.comfy.RecavsrBuilder.build(z.aioScene, n.video)
+
             z.aioScene != null -> AioBuilder.build(
                 sablona ?: throw ComfyException("sablona chybi", t("Chybí šablona balíku All in One.")),
                 effective, z.aioScene, names, n.video, audios = n.talkZvuky,
