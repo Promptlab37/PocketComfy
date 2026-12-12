@@ -61,6 +61,7 @@ object RunModel {
             "seedvr2" in s -> "SeedVR2"
             "trellis" in s -> "TRELLIS.2"
             "yue2" in s -> "YuE2"
+            "ace_music" in s -> "ACE Music"
             else -> soubor.substringBeforeLast('.')
         }
     }

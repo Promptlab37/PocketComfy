@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Music, X } from "lucide-react";
 import { odesliBeh } from "../api/beh";
 import { useFormular } from "../stav/formular";
-import { Pokrocile, Sekce, type CastiFormulare } from "../ui/formular";
+import { Pokrocile, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { Posuvnik, Prepinac } from "../ui/prvky";
 import { VyberNahravky, VyberPilulek } from "../ui/vyber";
 import { ChybaUlohy } from "../ui/ChybaUlohy";
@@ -13,22 +13,35 @@ import { t, tk } from "../i18n";
 
 export const KLIC_HUDBA = "pocketcomfy.hudba";
 
+type Motor = "YUE2" | "ACE_FLASH";
 type Rezim = "NOVA" | "PREDELAT";
 type Plan = "NONE" | "MELODY" | "FULL";
 
 interface Formular {
+  motor: Motor;
   styl: string;
   text: string;
   maxSeconds: number;
+  aceSeconds: number;
   plan: Plan;
   rezim: Rezim;
   predloha: string;
   predlohaAkordy: boolean;
 }
 
-const VYCHOZI: Formular = { styl: "", text: "", maxSeconds: 240, plan: "FULL", rezim: "NOVA", predloha: "", predlohaAkordy: false };
-const MIN_S = 30;
-const MAX_S = 360;
+const VYCHOZI: Formular = { motor: "YUE2", styl: "", text: "", maxSeconds: 240, aceSeconds: 180, plan: "FULL", rezim: "NOVA", predloha: "", predlohaAkordy: false };
+
+const MOTORY: { id: Motor; nazev: string; popis: string; min: number; max: number; predelat: boolean; plany: Plan[] }[] = [
+  {
+    id: "YUE2", nazev: "YuE2 3B", popis: tk("Muzikálnější — nejdřív si napíše noty. Zpívá anglicky a čínsky, běh je delší"),
+    min: 30, max: 360, predelat: true, plany: ["NONE", "MELODY", "FULL"],
+  },
+  {
+    id: "ACE_FLASH", nazev: "ACE Music v1 Flash", popis: tk("Zpívá česky i v dalších jazycích (celkem 30), celá píseň až 10 minut"),
+    min: 30, max: 600, predelat: false, plany: ["NONE", "FULL"],
+  },
+];
+const ACE_MAX_ZNAKU = 4096;
 
 const REZIMY: { id: Rezim; nazev: string; popis: string }[] = [
   { id: "NOVA", nazev: tk("Nová skladba"), popis: tk("Model si napíše noty i zpěv sám podle stylu a textu") },
@@ -61,10 +74,13 @@ function Pole({ hodnota, onChange, placeholder, radku }: { hodnota: string; onCh
 
 export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const [f, uprav] = useFormular<Formular>(KLIC_HUDBA, VYCHOZI);
-  const predelava = f.rezim === "PREDELAT";
-  const delka = Math.min(MAX_S, Math.max(MIN_S, f.maxSeconds));
-  const plan = PLANY.find((p) => p.id === f.plan) ?? PLANY[2];
-  const rezim = REZIMY.find((r) => r.id === f.rezim) ?? REZIMY[0];
+  const motor = MOTORY.find((m) => m.id === f.motor) ?? MOTORY[0];
+  const ace = motor.id === "ACE_FLASH";
+  const rezim = (motor.predelat && REZIMY.find((r) => r.id === f.rezim)) || REZIMY[0];
+  const predelava = rezim.id === "PREDELAT";
+  const delka = Math.min(motor.max, Math.max(motor.min, ace ? (f.aceSeconds ?? VYCHOZI.aceSeconds) : f.maxSeconds));
+  const plany = PLANY.filter((p) => motor.plany.includes(p.id));
+  const plan = plany.find((p) => p.id === f.plan) ?? PLANY[2];
 
   const odeslani = useMutation({
     mutationFn: () =>
@@ -73,10 +89,11 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
           karta: "MUSIC",
           zadani: {
             musicScene: {
-              motor: "YUE2",
+              motor: motor.id,
               styl: f.styl.trim(),
               text: f.text,
-              maxSeconds: delka,
+              maxSeconds: ace ? f.maxSeconds : delka,
+              aceSeconds: ace ? delka : (f.aceSeconds ?? VYCHOZI.aceSeconds),
               plan: plan.id,
               rezim: rezim.id,
               predloha: predelava ? f.predloha : null,
@@ -85,7 +102,7 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
           },
           vstupy: predelava ? { hudbaPredloha: f.predloha } : {},
         },
-        { cesta: "/hudba", stitek: tk("Hudba"), zadani: f.styl.trim(), modelTitle: "YuE2 3B", pomer: `${delka} s` },
+        { cesta: "/hudba", stitek: tk("Hudba"), zadani: f.styl.trim(), modelTitle: motor.nazev, pomer: `${delka} s` },
         KLIC_HUDBA,
         { ...f },
       ),
@@ -98,7 +115,9 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
     ? t("Popiš styl skladby — žánr, nástroje, náladu.")
     : predelava && !f.predloha
       ? t("Vyber nahrávku, ze které se má vzít melodie.")
-      : null;
+      : ace && f.styl.trim().length + f.text.length > ACE_MAX_ZNAKU
+        ? t("Styl a text písně mají dohromady víc než 4096 znaků — tolik ACE Music nepřijme. Zkrať je.")
+        : null;
   const odesli = () => {
     if (!duvod && !odeslani.isPending) odeslani.mutate();
   };
@@ -116,7 +135,7 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
           <TlacitkoPrekladu pole={[{ text: f.styl, nastav: (styl) => uprav({ styl }) }]} />
           <label className="grid gap-2">
             <span className="nadpis-sekce">{t("Text písně (nepovinný)")}</span>
-            <Pole hodnota={f.text} onChange={(text) => uprav({ text })} placeholder={t("Sloky a refrén anglicky; prázdné = instrumentálka")} radku={8} />
+            <Pole hodnota={f.text} onChange={(text) => uprav({ text })} placeholder={ace ? t("Sloky a refrén v jazyce písně; prázdné = instrumentálka") : t("Sloky a refrén anglicky; prázdné = instrumentálka")} radku={8} />
           </label>
           <div className="flex flex-wrap items-center justify-end gap-3">
             {duvod ? <span className="min-w-0 flex-1 text-right text-[13px] leading-snug text-mid">{duvod}</span> : null}
@@ -138,23 +157,46 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
     ),
     nastaveni: (
       <>
-        <Sekce nazev={t("Odkud vzít melodii")}>
-          <p className="text-xs text-low">{t("Buď si ji model vymyslí, nebo ji vezme z nahrávky, kterou mu dáš")}</p>
-          <VyberPilulek moznosti={REZIMY.map((r) => ({ id: r.id, nazev: t(r.nazev), title: t(r.popis) }))} zvolena={rezim.id} onChange={(r) => uprav({ rezim: r })} />
+        <Sekce nazev={t("Model")}>
+          <VyberModelu modely={MOTORY.map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))} zvoleny={motor.id} onChange={(m) => uprav({ motor: m })} />
+          {ace ? (
+            <a href="https://acemusic.ai" target="_blank" rel="noreferrer" className="text-sm font-semibold text-akcent underline underline-offset-2">
+              ACE Music
+            </a>
+          ) : null}
         </Sekce>
+        {motor.predelat ? (
+          <Sekce nazev={t("Odkud vzít melodii")}>
+            <p className="text-xs text-low">{t("Buď si ji model vymyslí, nebo ji vezme z nahrávky, kterou mu dáš")}</p>
+            <VyberPilulek moznosti={REZIMY.map((r) => ({ id: r.id, nazev: t(r.nazev), title: t(r.popis) }))} zvolena={rezim.id} onChange={(r) => uprav({ rezim: r })} />
+          </Sekce>
+        ) : null}
         {predelava ? (
           <Sekce nazev={t("Nahrávka")}>
             <VyberNahravky jmeno={f.predloha || null} onChange={(j) => uprav({ predloha: j ?? "" })} />
             <Prepinac zapnuto={f.predlohaAkordy} onChange={(predlohaAkordy) => uprav({ predlohaAkordy })} popisek={t("Převzít i akordy")} />
           </Sekce>
         ) : null}
-        <Sekce nazev={t("Délka (nejvýše)")} vpravo={<span className="text-sm font-semibold tabular-nums text-akcent">{delka} s</span>}>
-          <Posuvnik popisek="" hodnota={delka} min={MIN_S} max={MAX_S} krok={1} onChange={(maxSeconds) => uprav({ maxSeconds })} format={() => ""} />
+        <Sekce nazev={ace ? t("Délka písně") : t("Délka (nejvýše)")} vpravo={<span className="text-sm font-semibold tabular-nums text-akcent">{delka} s</span>}>
+          <Posuvnik
+            popisek=""
+            hodnota={delka}
+            min={motor.min}
+            max={motor.max}
+            krok={1}
+            onChange={(s) => uprav(ace ? { aceSeconds: s } : { maxSeconds: s })}
+            format={() => ""}
+          />
+          {ace ? (
+            <p className="text-xs text-low">
+              {t("Píseň bude mít přesně tuhle délku — text jí má odpovídat. Tříminutová píseň ≈ dvě sloky, předrefrén, dva až tři refrény a bridge. Na krátký text model opakuje, na dlouhý ho přeskakuje.")}
+            </p>
+          ) : null}
         </Sekce>
         {!predelava ? (
           <Pokrocile souhrn={t(plan.nazev)}>
             <Sekce nazev={t("Plán skladby")}>
-              <VyberPilulek moznosti={PLANY.map((p) => ({ id: p.id, nazev: t(p.nazev), title: t(p.popis) }))} zvolena={plan.id} onChange={(p) => uprav({ plan: p })} />
+              <VyberPilulek moznosti={plany.map((p) => ({ id: p.id, nazev: t(p.nazev), title: t(p.popis) }))} zvolena={plan.id} onChange={(p) => uprav({ plan: p })} />
               <p className="text-xs text-low">{t(plan.popis)}</p>
             </Sekce>
           </Pokrocile>

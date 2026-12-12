@@ -1,6 +1,6 @@
 {
  "verze": 2,
- "vytvoreno": "2026-12-11",
+ "vytvoreno": "2026-12-12",
  "licence": {
   "minimax-h3": {
    "nazev": "MiniMax H3 Community License",
@@ -31,6 +31,11 @@
   "cc-by-nc": {
    "nazev": "CC BY-NC 4.0 (jen nekomerčně)",
    "souhlas": true
+  },
+  "ace-music": {
+   "nazev": "ACE Music v1 Flash Community License",
+   "souhlas": true,
+   "odkaz": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE"
   },
   "apache-2.0": {
    "nazev": "Apache 2.0",
@@ -830,6 +835,10 @@
     },
     {
      "soubor": "sheetsage2_bf16.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "ace_music_v1_flash_int8_convrot.safetensors",
      "nutny": false
     }
    ],
@@ -1868,6 +1877,27 @@
    },
    "velikost": 253806278,
    "sha256": "1ab9a32cc2c740f6e39d80d367ce5dcc28db8c71b79b28670546b8973e9d75f9"
+  },
+  "ace_music_v1_flash_int8_convrot.safetensors": {
+   "soubor": "ace_music_v1_flash_int8_convrot.safetensors",
+   "slozka": "checkpoints",
+   "popis": "Hudba — volba ACE Music v1 Flash (6,9 GB)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Comfy-Org/ACE-Music-V1-Flash",
+     "cesta": "checkpoints/ace_music_v1_flash_int8_convrot.safetensors",
+     "rev": "2af5ac7828712fb1cffb6aece3b57726e5cb9e3d",
+     "gated": false
+    }
+   ],
+   "licence": "ace-music",
+   "soukromy": false,
+   "karty": {
+    "music": "volitelny"
+   },
+   "velikost": 6916029163,
+   "sha256": "488199ccb20e60b094a89b4f0a1e3a1d490a474e82eafe81ccb7c8baaa7fa71f"
   },
   "ae.safetensors": {
    "soubor": "ae.safetensors",

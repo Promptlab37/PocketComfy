@@ -1,0 +1,97 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": { "ckpt_name": "ace_music_v1_flash_int8_convrot.safetensors" },
+    "_meta": { "title": "ACE Music v1 Flash" }
+  },
+  "6": {
+    "class_type": "AceMusicFlashGenerateABC",
+    "inputs": {
+      "clip": ["1", 1],
+      "caption": "",
+      "lyrics": "",
+      "duration": 60.0,
+      "seed": 0,
+      "max_abc_tokens": 8192,
+      "plan_mode": "generate",
+      "plan_mode.plan_temperature": 1.0,
+      "plan_mode.plan_top_k": 30,
+      "plan_mode.plan_top_p": 0.9,
+      "plan_mode.plan_repetition_penalty": 1.0,
+      "plan_mode.plan_penalty_window": 0,
+      "abc_temperature": 0.7,
+      "abc_top_k": 30,
+      "abc_top_p": 0.9,
+      "abc_repetition_penalty": 1.005,
+      "abc_penalty_window": 100,
+      "loop_depth": 2
+    },
+    "_meta": { "title": "Noty a plán skladby (ABC)" }
+  },
+  "7": {
+    "class_type": "TextEncodeAceMusicFlash",
+    "inputs": {
+      "clip": ["1", 1],
+      "caption": "",
+      "lyrics": "",
+      "duration": 60.0,
+      "seed": 0,
+      "use_abc": false,
+      "plan_mode": "use supplied plan",
+      "plan_mode.plan": ["6", 1],
+      "abc": ["6", 0],
+      "music_temperature": 1.0,
+      "music_top_k": 100,
+      "music_top_p": 0.95,
+      "music_repetition_penalty": 1.2,
+      "music_penalty_window": 50,
+      "abc_temperature": 0.7,
+      "abc_top_k": 30,
+      "abc_top_p": 0.9,
+      "abc_repetition_penalty": 1.005,
+      "abc_penalty_window": 100,
+      "loop_depth": 2
+    },
+    "_meta": { "title": "Zadání skladby" }
+  },
+  "8": {
+    "class_type": "EmptyAceMusicFlashLatentAudio",
+    "inputs": { "seconds": ["7", 1], "batch_size": 1 },
+    "_meta": { "title": "Prázdný zvuk" }
+  },
+  "9": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": { "conditioning": ["7", 0] },
+    "_meta": { "title": "Prázdný negativ" }
+  },
+  "10": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["1", 0],
+      "seed": 0,
+      "steps": 15,
+      "cfg": 1.0,
+      "sampler_name": "ab3",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "positive": ["7", 0],
+      "negative": ["9", 0],
+      "latent_image": ["8", 0]
+    },
+    "_meta": { "title": "Vzorkování" }
+  },
+  "11": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": { "samples": ["10", 0], "vae": ["1", 2] },
+    "_meta": { "title": "Dekódování zvuku" }
+  },
+  "13": {
+    "class_type": "SaveAudioMP3",
+    "inputs": {
+      "audio": ["11", 0],
+      "filename_prefix": "audio/H3Video",
+      "quality": "V0"
+    },
+    "_meta": { "title": "Uložení MP3" }
+  }
+}

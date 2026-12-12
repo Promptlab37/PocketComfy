@@ -90,6 +90,7 @@ součty SHA-256 jsou v `pc/manifest/modely.json`; stránka Modely na PC je ově�
 | `10Eros_Max_h3_fl2va_pruned_int8_convrot.safetensors` | `diffusion_models` | 21,0 GB | *Long MiniMax* | [QrusherZA/10Eros-Max-int8-convrot](https://huggingface.co/QrusherZA/10Eros-Max-int8-convrot) | MiniMax H3 Community License |
 | `10Eros_Max_H3_test2_pruned_r128.safetensors` | `loras` | 1,3 GB | *Long MiniMax* | [QrusherZA/10Eros-Max-int8-convrot](https://huggingface.co/QrusherZA/10Eros-Max-int8-convrot) | MiniMax H3 Community License |
 | `10Eros_Max_h3_TURBO-hybrid_beta5_int8.safetensors` | `diffusion_models` | 21,0 GB | *Long MiniMax* | [TenStrip/10Eros-Max](https://huggingface.co/TenStrip/10Eros-Max) | Viz stránka modelu |
+| `ace_music_v1_flash_int8_convrot.safetensors` | `checkpoints` | 6,9 GB | *Hudba* | [Comfy-Org/ACE-Music-V1-Flash](https://huggingface.co/Comfy-Org/ACE-Music-V1-Flash) | ACE Music v1 Flash Community License |
 | `ae.safetensors` | `vae` | 0,3 GB | *Zvětšit fotku* | [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo) | Viz stránka modelu |
 | `ae.sft` | `vae` | 0,3 GB | *Výměna tváře*, *Domalovat* | [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo) | Viz stránka modelu |
 | `ar_lora_inst_v3abc_comfyui.safetensors` | `loras/yue2` | 0,2 GB | *Film ze storyboardu*, *Obrázkový scénář* | [Mothersuperior/YuE2-instrumental-cot-full-loras](https://huggingface.co/Mothersuperior/YuE2-instrumental-cot-full-loras) | CC BY-NC 4.0 (jen nekomerčně) |

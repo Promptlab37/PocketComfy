@@ -154,7 +154,7 @@ Třináct karet ve skupinách **Video · Obrázek · Zvuk · 3D · Chat**. Stejn
 
 | Karta | Modely | Co dělá |
 |---|---|---|
-| **Hudba** | YuE2 | celá píseň z textu (styl, text, zpěv), nebo předělání nahrávky |
+| **Hudba** | YuE2 · [ACE Music](https://acemusic.ai) v1 Flash | celá píseň z textu (styl, text, zpěv), nebo předělání nahrávky |
 | **3D model** | TRELLIS.2 / Pixal3D | otexturovaná síť (`.glb`) z jedné fotky |
 | **Chat** | místní jazykový model (llama.cpp) | rozhovor s modelem na tvém počítači |
 
@@ -207,7 +207,8 @@ Dokumentace PC části: [pc/docs](pc/docs) (instalace, bezpečnost, architektura
 - **Licence modelů si zkontroluj sám.** Hlavně: komunitní licence **MiniMax H3** a **MiniMax H3 Image** vylučují použití
   v EU, Spojeném království, Korejské republice a USA bez povolení od MiniMaxu; **Qwen Image 2.1** je jen pro
   nekomerční výzkum a vyhodnocování ([licence](https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE));
-  **Higgs TTS 3** je jen pro nekomerční použití; **Fish Audio Drama 3** má Fish Audio Community License.
+  **Higgs TTS 3** je jen pro nekomerční použití; **Fish Audio Drama 3** má Fish Audio Community License;
+  **[ACE Music](https://acemusic.ai) v1 Flash** má ACE Music v1 Flash Community License Agreement.
   Stránka Modely na PC licenci ukáže a stahování spustí až po souhlasu.
 - Šablony workflow jsou funkční grafy odvozené z oficiálních šablon ComfyUI (Comfy Org, MIT) a komunitních workflow;
   rozšíření obrázku vychází z [ausboss/Qwen-Image-2.1-Outpaint-LoRA](https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA)

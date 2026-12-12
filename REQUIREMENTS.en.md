@@ -91,6 +91,7 @@ in `pc/manifest/modely.json`; the Models page on the PC verifies them while down
 | `10Eros_Max_h3_fl2va_pruned_int8_convrot.safetensors` | `diffusion_models` | 21.0 GB | *Long MiniMax* | [QrusherZA/10Eros-Max-int8-convrot](https://huggingface.co/QrusherZA/10Eros-Max-int8-convrot) | MiniMax H3 Community License |
 | `10Eros_Max_H3_test2_pruned_r128.safetensors` | `loras` | 1.3 GB | *Long MiniMax* | [QrusherZA/10Eros-Max-int8-convrot](https://huggingface.co/QrusherZA/10Eros-Max-int8-convrot) | MiniMax H3 Community License |
 | `10Eros_Max_h3_TURBO-hybrid_beta5_int8.safetensors` | `diffusion_models` | 21.0 GB | *Long MiniMax* | [TenStrip/10Eros-Max](https://huggingface.co/TenStrip/10Eros-Max) | see the model page |
+| `ace_music_v1_flash_int8_convrot.safetensors` | `checkpoints` | 6.9 GB | *Music* | [Comfy-Org/ACE-Music-V1-Flash](https://huggingface.co/Comfy-Org/ACE-Music-V1-Flash) | ace-music |
 | `ae.safetensors` | `vae` | 0.3 GB | *Upscale photo* | [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo) | see the model page |
 | `ae.sft` | `vae` | 0.3 GB | *Face swap*, *Inpaint* | [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo) | see the model page |
 | `ar_lora_inst_v3abc_comfyui.safetensors` | `loras/yue2` | 0.2 GB | *Film from storyboard*, *Picture script* | [Mothersuperior/YuE2-instrumental-cot-full-loras](https://huggingface.co/Mothersuperior/YuE2-instrumental-cot-full-loras) | CC BY-NC 4.0 (non-commercial) |

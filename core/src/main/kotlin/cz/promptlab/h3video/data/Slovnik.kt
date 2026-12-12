@@ -210,6 +210,7 @@ object Slovnik {
         "SeedVR2 gigapixel — fotka ve velkém rozlišení" to
             "SeedVR2 gigapixel — a picture at huge resolution",
         "YuE2 — celá píseň z textu" to "YuE2 — a whole song from text",
+        "YuE2 nebo ACE Music — celá píseň z textu" to "YuE2 or ACE Music — a whole song from text",
 
         "Probouzím ComfyUI" to "Waking up ComfyUI",
         "Odesílám podklady" to "Uploading inputs",
@@ -1340,6 +1341,20 @@ object Slovnik {
         "Muzikálnější — nejdřív si napíše noty. Zpívá anglicky a čínsky, běh je delší" to
             "More musical — it writes a score first. Sings English and Chinese, and takes longer",
         "YuE2 3B — nejdřív noty, pak zpěv" to "YuE2 3B — score first, then singing",
+
+        "Zpívá česky i v dalších jazycích (celkem 30), celá píseň až 10 minut" to
+            "Sings Czech and other languages (30 in total), a whole song up to 10 minutes",
+        "Styl a text písně mají dohromady víc než 4096 znaků — tolik ACE Music nepřijme. Zkrať je." to
+            "The style and lyrics together are longer than 4096 characters — ACE Music won't accept that much. Shorten them.",
+        "Bez textu písně vyjde instrumentálka. Text piš po slokách v jazyce písně, styl anglicky — a když se nezpívá anglicky, napiš do stylu, v jakém jazyce." to
+            "With no lyrics you get an instrumental. Write the lyrics verse by verse in the song's language and the style in English — and if it isn't sung in English, name the language in the style.",
+        "Když se nezpívá anglicky, napiš do stylu, v jakém jazyce — ACE Music podle toho zpívá." to
+            "If it isn't sung in English, name the language in the style — ACE Music sings by it.",
+        "Délka písně" to "Song length",
+        "Píseň bude mít přesně tuhle délku — text jí má odpovídat. Tříminutová píseň ≈ dvě sloky, předrefrén, dva až tři refrény a bridge. Na krátký text model opakuje, na dlouhý ho přeskakuje." to
+            "The song will be exactly this long — the lyrics should match. A three-minute song ≈ two verses, a pre-chorus, two or three choruses and a bridge. With too little text the model repeats, with too much it skips.",
+        "Sloky a refrén v jazyce písně; prázdné = instrumentálka" to
+            "Verses and chorus in the song's language; empty = instrumental",
         "Sloky a refrén anglicky; prázdné = instrumentálka" to
             "Verses and chorus in English; empty = instrumental",
         "anglicky." to "in English.",
@@ -1367,6 +1382,9 @@ object Slovnik {
         "Napíše si melodii i doprovod — nejmuzikálnější, ale nejdelší běh" to
             "Writes melody and backing — most musical, but the longest run",
         "Načítám YuE2" to "Loading YuE2",
+        "Načítám ACE Music" to "Loading ACE Music",
+        "Píšu noty a plán skladby" to "Writing the score and the song plan",
+        "Zpívá podle stylu a textu písně" to "Singing from the style and the lyrics",
         "Rozeznívám skladbu" to "Turning the score into sound",
         "Zpěv podle not" to "Singing from the score",
         "Píšu noty skladby" to "Writing the score",

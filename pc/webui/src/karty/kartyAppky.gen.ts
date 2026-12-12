@@ -93,7 +93,7 @@ export const MODY = [
     "id": "MUSIC",
     "title": "Hudba",
     "short": "Hudba",
-    "detail": "YuE2 — celá píseň z textu"
+    "detail": "YuE2 nebo ACE Music — celá píseň z textu"
   },
   {
     "id": "DANCE",

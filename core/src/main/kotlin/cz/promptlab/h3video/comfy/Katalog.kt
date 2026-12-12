@@ -135,6 +135,13 @@ object Katalog {
         "H3 Image"
     )
 
+    private val COMFY_ACE_MUSIC = Balik(
+        "Aktualizace ComfyUI na 0.48.0 nebo novější — ACE Music v1 Flash je přímo v jádru, "
+            + "žádný custom balík se neinstaluje",
+        "https://github.com/Comfy-Org/ComfyUI",
+        "Hudba — volba ACE Music v1 Flash"
+    )
+
     private val POCKETDUCK = Balik(
         SbHudbaBuilder.DUCK_BALIK, "$REPO/ComfyUI-PocketDuckMix", "Film ze storyboardu — Přidat hudbu a Doostřit"
     )
@@ -246,6 +253,9 @@ object Katalog {
         "AudioEncoderLoader" to COMFY035,
         "YuE2GenerateMusic" to COMFY035,
         "EmptyYuE2LatentAudio" to COMFY035,
+        "AceMusicFlashGenerateABC" to COMFY_ACE_MUSIC,
+        "TextEncodeAceMusicFlash" to COMFY_ACE_MUSIC,
+        "EmptyAceMusicFlashLatentAudio" to COMFY_ACE_MUSIC,
         "UnetLoaderGGUF" to GGUF,
         "MiniMaxH3PromptWriter8B" to REWRITER,
 
@@ -282,6 +292,11 @@ object Katalog {
         "yue2_3b_int8_convrot.safetensors" to Soubor(
             "models/checkpoints", "Hudba — volba YuE2 (3,9 GB)",
             "$HF/Comfy-Org/YuE2/resolve/main/checkpoints/yue2_3b_int8_convrot.safetensors"
+        ),
+
+        AceMusicFlashBuilder.CKPT to Soubor(
+            "models/checkpoints", "Hudba — volba ACE Music v1 Flash (6,9 GB)",
+            "$HF/Comfy-Org/ACE-Music-V1-Flash/resolve/main/checkpoints/ace_music_v1_flash_int8_convrot.safetensors"
         ),
 
         "ar_lora_inst_v3abc_comfyui.safetensors" to Soubor(

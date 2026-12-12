@@ -24,6 +24,7 @@ object VolbyKaret {
                 add(Volba(Mode.MUSIC, m.name, { m.title }, listOf(
                     when (m) {
                         MusicMotor.YUE2 -> "workflow_yue2_music"
+                        MusicMotor.ACE_FLASH -> "workflow_ace_music_flash"
                     }
                 )))
             }

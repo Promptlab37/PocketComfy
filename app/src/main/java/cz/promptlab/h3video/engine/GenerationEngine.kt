@@ -126,6 +126,8 @@ sealed interface GenState {
 
         val isMusicCover: Boolean = false,
 
+        val isMusicAce: Boolean = false,
+
         val isRestore: Boolean = false,
 
         val isAngle: Boolean = false,
@@ -398,7 +400,7 @@ object GenerationEngine {
         longMmRun -> cz.promptlab.h3video.comfy.LongMmBuilder.stageForClass(nodeClasses[node])
         hudbaRun -> Yue2MusicBuilder.stageForClass(nodeClasses[node])
         sbFilmRun -> cz.promptlab.h3video.comfy.SbFilmBuilder.stageForClass(nodeClasses[node])
-        musicRun -> Yue2MusicBuilder.stageForClass(nodeClasses[node])
+        musicRun -> cz.promptlab.h3video.comfy.HudbaBuilder.stageForClass(nodeClasses, nodeClasses[node])
         t2iRun -> ZImageBuilder.stageForClass(nodeClasses[node])
         upscaleRun -> cz.promptlab.h3video.comfy.KandinskySrBuilder.stageForClass(nodeClasses[node])
             ?: cz.promptlab.h3video.comfy.RealFotoBuilder.stageForClass(nodeClasses[node])
@@ -453,7 +455,7 @@ object GenerationEngine {
             node, nodeClasses[node],
             dvaPruchody = cz.promptlab.h3video.comfy.LongMmBuilder.maDvaPruchody(nodeClasses),
         )
-        musicRun -> Yue2MusicBuilder.rangeForClass(nodeClasses[node])
+        musicRun -> cz.promptlab.h3video.comfy.HudbaBuilder.rangeForClass(nodeClasses, nodeClasses[node])
 
         t2iRun && sbListRun -> ZImageBuilder.rangeForClass(nodeClasses[node]).let { (od, po) ->
             doPasmaListu(od) to doPasmaListu(po)
@@ -495,7 +497,7 @@ object GenerationEngine {
         longMmRun -> cz.promptlab.h3video.comfy.LongMmBuilder.reportsSteps(nodeClasses[node])
         hudbaRun -> Yue2MusicBuilder.reportsSteps(nodeClasses[node])
         sbFilmRun -> cz.promptlab.h3video.comfy.SbFilmBuilder.reportsSteps(nodeClasses[node])
-        musicRun -> Yue2MusicBuilder.reportsSteps(nodeClasses[node])
+        musicRun -> cz.promptlab.h3video.comfy.HudbaBuilder.reportsSteps(nodeClasses[node])
         t2iRun -> ZImageBuilder.reportsSteps(nodeClasses[node])
         upscaleRun -> if (chytreBeh()) false
             else DlssBuilder.reportsSteps(nodeClasses[node]) ||
@@ -906,7 +908,7 @@ object GenerationEngine {
                                 angleRun -> AngleBuilder.nodeClasses(it)
                                 swapRun -> FaceSwapBuilder.nodeClasses(it)
                                 inpaintRun -> InpaintBuilder.nodeClasses(it)
-                                musicRun -> Yue2MusicBuilder.nodeClasses(it)
+                                musicRun -> cz.promptlab.h3video.comfy.HudbaBuilder.nodeClasses(it)
                                 t2iRun -> ZImageBuilder.nodeClasses(it)
                                 upscaleRun -> DlssBuilder.nodeClasses(it)
                                 editRun -> EditFaze.nodeClasses(it)
@@ -2432,6 +2434,7 @@ object GenerationEngine {
             isT2i = t2iRun || (h3ImageRun && !h3ImageUprava),
             isMusic = musicRun,
             isMusicCover = musicRun && musicCover,
+            isMusicAce = musicRun && cz.promptlab.h3video.comfy.HudbaBuilder.jeAce(nodeClasses),
             isRestore = restoreRun,
             isAngle = angleRun,
             isSwap = swapRun,

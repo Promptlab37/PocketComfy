@@ -10,7 +10,6 @@ import cz.promptlab.h3video.comfy.LongVideoBuilder
 import cz.promptlab.h3video.comfy.RestoreBuilder
 import cz.promptlab.h3video.comfy.SeedVr2Builder
 import cz.promptlab.h3video.comfy.Trellis2Builder
-import cz.promptlab.h3video.comfy.Yue2MusicBuilder
 import cz.promptlab.h3video.comfy.ZImageBuilder
 import cz.promptlab.h3video.comfy.nabidka
 import cz.promptlab.h3video.data.EditMotor
@@ -333,7 +332,7 @@ object StavbaGrafu {
             z.animateScene != null ->
                 cz.promptlab.h3video.comfy.AnimateBuilder.build(z.animateScene, seed, names.firstOrNull().orEmpty(), n.animateVideo)
 
-            z.musicScene != null -> Yue2MusicBuilder.build(z.musicScene, seed, n.hudbaPredloha)
+            z.musicScene != null -> cz.promptlab.h3video.comfy.HudbaBuilder.build(z.musicScene, seed, n.hudbaPredloha)
 
             z.angleScene != null -> AngleBuilder.build(
                 seed, names, azimut = z.angleScene.azimut, vyska = z.angleScene.vyska, odstup = z.angleScene.odstup,
@@ -408,6 +407,7 @@ object StavbaGrafu {
             sbFilmScene != null -> sbFilmScene.kroky * sbFilmScene.useky.size
             talkFilm != null -> talkFilm.scena.kroky * talkFilm.useky.size
             sbHudba != null -> cz.promptlab.h3video.comfy.SbHudbaBuilder.STEPS
+            z.musicScene != null -> z.musicScene.kroky
             else -> effective.steps
         }
         var tridy = tridyUzlu(z, workflow)
@@ -437,7 +437,7 @@ object StavbaGrafu {
         if (z.upscaleScene != null) nodeClasses = SeedVr2Builder.nodeClasses(workflow)
         if (z.t2i) nodeClasses = ZImageBuilder.nodeClasses(workflow)
         if (z.h3ImageScene != null) nodeClasses = cz.promptlab.h3video.comfy.H3ImageBuilder.nodeClasses(workflow)
-        if (z.musicScene != null) nodeClasses = Yue2MusicBuilder.nodeClasses(workflow)
+        if (z.musicScene != null) nodeClasses = cz.promptlab.h3video.comfy.HudbaBuilder.nodeClasses(workflow)
         if (z.restoreScene != null) nodeClasses = RestoreBuilder.nodeClasses(workflow)
         if (z.angleScene != null) nodeClasses = AngleBuilder.nodeClasses(workflow)
         if (z.swapScene != null) nodeClasses = FaceSwapBuilder.nodeClasses(workflow)

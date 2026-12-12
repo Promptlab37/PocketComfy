@@ -40,7 +40,7 @@ function bezPrazdnych(o: Record<string, unknown>): Record<string, unknown> {
 
 const UPSCALE_POLE = ["metoda", "grid", "dlssNasobek", "dlssStyl", "dlssSila", "dlssPlet", "chytreNasobek", "realSila", "kandinskyNasobek", "kandinskyKreativita"];
 const INPAINT_POLE = ["prompt", "model", "lora", "loraSila", "sila", "rezim"];
-const HUDBA_POLE = ["styl", "text", "maxSeconds", "plan", "rezim", "predlohaAkordy"];
+const HUDBA_POLE = ["motor", "styl", "text", "maxSeconds", "aceSeconds", "plan", "rezim", "predlohaAkordy"];
 
 export const ADAPTERY: AdapterKarty[] = [
   {

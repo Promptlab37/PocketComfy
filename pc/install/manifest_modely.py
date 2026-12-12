@@ -17,6 +17,8 @@ LICENCE = {
     "higgs-v3": {"nazev": "Boson Higgs TTS 3 — Research and Non-Commercial License", "souhlas": True,
                  "odkaz": f"{HF}/bosonai/higgs-tts-3-4b/blob/main/LICENSE"},
     "cc-by-nc": {"nazev": "CC BY-NC 4.0 (jen nekomerčně)", "souhlas": True},
+    "ace-music": {"nazev": "ACE Music v1 Flash Community License", "souhlas": True,
+                  "odkaz": f"{HF}/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE"},
     "apache-2.0": {"nazev": "Apache 2.0", "souhlas": False},
     "mit": {"nazev": "MIT", "souhlas": False},
     "neuvedeno": {"nazev": "Viz stránka modelu", "souhlas": False},
@@ -30,7 +32,7 @@ LICENCE_PODLE_REPA = [
     ("Comfy-Org/Qwen-Image-2.1", "qwen-research"), ("madebyollin/texture-fix-vae-for-qwen-image-2.1", "qwen-research"),
     ("black-forest-labs/", "flux-klein"), ("Mothersuperior/", "cc-by-nc"),
     ("Comfy-Org/SenseNova", "apache-2.0"), ("Comfy-Org/Ming-Image", "mit"), ("hmdlsk/Kandinsky", "mit"),
-    ("noctrex/Huihui", "apache-2.0"),
+    ("noctrex/Huihui", "apache-2.0"), ("Comfy-Org/ACE-Music-V1-Flash", "ace-music"),
 ]
 
 def hf(repo, cesta, slozka, popis=""):
@@ -133,7 +135,8 @@ KARTY = {
                                                "?dino_v3_L_naf_fp32.safetensors", "?moge_2_vitl_normal_fp16.safetensors"]),
     "upscale": dict(nazev="Zvětšit fotku", soubory=["?kandinsky_imagesr_2.0.safetensors", "?ae.safetensors", "?qwen3vl_4b_fp8_scaled.safetensors",
                                                      "?depth_anything_3_mono_large.safetensors"] + volitelne(Q21)),
-    "music": dict(nazev="Hudba", soubory=["+yue2_3b_int8_convrot.safetensors", "?sheetsage2_bf16.safetensors"]),
+    "music": dict(nazev="Hudba", soubory=["+yue2_3b_int8_convrot.safetensors", "?sheetsage2_bf16.safetensors",
+                                          "?ace_music_v1_flash_int8_convrot.safetensors"]),
     "dance": dict(nazev="Dance", skryta=True, soubory=DANCER),
     "animate": dict(nazev="Wan Animate", skryta=True, soubory=ANIMATE),
     "longmm": dict(nazev="Long MiniMax", soubory=H3Z + REF + ["+minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",

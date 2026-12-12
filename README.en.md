@@ -157,7 +157,7 @@ Thirteen cards grouped into **Video · Image · Audio · 3D · Chat**. The app a
 
 | Card | Models | What it does |
 |---|---|---|
-| **Music** | YuE2 | a whole song from text (style, lyrics, vocals), or a remake of a recording |
+| **Music** | YuE2 · [ACE Music](https://acemusic.ai) v1 Flash | a whole song from text (style, lyrics, vocals), or a remake of a recording |
 | **3D model** | TRELLIS.2 / Pixal3D | a textured mesh (`.glb`) from one photo |
 | **Chat** | a local language model (llama.cpp) | a conversation with a model on your PC |
 
@@ -212,7 +212,8 @@ PC documentation (mostly in Czech): [pc/docs](pc/docs) — installation, securit
   exclude use in the EU, the United Kingdom, the Republic of Korea and the USA without permission from MiniMax;
   **Qwen Image 2.1** is for non-commercial research and evaluation only
   ([licence](https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE)); **Higgs TTS 3** is non-commercial only;
-  **Fish Audio Drama 3** uses the Fish Audio Community License. The Models page on the PC shows the licence and
+  **Fish Audio Drama 3** uses the Fish Audio Community License; **[ACE Music](https://acemusic.ai) v1 Flash** uses the
+  ACE Music v1 Flash Community License Agreement. The Models page on the PC shows the licence and
   starts the download only after you accept it.
 - The workflow templates are functional graphs derived from the official ComfyUI templates (Comfy Org, MIT) and
   community workflows; outpainting is based on

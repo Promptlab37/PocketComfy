@@ -50,4 +50,6 @@ The storyboard models SbReader and SbWriter (https://huggingface.co/Promptlab37/
 are fine-tunes of Huihui-Qwen3-VL-8B-Instruct-abliterated published separately under Apache-2.0.
 Check the licence of every model you use, for example MiniMax H3 / H3 Image (territorial restrictions and
 an Acceptable Use Policy), Qwen-Image 2.1 (research licence), FLUX 3 Klein (FLUX Kommunity License),
-Higgs TTS 3 (non-commercial) and Fish Audio Drama 3 (Fish Audio Community License).
+Higgs TTS 3 (non-commercial), Fish Audio Drama 3 (Fish Audio Community License) and
+[ACE Music](https://acemusic.ai) v1 Flash (ACE Music v1 Flash Community License Agreement: "ACE Music v1 Flash is
+licensed under the ACE Music v1 Flash Community License Agreement, Copyright © 2026 TimeDomain, Inc. All Rights Reserved.").

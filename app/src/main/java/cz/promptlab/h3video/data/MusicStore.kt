@@ -17,7 +17,9 @@ class MusicStore(ctx: Context) {
             styl = j.optString("styl"),
             text = j.optString("text"),
             maxSeconds = j.optInt("maxSeconds", 240)
-                .coerceIn(MusicScene.YUE2_MIN_SECONDS, MusicScene.YUE2_MAX_SECONDS),
+                .coerceIn(MusicMotor.YUE2.minSeconds, MusicMotor.YUE2.maxSeconds),
+            aceSeconds = j.optInt("aceSeconds", MusicScene.ACE_VYCHOZI_SECONDS)
+                .coerceIn(MusicMotor.ACE_FLASH.minSeconds, MusicMotor.ACE_FLASH.maxSeconds),
             plan = runCatching { MusicPlan.valueOf(j.optString("plan")) }
                 .getOrDefault(MusicPlan.FULL),
             rezim = runCatching { MusicRezim.valueOf(j.optString("rezim")) }
@@ -37,6 +39,7 @@ class MusicStore(ctx: Context) {
                 .put("styl", s.styl)
                 .put("text", s.text)
                 .put("maxSeconds", s.maxSeconds)
+                .put("aceSeconds", s.aceSeconds)
                 .put("plan", s.plan.name)
                 .put("rezim", s.rezim.name)
                 .put("predloha", s.predloha?.absolutePath ?: "")

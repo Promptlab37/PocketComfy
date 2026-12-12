@@ -174,8 +174,8 @@ object Koncepty {
                     })))
             }
             Mode.MUSIC -> s.music.let { h ->
-                JSONObject().put("musicScene", JSONObject().put("styl", h.styl).put("text", h.text).put("maxSeconds", h.maxSeconds)
-                    .put("plan", h.plan.name).put("rezim", h.rezim.name).soubor("predloha", h.predloha, jmeno)
+                JSONObject().put("musicScene", JSONObject().put("motor", h.motor.name).put("styl", h.styl).put("text", h.text).put("maxSeconds", h.maxSeconds)
+                    .put("aceSeconds", h.aceSeconds).put("plan", h.plan.name).put("rezim", h.rezim.name).soubor("predloha", h.predloha, jmeno)
                     .put("predlohaAkordy", h.predlohaAkordy))
             }
             Mode.UPRAVA_VIDEA -> s.uprava.let { u ->
@@ -319,8 +319,9 @@ object Koncepty {
             Mode.MUSIC -> pole.optJSONObject("musicScene")?.let { h ->
                 val st = n.music
                 n = n.copy(music = st.copy(
-                    styl = h.text("styl") ?: st.styl, text = h.text("text") ?: st.text,
-                    maxSeconds = h.cislo("maxSeconds")?.toInt() ?: st.maxSeconds, plan = h.vycet("plan", st.plan),
+                    motor = h.vycet("motor", st.motor), styl = h.text("styl") ?: st.styl, text = h.text("text") ?: st.text,
+                    maxSeconds = h.cislo("maxSeconds")?.toInt() ?: st.maxSeconds,
+                    aceSeconds = h.cislo("aceSeconds")?.toInt() ?: st.aceSeconds, plan = h.vycet("plan", st.plan),
                     rezim = h.vycet("rezim", st.rezim), predloha = null, predlohaAkordy = h.ano("predlohaAkordy") ?: st.predlohaAkordy,
                 ))
                 slot("music.predloha", 0, h.jmenoSouboru("predloha"))

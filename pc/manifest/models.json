@@ -12,6 +12,12 @@
   "url": "https://huggingface.co/Comfy-Org/YuE2/resolve/main/checkpoints/yue2_3b_int8_convrot.safetensors"
  },
  {
+  "soubor": "ace_music_v1_flash_int8_convrot.safetensors",
+  "slozka": "models/checkpoints",
+  "karta": "Hudba — volba ACE Music v1 Flash (6,9 GB)",
+  "url": "https://huggingface.co/Comfy-Org/ACE-Music-V1-Flash/resolve/main/checkpoints/ace_music_v1_flash_int8_convrot.safetensors"
+ },
+ {
   "soubor": "ar_lora_inst_v3abc_comfyui.safetensors",
   "slozka": "models/loras/yue2",
   "karta": "Film ze storyboardu — podkresová hudba (213 MB, CC BY-NC)",

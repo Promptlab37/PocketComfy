@@ -1575,7 +1575,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             prompt = s.styl,
 
                             seconds = s.delka,
-                            steps = cz.promptlab.h3video.comfy.Yue2MusicBuilder.STEPS,
+                            steps = s.kroky,
                         ),
                         emptyList(),
                         musicScene = s,
@@ -4823,6 +4823,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         R.raw.workflow_recavsr,
                         R.raw.workflow_trellis2,
                         R.raw.workflow_yue2_music,
+                        R.raw.workflow_ace_music_flash,
                         R.raw.workflow_ace_faceswap,
                         R.raw.workflow_inpaint_klein,
                         R.raw.workflow_inpaint_fill,
@@ -9095,11 +9096,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         fun setMusicMotor(v: cz.promptlab.h3video.data.MusicMotor) = updateMusic { it.copy(motor = v) }
     fun setMusicStyl(v: String) = updateMusic { it.copy(styl = v) }
     fun setMusicText(v: String) = updateMusic { it.copy(text = v) }
-    fun setMusicMaxSeconds(v: Int) = updateMusic {
-        it.copy(
-            maxSeconds = v.coerceIn(MusicScene.YUE2_MIN_SECONDS, MusicScene.YUE2_MAX_SECONDS)
-        )
-    }
+
+    fun setMusicMaxSeconds(v: Int) = updateMusic { it.sDelkou(v) }
     fun setMusicPlan(v: cz.promptlab.h3video.data.MusicPlan) = updateMusic { it.copy(plan = v) }
 
     private val _predlohaChyba = MutableStateFlow<String?>(null)

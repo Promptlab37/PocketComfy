@@ -11,6 +11,8 @@ enum class RunKind {
 
     MUSIC_YUE2,
 
+    MUSIC_ACE,
+
     MUSIC_COVER,
     MODEL3D,
 
@@ -27,7 +29,11 @@ enum class RunKind {
 
 val GenState.Running.kind: RunKind
     get() = when {
-        isMusic -> if (isMusicCover) RunKind.MUSIC_COVER else RunKind.MUSIC_YUE2
+        isMusic -> when {
+            isMusicCover -> RunKind.MUSIC_COVER
+            isMusicAce -> RunKind.MUSIC_ACE
+            else -> RunKind.MUSIC_YUE2
+        }
         isModel3d -> RunKind.MODEL3D
         isOstreni -> RunKind.OSTRENI
         isAkce -> RunKind.AKCE
@@ -65,7 +71,7 @@ fun stageText(stage: Stage, kind: RunKind): String = when (stage) {
         RunKind.SWAP, RunKind.SWAP_QWEN, RunKind.INPAINT -> t("Odesílám fotky")
         RunKind.OUTPAINT -> t("Odesílám fotku")
         RunKind.MUSIC_COVER -> t("Odesílám nahrávku")
-        RunKind.T2I, RunKind.MUSIC_YUE2 -> t("Připravuji zadání")
+        RunKind.T2I, RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE -> t("Připravuji zadání")
         RunKind.OSTRENI, RunKind.AKCE, RunKind.TITULKY -> t("Připravuji film")
     }
     Stage.QUEUED -> t("Ve frontě")
@@ -83,6 +89,7 @@ fun stageText(stage: Stage, kind: RunKind): String = when (stage) {
         RunKind.DLSS -> t("Spouštím DLSS 5")
         RunKind.CHYTRE -> t("Načítám Qwen Image 2.1")
         RunKind.MUSIC_YUE2 -> t("Načítám YuE2")
+        RunKind.MUSIC_ACE -> t("Načítám ACE Music")
         RunKind.MUSIC_COVER -> t("Načítám YuE2 a přepisovač")
         RunKind.MODEL3D -> t("Načítám TRELLIS.2")
         RunKind.OSTRENI -> t("Spouštím RTX Video Super Resolution")
@@ -103,12 +110,13 @@ fun stageText(stage: Stage, kind: RunKind): String = when (stage) {
         RunKind.T2I -> t("Připravuji plátno")
         RunKind.MODEL3D -> t("Odstraňuji pozadí")
         RunKind.MUSIC_YUE2 -> t("Píšu noty skladby")
+        RunKind.MUSIC_ACE -> t("Píšu noty a plán skladby")
         RunKind.MUSIC_COVER -> t("Přepisuji nahrávku do not")
         RunKind.OSTRENI, RunKind.AKCE, RunKind.TITULKY -> t("Načítám film")
     }
     Stage.ENCODING -> when (kind) {
         RunKind.VIDEO -> t("Zpracovávám prompt")
-        RunKind.MUSIC_YUE2, RunKind.MUSIC_COVER -> t("Čtu zadání skladby")
+        RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE, RunKind.MUSIC_COVER -> t("Čtu zadání skladby")
         RunKind.SWAP -> t("Připravuji vlepení")
         RunKind.SWAP_QWEN -> t("Čtu obě fotky")
         RunKind.CHYTRE -> t("Čtu obrázek a píšu prompt pro každou dlaždici")
@@ -129,6 +137,7 @@ fun stageText(stage: Stage, kind: RunKind): String = when (stage) {
         RunKind.DLSS -> t("Doostřuji fotku")
         RunKind.CHYTRE -> t("Přegenerovávám dlaždice")
         RunKind.MUSIC_YUE2 -> t("Rozeznívám skladbu")
+        RunKind.MUSIC_ACE -> t("Nahrávám píseň")
         RunKind.MUSIC_COVER -> t("Hraji ji v novém stylu")
         RunKind.MODEL3D -> t("Stavím tvar modelu")
         RunKind.OSTRENI -> t("Doostřuji video")
@@ -137,7 +146,7 @@ fun stageText(stage: Stage, kind: RunKind): String = when (stage) {
     }
     Stage.DECODING -> when (kind) {
         RunKind.VIDEO -> t("Dekóduji obraz a zvuk")
-        RunKind.MUSIC_YUE2, RunKind.MUSIC_COVER -> t("Dekóduji zvuk")
+        RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE, RunKind.MUSIC_COVER -> t("Dekóduji zvuk")
         else -> t("Dekóduji obraz")
     }
     Stage.MUXING -> when (kind) {
@@ -145,7 +154,7 @@ fun stageText(stage: Stage, kind: RunKind): String = when (stage) {
         RunKind.AKCE -> t("Kontroluji")
         RunKind.TITULKY -> t("Vypaluji do videa")
         RunKind.LONG -> t("Slepuji úseky do videa")
-        RunKind.MUSIC_YUE2, RunKind.MUSIC_COVER -> t("Ukládám skladbu")
+        RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE, RunKind.MUSIC_COVER -> t("Ukládám skladbu")
         RunKind.SWAP -> t("Vlepuji tvář zpět")
         RunKind.SWAP_QWEN -> t("Ukládám fotku")
         RunKind.INPAINT -> t("Vlepuji domalovaný kus zpět")
@@ -159,7 +168,7 @@ fun stageText(stage: Stage, kind: RunKind): String = when (stage) {
     Stage.DOWNLOADING -> when (kind) {
         RunKind.VIDEO, RunKind.LONG, RunKind.OSTRENI, RunKind.AKCE, RunKind.TITULKY -> t("Přebírám video")
         RunKind.MODEL3D -> t("Přebírám model")
-        RunKind.MUSIC_YUE2, RunKind.MUSIC_COVER -> t("Přebírám skladbu")
+        RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE, RunKind.MUSIC_COVER -> t("Přebírám skladbu")
         else -> t("Přebírám obrázek")
     }
     Stage.FINISHING -> t("Dokončuji")
@@ -180,6 +189,7 @@ fun stageDetailText(stage: Stage, kind: RunKind): String = when {
         RunKind.DLSS -> t("NVIDIA Neural Rendering, žádný difuzní model")
         RunKind.CHYTRE -> "Qwen Image 2.1 + Qwen3-VL"
         RunKind.MUSIC_YUE2 -> "YuE2 3B"
+        RunKind.MUSIC_ACE -> "ACE Music v1 Flash"
         RunKind.MUSIC_COVER -> "YuE2 3B + SheetSage2"
         RunKind.MODEL3D -> t("TRELLIS.2 + DINOv3")
         RunKind.OSTRENI -> "RTX Video Super Resolution"
@@ -190,6 +200,7 @@ fun stageDetailText(stage: Stage, kind: RunKind): String = when {
         RunKind.VIDEO -> t("Nejdelší část – obraz i zvuk najednou")
         RunKind.LONG -> t("Každý úsek je vlastní vzorkování, jede se popořadě")
         RunKind.MUSIC_YUE2 -> t("Zpívá podle not, které si sám napsal")
+        RunKind.MUSIC_ACE -> t("Zpívá podle stylu a textu písně")
         RunKind.MUSIC_COVER -> t("Zpívá podle melodie přepisané z nahrávky")
         RunKind.UPSCALE -> t("Dlaždice po dlaždici na 3200 px")
         RunKind.DLSS -> t("Rekonstrukce na grafické kartě, jde to rychle")
@@ -201,22 +212,22 @@ fun stageDetailText(stage: Stage, kind: RunKind): String = when {
         else -> t("Nejdelší část běhu")
     }
     stage == Stage.DOWNLOADING -> when (kind) {
-        RunKind.MUSIC_YUE2, RunKind.MUSIC_COVER ->
+        RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE, RunKind.MUSIC_COVER ->
             t("Přenáším ji z počítače do Galerie aplikace")
         else -> t("Přenáším ho z počítače do Galerie aplikace")
     }
     stage == Stage.UPLOADING && kind == RunKind.MUSIC_COVER ->
         t("Nahrávka musí být na serveru, než se z ní vezme melodie")
     stage == Stage.UPLOADING &&
-        (kind == RunKind.T2I || kind == RunKind.MUSIC_YUE2) ->
+        (kind == RunKind.T2I || kind == RunKind.MUSIC_YUE2 || kind == RunKind.MUSIC_ACE) ->
         t("Sestavuji graf pro ComfyUI")
     stage == Stage.DECODING && kind != RunKind.VIDEO -> when (kind) {
-        RunKind.MUSIC_YUE2, RunKind.MUSIC_COVER ->
+        RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE, RunKind.MUSIC_COVER ->
             t("Převádím latentní data na zvuk")
         else -> t("Převádím latentní data na obraz")
     }
     stage == Stage.MUXING && kind != RunKind.VIDEO -> when (kind) {
-        RunKind.MUSIC_YUE2, RunKind.MUSIC_COVER -> t("Zapisuji MP3")
+        RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE, RunKind.MUSIC_COVER -> t("Zapisuji MP3")
         RunKind.UPSCALE -> t("Prolnutí dlaždic do jedné fotky")
         RunKind.OSTRENI, RunKind.AKCE, RunKind.TITULKY -> t("Zapisuji hotové video")
         else -> t("Zapisuji hotový obrázek")
@@ -239,6 +250,7 @@ fun mainPhaseTitle(kind: RunKind): String = when (kind) {
     RunKind.DLSS -> t("Doostření DLSS 5")
     RunKind.CHYTRE -> t("Chytré zvětšení")
     RunKind.MUSIC_YUE2 -> t("Zpěv podle not")
+    RunKind.MUSIC_ACE -> t("Skládání písně")
     RunKind.MUSIC_COVER -> t("Předělání nahrávky")
     RunKind.MODEL3D -> t("Stavba 3D modelu")
     RunKind.OSTRENI -> t("Doostření videa")
@@ -248,7 +260,7 @@ fun mainPhaseTitle(kind: RunKind): String = when (kind) {
 
 fun firstPhaseTitle(kind: RunKind): String = when (kind) {
     RunKind.VIDEO, RunKind.LONG -> t("Spojení a odeslání referencí")
-    RunKind.T2I, RunKind.MUSIC_YUE2, RunKind.OSTRENI, RunKind.AKCE,
+    RunKind.T2I, RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE, RunKind.OSTRENI, RunKind.AKCE,
     RunKind.TITULKY -> t("Spojení se serverem")
 
     RunKind.MUSIC_COVER -> t("Spojení a odeslání nahrávky")

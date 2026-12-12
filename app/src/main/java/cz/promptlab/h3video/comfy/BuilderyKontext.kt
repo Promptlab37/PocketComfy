@@ -133,6 +133,10 @@ fun Yue2MusicBuilder.build(ctx: Context, scene: MusicScene, seed: Long, predloha
     build(scene, seed, predloha)
 
 @Suppress("UNUSED_PARAMETER")
+fun AceMusicFlashBuilder.build(ctx: Context, scene: MusicScene, seed: Long): JSONObject =
+    build(scene, seed)
+
+@Suppress("UNUSED_PARAMETER")
 fun SmartUpscaleBuilder.build(ctx: Context, scene: UpscaleScene, seed: Long, images: List<String>): JSONObject =
     build(scene, seed, images)
 

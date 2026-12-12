@@ -1,6 +1,7 @@
 [
  "AUSBOSS_NODES_LoadImagePad",
  "AUSBOSS_NODES_StitchInpaint",
+ "AceMusicFlashGenerateABC",
  "ApplyTextureToMesh",
  "AudioConcat",
  "AudioEncoderLoader",
@@ -32,6 +33,7 @@
  "DecimateMesh",
  "DialogueDuckMix_v1",
  "DualCLIPLoader",
+ "EmptyAceMusicFlashLatentAudio",
  "EmptyAudio",
  "EmptyFlux2LatentImage",
  "EmptyImage",
@@ -184,6 +186,7 @@
  "StartLoop",
  "StringConcatenate",
  "StringReplace",
+ "TextEncodeAceMusicFlash",
  "TextEncodeQwenImage21",
  "TextEncodeQwenImageEditPlus",
  "TextGenerate",

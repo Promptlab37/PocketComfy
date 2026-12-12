@@ -100,7 +100,7 @@ enum class Mode(
     MUSIC(
         titleCs = "Hudba",
         shortCs = "Hudba",
-        detailCs = "YuE2 — celá píseň z textu"
+        detailCs = "YuE2 nebo ACE Music — celá píseň z textu"
     ),
 
     DANCE(
