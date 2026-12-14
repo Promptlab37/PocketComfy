@@ -93,6 +93,14 @@ from their authors. Full guide, parameters and troubleshooting: **[INSTALL.en.md
 
 If you have the repository downloaded, you can run `pc\install\Nainstalovat-PocketComfy.bat` instead.
 
+### Film writer: a local model instead of Claude
+
+In the Film card a language model on your own PC reads the script and the storyboard, plans shots from a story and
+writes the prompts. Free and without any account. Download the best one, Qwen3.8 27B, on the **Models** page as
+**Film writer** (19 GB including the llama.cpp program). It turns on by itself after the download, with nothing to set
+up. It needs an NVIDIA card with 24 GB and hands the card over to ComfyUI automatically. On smaller cards the smaller
+models in ComfyUI do the writing.
+
 ### Claude (optional)
 
 Instead of the local language model, Claude can write the storyboards and film prompts through your own
@@ -139,7 +147,7 @@ Thirteen cards grouped into **Video · Image · Audio · 3D · Chat**. The app a
 |---|---|---|---|
 | **Video** | All options · Quick draft · Continuous shots | MiniMax H3 | video from text, an image, references or keyframes; extension; a longer scene shot by shot |
 | **Dialogue** | | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | characters from photos speak your lines |
-| **Film** | From a storyboard · From scenes · Draw storyboard | MiniMax H3 + SbReader / SbWriter | a film from a storyboard, a short plot, or scenes with characters and lines |
+| **Film** | From a storyboard · From scenes · Draw storyboard | MiniMax H3 + Qwen3.8 27B or SbReader / SbWriter | a film from a storyboard, a short plot, or scenes with characters and lines |
 | **Scene blocking** | | MiniMax H3 | place characters and the camera, the video follows them |
 | **Character motion** | | Wan-Dancer / Wan-Animate 2 | a character from a photo dances to music or repeats motion from a video |
 | **Edit video** | Change content · Improve quality | MiniMax H3 · SCAIL-2 · Wan 2.2 · SeedVR2 / RTX Video SR · FILM | repaint an object, swap a character, edit by instruction; upscale or smooth a video |

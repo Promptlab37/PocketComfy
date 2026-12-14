@@ -349,6 +349,8 @@ class HiggsLauncher(
     port: Int = HiggsClient.LAUNCHER_PORT,
 
     private val claudePokyny: String = "",
+
+    private val jenMistni: Boolean = false,
 ) {
 
     private val host = higgsUrl.trimEnd('/').substringAfter("://").substringBefore('/').substringBefore(':')
@@ -416,6 +418,7 @@ class HiggsLauncher(
 
     fun claudePis(telo: JSONObject): Pair<String?, String?> {
         val odeslat = cz.promptlab.h3video.data.ClaudePisar.sVlastnimiPokyny(telo, claudePokyny)
+            .let { if (jenMistni) cz.promptlab.h3video.data.ClaudePisar.jenMistni(it) else it }
         return try {
             HiggsClient.CLAUDE.newCall(
                 Request.Builder().url("$base/claude/pis")
@@ -431,6 +434,14 @@ class HiggsLauncher(
         } catch (e: Exception) {
             null to "počítač neodpověděl (${e.javaClass.simpleName})"
         }
+    }
+
+    fun pisarMistni(): Boolean? = try {
+        http.newCall(Request.Builder().url("$base/claude/stav?jen_mistni=1").build()).execute().use { r ->
+            if (r.isSuccessful) JSONObject(r.body?.string().orEmpty()).optBoolean("mistni") else if (r.code == 404) false else null
+        }
+    } catch (e: Exception) {
+        null
     }
 
     fun claudeStav(znovu: Boolean = true): cz.promptlab.h3video.data.ClaudePisar.Stav = try {

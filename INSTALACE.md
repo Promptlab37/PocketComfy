@@ -129,6 +129,13 @@ Stáhnout je jde i rovnou při instalaci:
 
 Podrobnosti: [pc/docs/INSTALACE.md](pc/docs/INSTALACE.md), bezpečnost serveru: [pc/docs/BEZPECNOST.md](pc/docs/BEZPECNOST.md).
 
+### Pisatel filmu: místní model místo Clauda
+
+V kartě Film čte scénář a storyboard, navrhuje záběry z děje a píše prompty jazykový model přímo na tvém PC. Zdarma
+a bez účtu. Ten nejlepší, Qwen3.8 27B, stáhneš na stránce **Modely** jako **Pisatel filmu** (19 GB, i s programem
+llama.cpp). Po stažení se zapne sám a nic se nenastavuje. Potřebuje grafiku NVIDIA s 24 GB; grafiku si s ComfyUI
+předává automaticky. Na menší grafice píšou menší modely v ComfyUI.
+
 ### Claude (volitelné)
 
 Karta Film ze storyboardu a obrázkový scénář umí místo místního modelu použít Clauda přes tvůj vlastní Claude Code.

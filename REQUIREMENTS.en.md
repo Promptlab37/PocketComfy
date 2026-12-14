@@ -101,6 +101,7 @@ in `pc/manifest/modely.json`; the Models page on the PC verifies them while down
 | `clip_l.safetensors` | `text_encoders` | 0.2 GB | *Face swap*, *Inpaint* | [comfyanonymous/flux_text_encoders](https://huggingface.co/comfyanonymous/flux_text_encoders) | see the model page |
 | `clip_vision_h.safetensors` | `clip_vision` | 1.3 GB | Dance, Wan Animate, Character motion | [Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged) | see the model page |
 | `comfyui_portrait_lora64.safetensors` | `loras` | 0.6 GB | *Face swap* | [ali-vilab/ACE_Plus](https://huggingface.co/ali-vilab/ACE_Plus) | see the model page |
+| `cudart-llama-bin-win-cuda-12.4-x64.zip` | `pisatel/llama.cpp` | 0.4 GB | Film writer, Chat | https://github.com/ggml-org/llama.cpp/releases/download/b11700/cudart-llama-bin-win-cuda-12.4-x64.zip | see the model page |
 | `depth_anything_3_mono_large.safetensors` | `geometry_estimation` | 1.3 GB | *Upscale photo* | [Comfy-Org/Depth-Anything-3](https://huggingface.co/Comfy-Org/Depth-Anything-3) | see the model page |
 | `dino_v3_L_naf_fp32.safetensors` | `clip_vision` | 1.2 GB | *3D model* | [Comfy-Org/Pixal3D](https://huggingface.co/Comfy-Org/Pixal3D) | see the model page |
 | `dino_v3_vit_l.safetensors` | `clip_vision` | 1.2 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | see the model page |
@@ -124,6 +125,7 @@ in `pc/manifest/modely.json`; the Models page on the PC verifies them while down
 | `kandinsky_imagesr_2.0.safetensors` | `diffusion_models` | 10.3 GB | *Upscale photo* | [hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI-Unofficial](https://huggingface.co/hmdlsk/Kandinsky-ImageSR-2.0-ComfyUI-Unofficial) | MIT |
 | `lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors` | `loras` | 0.7 GB | *Dance*, *Wan Animate*, *Character motion* | [Kijai/WanVideo_comfy](https://huggingface.co/Kijai/WanVideo_comfy) | see the model page |
 | `lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors` | `loras` | 0.6 GB | *Edit video* | [Kijai/WanVideo_comfy](https://huggingface.co/Kijai/WanVideo_comfy) | see the model page |
+| `llama-b11700-bin-win-cuda-12.4-x64.zip` | `pisatel/llama.cpp` | 0.3 GB | Film writer, Chat | https://github.com/ggml-org/llama.cpp/releases/download/b11700/llama-b11700-bin-win-cuda-12.4-x64.zip | MIT |
 | `ming_image_0.2_design_int8_convrot.safetensors` | `diffusion_models` | 6.2 GB | *Image*, *Image edit* | [Comfy-Org/Ming-Image](https://huggingface.co/Comfy-Org/Ming-Image) | MIT |
 | `ming_image_0.2_ling_mini_2.0_w4a8.safetensors` | `text_encoders` | 12.8 GB | *Image*, *Image edit* | [Comfy-Org/Ming-Image](https://huggingface.co/Comfy-Org/Ming-Image) | MIT |
 | `ming_image_vae_bf16.safetensors` | `vae` | 0.3 GB | *Image*, *Image edit* | [Comfy-Org/Ming-Image](https://huggingface.co/Comfy-Org/Ming-Image) | MIT |
@@ -163,6 +165,8 @@ in `pc/manifest/modely.json`; the Models page on the PC verifies them while down
 | `qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors` | `text_encoders` | 9.7 GB | *Image*, *Image edit* | [black-forest-labs/flux-3-image-klein-comfy](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy) (gated) | FLUX Klein licence (accept it on Hugging Face) |
 | `qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors` | `text_encoders` | 9.5 GB | *Image edit* | [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) | Qwen Research License (non-commercial research only) |
 | `qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors` | `text_encoders` | 9.5 GB | *Image* | [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) | Qwen Research License (non-commercial research only) |
+| `Qwen3.8-27B-mmproj-F16.gguf` | `pisatel` | 0.9 GB | Film writer | [unsloth/Qwen3.8-27B-GGUF](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF) | Apache 2.0 |
+| `Qwen3.8-27B-UD-Q4_K_XL.gguf` | `pisatel` | 17.7 GB | Film writer | [unsloth/Qwen3.8-27B-GGUF](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF) | Apache 2.0 |
 | `qwen3vl_32b_minimax_h3_int8_convrot.safetensors` | `text_encoders` | 27.1 GB | Quick video, *Image*, H3 Image, *Storyboard*, *Image edit*, Scene blocking, *Edit video* | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) | MiniMax H3 Community License |
 | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | `text_encoders` | 15.7 GB | All in One, Dialogue, Long video, Long MiniMax, Film from storyboard, Picture script, Scene blocking, Edit video | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) | MiniMax H3 Community License |
 | `qwen3vl_4b_fp8_scaled.safetensors` | `text_encoders` | 5.2 GB | *Upscale photo* | [Comfy-Org/Krea-2](https://huggingface.co/Comfy-Org/Krea-2) | see the model page |

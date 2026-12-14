@@ -121,8 +121,12 @@ def _verze(text):
     return prvni[0].split(" ")[0].strip() if prvni else ""
 
 
+def je_mistni(cfg=None):
+    return bool(mistni_pis) and mistni_pis.zapnuty(cfg)
+
+
 def stav(cfg=None, cerstvy=False):
-    if mistni_pis and mistni_pis.zapnuty(cfg):
+    if je_mistni(cfg):
         return mistni_pis.stav(cfg)
     claude = najdi(cfg)
     with _zamek_stavu:
@@ -262,8 +266,11 @@ def s_vlastnim_kontextem(system):
 def pis(telo, cfg=None, comfy_url=None):
     if not isinstance(telo, dict):
         return {"ok": False, "chyba": "neplatný požadavek"}
-    mistni = bool(mistni_pis) and mistni_pis.zapnuty(cfg)
-    claude = najdi(cfg)
+    mistni = je_mistni(cfg)
+    jen_mistni = bool(telo.get("jen_mistni"))
+    if jen_mistni and not mistni:
+        return {"ok": False, "chyba": "místní pisatel na počítači není"}
+    claude = None if jen_mistni else najdi(cfg)
     if not claude and not mistni:
         return {"ok": False, "chyba": "Claude Code na tomto počítači není nainstalovaný"}
     obrazky = telo.get("obrazky") or []

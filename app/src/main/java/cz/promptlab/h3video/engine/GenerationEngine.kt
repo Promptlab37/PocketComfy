@@ -1369,7 +1369,7 @@ object GenerationEngine {
         val klic = cz.promptlab.h3video.beh.PredkrokyFilmu.klicHlav(s, names) ?: return emptyList()
         hlavyPamet[klic]?.let { return it }
         val hlavy = withContext(Dispatchers.IO) {
-            cz.promptlab.h3video.beh.PredkrokyFilmu.hlavyNaListu(s, names) { telo -> HiggsLauncher(settings.higgsUrl, claudePokyny = settings.claudePokyny).claudePis(telo) }
+            cz.promptlab.h3video.beh.PredkrokyFilmu.hlavyNaListu(s, names) { telo -> HiggsLauncher(settings.higgsUrl, claudePokyny = settings.claudePokyny, jenMistni = !settings.claudeZapnuty).claudePis(telo) }
         }
         if (hlavy.isNotEmpty()) hlavyPamet[klic] = hlavy
         return hlavy

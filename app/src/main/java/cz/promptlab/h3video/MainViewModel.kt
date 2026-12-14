@@ -2138,7 +2138,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val higgsNote: StateFlow<String> = _higgsNote.asStateFlow()
 
     private fun higgsClient() = HiggsClient(settings.higgsUrl, settings.higgsToken)
-    private fun higgsLauncher() = HiggsLauncher(settings.higgsUrl, claudePokyny = settings.claudePokyny)
+    private fun higgsLauncher() = HiggsLauncher(settings.higgsUrl, claudePokyny = settings.claudePokyny, jenMistni = !settings.claudeZapnuty)
 
     private val _higgsServer = MutableStateFlow(settings.higgsUrlRaw)
     val higgsServer: StateFlow<String> = _higgsServer.asStateFlow()
@@ -3289,12 +3289,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _claudePise = MutableStateFlow(settings.claudePise)
     val claudePise: StateFlow<Boolean> = _claudePise.asStateFlow()
 
-    private val _pisarMistni = MutableStateFlow(false)
+    private val _pisarMistni = MutableStateFlow(settings.pisarMistni)
     val pisarMistni: StateFlow<Boolean> = _pisarMistni.asStateFlow()
     fun overPisare() {
         viewModelScope.launch {
-            val stav = withContext(Dispatchers.IO) { higgsLauncher().claudeStav(znovu = false) }
-            if (!stav.neovereno) _pisarMistni.value = stav.mistni
+            val mistni = withContext(Dispatchers.IO) { higgsLauncher().pisarMistni() } ?: return@launch
+            settings.pisarMistni = mistni
+            _pisarMistni.value = mistni
+            _claudePise.value = settings.claudePise
         }
     }
 
@@ -3302,14 +3304,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val claudeOveruje: StateFlow<Boolean> = _claudeOveruje.asStateFlow()
 
     fun setClaudePise(v: Boolean) {
-        if (!v) { settings.claudePise = false; _claudePise.value = false; return }
+        if (!v) { settings.claudeZapnuty = false; _claudePise.value = settings.claudePise; return }
         if (_claudeOveruje.value) return
         _claudeOveruje.value = true
         viewModelScope.launch {
             try {
                 val stav = withContext(Dispatchers.IO) { higgsLauncher().claudeStav() }
                 if (stav.lzeZapnout) {
-                    settings.claudePise = true
+                    settings.claudeZapnuty = true
                     _claudePise.value = true
                     if (stav.neovereno) android.widget.Toast.makeText(getApplication(),
                         t(cz.promptlab.h3video.data.ClaudePisar.ZAPNUTO_NEOVERENO), android.widget.Toast.LENGTH_LONG).show()
@@ -10154,6 +10156,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun synchronizujKoncept(prevzit: Boolean = false) {
+        overPisare()
         if (!konceptyZapnute()) return
         val m = _params.value.mode
         viewModelScope.launch {

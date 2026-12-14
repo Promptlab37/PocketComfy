@@ -25,6 +25,7 @@ const KARTY_EN: Record<string, string> = {
   dance: "Dance",
   animate: "Wan Animate",
   hlas: "Change voice",
+  pisatel: "Film writer",
 };
 
 const LICENCE_EN: Record<string, string> = {

@@ -51,6 +51,7 @@ fun main(args: Array<String>) {
     val higgs = a["higgs"] ?: PredkrokySluzba.HIGGS
 
     val modely = (a["modely"] ?: cz.promptlab.h3video.higgs.HiggsLauncher(higgs).base).takeUnless { it.equals("none", ignoreCase = true) }
+    ClaudeVolba.napojPc(higgs)
     val sluzba = HttpSluzba(port, zdroje, comfy?.let { KomfyMost(it) }, verzeSluzby(), higgs, claude, data, modely)
     sluzba.start()
     println("pocketcomfy-core ${sluzba.verze}: http://127.0.0.1:${sluzba.skutecnyPort}  zdroje=${slozka.absolutePath}  comfy=${comfy ?: "bez ComfyUI"}")

@@ -46,13 +46,17 @@ export function NastaveniClauda() {
       ) : (
         <>
           <div className={overuje ? "pointer-events-none opacity-60" : undefined} aria-busy={overuje}>
-            <Prepinac zapnuto={zapnuto} onChange={(v) => void prepni(v)} popisek={t("Storyboard a prompty píše Claude")} />
+            {stavClauda.data?.mistni ? (
+              <h2 className="text-[15px] font-semibold text-hi">{t("Storyboard a prompty píše místní model")}</h2>
+            ) : (
+              <Prepinac zapnuto={zapnuto} onChange={(v) => void prepni(v)} popisek={t("Storyboard a prompty píše Claude")} />
+            )}
           </div>
           <p className="text-sm text-mid">
             {overuje
               ? t("Ověřuji Claude Code na počítači…")
               : stavClauda.data?.mistni ? t("Teď píše místní model na počítači.")
-              : t("Claude je placená umělá inteligence od firmy Anthropic: čerpá limit tvého předplatného Claude (nebo kredit API). Vypnuto = píše místní model na tomhle počítači, zdarma.")}
+              : t("Claude je placená umělá inteligence od firmy Anthropic: čerpá limit tvého předplatného Claude (nebo kredit API). Vypnuto = píše místní model na tomhle počítači, zdarma. Nejlepší z nich stáhneš na stránce Modely jako „Pisatel filmu“ (grafika s 24 GB).")}
           </p>
           {pripraveny === null || stavClauda.data?.mistni ? null : (
             <p className={`text-sm ${pripraveny ? "text-mid" : "text-varovani"}`}>

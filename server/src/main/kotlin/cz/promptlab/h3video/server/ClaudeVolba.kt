@@ -11,11 +11,33 @@ object ClaudeVolba {
     val vychozi: Boolean
         get() = false
 
+    @Volatile var mistniNaPc: () -> Boolean = { false }
+
+    fun napojPc(higgsUrl: String) {
+        val launcher = HiggsLauncher(higgsUrl)
+        var kdy = 0L
+        var stav = false
+        mistniNaPc = {
+            synchronized(launcher) {
+                if (System.currentTimeMillis() - kdy > PAMET_MS) {
+                    launcher.pisarMistni()?.let { stav = it }
+                    kdy = System.currentTimeMillis()
+                }
+                stav
+            }
+        }
+    }
+
+    private const val PAMET_MS = 10_000L
+
     fun zTela(telo: JSONObject?): Boolean =
         if (telo != null && telo.has("claude")) telo.optBoolean("claude", vychozi) else vychozi
 
     fun proPozadavek(claude: ClaudePisatel?, telo: JSONObject?): ClaudePisatel? {
-        val c = claude?.takeIf { zTela(telo) } ?: return null
+
+        val chce = zTela(telo)
+        if (!chce && !mistniNaPc()) return null
+        val c = claude?.let { p -> if (chce) p else ClaudePisatel { t -> p.pis(ClaudePisar.jenMistni(t)) } } ?: return null
         val pokyny = ClaudePisar.pokyny(telo?.optString("claudePokyny"))
         if (pokyny.isEmpty()) return c
         return ClaudePisatel { t -> c.pis(ClaudePisar.sVlastnimiPokyny(t, pokyny)) }

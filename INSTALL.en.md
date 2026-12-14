@@ -132,6 +132,14 @@ Full list of nodes and models per card: [REQUIREMENTS.en.md](REQUIREMENTS.en.md)
 Details (in Czech): [pc/docs/INSTALACE.md](pc/docs/INSTALACE.md) (English: [pc/docs/INSTALL.en.md](pc/docs/INSTALL.en.md)),
 server security: [pc/docs/BEZPECNOST.md](pc/docs/BEZPECNOST.md).
 
+### Film writer: a local model instead of Claude
+
+In the Film card a language model on your own PC reads the script and the storyboard, plans shots from a story and
+writes the prompts. Free and without any account. Download the best one, Qwen3.8 27B, on the **Models** page as
+**Film writer** (19 GB including the llama.cpp program). It turns on by itself after the download, with nothing to set
+up. It needs an NVIDIA card with 24 GB and hands the card over to ComfyUI automatically. On smaller cards the smaller
+models in ComfyUI do the writing.
+
 ### Claude (optional)
 
 The Film from storyboard and Picture script cards can use Claude through your own Claude Code instead of the local

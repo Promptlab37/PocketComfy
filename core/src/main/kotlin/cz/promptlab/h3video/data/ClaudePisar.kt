@@ -84,6 +84,8 @@ object ClaudePisar {
         return kopie
     }
 
+    fun jenMistni(telo: JSONObject): JSONObject = JSONObject(telo.toString()).put("jen_mistni", true)
+
     private val ODMITNUTI = Regex(
         """(?i)^\W*(i can'?t|i cannot|i won'?t|i'?m not able|i am not able|i'?m unable|sorry|i apologi[sz]e|""" +
             """nemohu|nemůžu|nebudu|bohužel)""",
@@ -105,6 +107,8 @@ object ClaudePisar {
     const val POPIS = "Čerpá limit tvého předplatného Claude (nebo kredit API). Vypnuto = píše místní model zdarma."
 
     const val POPIS_MISTNI = "Teď píše místní model na počítači."
+
+    const val NAZEV_MISTNI = "Storyboard a prompty píše místní model"
     const val ZAPNUTO_NEOVERENO = "Zapnuto. Claude Code na počítači nešlo ověřit — když při běhu neodpoví, píše místní model."
 
     fun stavZOdpovedi(kod: Int?, telo: String?): Stav {

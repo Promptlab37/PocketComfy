@@ -8,12 +8,14 @@ import urllib.request
 
 LOG = print
 
-import shutil as _shutil
+import llama_program as _llama_program
 import zabezpeceni as _zabezpeceni
 _CFG = _zabezpeceni.nacti_config()
 _CFG_CHAT = _CFG.get("chat") if isinstance(_CFG.get("chat"), dict) else {}
-LLAMA = (os.environ.get("POCKETCOMFY_LLAMA_SERVER") or _CFG_CHAT.get("llama_server")
-         or _shutil.which("llama-server") or "")
+def _llama():
+    return _llama_program.najdi(_CFG) or ""
+
+
 MODELY_DIR = (os.environ.get("POCKETCOMFY_LLM_DIR") or _CFG_CHAT.get("modely_dir")
               or (os.path.join(_CFG["models_dir"], "LLM") if _CFG.get("models_dir") else ""))
 COMFY = (os.environ.get("POCKETCOMFY_COMFY_URL") or _CFG.get("comfyui_url")
@@ -175,13 +177,14 @@ def _spust(model_id, limit_s):
             return True, "běží"
         zastav("přepnutí modelu" if _model != model_id else "přepnutí karty")
         cesta = _cesta(model_id)
-        if not LLAMA or not os.path.isfile(LLAMA):
-            return False, ("Na počítači chybí llama-server (llama.cpp) — nastav ho v configu serveru "
-                           "(chat.llama_server) nebo ho dej do PATH.")
+        llama = _llama()
+        if not llama:
+            return False, ("Na počítači chybí llama-server (llama.cpp) — stáhni ho na stránce Modely "
+                           "u karty Chat.")
         if not MODELY_DIR or not os.path.isfile(cesta):
             return False, (f"Model {MODELY[model_id]['nazev']} na počítači není — stáhni ho do složky modelů chatu "
                            "(config chat.modely_dir, výchozí <models>/LLM).")
-        args = [LLAMA, "-m", cesta, "-ngl", "999", "--cpu-moe", "-c", str(KONTEXT),
+        args = [llama, "-m", cesta, "-ngl", "999", "--cpu-moe", "-c", str(KONTEXT),
                 "--port", str(PORT), "--host", "127.0.0.1", "--jinja", "-fa", "on", "--parallel", "1"]
         if karta:
             args += ["--device", karta]

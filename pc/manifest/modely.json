@@ -1494,6 +1494,38 @@
     {
      "soubor": "gemma-4-26B-A4B-it-mmproj-BF16.gguf",
      "nutny": false
+    },
+    {
+     "soubor": "llama-b11700-bin-win-cuda-12.4-x64.zip",
+     "nutny": true
+    },
+    {
+     "soubor": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+     "nutny": true
+    }
+   ],
+   "sluzby": []
+  },
+  "pisatel": {
+   "nazev": "Pisatel filmu",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+     "nutny": true
+    },
+    {
+     "soubor": "Qwen3.8-27B-mmproj-F16.gguf",
+     "nutny": true
+    },
+    {
+     "soubor": "llama-b11700-bin-win-cuda-12.4-x64.zip",
+     "nutny": true
+    },
+    {
+     "soubor": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+     "nutny": true
     }
    ],
    "sluzby": []
@@ -1741,6 +1773,49 @@
    },
    "velikost": 1698951104,
    "sha256": "e2e24eda6295bf08222638b0b8278628461e86e8e1bc1b10411c7def13451262"
+  },
+  "Qwen3.8-27B-UD-Q4_K_XL.gguf": {
+   "soubor": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+   "slozka": "pisatel",
+   "popis": "Film — čtení scénáře a storyboardu, záběry a prompty",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "unsloth/Qwen3.8-27B-GGUF",
+     "cesta": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+     "rev": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+     "gated": false
+    }
+   ],
+   "licence": "apache-2.0",
+   "soukromy": false,
+   "karty": {
+    "pisatel": "nutny"
+   },
+   "velikost": 17659407264,
+   "sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
+  },
+  "Qwen3.8-27B-mmproj-F16.gguf": {
+   "soubor": "Qwen3.8-27B-mmproj-F16.gguf",
+   "slozka": "pisatel",
+   "popis": "Film — vidění storyboardu",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "unsloth/Qwen3.8-27B-GGUF",
+     "cesta": "mmproj-F16.gguf",
+     "rev": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+     "gated": false
+    }
+   ],
+   "licence": "apache-2.0",
+   "soukromy": false,
+   "karty": {
+    "pisatel": "nutny"
+   },
+   "jinak": "mmproj-F16.gguf",
+   "velikost": 927607488,
+   "sha256": "cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e"
   },
   "Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors": {
    "soubor": "Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors",
@@ -2096,6 +2171,26 @@
    },
    "velikost": 612742344,
    "sha256": "125c5d8474b4f2a9808767ca467d8622807b47762533fb483db1b1a6295465b2"
+  },
+  "cudart-llama-bin-win-cuda-12.4-x64.zip": {
+   "soubor": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+   "slozka": "pisatel/llama.cpp",
+   "popis": "Knihovny CUDA pro llama.cpp",
+   "zdroje": [
+    {
+     "typ": "url",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11700/cudart-llama-bin-win-cuda-12.4-x64.zip"
+    }
+   ],
+   "licence": "neuvedeno",
+   "soukromy": false,
+   "karty": {
+    "pisatel": "nutny",
+    "chat": "nutny"
+   },
+   "program": "llama",
+   "velikost": 391443627,
+   "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
   },
   "depth_anything_3_mono_large.safetensors": {
    "soubor": "depth_anything_3_mono_large.safetensors",
@@ -2540,6 +2635,26 @@
    },
    "velikost": 630697104,
    "sha256": "37d49218544b9e0bfb8e831d1399f451fbc5068aff6474f42a90c928363c3573"
+  },
+  "llama-b11700-bin-win-cuda-12.4-x64.zip": {
+   "soubor": "llama-b11700-bin-win-cuda-12.4-x64.zip",
+   "slozka": "pisatel/llama.cpp",
+   "popis": "Program llama.cpp, který místní model spouští",
+   "zdroje": [
+    {
+     "typ": "url",
+     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11700/llama-b11700-bin-win-cuda-12.4-x64.zip"
+    }
+   ],
+   "licence": "mit",
+   "soukromy": false,
+   "karty": {
+    "pisatel": "nutny",
+    "chat": "nutny"
+   },
+   "program": "llama",
+   "velikost": 266814439,
+   "sha256": "119f65b8000dfb37ee7daa578ad68bd47f41fbf4e3984fd0e50576d17a7b4920"
   },
   "ming_image_0.2_design_int8_convrot.safetensors": {
    "soubor": "ming_image_0.2_design_int8_convrot.safetensors",

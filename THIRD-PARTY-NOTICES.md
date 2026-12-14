@@ -48,6 +48,8 @@ under the authors' licences:
 The application only sends requests to software you install and operate. It contains no model weights.
 The storyboard models SbReader and SbWriter (https://huggingface.co/Promptlab37/PocketComfy-storyboard-models)
 are fine-tunes of Huihui-Qwen3-VL-8B-Instruct-abliterated published separately under Apache-2.0.
+The Film writer (Models page) downloads Qwen3.8-27B (Apache-2.0, GGUF by unsloth) and the official Windows build of
+llama.cpp (MIT, https://github.com/ggml-org/llama.cpp) with its NVIDIA CUDA runtime libraries from their own pages.
 Check the licence of every model you use, for example MiniMax H3 / H3 Image (territorial restrictions and
 an Acceptable Use Policy), Qwen-Image 2.1 (research licence), FLUX 3 Klein (FLUX Kommunity License),
 Higgs TTS 3 (non-commercial), Fish Audio Drama 3 (Fish Audio Community License) and

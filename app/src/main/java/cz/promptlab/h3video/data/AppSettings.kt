@@ -95,9 +95,15 @@ class AppSettings(ctx: Context) {
         get() = sp.getBoolean("doplnkovyPrepisovac", true)
         set(v) = sp.edit().putBoolean("doplnkovyPrepisovac", v).apply()
 
-    var claudePise: Boolean
+    var claudeZapnuty: Boolean
         get() = sp.getBoolean("claudePise", false)
         set(v) = sp.edit().putBoolean("claudePise", v).apply()
+
+    var pisarMistni: Boolean
+        get() = sp.getBoolean("pisarMistni", false)
+        set(v) = sp.edit().putBoolean("pisarMistni", v).apply()
+
+    val claudePise: Boolean get() = claudeZapnuty || pisarMistni
 
     var claudePokyny: String
         get() = sp.getString("claudePokyny", "")!!

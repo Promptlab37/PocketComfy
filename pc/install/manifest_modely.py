@@ -32,7 +32,7 @@ LICENCE_PODLE_REPA = [
     ("Comfy-Org/Qwen-Image-2.1", "qwen-research"), ("madebyollin/texture-fix-vae-for-qwen-image-2.1", "qwen-research"),
     ("black-forest-labs/", "flux-klein"), ("Mothersuperior/", "cc-by-nc"),
     ("Comfy-Org/SenseNova", "apache-2.0"), ("Comfy-Org/Ming-Image", "mit"), ("hmdlsk/Kandinsky", "mit"),
-    ("noctrex/Huihui", "apache-2.0"), ("Comfy-Org/ACE-Music-V1-Flash", "ace-music"),
+    ("noctrex/Huihui", "apache-2.0"), ("unsloth/Qwen3.8", "apache-2.0"), ("Comfy-Org/ACE-Music-V1-Flash", "ace-music"),
 ]
 
 def hf(repo, cesta, slozka, popis=""):
@@ -55,6 +55,18 @@ DOPLNEK = {
     "SbWriter-v6-Q6_K.gguf": hf("Promptlab37/PocketComfy-storyboard-models", "sbwriter/SbWriter-v6-Q6_K.gguf", "LLM/sbwriter", "Film ze storyboardu — prompty záběrů"),
     "qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors": hf("black-forest-labs/flux-3-image-klein-comfy", "text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors", "text_encoders", "✨ Vylepšit u FLUX 3"),
 }
+QWEN38 = "unsloth/Qwen3.8-27B-GGUF"
+DOPLNEK["Qwen3.8-27B-UD-Q4_K_XL.gguf"] = hf(QWEN38, "Qwen3.8-27B-UD-Q4_K_XL.gguf", "pisatel", "Film — čtení scénáře a storyboardu, záběry a prompty")
+DOPLNEK["Qwen3.8-27B-mmproj-F16.gguf"] = dict(hf(QWEN38, "mmproj-F16.gguf", "pisatel", "Film — vidění storyboardu"), navic={"jinak": "mmproj-F16.gguf"})
+LLAMA_GH = "https://github.com/ggml-org/llama.cpp/releases/download/b11700/"
+for _jm, _popis, _lic, _vel, _sha in (
+        ("llama-b11700-bin-win-cuda-12.4-x64.zip", "Program llama.cpp, který místní model spouští", "mit", 266814439,
+         "119f65b8000dfb37ee7daa578ad68bd47f41fbf4e3984fd0e50576d17a7b4920"),
+        ("cudart-llama-bin-win-cuda-12.4-x64.zip", "Knihovny CUDA pro llama.cpp", "neuvedeno", 391443627,
+         "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6")):
+    DOPLNEK[_jm] = {"slozka": "pisatel/llama.cpp", "popis": _popis, "zdroje": [{"typ": "url", "url": LLAMA_GH + _jm}],
+                    "navic": {"program": "llama", "velikost": _vel, "sha256": _sha, "licence": _lic}}
+LLAMA = ["+llama-b11700-bin-win-cuda-12.4-x64.zip", "+cudart-llama-bin-win-cuda-12.4-x64.zip"]
 PREPIS_ZDROJE = {
     "flux-2-klein-9b.safetensors": {"typ": "hf", "repo": "black-forest-labs/FLUX.2-klein-9b-fp8", "cesta": "flux-2-klein-9b-fp8.safetensors"},
 }
@@ -160,7 +172,8 @@ KARTY = {
                          "?umt5_xxl_fp8_e4m3fn_scaled.safetensors", "?Wan2_1_VAE_bf16.safetensors"] + LLM_VIDEO, sluzby=["seedvc"]),
     "vylepseni_videa": dict(nazev="Vylepšit video", soubory=["+film_net_fp16.safetensors", "?transformer_int8_convrot.safetensors",
                             "?prompt.safetensors", "?flashdecoder.safetensors"]),
-    "chat": dict(nazev="Chat", soubory=["+gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf", "?gemma-4-26B-A4B-it-mmproj-BF16.gguf"]),
+    "chat": dict(nazev="Chat", soubory=["+gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf", "?gemma-4-26B-A4B-it-mmproj-BF16.gguf"] + LLAMA),
+    "pisatel": dict(nazev="Pisatel filmu", soubory=["+Qwen3.8-27B-UD-Q4_K_XL.gguf", "+Qwen3.8-27B-mmproj-F16.gguf"] + LLAMA),
 }
 
 
@@ -252,7 +265,7 @@ def main():
         popis = d["popis"] or (kat.get(jm) or {}).get("popis", "")
         slozka = d["slozka"]
         modely[jm] = {"soubor": jm, "slozka": slozka, "popis": popis, "zdroje": d["zdroje"],
-                      "licence": licence_podle_repa(d["zdroje"][0]["repo"]), "soukromy": False}
+                      "licence": licence_podle_repa(d["zdroje"][0].get("repo", "")), "soukromy": False, **d.get("navic", {})}
 
     chyby = 0
     karty = {}
@@ -278,6 +291,8 @@ def main():
     if not a.bez_site:
         for jm, m in modely.items():
             z = m["zdroje"][0]
+            if z["typ"] != "hf":
+                continue
             info = repo_info(z["repo"])
             if not info:
                 chyby += 1

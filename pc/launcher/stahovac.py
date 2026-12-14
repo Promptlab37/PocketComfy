@@ -8,6 +8,8 @@ import time
 
 import aiohttp
 
+import llama_program
+
 REZERVA_DISKU = 2 * 1024 ** 3
 BLOK = 1024 * 1024
 POKUSY = 3
@@ -120,6 +122,9 @@ class Stahovac:
     def _mozne_cesty(self, soubor):
         m = self.modely[soubor]
         cesty = [self.cesta(soubor)]
+        for p in (self.cfg.get("mistni_pisar") or {}).values() if isinstance(self.cfg.get("mistni_pisar"), dict) else ():
+            if isinstance(p, str) and m.get("sha256") and os.path.basename(p) in (m.get("soubor") or soubor, m.get("jinak")):
+                cesty.append(p)
         if not m.get("koren"):
             jmeno = m.get("soubor") or soubor
             casti = m["slozka"].split("/")
@@ -139,6 +144,10 @@ class Stahovac:
         return abs(os.path.getsize(cesta) - vel) <= vel // 1000
 
     def kde_je(self, soubor):
+        if self.modely[soubor].get("program") == "llama":
+            p = llama_program.z_configu(self.cfg) or llama_program.stazeny(self.cfg)
+            if p:
+                return p
         for c in self._mozne_cesty(soubor):
             try:
                 if os.path.isfile(c) and self._sedi_velikost(soubor, c):
@@ -580,6 +589,9 @@ class Stahovac:
                 p["stazeno"] = 0
                 raise _ChybaStahovani(f"sha256 nesedí ({h[:12]}… ≠ {m['sha256'][:12]}…), soubor smazán", konec=True)
         os.replace(part, cil)
+        if m.get("program") == "llama":
+            zipy = [x.get("soubor") or j for j, x in self.modely.items() if x.get("program") == "llama"]
+            await asyncio.get_running_loop().run_in_executor(None, llama_program.rozbal, os.path.dirname(cil), zipy)
         p["stazeno"] = vel
         return True
 

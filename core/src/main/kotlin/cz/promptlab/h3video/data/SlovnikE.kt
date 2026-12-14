@@ -58,6 +58,8 @@ val SLOVNIK_E: Map<String, String> = mapOf(
     "Prompty píše: Claude, nejdřív zkontroluje celý film" to "Prompts by: Claude, it checks the whole film first",
     "Prompty píše: místní model" to "Prompts by: local model",
     "Teď píše místní model na počítači." to "A local model on the PC writes now.",
+    "Storyboard a prompty píše místní model" to "A local model writes the storyboard and prompts",
+    "Pisatel filmu" to "Film writer",
     "Storyboard a prompty píše Claude" to "Claude writes the storyboard and prompts",
     "Claude film předem nezkontroloval (%s) — části píše bez společného plánu." to "Claude did not check the film first (%s) — it writes the parts without a shared plan.",
     "nepoužitelná odpověď" to "unusable answer",

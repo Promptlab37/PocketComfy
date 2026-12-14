@@ -91,6 +91,13 @@ Podrobný návod, parametry a řešení potíží: **[INSTALACE.md](INSTALACE.md
 
 Kdo má repozitář stažený, může místo příkazů spustit `pc\install\Nainstalovat-PocketComfy.bat`.
 
+### Pisatel filmu: místní model místo Clauda
+
+V kartě Film čte scénář a storyboard, navrhuje záběry z děje a píše prompty jazykový model přímo na tvém PC. Zdarma
+a bez účtu. Ten nejlepší, Qwen3.8 27B, stáhneš na stránce **Modely** jako **Pisatel filmu** (19 GB, i s programem
+llama.cpp). Po stažení se zapne sám a nic se nenastavuje. Potřebuje grafiku NVIDIA s 24 GB; grafiku si s ComfyUI
+předává automaticky. Na menší grafice píšou menší modely v ComfyUI.
+
 ### Claude (volitelné)
 
 Storyboard a prompty filmů může místo místního jazykového modelu psát Claude přes tvůj vlastní
@@ -136,7 +143,7 @@ Třináct karet ve skupinách **Video · Obrázek · Zvuk · 3D · Chat**. Stejn
 |---|---|---|---|
 | **Video** | Všechny možnosti · Rychlý návrh · Navazující záběry | MiniMax H3 | video z textu, obrázku, referencí nebo klíčových snímků; prodloužení; delší scéna po záběrech |
 | **Dialogy** | | MiniMax H3 + Higgs Audio / Fish Audio Drama 3 | postavy z fotek řeknou tvoje repliky |
-| **Film** | Ze storyboardu · Ze scén · Nakreslit storyboard | MiniMax H3 + SbReader / SbWriter | film ze storyboardu, z krátkého děje nebo ze scén s postavami a replikami |
+| **Film** | Ze storyboardu · Ze scén · Nakreslit storyboard | MiniMax H3 + Qwen3.8 27B nebo SbReader / SbWriter | film ze storyboardu, z krátkého děje nebo ze scén s postavami a replikami |
 | **Režie scény** | | MiniMax H3 | rozestavíš postavy a kameru, video se natočí podle nich |
 | **Pohyb postavy** | | Wan-Dancer / Wan-Animate 2 | postava z fotky tančí do hudby, nebo zopakuje pohyb z videa |
 | **Upravit video** | Změnit obsah · Zlepšit kvalitu | MiniMax H3 · SCAIL-2 · Wan 2.2 · SeedVR2 / RTX Video SR · FILM | přemaluje objekt, vymění postavu, upraví video podle pokynu; zvětší ho nebo zplynulí |

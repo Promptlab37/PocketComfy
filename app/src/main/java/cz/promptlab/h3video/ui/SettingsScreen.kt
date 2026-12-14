@@ -478,10 +478,11 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
             val pisarMistni by vm.pisarMistni.collectAsStateWithLifecycle()
             LaunchedEffect(server) { vm.overPisare() }
             SectionCard(
-                title = t("Storyboard a prompty píše Claude"),
+                title = t(if (pisarMistni) cz.promptlab.h3video.data.ClaudePisar.NAZEV_MISTNI else "Storyboard a prompty píše Claude"),
                 stav = if (claudeOveruje) t("Ověřuji Claude Code na počítači…") else t(if (pisarMistni) cz.promptlab.h3video.data.ClaudePisar.POPIS_MISTNI else cz.promptlab.h3video.data.ClaudePisar.POPIS),
                 trailing = {
-                    Switch(
+
+                    if (!pisarMistni) Switch(
                         checked = claudePise,
                         enabled = !claudeOveruje,
                         onCheckedChange = { vm.setClaudePise(it) },

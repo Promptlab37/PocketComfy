@@ -383,6 +383,8 @@ class SpoustecSluzby:
         return os.path.join(self.cfg["models_dir"], "whisper") if self.cfg.get("models_dir") else None
 
     async def h_claude_stav(self, request):
+        if request.query.get("jen_mistni") == "1":
+            return self.json({"mistni": await self.vlakno(lambda: claude_pis.je_mistni(self.cfg))})
         return self.json(await self.vlakno(lambda: claude_pis.stav(self.cfg, cerstvy=request.query.get("znovu") == "1")))
 
     async def h_claude_pis(self, request):

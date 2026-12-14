@@ -702,7 +702,10 @@ function sKartami(karty: string[]): string {
   return karty.length > 1 ? tn(karty.length - 1, "s kartou {prvni} a 1 další", "s kartou {prvni} a {n} dalšími", "s kartou {prvni} a {n} dalšími", { prvni }) : t("s kartou {prvni}", { prvni });
 }
 
-const POZNAMKA_KARTY: Record<string, string> = { h3image: tk("Další model pro kartu Obrázek.") };
+const POZNAMKA_KARTY: Record<string, string> = {
+  h3image: tk("Další model pro kartu Obrázek."),
+  pisatel: tk("Místní model, který v kartě Film čte scénář a storyboard a píše prompty. Po stažení se zapne sám. Potřebuje grafiku s 24 GB."),
+};
 
 const ODKAZY_LICENCI: Record<string, string> = { "cc-by-nc": "https://creativecommons.org/licenses/by-nc/4.0/deed.cs" };
 
