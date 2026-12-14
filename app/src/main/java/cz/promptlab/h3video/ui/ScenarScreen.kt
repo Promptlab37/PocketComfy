@@ -111,7 +111,7 @@ fun ScenarSection(vm: MainViewModel) {
     SectionCard(title = t("Postavy"), subtitle = t("Kdo ve filmu hraje – fotka nebo postava z počítače")) {
         Column {
             s.postavy.forEachIndexed { i, p ->
-                key(p.key) { ScenarPostavaRadek(p, i + 1, vm) }
+                key(p.key) { ScenarPostavaRadek(p, i + 1, vm, replik = s.sceny.sumOf { c -> c.repliky.count { it.speakerKey == p.key } }) }
                 Spacer(Modifier.height(12.dp))
             }
             OutlineButton(
@@ -141,7 +141,8 @@ fun ScenarSection(vm: MainViewModel) {
     val prehravac = remember { LinePlayer() }
     var hraje by remember { mutableStateOf<Int?>(null) }
     DisposableEffect(Unit) { onDispose { prehravac.stop() } }
-    var zvukPro by remember { mutableStateOf<Int?>(null) }
+
+    var zvukPro by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
     val vyberZvuk = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) {
         zvukPro?.let { k -> vm.pickScenarReplikaZvuk(k, it) }
         zvukPro = null
@@ -230,9 +231,22 @@ private fun VyberObrazku(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ScenarPostavaRadek(p: ScenarPostava, cislo: Int, vm: MainViewModel) {
+private fun ScenarPostavaRadek(p: ScenarPostava, cislo: Int, vm: MainViewModel, replik: Int = 0) {
     var refModOpen by remember { mutableStateOf(false) }
     val refNahledy by vm.refModNahledy.collectAsStateWithLifecycle()
+
+    var odebrat by remember { mutableStateOf(false) }
+    if (odebrat) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { odebrat = false },
+            title = { Text(t("Smazat %s?").format(p.nazev.ifEmpty { t("Postava %d").format(cislo) })) },
+            text = { Text(t("Smažou se i její repliky (%d).").format(replik)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { vm.smazScenarPostavu(p.key); odebrat = false }) { Text(t("Smazat")) }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { odebrat = false }) { Text(t("Zrušit")) } },
+        )
+    }
     Column(Modifier.fillMaxWidth().border(1.dp, Outline1, RoundedCornerShape(16.dp)).padding(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             VyberObrazku(
@@ -245,7 +259,7 @@ private fun ScenarPostavaRadek(p: ScenarPostava, cislo: Int, vm: MainViewModel) 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(t("Postava %d").format(cislo), style = MaterialTheme.typography.bodyMedium, color = TextHi,
                         fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    KrizekOdebrat(onClick = { vm.smazScenarPostavu(p.key) }, popis = t("Odebrat postavu"),
+                    KrizekOdebrat(onClick = { if (replik > 0) odebrat = true else vm.smazScenarPostavu(p.key) }, popis = t("Odebrat postavu"),
                         velikost = 28.dp, ikona = 14.dp, pozadi = Surface2, barva = TextMid)
                 }
                 Spacer(Modifier.height(8.dp))
@@ -408,10 +422,11 @@ private fun ScenaKarta(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t("Scéna %d").format(i + 1), style = MaterialTheme.typography.titleSmall, color = TextHi,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            if (i > 0) Box(Modifier.size(40.dp).clickable { vm.posunScenu(c.key, -1) }, contentAlignment = Alignment.Center) {
+
+            if (i > 0) Box(Modifier.size(48.dp).clickable { vm.posunScenu(c.key, -1) }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.ArrowUpward, t("Posunout výš"), Modifier.size(18.dp), TextMid)
             }
-            if (i < s.sceny.lastIndex) Box(Modifier.size(40.dp).clickable { vm.posunScenu(c.key, 1) }, contentAlignment = Alignment.Center) {
+            if (i < s.sceny.lastIndex) Box(Modifier.size(48.dp).clickable { vm.posunScenu(c.key, 1) }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.ArrowDownward, t("Posunout níž"), Modifier.size(18.dp), TextMid)
             }
             if (s.sceny.size > 1) KrizekOdebrat(onClick = { vm.smazScenu(c.key) }, popis = t("Odebrat scénu"),
@@ -624,7 +639,7 @@ private fun VlozitDialogTlacitko(vm: MainViewModel, maScenyNavic: Boolean) {
                 Spacer(Modifier.height(10.dp))
                 DarkTextField(value = text, onValueChange = { text = it; vm.zavriScenarDialogChybu() },
                     placeholder = t("Muž: „…“\nŽena: „…“"), minHeight = 180.dp, rostouci = true, maxHeight = 360.dp,
-                    onClear = { text = "" })
+                    onClear = { text = "" }, oblibena = false)
                 chyba?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(it, style = MaterialTheme.typography.bodySmall, color = Amber)

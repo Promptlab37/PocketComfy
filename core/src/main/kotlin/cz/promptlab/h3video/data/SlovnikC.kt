@@ -40,6 +40,12 @@ val SLOVNIK_C: Map<String, String> = mapOf(
         "Fast video from text — three steps, latent upscale, two steps on top",
 
     "Kvalita" to "Quality",
+
+    "Rychlé" to "Fast",
+    "Kvalitní" to "Quality",
+    "Nejvěrnější" to "Most faithful",
+    "Ostré HD" to "Sharp HD",
+    "Nejrychlejší" to "Fastest",
     "Turbo LoRA, 8 kroků – rychlé" to "Turbo LoRA, 8 steps – fast",
     "lightx2v LoRA, 8 kroků – rychlé" to "lightx2v LoRA, 8 steps – fast",
     "lightx2v 8step v1.0 (768p) — podle karty" to "lightx2v 8step v1.0 (768p) — per card",

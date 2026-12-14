@@ -90,7 +90,11 @@ fun ChatScreen(modifier: Modifier = Modifier, vm: ChatViewModel = viewModel()) {
     val tempo by vm.tempo.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.obnovStav(); vm.priprav() }
 
-    var zprava by rememberSaveable { mutableStateOf("") }
+    var rozepsane by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    val klicZpravy = aktivni.orEmpty()
+    val zprava = rozepsane[klicZpravy].orEmpty()
+    val nastavZpravu: (String) -> Unit = { rozepsane = if (it.isEmpty()) rozepsane - klicZpravy else rozepsane + (klicZpravy to it) }
+    var keSmazani by remember { mutableStateOf<String?>(null) }
     var historie by remember { mutableStateOf(false) }
     var pokyny by remember { mutableStateOf(false) }
     val zpravy = konverzace.firstOrNull { it.id == aktivni }?.zpravy.orEmpty()
@@ -119,7 +123,7 @@ fun ChatScreen(modifier: Modifier = Modifier, vm: ChatViewModel = viewModel()) {
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { pokyny = true }) { Icon(Icons.Default.Tune, t("Nastavení chatu"), tint = TextMid) }
             IconButton(onClick = { historie = true }) { Icon(Icons.Default.History, t("Rozhovory"), tint = TextMid) }
-            IconButton(onClick = { vm.nova(); zprava = "" }, enabled = !pise) { Icon(Icons.Default.Add, t("Nový rozhovor"), tint = TextMid) }
+            IconButton(onClick = { vm.nova(); rozepsane = rozepsane - "" }, enabled = !pise) { Icon(Icons.Default.Add, t("Nový rozhovor"), tint = TextMid) }
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -210,7 +214,7 @@ fun ChatScreen(modifier: Modifier = Modifier, vm: ChatViewModel = viewModel()) {
         ) {
             Box(Modifier.weight(1f)) {
                 DarkTextField(
-                    value = zprava, onValueChange = { zprava = it },
+                    value = zprava, onValueChange = nastavZpravu,
                     placeholder = t("Napiš zprávu…"), minHeight = 52.dp,
                     rostouci = true, maxHeight = 180.dp,
                 )
@@ -221,7 +225,7 @@ fun ChatScreen(modifier: Modifier = Modifier, vm: ChatViewModel = viewModel()) {
                 Modifier.size(48.dp).clip(CircleShape)
                     .background(if (muze) Cyan else Surface2)
                     .clickable(enabled = muze) {
-                        if (pise) vm.zastavit() else { vm.posli(zprava); zprava = "" }
+                        if (pise) vm.zastavit() else { vm.posli(zprava); nastavZpravu("") }
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -250,12 +254,24 @@ fun ChatScreen(modifier: Modifier = Modifier, vm: ChatViewModel = viewModel()) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(k.nazev.ifBlank { t("Bez názvu") }, color = TextHi, maxLines = 2, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { vm.smaz(k.id) }) { Icon(Icons.Default.Delete, t("Smazat"), tint = TextLow) }
+                            IconButton(onClick = { keSmazani = k.id }) { Icon(Icons.Default.Delete, t("Smazat"), tint = TextLow) }
                         }
                     }
                 }
             },
             confirmButton = { TextButton(onClick = { historie = false }) { Text(t("Zavřít")) } },
+        )
+    }
+
+    keSmazani?.let { id ->
+        val nazev = konverzace.firstOrNull { it.id == id }?.nazev.orEmpty().ifBlank { t("Bez názvu") }
+        AlertDialog(
+            onDismissRequest = { keSmazani = null },
+            title = { Text(t("Smazat %s?").format(nazev), maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+            confirmButton = {
+                TextButton(onClick = { vm.smaz(id); rozepsane = rozepsane - id; keSmazani = null }) { Text(t("Smazat")) }
+            },
+            dismissButton = { TextButton(onClick = { keSmazani = null }) { Text(t("Zrušit")) } },
         )
     }
 

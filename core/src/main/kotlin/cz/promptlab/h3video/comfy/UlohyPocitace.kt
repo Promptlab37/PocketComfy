@@ -18,6 +18,8 @@ object UlohyPocitace {
 
     fun noveIdKlienta(): String = (PREDPONA_APPKY + UUID.randomUUID().toString()).also { moje += it }
 
+    fun prevezmiKlienta(clientId: String) { moje += clientId }
+
     fun jeMojeKlient(clientId: String?): Boolean = clientId != null && clientId in moje
 
     fun popis(zdroj: String, karta: String, zadani: String, od: Long = System.currentTimeMillis()): JSONObject =
@@ -27,8 +29,8 @@ object UlohyPocitace {
             .put("zadani", zadani.trim().take(MAX_ZADANI))
             .put("od", od)
 
-    fun popisAppky(karta: String, zadani: String, od: Long = System.currentTimeMillis()): JSONObject =
-        popis("appka", karta, zadani, od)
+    fun popisAppky(karta: String, zadani: String, od: Long = System.currentTimeMillis(), mod: String = ""): JSONObject =
+        popis("appka", karta, zadani, od).apply { if (mod.isNotBlank()) put("mod", mod) }
 
     fun doplnExtra(extra: JSONObject?, popis: JSONObject?): JSONObject? {
         if (popis == null) return extra
@@ -59,6 +61,8 @@ object UlohyPocitace {
         val vystupy: List<Vystup> = emptyList(),
 
         val pomocny: Boolean = false,
+
+        val zrusena: Boolean = false,
     ) {
         val maPopis: Boolean get() = karta.isNotBlank() && !pomocny
     }
@@ -133,10 +137,14 @@ object UlohyPocitace {
             val polozka = zaznam.optJSONArray("prompt") ?: continue
             if (jeMoje(polozka, mojePromptId, mojeKlient)) continue
             val status = zaznam.optJSONObject("status")
+
+            val zrusena = jePrerusena(status)
             val chyba = status?.optString("status_str") == "error"
+            if (!zrusena && !chyba && status?.optBoolean("completed") != true) continue
             val konec = konecUlohy(status)
-            val zaklad = zakladUlohy(polozka, if (chyba) Stav.CHYBA else Stav.HOTOVO, 0)
+            val zaklad = zakladUlohy(polozka, if (zrusena || chyba) Stav.CHYBA else Stav.HOTOVO, 0)
                 .let { if (it.promptId.isBlank()) it.copy(promptId = pid) else it }
+                .copy(zrusena = zrusena)
             val cas = konec.takeIf { it > 0 } ?: zaklad.od
             if (cas > 0 && ted - cas > okno) continue
             if (!zaklad.maPopis) { bezPopisu++; continue }
@@ -144,6 +152,11 @@ object UlohyPocitace {
         }
         ulohy.sortByDescending { it.od }
         return Historie(ulohy.take(max), bezPopisu)
+    }
+
+    private fun jePrerusena(status: JSONObject?): Boolean {
+        val zpravy = status?.optJSONArray("messages") ?: return false
+        return (0 until zpravy.length()).any { zpravy.optJSONArray(it)?.optString(0) == "execution_interrupted" }
     }
 
     private fun konecUlohy(status: JSONObject?): Long {

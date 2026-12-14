@@ -72,10 +72,10 @@ internal fun AioZvukSekce(vm: MainViewModel, scene: AioScene) {
     var hlasPro by remember { mutableStateOf<Int?>(null) }
     DisposableEffect(Unit) { onDispose { player.stop() } }
 
-    var vzorekPro by remember { mutableStateOf<Int?>(null) }
+    var vzorekPro by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
 
     var doKnihovnyPro by remember { mutableStateOf<Int?>(null) }
-    var vzorekDoKnihovny by remember { mutableStateOf(false) }
+    var vzorekDoKnihovny by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val ukladani by vm.ukladaniHlasu.collectAsStateWithLifecycle()
     val vyberVzorek = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         vzorekPro?.let {
@@ -84,7 +84,7 @@ internal fun AioZvukSekce(vm: MainViewModel, scene: AioScene) {
         }
         vzorekPro = null; vzorekDoKnihovny = false
     }
-    var zvukPro by remember { mutableStateOf<Int?>(null) }
+    var zvukPro by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
     val vyberZvuk = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         zvukPro?.let { vm.pickAioReplikaZvuk(it, uri) }
         zvukPro = null

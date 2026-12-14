@@ -50,7 +50,8 @@ object VylepseniZadani {
         else -> Podoba.TLACITKO
     }
 
-    fun upravaVidea(rezim: UpravaRezim): Podoba? = if (rezim == UpravaRezim.HLAS) null else Podoba.PREKLAD
+    fun upravaVidea(rezim: UpravaRezim): Podoba? =
+        if (rezim == UpravaRezim.HLAS || rezim == UpravaRezim.RYCHLOST) null else Podoba.PREKLAD
 
     fun cilMaskyKPrekladu(text: String, uzPrelozene: Set<String> = emptySet()): Boolean {
         val c = text.trim()

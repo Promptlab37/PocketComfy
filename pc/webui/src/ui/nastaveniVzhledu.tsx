@@ -1,7 +1,11 @@
 import { Check } from "lucide-react";
 import { MOTIVY, nastavVzhled, useVzhled, type MotivAppky } from "../vzhled";
-import { NASTROJE, SKUPINY } from "../karty/karty";
-import { lzeSkryt, lzeSkrytNastroj, nastavViditelnost, nastavViditelnostNastroje, useSkryteKarty, viditelneVolby, zobrazitVsechny } from "../karty/skryte";
+import { NASTROJE, SKUPINY, type IdKarty } from "../karty/karty";
+import {
+  lzeSkryt, lzeSkrytNastroj, lzeSkrytVolbu, nastavViditelnost, nastavViditelnostNastroje, nastavViditelnostVolby, useSkryteKarty, useSkryteVolby,
+  viditelneVolby, zobrazitVsechny,
+} from "../karty/skryte";
+import { klicVolby, VOLBY_KARET } from "../karty/volbyKaret";
 import { t } from "../i18n";
 
 const prechod = (m: MotivAppky) => (m.cta.length > 1 ? `linear-gradient(to bottom right, ${m.cta.join(", ")})` : m.cta[0]);
@@ -69,18 +73,21 @@ export function KartyVAplikaci() {
               return (
                 <div key={n.id}>
                   <RadekKarty nazev={t(n.title)} skryta={skryta} jdeZmenit={skryta || lzeSkrytNastroj(n, skryte)} onZmena={() => nastavViditelnostNastroje(n, skryta)} />
+                  {n.karty.length === 1 && !skryta ? <VolbyKarty karta={n.karty[0]} /> : null}
                   {                                                                         }
                   {n.karty.length > 1 && !skryta ? (
                     <div className="pl-8">
                       {n.karty.map((id, i) => (
-                        <RadekKarty
-                          key={id}
-                          mensi
-                          nazev={t(n.volby[i])}
-                          skryta={skryte.has(id)}
-                          jdeZmenit={skryte.has(id) || lzeSkryt(id, skryte)}
-                          onZmena={() => nastavViditelnost(id, skryte.has(id))}
-                        />
+                        <div key={id}>
+                          <RadekKarty
+                            mensi
+                            nazev={t(n.volby[i])}
+                            skryta={skryte.has(id)}
+                            jdeZmenit={skryte.has(id) || lzeSkryt(id, skryte)}
+                            onZmena={() => nastavViditelnost(id, skryte.has(id))}
+                          />
+                          {skryte.has(id) ? null : <VolbyKarty karta={id} />}
+                        </div>
                       ))}
                     </div>
                   ) : null}
@@ -94,7 +101,36 @@ export function KartyVAplikaci() {
   );
 }
 
-function RadekKarty({ nazev, skryta, jdeZmenit, onZmena, mensi }: { nazev: string; skryta: boolean; jdeZmenit: boolean; onZmena: () => void; mensi?: boolean }) {
+function VolbyKarty({ karta }: { karta: IdKarty }) {
+  const skryte = useSkryteVolby();
+  const volby = VOLBY_KARET[karta];
+  if (!volby) return null;
+  const klice = volby.map((v) => klicVolby(karta, v.jmeno));
+  const videt = klice.filter((k) => !skryte.has(k)).length;
+  return (
+    <details className="pl-8">
+      <summary className="cursor-pointer px-1 py-1 text-xs text-low hover:text-mid">
+        {t("Volby")} · {t("Zobrazeno {n} z {celkem}", { n: videt, celkem: volby.length })}
+      </summary>
+      {volby.map((v, i) => {
+        const skryta = skryte.has(klice[i]);
+        return (
+          <RadekKarty
+            key={v.jmeno}
+            mensi
+            nazev={[t(v.nazev), v.dovetek].filter(Boolean).join(" · ")}
+            skryta={skryta}
+            jdeZmenit={skryta || lzeSkrytVolbu(karta, klice[i], skryte)}
+            duvod={t("Poslední volbu karty skrýt nejde")}
+            onZmena={() => nastavViditelnostVolby(karta, klice[i], skryta)}
+          />
+        );
+      })}
+    </details>
+  );
+}
+
+function RadekKarty({ nazev, skryta, jdeZmenit, onZmena, mensi, duvod }: { nazev: string; skryta: boolean; jdeZmenit: boolean; onZmena: () => void; mensi?: boolean; duvod?: string }) {
   return (
     <button
       type="button"
@@ -102,7 +138,7 @@ function RadekKarty({ nazev, skryta, jdeZmenit, onZmena, mensi }: { nazev: strin
       aria-checked={!skryta}
       aria-label={t("Zobrazit v nabídce: {nazev}", { nazev })}
       disabled={!jdeZmenit}
-      title={jdeZmenit ? undefined : t("Poslední kartu skrýt nejde")}
+      title={jdeZmenit ? undefined : (duvod ?? t("Poslední kartu skrýt nejde"))}
       onClick={onZmena}
       className="flex items-center gap-3 rounded-[10px] px-1 py-1.5 text-left transition-colors hover:bg-plocha3/60 disabled:cursor-not-allowed"
     >

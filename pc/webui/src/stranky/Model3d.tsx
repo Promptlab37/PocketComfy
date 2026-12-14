@@ -8,6 +8,7 @@ import { PoleFotky, useFotky } from "../ui/Fotky";
 import { SlotFotky, VyberPilulek } from "../ui/vyber";
 import { Prepinac } from "../ui/prvky";
 import { t, tk } from "../i18n";
+import { useSkryteVolby, useViditelneVolby } from "../karty/skryte";
 
 export const KLIC_MODEL3D = "pocketcomfy.model3d";
 
@@ -30,7 +31,7 @@ const KVALITY: { id: Kvalita; nazev: string; popis: string }[] = [
   {
     id: "RYCHLA",
     nazev: tk("Rychlá"),
-    popis: tk("Nejrychlejší. Barvy jsou jen přibližné a ve 3D programu se s modelem dál pracovat nedá."),
+    popis: tk("Rychlý náhled s přibližnými barvami, bez plných materiálů."),
   },
   {
     id: "PBR",
@@ -46,12 +47,12 @@ const KVALITY: { id: Kvalita; nazev: string; popis: string }[] = [
   },
 ];
 const MOTORY: { id: Motor; nazev: string; popis: string | null }[] = [
-  { id: "TRELLIS", nazev: tk("Rychlý"), popis: tk("Rychlejší a osvědčený způsob.") },
+  { id: "TRELLIS", nazev: tk("Rychlý"), popis: tk("Rychlejší a osvědčený způsob (TRELLIS.2).") },
   {
     id: "PIXAL3D",
     nazev: tk("Přesnější tvar"),
     popis: tk(
-      "Lépe pozná, jak je předmět na fotce natočený, takže tvar víc sedí. Potřebuje víc paměti.",
+      "Lépe pozná, jak je předmět na fotce natočený, takže tvar víc sedí. Potřebuje víc paměti (Pixal3D).",
     ),
   },
   { id: "PIXAL3D_MV", nazev: tk("Přesnější tvar"), popis: tk("Přidáš fotky předmětu z dalších stran — tvar sedí nejlépe.") },
@@ -68,6 +69,8 @@ const POHLEDY: { id: Pohled; nazev: string }[] = [
 
 export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const [f, uprav] = useFormular<Formular>(KLIC_MODEL3D, VYCHOZI);
+  const jenViditelne = useViditelneVolby("MODEL3D");
+  const skryteVolby = useSkryteVolby();
   const fotky = useFotky(1, (zmena) => uprav((s) => ({ fotka: zmena(s.fotka ? [s.fotka] : [])[0] ?? "" })));
   const kvalita = KVALITY.find((k) => k.id === f.kvalita) ?? KVALITY[1];
   const motor = MOTORY.find((m) => m.id === f.motor) ?? MOTORY[0];
@@ -150,12 +153,12 @@ export function FormularModel3d({ ramec, podPolem }: { ramec: (c: CastiFormulare
           <div className="grid gap-1.5">
             <VyberModelu
               popisek={t("Čím počítat")}
-              modely={MOTORY.filter((m) => m.id !== "PIXAL3D_MV").map((m) => ({ id: m.id, title: t(m.nazev), popis: m.popis ? t(m.popis) : undefined }))}
+              modely={jenViditelne(MOTORY.filter((m) => m.id !== "PIXAL3D_MV"), motor.id === "PIXAL3D_MV" ? "PIXAL3D" : motor.id, (m) => m.id).map((m) => ({ id: m.id, title: t(m.nazev), popis: m.popis ? t(m.popis) : undefined }))}
               zvoleny={motor.id === "PIXAL3D_MV" ? "PIXAL3D" : motor.id}
               onChange={(m) => uprav({ motor: m })}
             />
             {vicePohledu && motor.popis ? <p className="text-xs text-low">{t(motor.popis)}</p> : null}
-            {motor.id !== "TRELLIS" ? (
+            {motor.id !== "TRELLIS" && (vicePohledu || !skryteVolby.has("MODEL3D.PIXAL3D_MV")) ? (
               <Prepinac
                 zapnuto={motor.id === "PIXAL3D_MV"}
                 onChange={(v) => uprav({ motor: v ? "PIXAL3D_MV" : "PIXAL3D" })}

@@ -46,6 +46,29 @@ fun RozpracovaneKarty(vm: MainViewModel) {
     val params by vm.params.collectAsStateWithLifecycle()
 
     nabidka?.takeIf { it.karta == params.mode.name }?.let { k -> PruhKonceptu(k, vm) }
+
+    val chyba by vm.konceptChyba.collectAsStateWithLifecycle()
+
+    val znovu by vm.znovuZprava.collectAsStateWithLifecycle()
+    listOfNotNull(
+        chyba?.let { it to { vm.zavriKonceptChybu() } },
+        znovu?.let { it to { vm.zavriZnovuZpravu() } },
+    ).forEach { (text, zavri) ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Amber.copy(alpha = 0.10f))
+                .padding(start = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text, style = MaterialTheme.typography.bodySmall, color = TextHi,
+                modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+            )
+            KrizekOdebrat(onClick = zavri, popis = t("Zavřít"), barva = TextMid)
+        }
+    }
     val jine = naposledy.filter { it.karta != params.mode.name }
     if (jine.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -140,10 +140,22 @@ fun ResultScreen(
     naServeru: Boolean = false,
     stahovani: cz.promptlab.h3video.engine.RucniStahovani.Stav? = null,
     onStahnout: () -> Unit = {},
+
+    onRedo: ((prepsat: Boolean) -> Boolean)? = null,
 ) {
     val ctx = LocalContext.current
     val saved = item.inGallery
     var rename by remember(item.id) { mutableStateOf(false) }
+    var prepsatDotaz by remember(item.id) { mutableStateOf(false) }
+    if (prepsatDotaz && onRedo != null) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { prepsatDotaz = false },
+        title = { Text(t("Přepsat rozpracované zadání?")) },
+        text = { Text(t("V kartě máš rozepsané jiné zadání. Nahradí ho zadání tohoto výsledku.")) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { prepsatDotaz = false; onRedo(true) }) { Text(t("Přepsat")) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { prepsatDotaz = false }) { Text(t("Zrušit")) } },
+    )
 
     var poziceMs by remember(item.id) { androidx.compose.runtime.mutableLongStateOf(-1L) }
     val storagePermission = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -458,6 +470,15 @@ fun ResultScreen(
 
         Spacer(Modifier.height(16.dp))
         GradientButton(t("Generovat další"), onClick = onAgain)
+        if (onRedo != null) {
+            Spacer(Modifier.height(10.dp))
+            OutlineButton(
+                t("Znovu s úpravou"),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                color = Cyan,
+                onClick = { if (!onRedo(false)) prepsatDotaz = true },
+            )
+        }
         if (onDiscard != null) {
             Spacer(Modifier.height(10.dp))
             OutlineButton(

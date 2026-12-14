@@ -132,7 +132,7 @@ export function FormularObrazkovyScenar({ ramec, podPolem }: { ramec: (c: CastiF
       if (!s.sObrazkem && !s.popis.trim()) return t("Scéna {n}: napiš, co se v ní děje.", { n: i + 1 });
       const psane = s.repliky.filter((r) => r.text.trim());
       if (psane.some((r) => !maFotku(r.postava))) return t("Scéna {n}: replika patří postavě bez fotky – vyber postavu s fotkou.", { n: i + 1 });
-      const spatna = psane.find((r) => !nahravkaPlati(r.nahravka, r.text, hlasPostavy(r.postava), r.podani, r.model));
+      const spatna = psane.find((r) => hlasPostavy(r.postava) && !nahravkaPlati(r.nahravka, r.text, hlasPostavy(r.postava), r.podani, r.model));
       if (spatna) return spatna.nahravka ? t("Replika se změnila – nech ji namluvit znovu.") : t("Nech repliky namluvit.");
     }
     return nam.bezi ? t("Počkej, až se replika namluví.") : null;
@@ -328,7 +328,7 @@ export function FormularObrazkovyScenar({ ramec, podPolem }: { ramec: (c: CastiF
               <input value={p.jmeno} onChange={(e) => upravPostavu(p.key, { jmeno: e.target.value })} placeholder={t("Jméno")} className={VSTUP} aria-label={t("Jméno")} />
               <SlotSouboru druh="obrazek" popisek={t("Fotka")} hodnota={p.fotka} onChange={(fotka) => upravPostavu(p.key, { fotka })} />
               <input value={p.popis} onChange={(e) => upravPostavu(p.key, { popis: e.target.value })} placeholder={t("Oblečení, věk… (nepovinné)")} className={VSTUP} aria-label={t("Popis")} />
-              <VyberHlasu povinny popisek={t("Hlas")} hlas={p.hlas} onChange={(hlas, hlasNazev) => upravPostavu(p.key, { hlas, hlasNazev })} />
+              <VyberHlasu popisek={t("Hlas")} hlas={p.hlas} onChange={(hlas, hlasNazev) => upravPostavu(p.key, { hlas, hlasNazev })} />
             </div>
           ))}
           <button type="button" className={PRIDAT} onClick={() => uprav((st) => ({ postavy: [...st.postavy, { key: dalsiKlic(st), jmeno: "", fotka: null, popis: "", hlas: "", hlasNazev: "" }] }))}>

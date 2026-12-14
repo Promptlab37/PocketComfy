@@ -85,7 +85,8 @@ fun stageText(stage: Stage, kind: RunKind): String = when (stage) {
         RunKind.SWAP -> t("Načítám Flux Fill")
         RunKind.SWAP_QWEN -> t("Načítám Qwen Image 2.1")
         RunKind.INPAINT, RunKind.OUTPAINT -> t("Načítám model na domalování")
-        RunKind.UPSCALE -> t("Načítám SeedVR2")
+
+        RunKind.UPSCALE -> t("Načítám model na zvětšení")
         RunKind.DLSS -> t("Spouštím DLSS 5")
         RunKind.CHYTRE -> t("Načítám Qwen Image 2.1")
         RunKind.MUSIC_YUE2 -> t("Načítám YuE2")
@@ -160,7 +161,7 @@ fun stageText(stage: Stage, kind: RunKind): String = when (stage) {
         RunKind.INPAINT -> t("Vlepuji domalovaný kus zpět")
         RunKind.OUTPAINT -> t("Napojuji rozšíření na fotku")
         RunKind.UPSCALE, RunKind.CHYTRE -> t("Slepuji dlaždice")
-        RunKind.MODEL3D -> t("Peču textury a rozbaluji UV")
+        RunKind.MODEL3D -> t("Připravuji povrch modelu")
 
         RunKind.RESTORE -> t("Doostřuji fotku (RTX)")
         else -> t("Ukládám obrázek")
@@ -185,7 +186,7 @@ fun stageDetailText(stage: Stage, kind: RunKind): String = when {
         RunKind.SWAP -> t("Flux Fill + portrétní LoRA")
         RunKind.SWAP_QWEN -> "Qwen Image 2.1 + BFS Head"
         RunKind.INPAINT, RunKind.OUTPAINT -> t("Model na domalování + textový enkodér")
-        RunKind.UPSCALE -> "SeedVR2 + VAE"
+        RunKind.UPSCALE -> t("Model na zvětšení + VAE")
         RunKind.DLSS -> t("NVIDIA Neural Rendering, žádný difuzní model")
         RunKind.CHYTRE -> "Qwen Image 2.1 + Qwen3-VL"
         RunKind.MUSIC_YUE2 -> "YuE2 3B"
@@ -199,10 +200,11 @@ fun stageDetailText(stage: Stage, kind: RunKind): String = when {
     stage == Stage.SAMPLING -> when (kind) {
         RunKind.VIDEO -> t("Nejdelší část – obraz i zvuk najednou")
         RunKind.LONG -> t("Každý úsek je vlastní vzorkování, jede se popořadě")
-        RunKind.MUSIC_YUE2 -> t("Zpívá podle not, které si sám napsal")
-        RunKind.MUSIC_ACE -> t("Zpívá podle stylu a textu písně")
-        RunKind.MUSIC_COVER -> t("Zpívá podle melodie přepisané z nahrávky")
-        RunKind.UPSCALE -> t("Dlaždice po dlaždici na 3200 px")
+
+        RunKind.MUSIC_YUE2, RunKind.MUSIC_ACE -> t("Tvořím hudbu podle tvého zadání")
+        RunKind.MUSIC_COVER -> t("Tvořím hudbu podle melodie přepsané z nahrávky")
+
+        RunKind.UPSCALE -> t("Zvětšuji dlaždici po dlaždici")
         RunKind.DLSS -> t("Rekonstrukce na grafické kartě, jde to rychle")
         RunKind.CHYTRE -> t("Každá dlaždice se svým promptem, jedna po druhé")
         RunKind.MODEL3D -> t("Čtyři průchody: struktura, tvar, zjemnění, textura")
@@ -249,7 +251,7 @@ fun mainPhaseTitle(kind: RunKind): String = when (kind) {
     RunKind.UPSCALE -> t("Zvětšování")
     RunKind.DLSS -> t("Doostření DLSS 5")
     RunKind.CHYTRE -> t("Chytré zvětšení")
-    RunKind.MUSIC_YUE2 -> t("Zpěv podle not")
+    RunKind.MUSIC_YUE2 -> t("Tvorba skladby")
     RunKind.MUSIC_ACE -> t("Skládání písně")
     RunKind.MUSIC_COVER -> t("Předělání nahrávky")
     RunKind.MODEL3D -> t("Stavba 3D modelu")

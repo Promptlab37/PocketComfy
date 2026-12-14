@@ -9,7 +9,9 @@ enum class UpravaRezim(private val titleCs: String) {
     POSTAVA("Vyměnit postavu"),
     PREDLOHA("Podle předlohy"),
     ZADANI("Podle zadání"),
-    HLAS("Změnit hlas");
+    HLAS("Změnit hlas"),
+
+    RYCHLOST("Rychlost pohybu");
 
     val title: String get() = t(titleCs)
 }
@@ -91,6 +93,15 @@ data class UpravaScene(
     val hlasId: String = "",
     val hlasNazev: String = "",
     val hlasVzorek: File? = null,
+
+    val rychlost: Float = 1.5f,
+
+    val rychlostCast: Boolean = false,
+
+    val rychlostOd: Float = 0f,
+    val rychlostDo: Float = 0f,
+
+    val rychlostNabeh: Float = 0.5f,
 ) {
     val refsWithImage: List<AioSlot> get() = refs.filter { it.image != null }
     val canAddRef: Boolean get() = refs.size < AioScene.MAX_REFS
@@ -104,9 +115,15 @@ data class UpravaScene(
             UpravaRezim.ZADANI -> listOfNotNull(zadaniReference)
 
             UpravaRezim.HLAS -> emptyList()
+            UpravaRezim.RYCHLOST -> emptyList()
         }
 
     companion object {
+
+        const val RYCHLOST_MIN = 0.5f
+        const val RYCHLOST_MAX = 3.0f
+
+        const val RYCHLOST_MIN_USEK_S = 0.2f
 
         const val KOHO_VYCHOZI = "human"
 
@@ -144,6 +161,34 @@ data class UpravaScene(
         get() = if (videoSekund > 0f) videoSekund.coerceIn(PREDLOHA_MIN_S, PREDLOHA_MAX_S) else PREDLOHA_MAX_S
 
     val predlohaDelka: Float get() = predlohaSekundy.coerceIn(PREDLOHA_MIN_S, predlohaMax)
+
+    fun sUsekyZ(puvodni: UpravaScene): UpravaScene = copy(
+        postavaOd = puvodni.postavaOd, postavaDo = puvodni.postavaDo,
+        rychlostCast = puvodni.rychlostCast, rychlostOd = puvodni.rychlostOd, rychlostDo = puvodni.rychlostDo,
+    )
+
+    val rychlostPlatna: Float
+        get() = Math.round(rychlost.coerceIn(RYCHLOST_MIN, RYCHLOST_MAX) * 10f) / 10f
+
+    val rychlostJenCast: Boolean get() = rychlostCast && videoSekund > 0f
+
+    val rychlostZacatek: Float
+        get() = if (rychlostJenCast) rychlostOd.coerceIn(0f, videoSekund) else 0f
+    val rychlostKonec: Float
+        get() = when {
+            !rychlostJenCast -> maxOf(videoSekund, 0f)
+            rychlostDo <= 0f -> videoSekund
+            else -> rychlostDo.coerceIn(0f, videoSekund)
+        }
+
+    val rychlostVysledekS: Float?
+        get() {
+            if (videoSekund <= 0f) return null
+            val usek = (rychlostKonec - rychlostZacatek).coerceAtLeast(0f)
+            return videoSekund - usek + usek / rychlostPlatna
+        }
+
+    val rychlostPopis: String get() = t("Rychlost pohybu") + " " + "%.1f×".format(rychlostPlatna)
 
     fun doSwapAio(): AioScene {
         val koho = kohoVymenit.trim().ifEmpty { KOHO_VYCHOZI_H3 }
@@ -210,6 +255,18 @@ data class VylepseniScene(
     val nasobkyKtereSeVejdou: List<Int>
         get() = if (snimku <= 0) listOf(2) else NASOBKY.filter { pametGb(it) <= PAMET_GB }
 
+    data class Vysledek(val sekund: Float, val fps: Float, val zvuk: Boolean)
+
+    fun vysledekZplynuleni(): Vysledek? {
+        if (sekund <= 0f) return null
+        val n = nasobek.coerceAtLeast(1)
+
+        val fps = if (snimku > 1) snimku / sekund else 0f
+        val pomer = if (snimku > 1) ((snimku - 1).toFloat() * n + 1f) / snimku else n.toFloat()
+        return if (zpomalit) Vysledek(sekund * pomer, fps, zvuk = false)
+        else Vysledek(sekund * pomer / n, fps * n, zvuk = maZvuk)
+    }
+
     fun doAio(): AioScene = AioScene(
         mode = AioMode.UPSCALE,
         sourceVideo = video,
@@ -243,6 +300,15 @@ fun upravaProblem(s: UpravaScene): String? = when {
         UpravaRezim.HLAS -> when {
             !s.videoMaZvuk -> t("Video nemá zvuk.")
             s.hlasVzorek == null -> t("Vyber hlas z knihovny.")
+            else -> null
+        }
+        UpravaRezim.RYCHLOST -> when {
+            s.rychlostJenCast && s.rychlostKonec - s.rychlostZacatek < UpravaScene.RYCHLOST_MIN_USEK_S ->
+                t("Začátek úseku musí být před jeho koncem.")
+
+            VylepseniScene(sirka = s.videoSirka, vyska = s.videoVyska, snimku = s.videoSnimku)
+                .pametGb(cz.promptlab.h3video.comfy.RychlostBuilder.NASOBEK) > VylepseniScene.PAMET_GB ->
+                t("Video je na změnu rychlosti moc dlouhé nebo velké. Zkrať ho nebo zmenši.")
             else -> null
         }
     }

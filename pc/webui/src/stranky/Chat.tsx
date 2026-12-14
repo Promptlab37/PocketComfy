@@ -35,10 +35,13 @@ interface Stav {
   konverzace: Konverzace[];
   aktivni: string | null;
   beh: { uloha: string; konverzace: string; od: number } | null;
-  zprava: string;
+  rozepsane: Record<string, string>;
 }
 
-const VYCHOZI: Stav = { model: "gemma", premyslet: false, web: true, system: "", tempo: 1, konverzace: [], aktivni: null, beh: null, zprava: "" };
+const VYCHOZI: Stav = { model: "gemma", premyslet: false, web: true, system: "", tempo: 1, konverzace: [], aktivni: null, beh: null, rozepsane: {} };
+const POKUSU_NAPOJENI = 3;
+const VRATIT_MS = 8000;
+const pockej = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 interface StavServeru {
   modely?: { id: string }[];
@@ -81,6 +84,12 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
   const [cte, setCte] = useState<number | null>(null);
   const [panel, setPanel] = useState<"rozhovory" | null>(null);
   const [system, setSystem] = useState(s.system);
+  const [zastavuje, setZastavuje] = useState(false);
+  const [smazany, setSmazany] = useState<{ id: string; nazev: string; bylAktivni: boolean } | null>(null);
+  const casSmazani = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ulohaBehu = useRef<string | null>(null);
+  const precteno = useRef(0);
+  const chceZastavit = useRef(false);
   const konecSeznamu = useRef<HTMLDivElement>(null);
   const stavServeru = useQuery({
     queryKey: ["chat", "stav"],
@@ -93,6 +102,8 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
     retry: false,
   });
   const rozhovor = s.konverzace.find((k) => k.id === s.aktivni) ?? null;
+  const klicZpravy = s.aktivni ?? "";
+  const zprava = s.rozepsane[klicZpravy] ?? "";
   const model = MODELY.find((m) => m.id === s.model) ?? MODELY[0];
 
   const upravOdpoved = (id: string, z: (m: ZpravaUi) => ZpravaUi) =>
@@ -106,6 +117,7 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
 
   const zpracuj = (id: string, r: Radek) => {
     if (r.ping || r.uloha) return;
+    precteno.current += 1;
     uprav((st) => (st.beh ? { beh: { ...st.beh, od: st.beh.od + 1 } } : {}));
     if (r.stav === "spoustim") setHlaska(t("Spouštím model na počítači… {s} s", { s: r.s ?? 0 }));
     else if (r.nastroj === "hledat") {
@@ -127,23 +139,106 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
     }
   };
 
-  const dokonci = () => {
+  const posliZastaveni = async (uloha: string) => {
+    try {
+      const o = await fetch(`${ZAKLAD}/uloha/${encodeURIComponent(uloha)}/zrusit`, { method: "POST" });
+      if (!o.ok) throw new Error();
+    } catch {
+      chceZastavit.current = false;
+      setZastavuje(false);
+      setChyba(t("Zastavit se nepovedlo. Zkus to znovu."));
+    }
+  };
+
+  const ctiDoKonce = async (konverzace: string, prvni?: Response) => {
+    let odpoved = prvni;
+    let pokusu = 0;
+    let hotovo = false;
+    while (!hotovo) {
+      let radku = 0;
+      let konec = false;
+      try {
+        const o = odpoved ?? (await fetch(`${ZAKLAD}/uloha/${encodeURIComponent(ulohaBehu.current ?? "")}?od=${precteno.current}`));
+        odpoved = undefined;
+        if (o.status === 404) break;
+        await ctiProud(o, (r) => {
+          if (r.uloha) {
+            ulohaBehu.current = r.uloha;
+            uprav({ beh: { uloha: r.uloha, konverzace, od: 0 } });
+            if (chceZastavit.current) void posliZastaveni(r.uloha);
+          }
+          if (!r.ping && !r.uloha) radku += 1;
+          if (r.konec || r.chyba) konec = true;
+          zpracuj(konverzace, r);
+        });
+        pokusu = 0;
+        hotovo = konec || chceZastavit.current || radku === 0 || !ulohaBehu.current;
+      } catch (e) {
+        odpoved = undefined;
+        pokusu += 1;
+        if (!ulohaBehu.current || pokusu > POKUSU_NAPOJENI) {
+          setPise(false);
+          setHlaska(null);
+          setZastavuje(false);
+          chceZastavit.current = false;
+          if (!ulohaBehu.current) uprav({ beh: null });
+          setChyba(ulohaBehu.current ? t("Spojení s počítačem vypadlo. Odpověď na něm běží dál — dočti ji, až se ozve.") : (e as Error).message);
+          return;
+        }
+        setHlaska(t("Spojení vypadlo, zkouším se napojit znovu…"));
+        await pockej(2000 * pokusu);
+      }
+    }
+    ulohaBehu.current = null;
+    chceZastavit.current = false;
     setPise(false);
     setHlaska(null);
+    setZastavuje(false);
     uprav({ beh: null });
+  };
+
+  const docti = () => {
+    if (!s.beh || pise) return;
+    ulohaBehu.current = s.beh.uloha;
+    precteno.current = s.beh.od;
+    setChyba(null);
+    setPise(true);
+    void ctiDoKonce(s.beh.konverzace);
   };
 
   const obnoveno = useRef(false);
   useEffect(() => {
     if (obnoveno.current || !s.beh) return;
     obnoveno.current = true;
-    const { uloha, konverzace, od } = s.beh;
-    setPise(true);
-    void fetch(`${ZAKLAD}/uloha/${encodeURIComponent(uloha)}?od=${od}`)
-      .then((o) => ctiProud(o, (r) => zpracuj(konverzace, r)))
-      .catch((e: Error) => setChyba(e.message))
-      .finally(dokonci);
+    docti();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const smazDoopravdy = (id: string) =>
+    uprav((st) => {
+      const { [id]: _zprava, ...rozepsane } = st.rozepsane;
+      return { konverzace: st.konverzace.filter((x) => x.id !== id), rozepsane };
+    });
+  const smazRozhovor = (k: Konverzace) => {
+    if (casSmazani.current) clearTimeout(casSmazani.current);
+    if (smazany) smazDoopravdy(smazany.id);
+    setSmazany({ id: k.id, nazev: k.nazev || t("Bez názvu"), bylAktivni: s.aktivni === k.id });
+    if (s.aktivni === k.id) uprav({ aktivni: null });
+    casSmazani.current = setTimeout(() => {
+      casSmazani.current = null;
+      setSmazany(null);
+      smazDoopravdy(k.id);
+    }, VRATIT_MS);
+  };
+  const vratRozhovor = () => {
+    if (!smazany) return;
+    if (casSmazani.current) clearTimeout(casSmazani.current);
+    casSmazani.current = null;
+    if (smazany.bylAktivni) uprav((st) => (st.aktivni === null ? { aktivni: smazany.id } : {}));
+    setSmazany(null);
+  };
+  useEffect(() => () => {
+    if (casSmazani.current) clearTimeout(casSmazani.current);
   }, []);
 
   useEffect(() => {
@@ -151,36 +246,42 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
   }, [rozhovor?.zpravy.length]);
 
   const posli = async () => {
-    const text = s.zprava.trim();
-    if (!text || pise) return;
+    const text = zprava.trim();
+    if (!text || pise || s.beh) return;
     setChyba(null);
     const id = rozhovor?.id ?? noveId();
     const dosud = rozhovor?.zpravy ?? [];
     const zpravy: ZpravaUi[] = [...dosud, { role: "user", obsah: text }];
     uprav((st) => {
       const k: Konverzace = { id, nazev: rozhovor?.nazev || nazevZ(text), zpravy: [...zpravy, { role: "assistant", obsah: "", web: [] }], upraveno: Date.now() };
-      return { konverzace: [k, ...st.konverzace.filter((x) => x.id !== id)], aktivni: id, zprava: "" };
+      const { [klicZpravy]: _odeslana, [id]: _stara, ...rozepsane } = st.rozepsane;
+      return { konverzace: [k, ...st.konverzace.filter((x) => x.id !== id)], aktivni: id, rozepsane };
     });
     setPise(true);
+    ulohaBehu.current = null;
+    precteno.current = 0;
+    chceZastavit.current = false;
+    let odpoved: Response;
     try {
-      const odpoved = await fetch(`${ZAKLAD}/zprava`, {
+      odpoved = await fetch(`${ZAKLAD}/zprava`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: s.model, system: s.system, premyslet: s.premyslet, web: s.web, zpravy: zpravy.map((z) => ({ role: z.role, obsah: z.obsah })) }),
       });
-      await ctiProud(odpoved, (r) => {
-        if (r.uloha) uprav({ beh: { uloha: r.uloha, konverzace: id, od: 0 } });
-        zpracuj(id, r);
-      });
-    } catch (e) {
-      setChyba((e as Error).message);
-    } finally {
-      dokonci();
+    } catch {
+      setPise(false);
+      setZastavuje(false);
+      setChyba(t("Počítač teď neodpovídá. Zkus to za chvíli znovu."));
+      return;
     }
+    await ctiDoKonce(id, odpoved);
   };
 
   const zastav = () => {
-    if (s.beh) void fetch(`${ZAKLAD}/uloha/${encodeURIComponent(s.beh.uloha)}/zrusit`, { method: "POST" });
+    if (zastavuje) return;
+    chceZastavit.current = true;
+    setZastavuje(true);
+    if (ulohaBehu.current) void posliZastaveni(ulohaBehu.current);
   };
 
   const precti = (i: number, text: string) => {
@@ -224,7 +325,15 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
         {panel === "rozhovory" ? (
           <div className="grid gap-1 rounded-xl border border-obrys p-2">
             {s.konverzace.length === 0 ? <div className="p-2 text-sm text-low">{t("Zatím žádný rozhovor.")}</div> : null}
-            {s.konverzace.map((k) => (
+            {smazany ? (
+              <div role="status" className="flex items-center justify-between gap-2 rounded-lg bg-plocha2 px-2 py-1.5 text-sm text-mid">
+                <span className="min-w-0 truncate">{t("Rozhovor „{nazev}“ smazán.", { nazev: smazany.nazev })}</span>
+                <Tlacitko mala druh="vedlejsi" onClick={vratRozhovor}>
+                  {t("Vrátit")}
+                </Tlacitko>
+              </div>
+            ) : null}
+            {s.konverzace.filter((k) => k.id !== smazany?.id).map((k) => (
               <div key={k.id} className="flex items-center gap-2">
                 <button
                   type="button"
@@ -239,10 +348,10 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
                 </button>
                 <button
                   type="button"
-                  title={t("Smazat")}
-                  aria-label={t("Smazat")}
-                  disabled={pise}
-                  onClick={() => uprav((st) => ({ konverzace: st.konverzace.filter((x) => x.id !== k.id), aktivni: st.aktivni === k.id ? null : st.aktivni }))}
+                  title={t("Smazat rozhovor „{nazev}“", { nazev: k.nazev || t("Bez názvu") })}
+                  aria-label={t("Smazat rozhovor „{nazev}“", { nazev: k.nazev || t("Bez názvu") })}
+                  disabled={pise || s.beh?.konverzace === k.id}
+                  onClick={() => smazRozhovor(k)}
                   className="p-1.5 text-low hover:text-varovani"
                 >
                   <Trash2 size={15} />
@@ -296,15 +405,26 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
         </div>
 
         {hlaska ? <div className="text-xs text-mid">{hlaska}</div> : null}
+        {                                                                                          }
+        {s.beh && !pise ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-mid">
+            <span>{t("Odpověď není dočtená.")}</span>
+            <Tlacitko mala onClick={docti}>
+              {t("Dočíst odpověď")}
+            </Tlacitko>
+          </div>
+        ) : null}
         <PoleZadani
-          hodnota={s.zprava}
-          onChange={(v) => uprav({ zprava: v })}
+          hodnota={zprava}
+          onChange={(v) => uprav((st) => ({ rozepsane: { ...st.rozepsane, [st.aktivni ?? ""]: v } }))}
           onOdeslat={() => (pise ? zastav() : void posli())}
           placeholder={t("Napiš zprávu…")}
-          popisek={pise ? t("Zastavit") : t("Odeslat")}
+          popisek={zastavuje ? t("Zastavuji…") : pise ? t("Zastavit") : t("Odeslat")}
           ikona={<MessageSquare size={18} />}
-          duvod={pise ? null : !s.zprava.trim() ? t("Napiš zprávu…") : null}
+          duvod={zastavuje ? t("Zastavuji…") : pise ? null : s.beh ? t("Nejdřív dočti rozepsanou odpověď.") : !zprava.trim() ? t("Napiš zprávu…") : null}
           tichyDuvod
+          bezOblibenych
+          volitelne={pise}
           chyba={chyba}
           odesila={false}
           pod={podPolem}

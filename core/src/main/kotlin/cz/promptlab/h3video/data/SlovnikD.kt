@@ -265,7 +265,7 @@ val SLOVNIK_D: Map<String, String> = mapOf(
         "Higgs on the computer refuses connections from the phone (HTTP 403) — it is running for this computer only.",
     "Higgs na %s neodpovídá. Zapni Higgs Studio na počítači a zkus to znovu." to
         "Higgs at %s is not responding. Start Higgs Studio on the computer and try again.",
-    "Doladěný Ref2VA, 2 průchody – 480P → HD" to "Fine-tuned Ref2VA, 2 passes – 480P → HD",
+    "Singularity, 2 průchody – 480P → HD" to "Singularity, 2 passes – 480P → HD",
     "Jen v Referenci a Dialozích" to "Only in Reference and Dialogues",
     "Profil %s jde jen v Referenci a Dialozích – přepni profil." to "Profile %s works only in Reference and Dialogues – switch the profile.",
     "Zvuk z videa (MiniMax)" to "Sound from the video (MiniMax)",

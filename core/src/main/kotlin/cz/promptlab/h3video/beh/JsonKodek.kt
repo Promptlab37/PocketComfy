@@ -73,12 +73,15 @@ object JsonKodek {
 
     private fun popis(cls: Class<*>): Popis = popisy.getOrPut(cls) {
         val pole = cls.declaredFields.filter { !Modifier.isStatic(it.modifiers) && !it.isSynthetic }
+        val konstruktory = cls.declaredConstructors.filter { !it.isSynthetic }
 
-        val kandidati = cls.declaredConstructors.filter { !it.isSynthetic }.filter { c ->
+        val podleJmen = konstruktory.mapNotNull { c -> polePodleJmen(c, pole)?.let { c to it } }
+            .maxByOrNull { it.first.parameterCount }
+
+        val (k, vybrana) = podleJmen ?: konstruktory.filter { c ->
             val p = c.parameterTypes
             p.size <= pole.size && p.indices.all { p[it] == pole[it].type }
-        }
-        val k = kandidati.maxByOrNull { it.parameterCount }
+        }.maxByOrNull { it.parameterCount }?.let { it to pole.take(it.parameterCount) }
             ?: throw KodekChyba("${cls.name}: nenašel jsem primární konstruktor.")
         val n = k.parameterCount
         val masek = (n + 31) / 32
@@ -87,12 +90,23 @@ object JsonKodek {
                 c.parameterTypes.last().name == "kotlin.jvm.internal.DefaultConstructorMarker" &&
                 (0 until n).all { c.parameterTypes[it] == k.parameterTypes[it] }
         }
-        val vybrana = pole.take(n)
         vybrana.forEach { it.isAccessible = true }
         k.isAccessible = true
         sV?.isAccessible = true
         Popis(vybrana, k, sV)
     }
+
+    private fun polePodleJmen(c: Constructor<*>, pole: List<Field>): List<Field>? {
+        val vybrana = ArrayList<Field>()
+        for (p in c.parameters) {
+            if (!p.isNamePresent) return null
+            vybrana += pole.firstOrNull { it.name == p.name && it.type == p.type } ?: return null
+        }
+        return vybrana
+    }
+
+    private fun znama(cls: Class<*>): Boolean =
+        cls.name.startsWith(BALIK) || cls.name == "kotlin.Pair" || cls.name == "kotlin.Triple"
 
     private fun jeObjekt(cls: Class<*>): Field? =
         runCatching { cls.getDeclaredField("INSTANCE") }.getOrNull()?.takeIf { Modifier.isStatic(it.modifiers) && it.type == cls }
@@ -111,7 +125,9 @@ object JsonKodek {
             val t = argument(deklarovany, 1)
             h.forEach { (k, v) -> o.put(klic(k), koduj(v, t)) }
         }
-        else -> kodujObjekt(h, deklarovany)
+
+        else -> if (surova(deklarovany) == Any::class.java && !znama(h.javaClass)) JSONObject.NULL
+        else kodujObjekt(h, deklarovany)
     }
 
     private fun klic(k: Any?): String = when (k) {
@@ -123,8 +139,7 @@ object JsonKodek {
 
     private fun kodujObjekt(h: Any, deklarovany: Type): JSONObject {
         val cls = h.javaClass
-        if (!cls.name.startsWith(BALIK) && cls.name != "kotlin.Pair" && cls.name != "kotlin.Triple")
-            throw KodekChyba("Typ ${cls.name} kodek neumí.")
+        if (!znama(cls)) throw KodekChyba("Typ ${cls.name} kodek neumí.")
         val o = JSONObject()
 
         if (surova(deklarovany) != cls) o.put(TYP, cls.name)
@@ -193,8 +208,7 @@ object JsonKodek {
             c
         } ?: deklarovana
         jeObjekt(cls)?.let { return it.get(null) }
-        if (!cls.name.startsWith(BALIK) && cls.name != "kotlin.Pair" && cls.name != "kotlin.Triple")
-            throw KodekChyba("$cesta: typ ${cls.name} kodek neumí.")
+        if (!znama(cls)) throw KodekChyba("$cesta: typ ${cls.name} kodek neumí.")
         if (cls.isInterface || Modifier.isAbstract(cls.modifiers))
             throw KodekChyba("$cesta: u typu ${cls.simpleName} chybí „$TYP“.")
         val p = popis(cls)

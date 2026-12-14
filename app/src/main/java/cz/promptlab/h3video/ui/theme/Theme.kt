@@ -167,13 +167,13 @@ private fun typografie(m: Motiv): Typography {
         bodySmall = TextStyle(fontFamily = text, fontSize = 12.5.sp, fontWeight = FontWeight.Normal, lineHeight = 17.sp),
         labelLarge = TextStyle(fontFamily = text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),
         labelMedium = TextStyle(fontFamily = text, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp),
-        labelSmall = TextStyle(fontFamily = text, fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp),
+        labelSmall = TextStyle(fontFamily = text, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp),
     )
 }
 
 val nadpisSekceStyl: TextStyle
     get() = if (Vzhled.motiv.popiskyMono)
-        TextStyle(fontFamily = JetBrainsMono, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp)
+        TextStyle(fontFamily = JetBrainsMono, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.sp)
     else TextStyle(
         fontFamily = if (Vzhled.motiv.pismaPromptLab) Manrope else FontFamily.Default,
         fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp,

@@ -93,6 +93,24 @@ fun AngleSection(vm: MainViewModel) {
                 vm.updateAngle { it.copy(azimut = smer, odstup = odstup) }
             }
 
+            Spacer(Modifier.height(10.dp))
+            Text(t("Směr"), style = MaterialTheme.typography.labelMedium, color = TextLow)
+            Spacer(Modifier.height(6.dp))
+            PillRow(
+                items = AngleBuilder.AZIMUTY.indices.toList(),
+                selected = scene.azimut,
+                label = { t(AngleBuilder.AZIMUTY[it].second) },
+                onSelect = { v -> vm.updateAngle { it.copy(azimut = v) } },
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(t("Odstup"), style = MaterialTheme.typography.labelMedium, color = TextLow)
+            Spacer(Modifier.height(6.dp))
+            PillRow(
+                items = AngleBuilder.ODSTUPY.indices.toList(),
+                selected = scene.odstup,
+                label = { t(AngleBuilder.ODSTUPY[it].second) },
+                onSelect = { v -> vm.updateAngle { it.copy(odstup = v) } },
+            )
         }
     }
 
@@ -103,6 +121,13 @@ fun AngleSection(vm: MainViewModel) {
         Column {
             BokorysKamery(scene.vyska) { v -> vm.updateAngle { it.copy(vyska = v) } }
 
+            Spacer(Modifier.height(10.dp))
+            PillRow(
+                items = AngleBuilder.VYSKY.indices.toList(),
+                selected = scene.vyska,
+                label = { t(AngleBuilder.VYSKY[it].second) },
+                onSelect = { v -> vm.updateAngle { it.copy(vyska = v) } },
+            )
             Spacer(Modifier.height(8.dp))
             Text(
                 scene.popis,

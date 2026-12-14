@@ -43,7 +43,7 @@ NASE = [
     ("ComfyUI-PocketDuckMix", "Film ze storyboardu (hudba, Doostřit)", "zamek"),
     ("ComfyUI-PocketPrevis", "Režie scény, Upravit video (Změnit hlas)", "zamek"),
     ("ComfyUI-H3-AdalnRef2va", "Film ze storyboardu (Singularity drží hlas)", "zamek"),
-    ("ComfyUI-PocketPostprodukce", "Film ze storyboardu (Akční střih, Titulky, Ruchy)", "zamek"),
+    ("ComfyUI-PocketPostprodukce", "Film ze storyboardu (Akční střih, Titulky, Ruchy), Upravit video – Rychlost pohybu", "zamek"),
     ("ComfyUI-H3-NativeAudioLock", "Dokončení filmu (Regenerovat 2K)", "zamek"),
     ("ComfyUI-H3-TesseractOCR", "Film ze storyboardu (čtení popisků, potřebuje Tesseract)", "zamek"),
 ]

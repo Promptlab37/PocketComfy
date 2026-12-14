@@ -60,6 +60,8 @@ object Koncepty {
     private val TEXTY = listOf("prompt", "dej", "scenar", "text", "styl", "popis", "sceneNote", "nazev", "look")
     private val SOUBORY = setOf(
         "source", "person", "mask", "image", "file", "storyboard", "soubor", "predloha", "video", "prostredi", "obrazky",
+
+        "refVideo", "sourceVideo", "postava", "zadaniReference",
     )
 
     fun prazdne(pole: JSONObject): Boolean = !maObsah(pole)
@@ -117,7 +119,12 @@ object Koncepty {
         val sbFilm: SbFilmScene = SbFilmScene(),
         val talk: TalkScene = TalkScene(),
         val threeStepRefs: List<File> = emptyList(),
+
+        val h3image: H3ImageScene = H3ImageScene(),
     )
+
+    private fun h3Obrazek(p: GenParams) = cz.promptlab.h3video.comfy.T2iModel.zId(p.zimageModel) == cz.promptlab.h3video.comfy.T2iModel.H3IMAGE
+    private fun h3Storyboard(p: GenParams) = p.sbListModel == cz.promptlab.h3video.comfy.T2iModel.H3IMAGE.id
 
     private fun JSONObject.soubor(k: String, f: File?, jmeno: (File) -> String?): JSONObject =
         put(k, f?.let(jmeno) ?: JSONObject.NULL)
@@ -125,9 +132,13 @@ object Koncepty {
     fun naPole(m: Mode, s: StavKaret, jmeno: (File) -> String?): JSONObject? {
         val p = s.params
         return when (m) {
-            Mode.IMAGE -> JSONObject().put("params", JSONObject().put("prompt", p.prompt)
-                .put("zimageModel", p.zimageModel).put("aspect", p.aspect.name))
-            Mode.SBLIST -> JSONObject().put("params", JSONObject().put("prompt", p.prompt)
+
+            Mode.IMAGE -> JSONObject().put("params", JSONObject()
+                .put("prompt", if (h3Obrazek(p)) s.h3image.prompt else p.prompt)
+                .put("zimageModel", p.zimageModel)
+                .put("aspect", (if (h3Obrazek(p)) s.h3image.aspect else p.aspect).name))
+            Mode.SBLIST -> JSONObject().put("params", JSONObject()
+                .put("prompt", if (h3Storyboard(p)) s.h3image.dej else p.prompt)
                 .put("sbListModel", p.sbListModel).put("aspect", p.aspect.name))
             Mode.THREESTEP -> JSONObject()
                 .put("params", JSONObject().put("prompt", p.prompt).put("seconds", p.seconds).put("aspect", p.aspect.name))
@@ -141,7 +152,12 @@ object Koncepty {
                 fun slot(x: AioSlot) = JSONObject().put("key", x.key).soubor("image", x.image, jmeno)
                 JSONObject().put("aioScene", JSONObject().put("mode", a.mode.name).put("prompt", a.prompt)
                     .put("seconds", a.seconds.toDouble()).put("first", slot(a.first)).put("last", slot(a.last))
-                    .put("refs", JSONArray(a.refs.map(::slot))))
+                    .put("refs", JSONArray(a.refs.map(::slot)))
+
+                    .put("useLastFrame", a.useLastFrame)
+                    .soubor("refVideo", a.refVideo, jmeno).put("refVideoAudio", a.refVideoAudio)
+                    .put("keys", JSONArray(a.keys.map { x -> slot(x).put("position", x.position) }))
+                    .soubor("sourceVideo", a.sourceVideo, jmeno))
             }
             Mode.UPSCALE -> s.upscale.let { u ->
                 JSONObject().put("upscaleScene", JSONObject().soubor("source", u.source, jmeno).put("metoda", u.metoda.name)
@@ -153,7 +169,9 @@ object Koncepty {
             Mode.INPAINT -> s.inpaint.let { i ->
                 JSONObject().put("inpaintScene", JSONObject().soubor("source", i.source, jmeno).soubor("mask", i.mask, jmeno)
                     .put("prompt", i.prompt).put("model", i.model.name).put("lora", i.lora).put("loraSila", i.loraSila.toDouble())
-                    .put("sila", i.sila.toDouble()).put("rezim", i.rezim.name).put("smery", JSONArray(i.smery.map { it.name }.sorted())))
+                    .put("sila", i.sila.toDouble()).put("rezim", i.rezim.name).put("smery", JSONArray(i.smery.map { it.name }.sorted()))
+
+                    .apply { if (i.procenta.isNotEmpty()) put("procenta", JSONObject().also { o -> i.procenta.forEach { (s, v) -> o.put(s.name, v) } }) })
             }
             Mode.SBFILM -> s.sbFilm.let { f ->
                 JSONObject().put("sbFilmScene", JSONObject().put("zdroj", f.zdroj.name).soubor("storyboard", f.storyboard, jmeno)
@@ -171,6 +189,10 @@ object Koncepty {
                     }))
                     .put("lines", JSONArray(t.lines.map { l ->
                         JSONObject().put("key", l.key).put("speakerKey", l.speakerKey).put("text", l.text)
+
+                            .put("podani", l.podani).soubor("audio", l.audio, jmeno).put("spokenText", l.spokenText)
+                            .put("spokenVoice", l.spokenVoice).put("spokenPodani", l.spokenPodani)
+                            .put("audioSeconds", l.audioSeconds.toString().toDouble()).put("pokus", l.pokus)
                     })))
             }
             Mode.MUSIC -> s.music.let { h ->
@@ -180,7 +202,21 @@ object Koncepty {
             }
             Mode.UPRAVA_VIDEA -> s.uprava.let { u ->
                 JSONObject().put("scailScene", JSONObject().soubor("video", u.video, jmeno).put("rezim", u.rezim.name)
-                    .put("popis", u.popis))
+                    .put("popis", u.popis)
+
+                    .put("maskTarget", u.maskTarget).put("maskObjects", u.maskObjects)
+                    .put("refs", JSONArray(u.refs.map { x -> JSONObject().put("key", x.key).soubor("image", x.image, jmeno) }))
+                    .put("sekundy", u.sekundy.toString().toDouble())
+                    .soubor("postava", u.postava, jmeno).put("kohoVymenit", u.kohoVymenit).put("motorPostavy", u.motorPostavy.name)
+                    .put("postavaOd", u.postavaOd.toString().toDouble()).put("postavaDo", u.postavaDo.toString().toDouble())
+                    .put("predlohaDruh", u.predlohaDruh.name).put("predlohaRychle", u.predlohaRychle)
+                    .put("predlohaSekundy", u.predlohaSekundy.toString().toDouble())
+                    .put("zadaniRychle", u.zadaniRychle).soubor("zadaniReference", u.zadaniReference, jmeno)
+                    .put("hlasId", u.hlasId).put("hlasNazev", u.hlasNazev)
+
+                    .put("rychlost", u.rychlostPlatna.toString().toDouble()).put("rychlostCast", u.rychlostCast)
+                    .put("rychlostOd", u.rychlostOd.toString().toDouble()).put("rychlostDo", u.rychlostDo.toString().toDouble())
+                    .put("rychlostNabeh", u.rychlostNabeh.toString().toDouble()))
             }
             else -> null
         }
@@ -217,6 +253,16 @@ object Koncepty {
             params.cislo("seconds")?.let { p = p.copy(seconds = it.toInt().coerceIn(1, 60)) }
         }
         var n = s.copy(params = p)
+
+        if (params != null && m == Mode.IMAGE && h3Obrazek(p)) {
+            n = n.copy(
+                params = p.copy(prompt = s.params.prompt, aspect = s.params.aspect),
+                h3image = s.h3image.copy(prompt = params.text("prompt") ?: s.h3image.prompt, aspect = params.vycet("aspect", s.h3image.aspect)),
+            )
+        }
+        if (params != null && m == Mode.SBLIST && h3Storyboard(p)) {
+            n = n.copy(params = p.copy(prompt = s.params.prompt), h3image = s.h3image.copy(dej = params.text("prompt") ?: s.h3image.dej))
+        }
         when (m) {
             Mode.THREESTEP -> {
                 val o = pole.optJSONObject("vstupy")?.optJSONArray("obrazky")
@@ -239,6 +285,7 @@ object Koncepty {
                 fun prazdnySlot(o: JSONObject?, puvodni: AioSlot): AioSlot =
                     AioSlot(key = (o?.opt("key") as? Number)?.toInt() ?: puvodni.key)
                 val refs = a.optJSONArray("refs")?.let { r -> (0 until r.length()).mapNotNull { r.optJSONObject(it) } }
+                val keys = a.optJSONArray("keys")?.let { r -> (0 until r.length()).mapNotNull { r.optJSONObject(it) } }
                 n = n.copy(aio = stare.copy(
                     mode = a.vycet("mode", stare.mode), prompt = a.text("prompt") ?: stare.prompt,
                     seconds = a.cislo("seconds")?.toFloat() ?: stare.seconds,
@@ -246,10 +293,20 @@ object Koncepty {
                     last = prazdnySlot(a.optJSONObject("last"), stare.last),
                     refs = refs?.mapIndexed { i, o -> AioSlot(key = (o.opt("key") as? Number)?.toInt() ?: (i + 1)) }
                         ?.ifEmpty { null } ?: listOf(AioSlot(key = 1)),
+
+                    useLastFrame = a.ano("useLastFrame") ?: (a.optJSONObject("last")?.jmenoSouboru("image") != null),
+                    refVideo = null, refVideoAudio = a.ano("refVideoAudio") ?: false,
+                    keys = keys?.mapIndexed { i, o ->
+                        AioSlot(key = (o.opt("key") as? Number)?.toInt() ?: (i + 1), position = ((o.opt("position") as? Number)?.toInt() ?: 1).coerceAtLeast(1))
+                    }?.take(AioScene.MAX_KEYS)?.ifEmpty { null } ?: listOf(AioSlot(key = 1, position = 1)),
+                    sourceVideo = null,
                 ))
                 a.optJSONObject("first")?.let { slot("aio.first", n.aio.first.key, it.jmenoSouboru("image")) }
                 a.optJSONObject("last")?.let { slot("aio.last", n.aio.last.key, it.jmenoSouboru("image")) }
                 refs?.forEachIndexed { i, o -> slot("aio.ref", n.aio.refs.getOrNull(i)?.key ?: (i + 1), o.jmenoSouboru("image")) }
+                keys?.take(AioScene.MAX_KEYS)?.forEachIndexed { i, o -> slot("aio.key", n.aio.keys.getOrNull(i)?.key ?: (i + 1), o.jmenoSouboru("image")) }
+                slot("aio.refvideo", 0, a.jmenoSouboru("refVideo"))
+                slot("aio.source", 0, a.jmenoSouboru("sourceVideo"))
             }
             Mode.UPSCALE -> pole.optJSONObject("upscaleScene")?.let { u ->
                 val st = n.upscale
@@ -272,11 +329,18 @@ object Koncepty {
                 val smery = i.optJSONArray("smery")?.let { a ->
                     (0 until a.length()).mapNotNull { k -> enumValues<Smer>().firstOrNull { it.name == a.opt(k) } }.toSet()
                 }
+                val procenta = i.optJSONObject("procenta")?.let { o ->
+                    enumValues<Smer>().mapNotNull { sm ->
+                        o.cislo(sm.name)?.let { sm to it.toInt().coerceIn(InpaintScene.PROCENT_MIN, cz.promptlab.h3video.comfy.InpaintBuilder.ROZSIRENI_MAX) }
+                    }.toMap()
+                }.orEmpty()
                 n = n.copy(inpaint = st.copy(
                     source = null, thumb = null, mask = null, prompt = i.text("prompt") ?: st.prompt,
                     model = i.vycet("model", st.model), lora = i.text("lora") ?: st.lora,
                     loraSila = i.cislo("loraSila")?.toFloat() ?: st.loraSila, sila = i.cislo("sila")?.toFloat() ?: st.sila,
-                    rezim = i.vycet("rezim", st.rezim), smery = smery?.ifEmpty { null } ?: st.smery,
+
+                    rezim = i.vycet("rezim", st.rezim), smery = smery ?: st.smery,
+                    procenta = st.procenta + procenta,
                 ))
                 slot("inpaint.source", 0, i.jmenoSouboru("source"))
                 slot("inpaint.mask", 0, i.jmenoSouboru("mask"))
@@ -306,7 +370,25 @@ object Koncepty {
                 val lines = t.optJSONArray("lines")?.let { a ->
                     (0 until a.length()).mapNotNull { a.optJSONObject(it) }.mapNotNull { o ->
                         val key = (o.opt("key") as? Number)?.toInt() ?: return@mapNotNull null
-                        Line(key = key, speakerKey = (o.opt("speakerKey") as? Number)?.toInt() ?: 1, text = o.text("text").orEmpty())
+                        val mluvci = (o.opt("speakerKey") as? Number)?.toInt() ?: 1
+                        val text = o.text("text").orEmpty()
+
+                        val mistni = st.lines.firstOrNull { it.key == key }
+                        val podani = o.text("podani") ?: mistni?.podani.orEmpty()
+                        val nahravka = o.jmenoSouboru("audio")
+                        val z = Line(key = key, speakerKey = mluvci, text = text, podani = podani,
+                            spokenText = o.text("spokenText").orEmpty(), spokenVoice = o.text("spokenVoice").orEmpty(),
+                            spokenPodani = o.text("spokenPodani").orEmpty(), audioSeconds = o.cislo("audioSeconds")?.toFloat() ?: 0f,
+                            pokus = o.cislo("pokus")?.toInt() ?: 0)
+                        val mistniPlati = mistni?.audio != null && mistni.spokenText == text.trim()
+                        val stejnaNahravka = mistniPlati && mistni != null && mistni.spokenText == z.spokenText &&
+                            mistni.spokenVoice == z.spokenVoice && mistni.spokenPodani == z.spokenPodani && mistni.pokus == z.pokus
+                        when {
+                            mistni != null && mistniPlati && (nahravka == null || stejnaNahravka) ->
+                                mistni.copy(speakerKey = mluvci, text = text, podani = podani)
+                            nahravka != null -> z.also { slot("talk.line", key, nahravka) }
+                            else -> Line(key = key, speakerKey = mluvci, text = text, podani = podani)
+                        }
                     }
                 }
                 n = n.copy(talk = st.copy(
@@ -327,8 +409,41 @@ object Koncepty {
                 slot("music.predloha", 0, h.jmenoSouboru("predloha"))
             }
             Mode.UPRAVA_VIDEA -> pole.optJSONObject("scailScene")?.let { u ->
-                n = n.copy(uprava = n.uprava.copy(video = null, rezim = u.vycet("rezim", n.uprava.rezim), popis = u.text("popis") ?: n.uprava.popis))
+                val st = n.uprava
+
+                val refs = u.optJSONArray("refs")?.let { r -> (0 until r.length()).mapNotNull { r.optJSONObject(it) } }
+                    ?.filter { it.jmenoSouboru("image") != null }?.take(AioScene.MAX_REFS).orEmpty()
+                val hlasId = u.text("hlasId").orEmpty()
+                n = n.copy(uprava = st.copy(
+                    video = null, rezim = u.vycet("rezim", st.rezim), popis = u.text("popis") ?: st.popis,
+                    maskTarget = u.text("maskTarget").orEmpty(),
+                    maskObjects = u.cislo("maskObjects")?.toInt()?.coerceIn(1, 3) ?: st.maskObjects,
+                    refs = refs.mapIndexed { i, o -> AioSlot(key = (o.opt("key") as? Number)?.toInt() ?: (i + 1)) }
+                        .ifEmpty { listOf(AioSlot(key = 1)) },
+                    sekundy = u.cislo("sekundy")?.toFloat()?.coerceIn(2f, 15f) ?: st.sekundy,
+                    postava = null, postavaNahled = null, kohoVymenit = u.text("kohoVymenit").orEmpty(),
+                    motorPostavy = u.vycet("motorPostavy", st.motorPostavy),
+                    postavaOd = u.cislo("postavaOd")?.toFloat()?.coerceAtLeast(0f) ?: 0f,
+                    postavaDo = u.cislo("postavaDo")?.toFloat()?.coerceAtLeast(0f) ?: 0f,
+                    predlohaDruh = u.vycet("predlohaDruh", st.predlohaDruh),
+                    predlohaRychle = u.ano("predlohaRychle") ?: st.predlohaRychle,
+                    predlohaSekundy = u.cislo("predlohaSekundy")?.toFloat()
+                        ?.coerceIn(UpravaScene.PREDLOHA_MIN_S, UpravaScene.PREDLOHA_MAX_S) ?: st.predlohaSekundy,
+                    zadaniRychle = u.ano("zadaniRychle") ?: st.zadaniRychle,
+                    zadaniReference = null, zadaniReferenceNahled = null,
+
+                    hlasId = hlasId, hlasNazev = u.text("hlasNazev")?.takeIf { hlasId.isNotBlank() }.orEmpty(),
+                    hlasVzorek = st.hlasVzorek.takeIf { hlasId.isNotBlank() && hlasId == st.hlasId },
+                    rychlost = u.cislo("rychlost")?.toFloat()?.coerceIn(UpravaScene.RYCHLOST_MIN, UpravaScene.RYCHLOST_MAX) ?: st.rychlost,
+                    rychlostCast = u.ano("rychlostCast") ?: st.rychlostCast,
+                    rychlostOd = u.cislo("rychlostOd")?.toFloat()?.coerceAtLeast(0f) ?: st.rychlostOd,
+                    rychlostDo = u.cislo("rychlostDo")?.toFloat()?.coerceAtLeast(0f) ?: st.rychlostDo,
+                    rychlostNabeh = u.cislo("rychlostNabeh")?.toFloat()?.coerceIn(0f, 5f) ?: st.rychlostNabeh,
+                ))
                 slot("uprava.video", 0, u.jmenoSouboru("video"))
+                slot("uprava.postava", 0, u.jmenoSouboru("postava"))
+                refs.forEachIndexed { i, o -> slot("uprava.ref", n.uprava.refs.getOrNull(i)?.key ?: (i + 1), o.jmenoSouboru("image")) }
+                slot("uprava.reference", 0, u.jmenoSouboru("zadaniReference"))
             }
             else -> Unit
         }

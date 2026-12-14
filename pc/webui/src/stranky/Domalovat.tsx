@@ -13,6 +13,7 @@ import { loryProModel, type ModelDomalovani } from "../ui/lory";
 import { Pilulka, Posuvnik, Varovani } from "../ui/prvky";
 import { VyberLory, VyberPilulek } from "../ui/vyber";
 import { lokal, t, tk } from "../i18n";
+import { useViditelneVolby } from "../karty/skryte";
 
 export const KLIC_DOMALOVAT = "pocketcomfy.domalovat";
 export const LORA_ODSTRANENI = "Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors";
@@ -146,6 +147,7 @@ function RameckyOdstraneni({ maska }: { maska: string }) {
 
 export function FormularDomalovat({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const [f, uprav] = useFormular<Formular>(KLIC_DOMALOVAT, VYCHOZI);
+  const jenViditelne = useViditelneVolby("INPAINT");
   const fotky = useFotky(1, (zmena) => uprav((s) => ({ fotka: zmena(s.fotka ? [s.fotka] : [])[0] ?? "", maska: "" })));
   const lory = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false });
   const vsechnyLory = lory.data ?? [];
@@ -200,7 +202,7 @@ export function FormularDomalovat({ ramec, podPolem }: { ramec: (c: CastiFormula
         {
           cesta: "/domalovat",
           stitek: tk("Domalovat"),
-          zadani: f.prompt.trim() || t(REZIMY.find((r) => r.id === rezim)!.nazev),
+          zadani: (chceZadani ? f.prompt.trim() : "") || t(REZIMY.find((r) => r.id === rezim)!.nazev),
           modelTitle: odstranit || !masku ? "Qwen Image 2.1" : model.nazev,
           pomer: t(REZIMY.find((r) => r.id === rezim)!.nazev),
         },
@@ -373,7 +375,7 @@ export function FormularDomalovat({ ramec, podPolem }: { ramec: (c: CastiFormula
             <Sekce nazev={t("Čím domalovat")}>
               <p className="text-xs text-low">{t("Když se výsledek nepovede, zkus jiný model — každý kreslí jinak")}</p>
               <VyberModelu
-                modely={MODELY.map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))}
+                modely={jenViditelne(MODELY, f.model, (m) => m.id).map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))}
                 zvoleny={f.model}
                 onChange={(m) => uprav({ model: m })}
               />

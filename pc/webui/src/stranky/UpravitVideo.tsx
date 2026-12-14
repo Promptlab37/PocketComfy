@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clapperboard } from "lucide-react";
 import { Chyba, Pilulka, Posuvnik } from "../ui/prvky";
@@ -11,12 +11,15 @@ import { nahrajObrazek } from "../api/comfy";
 import { nactiModely } from "../api/modely";
 import { PruhModely, PruhSluzby } from "../ui/ChybiModely";
 import { karta } from "../karty/karty";
+import { useSkryteVolby } from "../karty/skryte";
+import { klicVolby } from "../karty/volbyKaret";
 import { TlacitkoPrekladu } from "../ui/VylepsitZadani";
-import { t, tk } from "../i18n";
+import { lokal, t, tk } from "../i18n";
+import { PAMET_GB, pametGb } from "./VylepsitVideo";
 
 const KLIC = "pocketcomfy.beh.upravit";
-const SCENA_REZIMU: Record<string, string | null> = { PREMALOVAT: "scailScene", POSTAVA: "scailScene", PREDLOHA: "cnScene", ZADANI: "berniniScene", HLAS: "hlasScene" };
-const VIDEO_REZIMU: Record<string, string> = { PREMALOVAT: "video", POSTAVA: "scailVideo", PREDLOHA: "cnVideo", ZADANI: "berniniVideo", HLAS: "hlasVideo" };
+const SCENA_REZIMU: Record<string, string | null> = { PREMALOVAT: "scailScene", POSTAVA: "scailScene", PREDLOHA: "cnScene", ZADANI: "berniniScene", HLAS: "hlasScene", RYCHLOST: "rychlostScene" };
+const VIDEO_REZIMU: Record<string, string> = { PREMALOVAT: "video", POSTAVA: "scailVideo", PREDLOHA: "cnVideo", ZADANI: "berniniVideo", HLAS: "hlasVideo", RYCHLOST: "rychlostVideo" };
 
 interface Formular extends ZakladFormulare {
   scena: Record<string, unknown>;
@@ -36,10 +39,26 @@ const REZIMY: Record<string, string> = {
   PREDLOHA: tk("Podle předlohy"),
   ZADANI: tk("Podle zadání"),
   HLAS: tk("Změnit hlas"),
+  RYCHLOST: tk("Rychlost pohybu"),
 };
 const MOTORY: Record<string, string> = { SCAIL: tk("SCAIL-2 · celé video"), H3: tk("MiniMax H3 · do 20 s") };
+const TEXT_NACITAM_HLAS = tk("Načítám hlas…");
 const DRUHY: Record<string, string> = { OBRYSY: tk("Obrysy"), POZA: tk("Póza") };
 const MAX_REFS = 6;
+const H3_POSTAVA_MAX_S = 20;
+const UZEL_RYCHLOSTI = "PocketRychlost_v1";
+const RYCHLOST_MIN = 0.5;
+const RYCHLOST_MAX = 3;
+const RYCHLOST_MIN_USEK_S = 0.2;
+const RYCHLOST_NASOBEK = 2;
+
+async function umiRychlost(): Promise<boolean> {
+  const r = await fetch(`/comfy/object_info/${UZEL_RYCHLOSTI}`);
+  if (!r.ok) return false;
+  return UZEL_RYCHLOSTI in ((await r.json()) as Record<string, unknown>);
+}
+
+const cislo = (v: number) => v.toLocaleString(lokal(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 interface Hlas {
   id: string;
@@ -65,15 +84,31 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
   const upravScenu = (z: Record<string, unknown>) => uprav((st) => ({ scena: { ...st.scena, ...z } }));
   const rezim = s("rezim", "PREMALOVAT");
   const motor = s("motorPostavy", "SCAIL");
+  const skryteVolby = useSkryteVolby();
+  const motoryVidet = ["SCAIL", "H3"].filter((id) => !skryteVolby.has(klicVolby("UPRAVA_VIDEA", `POSTAVA_${id}`)));
   const m = f.video?.meta ?? null;
   const delka = m?.sekund ?? 0;
   const hlasy = useQuery({ queryKey: ["higgs", "hlasy"], queryFn: nactiHlasy, enabled: rezim === "HLAS", retry: false, staleTime: 60_000 });
   const [chybaHlasu, setChybaHlasu] = useState<string | null>(null);
+  const [nacitaHlas, setNacitaHlas] = useState(false);
+  const pripravuje = useRef(false);
+  const celkem = delka > 0 ? delka : 5;
+  const usekOd = Math.min(Math.max(s("postavaOd", 0), 0), Math.max(0, celkem - 2));
+  const usekStrop = Math.min(celkem, usekOd + (motor === "H3" ? H3_POSTAVA_MAX_S : Infinity));
+  const zvolenyKonec = s("postavaDo", 0);
+  const usekDo = Math.max(zvolenyKonec <= 0 ? usekStrop : Math.min(Math.max(zvolenyKonec, usekOd), usekStrop), Math.min(celkem, usekOd + 2));
   const modely = useQuery({ queryKey: ["modely"], queryFn: nactiModely, enabled: rezim === "HLAS", retry: false, staleTime: 20_000 });
   const sluzbaHlasu = modely.data?.sluzby?.seedvc;
   const hlasChybi = rezim === "HLAS" && !!sluzbaHlasu && sluzbaHlasu.stav !== "hotovo";
+  const rychlostUmi = useQuery({ queryKey: ["comfy", "uzel", UZEL_RYCHLOSTI], queryFn: umiRychlost, retry: false, staleTime: 60_000 });
+  const rychlost = Math.round(Math.min(Math.max(s("rychlost", 1.5), RYCHLOST_MIN), RYCHLOST_MAX) * 10) / 10;
+  const jenCast = s("rychlostCast", false) && delka > 0;
+  const rychlostOd = jenCast ? Math.min(Math.max(s("rychlostOd", 0), 0), delka) : 0;
+  const rychlostDo = !jenCast || s("rychlostDo", 0) <= 0 ? delka : Math.min(Math.max(s("rychlostDo", 0), 0), delka);
+  const rychlostUsek = Math.max(rychlostDo - rychlostOd, 0);
+  const rychlostVysledek = delka > 0 ? delka - rychlostUsek + rychlostUsek / rychlost : null;
   const titul = t(karta("UPRAVA_VIDEA").title);
-  const naAio = rezim === "PREMALOVAT" || (rezim === "POSTAVA" && motor === "H3");
+  const naAio =rezim === "PREMALOVAT" || (rezim === "POSTAVA" && motor === "H3");
 
   const duvod = hlasChybi
     ? t("Nejdřív stáhni model pro změnu hlasu (tlačítko nad polem).")
@@ -91,8 +126,14 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
             ? t("Napiš, co má ve videu být.")
             : rezim === "ZADANI" && !f.popis.trim()
               ? t("Napiš, co se má ve videu změnit.")
+              : rezim === "HLAS" && m?.maZvuk === false
+                ? t("Video nemá zvuk.")
               : rezim === "HLAS" && !f.hlas
                 ? t("Vyber hlas z knihovny.")
+                : rezim === "RYCHLOST" && jenCast && rychlostDo - rychlostOd < RYCHLOST_MIN_USEK_S
+                  ? t("Začátek úseku musí být před jeho koncem.")
+                  : rezim === "RYCHLOST" && m && pametGb(m.sirka, m.vyska, m.snimku, RYCHLOST_NASOBEK) > PAMET_GB
+                    ? t("Video je na změnu rychlosti moc dlouhé nebo velké. Zkrať ho nebo zmenši.")
                 : !popis.data
                   ? popis.isError
                     ? (popis.error as Error).message
@@ -100,17 +141,22 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
                   : null;
 
   const odesli = async () => {
-    if (duvod || odeslani.isPending || !f.video) return;
+    if (duvod || odeslani.isPending || pripravuje.current || !f.video) return;
     const scenaPole = SCENA_REZIMU[rezim];
     if (!scenaPole) return;
     setChybaHlasu(null);
     let ukazka = "";
     if (rezim === "HLAS" && f.hlas) {
+      pripravuje.current = true;
+      setNacitaHlas(true);
       try {
         ukazka = await ukazkaHlasu(f.hlas.id);
       } catch (e) {
         setChybaHlasu((e as Error).message);
         return;
+      } finally {
+        pripravuje.current = false;
+        setNacitaHlas(false);
       }
     }
     const obrazky =
@@ -131,22 +177,28 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
       videoVyska: m?.vyska ?? 0,
       videoSnimku: m?.snimku ?? 0,
       naVysku: m ? m.vyska >= m.sirka : true,
+      ...(m?.maZvuk === undefined ? {} : { videoMaZvuk: m.maZvuk }),
       ...(rezim === "POSTAVA" && f.postava ? { postava: f.postava.jmeno } : {}),
       ...(rezim === "PREMALOVAT" ? { refs: f.refs.length ? f.refs.map((r, i) => ({ key: i + 1, image: r.jmeno, thumb: null, position: 1 })) : [{ key: 1, image: null, thumb: null, position: 1 }] } : {}),
       ...(rezim === "ZADANI" && f.reference ? { zadaniReference: f.reference.jmeno } : {}),
       ...(rezim === "HLAS" && f.hlas ? { hlasId: f.hlas.id, hlasNazev: f.hlas.nazev, hlasVzorek: ukazka } : {}),
+      ...(rezim === "RYCHLOST" ? { rezim, rychlost, rychlostCast: jenCast, rychlostOd, rychlostDo: jenCast ? rychlostDo : 0, rychlostNabeh: s("rychlostNabeh", 0.5) } : {}),
     };
+    const params =
+      rezim === "RYCHLOST"
+        ? paramsBehu(f, { prompt: `${t("Rychlost pohybu")} ${cislo(rychlost)}×`, steps: 1 })
+        : paramsBehu(f, { prompt: rezim === "HLAS" ? (f.hlas?.nazev ?? "") : f.popis.trim() });
     odeslani.mutate({
       telo: {
         karta: "UPRAVA_VIDEA",
-        zadani: { params: paramsBehu(f, { prompt: rezim === "HLAS" ? (f.hlas?.nazev ?? "") : f.popis.trim() }), [scenaPole]: scena },
+        zadani: { params, [scenaPole]: scena },
         vstupy: { obrazky, [poleVidea]: f.video.jmeno, ...(rezim === "HLAS" ? { hlasUkazka: ukazka } : {}) },
       },
       info: {
         zadani: f.popis.trim() || f.video.nazev,
         nazev: `${titul} · ${t(REZIMY[rezim] ?? rezim)}`,
         pomer: m ? `${m.sirka}×${m.vyska}` : "",
-        sekundy: Math.round(delka),
+        sekundy: Math.round(rezim === "POSTAVA" && delka > 0 ? usekDo - usekOd : rezim === "RYCHLOST" ? (rychlostVysledek ?? delka) : delka),
         cesta: karta("UPRAVA_VIDEA").cesta,
       },
     });
@@ -168,14 +220,29 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
         ikona={<Clapperboard size={18} />}
         duvod={duvod}
         chyba={chybaHlasu ?? (odeslani.isError ? (odeslani.error as Error).message : null)}
-        odesila={odeslani.isPending}
-        volitelne={rezim === "POSTAVA" || rezim === "HLAS"}
-        prilohy={<SlotSouboru druh="video" popisek={t("Video")} hodnota={f.video} onChange={(video) => uprav({ video })} />}
+        odesila={odeslani.isPending || nacitaHlas}
+        volitelne={rezim === "POSTAVA" || rezim === "HLAS" || rezim === "RYCHLOST"}
+        prilohy={
+          <SlotSouboru
+            druh="video"
+            popisek={t("Video")}
+            hodnota={f.video}
+            onChange={(video) => uprav((st) => (video?.jmeno === st.video?.jmeno ? { video } : { video, scena: { ...st.scena, postavaOd: 0, postavaDo: 0, rychlostCast: false, rychlostOd: 0, rychlostDo: 0 } }))}
+          />
+        }
         pod={
           <>
-            <KrokBehu krok={krok} />
-            {                                                                            }
-            {rezim === "HLAS" ? null : <TlacitkoPrekladu pole={[{ text: f.popis, nastav: (v) => uprav({ popis: v }) }]} />}
+            <KrokBehu krok={nacitaHlas ? TEXT_NACITAM_HLAS : krok} />
+            {                                                                                                }
+            {                                                                                 }
+            {rezim === "HLAS" || rezim === "RYCHLOST" ? null : (
+              <TlacitkoPrekladu
+                pole={[
+                  { text: f.popis, nastav: (v) => uprav({ popis: v }) },
+                  ...(rezim === "PREMALOVAT" ? [{ text: s("maskTarget", ""), nastav: (v: string) => upravScenu({ maskTarget: v }) }] : []),
+                ]}
+              />
+            )}
             {podPolem}
           </>
         }
@@ -185,7 +252,14 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
       <>
         {popis.isError ? <Chyba text={(popis.error as Error).message} /> : null}
         <Sekce nazev={t("Co udělat")}>
-          <VolbaVyctu hodnoty={vyctyAZvolena(popis.data, "scailScene", "rezim")} zvolena={rezim} popisky={REZIMY} onChange={(h) => upravScenu({ rezim: h })} />
+          <VolbaVyctu
+            hodnoty={vyctyAZvolena(popis.data, "scailScene", "rezim")
+              .filter((h) => h !== "RYCHLOST" || rychlostUmi.data === true || rezim === "RYCHLOST")
+              .filter((h) => h === rezim || (h === "POSTAVA" ? motoryVidet.length > 0 : !skryteVolby.has(klicVolby("UPRAVA_VIDEA", h))))}
+            zvolena={rezim}
+            popisky={REZIMY}
+            onChange={(h) => upravScenu(h === "POSTAVA" && motoryVidet.length && !motoryVidet.includes(motor) ? { rezim: h, motorPostavy: motoryVidet[0] } : { rezim: h })}
+          />
         </Sekce>
         {m ? <div className="text-xs text-low">{`${m.sekund.toFixed(1)} s · ${m.sirka} × ${m.vyska}`}</div> : null}
 
@@ -211,21 +285,26 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
         {rezim === "POSTAVA" ? (
           <>
             <Sekce nazev={t("Čím")}>
-              <VyberModelu modely={vyctyAZvolena(popis.data, "scailScene", "motorPostavy").map((id) => ({ id, title: t(MOTORY[id] ?? id) }))} zvoleny={motor} onChange={(h) => upravScenu({ motorPostavy: h })} />
+              <VyberModelu modely={vyctyAZvolena(popis.data, "scailScene", "motorPostavy").filter((id) => id === motor || motoryVidet.includes(id)).map((id) => ({ id, title: t(MOTORY[id] ?? id) }))} zvoleny={motor} onChange={(h) => upravScenu({ motorPostavy: h })} />
             </Sekce>
             <SlotSouboru druh="obrazek" popisek={t("Nová postava")} hodnota={f.postava} onChange={(postava) => uprav({ postava })} />
             {delka >= 3 ? (
               <Sekce nazev={t("Úsek videa")}>
-                <Posuvnik popisek={t("Od")} hodnota={s("postavaOd", 0)} min={0} max={Math.floor(delka)} krok={1} onChange={(v) => upravScenu({ postavaOd: v })} format={(v) => `${v} s`} />
+                {                                                                                                       }
+                <Posuvnik popisek={t("Od")} hodnota={Math.floor(usekOd)} min={0} max={Math.max(0, Math.floor(delka) - 2)} krok={1} onChange={(v) => upravScenu({ postavaOd: v })} format={(v) => `${v} s`} />
                 <Posuvnik
                   popisek={t("Do")}
-                  hodnota={s("postavaDo", 0) || Math.floor(delka)}
-                  min={0}
+                  hodnota={Math.floor(usekDo)}
+                  min={2}
                   max={Math.floor(delka)}
                   krok={1}
                   onChange={(v) => upravScenu({ postavaDo: v })}
                   format={(v) => `${v} s`}
                 />
+                <div className="text-xs text-low">
+                  {t("Zpracuje se {od}–{do} s.", { od: usekOd.toFixed(0), do: usekDo.toFixed(0) })}
+                  {motor === "H3" && celkem - usekOd > H3_POSTAVA_MAX_S ? ` ${t("MiniMax H3 zvládne nejvýš 20 s.")}` : ""}
+                </div>
               </Sekce>
             ) : null}
             <PoleTextu popisek={t("Koho ve videu vyměnit")} hodnota={s("kohoVymenit", "")} onChange={(v) => upravScenu({ kohoVymenit: v })} placeholder="human" radku={1} />
@@ -271,6 +350,50 @@ export function FormularUpravitVideo({ ramec, podPolem }: { ramec: (c: CastiForm
                 uprav({ hlas: h ? { id: h.id, nazev: h.name || h.id } : null });
               }}
             />
+          </>
+        ) : null}
+
+        {rezim === "RYCHLOST" ? (
+          <>
+            <Sekce nazev={t("Rychlost")}>
+              <Posuvnik
+                popisek={t("Rychlost pohybu")}
+                hodnota={rychlost}
+                min={RYCHLOST_MIN}
+                max={RYCHLOST_MAX}
+                krok={0.1}
+                onChange={(v) => upravScenu({ rychlost: Math.round(v * 10) / 10 })}
+                format={(v) => (v > 1.04 ? t("{n}× rychleji", { n: cislo(v) }) : v < 0.96 ? t("{n}× pomaleji", { n: cislo(v) }) : t("beze změny"))}
+              />
+              <div className="text-xs text-low">{t("Pohyb se zrychlí nebo zpomalí plynule a zvuk se přizpůsobí.")}</div>
+            </Sekce>
+            {                                                 }
+            {delka >= 1 ? (
+              <Sekce nazev={t("Úsek videa")}>
+                <div className="flex flex-wrap gap-1.5">
+                  <Pilulka aktivni={!jenCast} onClick={() => upravScenu({ rychlostCast: false })}>
+                    {t("Celé video")}
+                  </Pilulka>
+                  <Pilulka
+                    aktivni={jenCast}
+                    onClick={() => {
+                      const od = s("rychlostOd", 0);
+                      const konec = s("rychlostDo", 0);
+                      upravScenu(konec <= 0 || konec > delka || od >= konec ? { rychlostCast: true, rychlostOd: Math.round(delka * 2.5) / 10, rychlostDo: Math.round(delka * 7.5) / 10 } : { rychlostCast: true });
+                    }}
+                  >
+                    {t("Jen část")}
+                  </Pilulka>
+                </div>
+                {jenCast ? (
+                  <>
+                    <Posuvnik popisek={t("Od")} hodnota={rychlostOd} min={0} max={delka} krok={0.1} onChange={(v) => upravScenu({ rychlostOd: Math.round(v * 10) / 10 })} format={(v) => `${cislo(v)} s`} />
+                    <Posuvnik popisek={t("Do")} hodnota={rychlostDo} min={0} max={delka} krok={0.1} onChange={(v) => upravScenu({ rychlostDo: Math.round(v * 10) / 10 })} format={(v) => `${cislo(v)} s`} />
+                  </>
+                ) : null}
+                {rychlostVysledek !== null ? <div className="text-xs text-low">{t("Výsledek: {s} s", { s: cislo(rychlostVysledek) })}</div> : null}
+              </Sekce>
+            ) : null}
           </>
         ) : null}
 

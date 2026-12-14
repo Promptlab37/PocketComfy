@@ -151,7 +151,7 @@ KARTY = {
                    "+minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors", "+qwen3vl_32b_minimax_h3_int8_convrot.safetensors"] + LLM_VIDEO),
     "pohyb": dict(nazev="Pohyb postavy", soubory=DANCER + volitelne(ANIMATE)),
     "uprava_videa": dict(nazev="Upravit video", soubory=H3Z + ["+sam3.1_multiplex_fp16.safetensors",
-                         "?wan2.1_14B_SCAIL_2_int8_convrot.safetensors", "?wan2.1_SCAIL_2_DPO_lora_bf16.safetensors",
+                         "+film_net_fp16.safetensors", "?wan2.1_14B_SCAIL_2_int8_convrot.safetensors", "?wan2.1_SCAIL_2_DPO_lora_bf16.safetensors",
                          "?h3_character_swap_pro4500_1000.safetensors", "?minimax_h3_ref2va_pruned_int8_convrot.safetensors",
                          "?minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors", "?sdpose_wholebody_fp16.safetensors",
                          "?rt_detr_v4-x-hgnet_fp16.safetensors", "?minimax_h3_video_vae_int8_convrot.safetensors",

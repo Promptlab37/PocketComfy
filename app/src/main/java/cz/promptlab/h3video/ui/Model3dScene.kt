@@ -121,12 +121,20 @@ fun Model3dSection(vm: MainViewModel) {
 
     val motory = nabidkaVoleb(vm, cz.promptlab.h3video.data.Mode.MODEL3D, Model3dMotor.entries.toList()) { it.name }
     if (motory.size > 1) SectionCard(title = t("Model")) {
-        PillRow(
-            items = motory,
-            selected = scene.motor,
-            label = { it.nazev },
-            onSelect = { vm.setModel3dMotor(it) },
-        )
+        Column {
+            PillRow(
+                items = motory,
+                selected = scene.motor,
+                label = { it.nazev },
+                onSelect = { vm.setModel3dMotor(it) },
+            )
+
+            Spacer(Modifier.height(8.dp))
+            Text(
+                scene.motor.technicky + " · " + scene.motor.popis,
+                style = MaterialTheme.typography.bodySmall, color = TextMid,
+            )
+        }
     }
 
     SkladaciSekce(

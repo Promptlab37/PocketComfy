@@ -71,20 +71,25 @@ export function zapis(klic: string, zmena: Record<string, unknown>) {
   window.dispatchEvent(new CustomEvent(UDALOST_PREVZIT, { detail: klic }));
 }
 
-export function prevezmiNastaveni(druh: "obrazek" | "video", pozadavek: unknown) {
+export function nastaveniUlohy(druh: "obrazek" | "video", pozadavek: unknown): { klic: string; zmena: Record<string, unknown> } {
   const p = pozadavek as Record<string, unknown>;
   if (druh === "obrazek") {
-    zapis(KLIC_OBRAZEK, {
-      zadani: p.zadani, model: p.model, pomer: p.pomer, kroky: p.kroky ?? null, cfg: p.cfg ?? null,
-      seedNahodny: false, seed: p.seed, lory: p.lory ?? [], flux3Pup: p.flux3Pup, flux3PupOdvazany: p.flux3PupOdvazany,
-      qwen21Vylepsit: p.qwen21Vylepsit, qwen21Dvak: !!p.qwen21Dvak, qwen21Detailer: !!p.qwen21Detailer,
-    });
-  } else {
-    zapis(KLIC_VIDEO, {
+    return {
+      klic: KLIC_OBRAZEK,
+      zmena: {
+        zadani: p.zadani, model: p.model, pomer: p.pomer, kroky: p.kroky ?? null, cfg: p.cfg ?? null,
+        seedNahodny: false, seed: p.seed, lory: p.lory ?? [], flux3Pup: p.flux3Pup, flux3PupOdvazany: p.flux3PupOdvazany,
+        qwen21Vylepsit: p.qwen21Vylepsit, qwen21Dvak: !!p.qwen21Dvak, qwen21Detailer: !!p.qwen21Detailer,
+      },
+    };
+  }
+  return {
+    klic: KLIC_VIDEO,
+    zmena: {
       zadani: p.zadani, pomer: p.pomer, sekundy: p.sekundy, rychlaPozornost: p.rychlaPozornost,
       seedNahodny: false, seed: p.seed, lory: p.lory ?? [], fotky: p.reference ?? [],
-    });
-  }
+    },
+  };
 }
 
 export async function doVideaJakoPostava(o: ObrazekVystupu): Promise<void> {

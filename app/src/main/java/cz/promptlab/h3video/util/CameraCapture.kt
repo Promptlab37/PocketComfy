@@ -14,7 +14,7 @@ object CameraCapture {
     fun newPhotoUri(ctx: Context): Uri? = runCatching {
         val dir = File(ctx.cacheDir, DIR).apply { mkdirs() }
         cleanUp(dir)
-        val file = File(dir, "foto_${System.currentTimeMillis()}.jpg")
+        val file = File(dir, "foto_${cz.promptlab.h3video.util.jedinecnyCas()}.jpg")
         FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
     }.getOrNull()
 

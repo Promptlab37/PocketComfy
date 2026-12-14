@@ -63,6 +63,8 @@ data class ZadaniBehu(
     val hlasScene: UpravaScene? = null,
     val talkFilm: TalkFilm.Beh? = null,
     val h3ImageScene: H3ImageScene? = null,
+
+    val rychlostScene: UpravaScene? = null,
 ) {
 
     val sbListRun: Boolean
@@ -76,7 +78,7 @@ data class ZadaniBehu(
                 longMmScene != null || sbFilmScene != null || talkFilm != null || sbHudba != null ||
                 model3dScene != null || animateScene != null || interpScene != null ||
                 hlasScene != null || scailScene != null || cnScene != null || previsScene != null ||
-                berniniScene != null -> null
+                berniniScene != null || rychlostScene != null -> null
             aioScene != null -> aioScene.sablona.takeIf { it.isNotEmpty() }
             params.mode == Mode.TALK -> "r2v.json"
             else -> null
@@ -112,6 +114,8 @@ data class NahraneSoubory(
     val talkZvuky: List<String> = emptyList(),
 
     val sbNahravky: Map<File, String> = emptyMap(),
+
+    val rychlostVideo: String = "",
 )
 
 class HotovyGraf(

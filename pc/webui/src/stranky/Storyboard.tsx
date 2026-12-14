@@ -14,6 +14,7 @@ import { DveLory, type VolbaLory } from "../ui/vyber";
 import { loryProMotor } from "../ui/lory";
 import { pocetPanelu, rozmeryH3, sceneH3, VolbyH3Image, VYCHOZI_H3, type VolbyH3 } from "../ui/h3image";
 import { t, tk, tn } from "../i18n";
+import { useViditelneVolby } from "../karty/skryte";
 
 interface Formular {
   dej: string;
@@ -46,6 +47,7 @@ export function FormularStoryboard({ ramec, podPolem }: { ramec: (c: CastiFormul
   const popis = usePopisKaret();
   const seznamLor = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false });
   const [f, uprav] = useFormular<Formular>(KLIC_STORYBOARD, VYCHOZI);
+  const jenViditelne = useViditelneVolby("SBLIST");
   const h3 = f.model === "h3image";
   const pomery = nabidka.data?.pomery ?? [];
   const pomer = pomery.find((p) => p.id === f.pomer) ?? pomery.find((p) => p.id === nabidka.data?.vychoziPomer) ?? pomery[0];
@@ -155,10 +157,14 @@ export function FormularStoryboard({ ramec, podPolem }: { ramec: (c: CastiFormul
       <>
         <Sekce nazev={t("Model")}>
           <VyberModelu
-            modely={[
-              { id: "qwen21" as const, title: "Qwen Image 2.1", popis: t("Storyboard s 9 záběry na jednom listu.") },
-              { id: "h3image" as const, title: "MiniMax H3 Image", popis: t("Storyboard se 4 až 16 záběry a volitelným tvarem panelů.") },
-            ]}
+            modely={jenViditelne(
+              [
+                { id: "qwen21" as const, title: "Qwen Image 2.1", popis: t("Storyboard s 9 záběry na jednom listu.") },
+                { id: "h3image" as const, title: "MiniMax H3 Image", popis: t("Storyboard se 4 až 16 záběry a volitelným tvarem panelů.") },
+              ],
+              f.model === "h3image" ? "H3IMAGE" : "STORYBOARD",
+              (m) => (m.id === "h3image" ? "H3IMAGE" : "STORYBOARD"),
+            )}
             zvoleny={f.model}
             onChange={(model) => uprav({ model })}
           />

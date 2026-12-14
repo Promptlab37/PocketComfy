@@ -51,9 +51,10 @@ export function NastaveniClauda() {
           <p className="text-sm text-mid">
             {overuje
               ? t("Ověřuji Claude Code na počítači…")
+              : stavClauda.data?.mistni ? t("Teď píše místní model na počítači.")
               : t("Claude je placená umělá inteligence od firmy Anthropic: čerpá limit tvého předplatného Claude (nebo kredit API). Vypnuto = píše místní model na tomhle počítači, zdarma.")}
           </p>
-          {pripraveny === null ? null : (
+          {pripraveny === null || stavClauda.data?.mistni ? null : (
             <p className={`text-sm ${pripraveny ? "text-mid" : "text-varovani"}`}>
               {pripraveny
                 ? t("Claude Code je na počítači nainstalovaný a přihlášený.")

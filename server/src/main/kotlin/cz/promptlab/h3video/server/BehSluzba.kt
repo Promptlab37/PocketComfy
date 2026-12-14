@@ -251,6 +251,11 @@ class BehSluzba(
         }
         KartyBehu.chybaZadani(karta, zadani)?.let { throw ChybaZadani(pred + it, "karta") }
         if (scenaKarty != null && zadani.talkFilm != null) throw ChybaZadani("${pred}Pošli buď hotový „talkFilm“, nebo scénu „${scenaKarty.first}“.", "karta")
+
+        zadani.interpScene?.let { s ->
+            cz.promptlab.h3video.data.vylepseniProblem(s.copy(video = s.video ?: java.io.File(vstupy.interpVideo.ifBlank { "video" })))
+                ?.let { throw ChybaZadani(pred + it, "zadani") }
+        }
         val film: FilmKarty? = scenaKarty?.let { (_, scena) ->
             jmenaScenyKarty(scena).forEach { Spolecne.fotka(it) }
             filmKarty(scena, zadani.params)
@@ -331,7 +336,7 @@ class BehSluzba(
     private fun bezpecneVstupy(n: NahraneSoubory) {
         val jmena = n.obrazky + n.talkZvuky + n.sbNahravky.values + listOfNotNull(n.video) + listOf(
             n.hudbaPredloha, n.danceHudba, n.animateVideo, n.interpVideo, n.hlasVideo, n.hlasUkazka,
-            n.scailVideo, n.cnVideo, n.berniniVideo,
+            n.scailVideo, n.cnVideo, n.berniniVideo, n.rychlostVideo,
         )
         jmena.filter { it.isNotBlank() }.forEach { Spolecne.fotka(it) }
     }

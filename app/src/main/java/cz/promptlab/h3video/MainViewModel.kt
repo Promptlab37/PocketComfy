@@ -258,13 +258,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val pred = cz.promptlab.h3video.data.VolbyKaret.ucinneSkryte(
             settings.skryteKarty.mapNotNull { j -> Mode.entries.firstOrNull { it.name == j } }.toSet(), settings.skryteVolby,
         )
+        val predVolby = settings.skryteVolby
         settings.skryteKarty = _skryteKarty.value.map { it.name }.toSet()
         settings.skryteVolby = _skryteVolby.value
         val ucinne = ucinneTed()
 
         if (_params.value.mode in ucinne) setMode(cz.promptlab.h3video.data.prvniViditelna(ucinne))
         opravVybraneVolby()
-        if (mistni && ucinne != pred) {
+
+        if (mistni && (ucinne != pred || _skryteVolby.value != predVolby)) {
             sdileneKartyVerze++
             settings.sdileneKartyZmeneno = cz.promptlab.h3video.data.SdileneKarty.casZmeny(
                 System.currentTimeMillis(), settings.sdileneKartyServer,
@@ -285,6 +287,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         sdileneKartyNaposled = ted
 
         synchronizujKoncept()
+        synchronizujOblibena()
         viewModelScope.launch {
             sdileneKartyZamek.withLock {
 
@@ -299,6 +302,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             cz.promptlab.h3video.data.SdileneKarty.kOdeslani(ucinneTed(), settings.sdileneKartyCizi), settings.sdileneKartyZmeneno, settings.sdileneKartyCeka,
 
             prvni = settings.sdileneKartyServer == 0L,
+
+            volby = cz.promptlab.h3video.data.SdileneKarty.volbyKOdeslani(_skryteVolby.value),
+            volbyPrvni = !settings.sdileneVolbyZname,
         )
         val klient = cz.promptlab.h3video.data.SdileneKartyKlient(settings.serverUrlRaw)
         val server = withContext(Dispatchers.IO) { klient.nacti() } ?: return true
@@ -308,23 +314,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 settings.sdileneKartyServer = server.zmeneno
                 settings.sdileneKartyCeka = false
             }
-            is cz.promptlab.h3video.data.SdileneKarty.Krok.Prevzit -> prevezmiKarty(krok.skryte, krok.zmeneno)
+            is cz.promptlab.h3video.data.SdileneKarty.Krok.Prevzit -> {
+                prevezmiKarty(krok.skryte, krok.zmeneno, krok.volby)
+
+                if (server.volby != null && krok.volby == null) return false
+            }
             is cz.promptlab.h3video.data.SdileneKarty.Krok.Zapsat -> {
-                val po = withContext(Dispatchers.IO) { klient.zapis(krok.skryte, krok.zmeneno) } ?: return true
+                val po = withContext(Dispatchers.IO) { klient.zapis(krok.skryte, krok.zmeneno, krok.volby) } ?: return true
                 if (verze != sdileneKartyVerze) return false
 
-                if (po.skryte != krok.skryte) prevezmiKarty(po.skryte, po.zmeneno)
-                else {
+                if (po.skryte != krok.skryte || (krok.volby != null && po.volby != null && po.volby != krok.volby)) {
+                    prevezmiKarty(po.skryte, po.zmeneno, po.volby)
+                } else {
                     settings.sdileneKartyServer = po.zmeneno
                     settings.sdileneKartyCeka = false
                 }
             }
         }
+        if (server.volby != null) settings.sdileneVolbyZname = true
         return true
     }
 
-    private fun prevezmiKarty(zeServeru: Set<String>, zmeneno: Long) {
-        val p = cz.promptlab.h3video.data.SdileneKarty.prevezmi(zeServeru, _skryteVolby.value)
+    private fun prevezmiKarty(zeServeru: Set<String>, zmeneno: Long, volbyServeru: Set<String>? = null) {
+        val p = cz.promptlab.h3video.data.SdileneKarty.prevezmi(zeServeru, _skryteVolby.value, volbyServeru)
         settings.sdileneKartyCizi = cz.promptlab.h3video.data.SdileneKarty.cizi(zeServeru)
         settings.sdileneKartyServer = zmeneno
         settings.sdileneKartyZmeneno = zmeneno
@@ -489,7 +501,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         safely("engine") { GenerationEngine.init(app) }
 
         cz.promptlab.h3video.comfy.ComfyClient.vychoziPopis = {
-            cz.promptlab.h3video.comfy.UlohyPocitace.popisAppky(_params.value.mode.titleCesky, "")
+            cz.promptlab.h3video.comfy.UlohyPocitace.popisAppky(_params.value.mode.titleCesky, "", mod = _params.value.mode.name)
         }
         safely("update") { checkUpdate(silent = true) }
         safely("server") { watchServer() }
@@ -976,11 +988,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMode(mode: Mode) {
         if (mode == _params.value.mode) return
-        val next = _params.value.copy(mode = mode, prompt = settings.promptFor(mode))
+        prepniKartu(mode)
+        synchronizujKoncept()
+    }
+
+    private fun prepniKartu(mode: Mode) {
+
+        val opoustena = _params.value.mode
+        if (konceptyZapnute() && cz.promptlab.h3video.data.Koncepty.umi(opoustena) && !konceptPrebira) {
+            val stav = stavKaretProKoncept()
+            viewModelScope.launch { konceptyZamek.withLock { ulozKoncept(opoustena, stav) } }
+        }
+
+        val next = _params.value.copy(
+            mode = mode, prompt = settings.promptFor(mode),
+            aspect = settings.aspectFor(mode) ?: _params.value.aspect,
+        )
         _params.value = next
         settings.save(next)
         hlidejProfilKCeste()
-        synchronizujKoncept()
     }
 
     fun update(block: (GenParams) -> GenParams) {
@@ -1003,12 +1029,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     .getExtensionFromMimeType(resolver.getType(uri))
                 ?: "bin"
 
-            mediaDir().listFiles { f -> f.nameWithoutExtension == baseName }?.forEach { it.delete() }
+            val docasny = File(mediaDir(), "$baseName.$ext.part")
+            val nacteno = runCatching {
+                resolver.openInputStream(uri)?.use { input ->
+                    docasny.outputStream().use { input.copyTo(it) }
+                } != null && docasny.length() > 0
+            }.getOrDefault(false)
+            if (!nacteno) { docasny.delete(); return@runCatching null }
+
+            mediaDir().listFiles { f -> f != docasny && f.nameWithoutExtension == baseName }?.forEach { it.delete() }
             val target = File(mediaDir(), "$baseName.$ext")
-            resolver.openInputStream(uri)?.use { input ->
-                target.outputStream().use { input.copyTo(it) }
-            } ?: return@runCatching null
-            target.takeIf { it.length() > 0 }
+            if (!docasny.renameTo(target)) { docasny.delete(); return@runCatching null }
+            target
         }.getOrNull()
     }
 
@@ -1096,6 +1128,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     }
 
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    val odhadCasu: StateFlow<String?> by lazy {
+
+        combine(vsechnySceny + _history) { }
+            .debounce(300)
+            .map { odhadCasu(_params.value) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }
+
+    private fun odhadCasu(p: GenParams): String? {
+        val odhad = cz.promptlab.h3video.beh.OdhadCasu
+        val behy = _history.value.filter { it.volba.isNotBlank() && it.tookSeconds > 0 }.ifEmpty { return null }
+        val karta = if (p.mode == Mode.POHYB) _pohyb.value.karta else p.mode
+
+        val z = when {
+
+            karta == Mode.TALK || karta == Mode.SCENAR -> cz.promptlab.h3video.beh.ZadaniBehu(p.copy(mode = karta))
+
+            else -> runCatching {
+                GenerationEngine.zachyt(makeRunner(if (jeH3Obrazek(p)) p.copy(mode = Mode.H3IMAGE) else p).spust)?.zadani
+            }.getOrNull()
+        } ?: return null
+        return odhad.odhad(odhad.behy(behy, odhad.volba(z)), odhad.delka(z))?.let(odhad::text)
+    }
+
     fun hints(p: GenParams): List<String> {
         val out = mutableListOf<String>()
 
@@ -1115,6 +1172,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             cz.promptlab.h3video.data.UpravaRezim.PREDLOHA -> emptyList()
             cz.promptlab.h3video.data.UpravaRezim.ZADANI -> emptyList()
             cz.promptlab.h3video.data.UpravaRezim.HLAS -> emptyList()
+            cz.promptlab.h3video.data.UpravaRezim.RYCHLOST -> emptyList()
         }
         if (p.mode == Mode.VYLEPSENI_VIDEA) return emptyList()
 
@@ -1190,23 +1248,51 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         val cekaVeFronte = GenerationEngine.isRunning || RunQueue.queue.value.isNotEmpty()
         val karta = if (p.mode == Mode.POHYB) _pohyb.value.karta else p.mode
+
+        val zadaniKarty = snimekKarty(p.mode)
         if (cekaVeFronte && karta in KARTY_SE_SOUBORY) {
 
+            val zachycene = zachytSceny(karta)
+            val pKarty = if (p.mode == Mode.POHYB) p.copy(mode = karta) else p
             viewModelScope.launch {
-                val zmrazene = withContext(Dispatchers.IO) { zmrazSoubory(karta) }
-                RunQueue.add(makeRunner(p, zmrazene))
+                zarazeniDoFronty.withLock {
+                    val zmrazene = withContext(Dispatchers.IO) { runCatching { zmrazSoubory(zachycene) }.getOrNull() }
+                    if (zmrazene == null) {
+                        val hlaska = t("Nepodařilo se připravit soubory pro čekající úlohu. Zkus ji zařadit znovu.")
+
+                        if (GenerationEngine.isRunning)
+                            android.widget.Toast.makeText(getApplication(), hlaska, android.widget.Toast.LENGTH_LONG).show()
+                        GenerationEngine.reportQueueFailure(karta.title, hlaska)
+                        return@withLock
+                    }
+                    RunQueue.add(seZadanimKarty(RunQueue.trvale(makeRunner(pKarty, zmrazene), null), zadaniKarty))
+                }
             }
             return
         }
         if (cekaVeFronte) {
+
+            val beh = makeRunner(p)
             viewModelScope.launch {
-                val snimek = withContext(Dispatchers.IO) { snimekVstupu() }
-                RunQueue.add(seSnimkem(makeRunner(p), snimek))
+                zarazeniDoFronty.withLock {
+                    val snimek = withContext(Dispatchers.IO) { snimekVstupu() }
+                    RunQueue.add(seZadanimKarty(seSnimkem(RunQueue.trvale(beh, snimek), snimek), zadaniKarty))
+                }
             }
             return
         }
-        RunQueue.add(makeRunner(p))
+        RunQueue.add(seZadanimKarty(makeRunner(p), zadaniKarty))
     }
+
+    private fun snimekKarty(m: Mode): String = runCatching {
+        cz.promptlab.h3video.data.ZnovuSUpravou.snimek(m, stavKaretProKoncept()) { f -> konceptySoubory[klicSouboru(f)] }
+    }.getOrDefault("")
+
+    private fun seZadanimKarty(run: QueuedRun, snimek: String): QueuedRun =
+        if (snimek.isEmpty()) run else run.copy(spust = {
+            GenerationEngine.pouzijZadaniKarty(snimek)
+            try { run.spust() } finally { GenerationEngine.pouzijZadaniKarty("") }
+        })
 
     private fun snimekVstupu(): GenerationEngine.SnimekVstupu? = runCatching {
         val koren = getApplication<Application>().filesDir
@@ -1245,13 +1331,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun kopieProFrontu(f: File?, znacka: Long): File? = f?.takeIf { it.exists() }?.let {
         val cil = File(frontaDir(), "${znacka}_${it.name}")
-        runCatching { it.copyTo(cil, overwrite = true) }.getOrNull() ?: it
+        it.copyTo(cil, overwrite = true)
     }
 
-    private fun zmrazSoubory(karta: Mode): ZmrazeneSceny {
+    private val zarazeniDoFronty = kotlinx.coroutines.sync.Mutex()
+
+    private fun zachytSceny(karta: Mode): ZmrazeneSceny = when (karta) {
+        Mode.UPRAVA_VIDEA -> ZmrazeneSceny(uprava = _uprava.value)
+        Mode.VYLEPSENI_VIDEA -> ZmrazeneSceny(vylepseni = _vylepseni.value)
+        Mode.ANIMATE -> ZmrazeneSceny(animate = _animate.value)
+        Mode.DANCE -> ZmrazeneSceny(dance = _dance.value)
+        Mode.PREVIS -> ZmrazeneSceny(previs = _previs.value)
+        else -> ZmrazeneSceny()
+    }
+
+    private fun zmrazSoubory(zachycene: ZmrazeneSceny): ZmrazeneSceny {
         val z = System.nanoTime()
-        return when (karta) {
-            Mode.UPRAVA_VIDEA -> _uprava.value.let { s ->
+        return when {
+            zachycene.uprava != null -> zachycene.uprava.let { s ->
                 ZmrazeneSceny(uprava = s.copy(
                     video = kopieProFrontu(s.video, z),
                     refs = s.refs.map { r -> r.copy(image = kopieProFrontu(r.image, z)) },
@@ -1260,16 +1357,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     hlasVzorek = kopieProFrontu(s.hlasVzorek, z),
                 ))
             }
-            Mode.VYLEPSENI_VIDEA -> _vylepseni.value.let { s ->
+            zachycene.vylepseni != null -> zachycene.vylepseni.let { s ->
                 ZmrazeneSceny(vylepseni = s.copy(video = kopieProFrontu(s.video, z)))
             }
-            Mode.ANIMATE -> _animate.value.let { s ->
+            zachycene.animate != null -> zachycene.animate.let { s ->
                 ZmrazeneSceny(animate = s.copy(fotka = kopieProFrontu(s.fotka, z), video = kopieProFrontu(s.video, z)))
             }
-            Mode.DANCE -> _dance.value.let { s ->
+            zachycene.dance != null -> zachycene.dance.let { s ->
                 ZmrazeneSceny(dance = s.copy(fotka = kopieProFrontu(s.fotka, z), hudba = kopieProFrontu(s.hudba, z)))
             }
-            Mode.PREVIS -> _previs.value.let { s ->
+            zachycene.previs != null -> zachycene.previs.let { s ->
                 ZmrazeneSceny(previs = s.copy(postavy = s.postavy.map { p -> p.copy(fotka = kopieProFrontu(p.fotka, z)) }))
             }
             else -> ZmrazeneSceny()
@@ -1283,7 +1380,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }.collect { volno ->
                 if (!volno) return@collect
                 kotlinx.coroutines.delay(5_000)
-                if (RunQueue.queue.value.isNotEmpty() || GenerationEngine.isRunning) return@collect
+                if (RunQueue.queue.value.isNotEmpty() || GenerationEngine.isRunning || RunQueue.maZapsane()) return@collect
                 val mez = System.currentTimeMillis() - 2 * 60_000L
                 frontaDir().listFiles()?.filter { it.lastModified() < mez }
                     ?.forEach { f -> runCatching { if (f.isDirectory) f.deleteRecursively() else f.delete() } }
@@ -1293,6 +1390,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+
+            if (RunQueue.maZapsane()) { RunQueue.obnov(); return@launch }
             val mez = System.currentTimeMillis() - 2 * 24 * 3600 * 1000L
             frontaDir().listFiles()?.filter { it.lastModified() < mez }?.forEach { it.delete() }
 
@@ -1373,6 +1472,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 p.copy(prompt = s.hlasNazev, steps = cz.promptlab.h3video.comfy.HlasBuilder.KROKY),
                                 emptyList(), hlasScene = s,
                             )
+                        }
+
+                    cz.promptlab.h3video.data.UpravaRezim.RYCHLOST ->
+                        QueuedRun(id, p.mode.title, s.rychlostPopis) {
+                            GenerationEngine.start(p.copy(prompt = s.rychlostPopis, steps = 1), emptyList(), rychlostScene = s)
                         }
                     cz.promptlab.h3video.data.UpravaRezim.PREDLOHA ->
                         QueuedRun(id, p.mode.title, s.popis) {
@@ -2174,6 +2278,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         if (_rewriteState.value is RewriteState.Busy) return
         if (texty.isEmpty()) { start(); return }
+
+        val rezimPriKlepnuti = _params.value.mode
+        fun spustPoPrekladu() {
+            if (_params.value.mode == rezimPriKlepnuti) start()
+            else _rewriteState.value = RewriteState.Fail(
+                t("Překlad je hotový, ale mezitím ses přepnul na jinou kartu. Vrať se a spusť to znovu."),
+                PraceNaPromptu.PREKLAD,
+            )
+        }
         _rewriteState.value = RewriteState.Busy(PraceNaPromptu.PREKLAD)
         viewModelScope.launch {
             val vysledek = withContext(Dispatchers.IO) {
@@ -2194,13 +2307,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             vysledek.onSuccess { preklady ->
                 ulozit(preklady)
                 _rewriteState.value = RewriteState.Idle
-                start()
+                spustPoPrekladu()
             }.onFailure { e ->
                 _rewriteState.value = RewriteState.Fail(
                     (e as? ComfyException)?.userMessage ?: e.message ?: t("Překlad se nepovedl."),
                     PraceNaPromptu.PREKLAD,
                 )
-                priChybe?.let { it(); start() }
+                priChybe?.let { it(); if (_params.value.mode == rezimPriKlepnuti) start() }
             }
         }
     }
@@ -2743,7 +2856,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val pripona = ctx.contentResolver.getType(uri)?.substringAfter('/')?.let {
             when (it) { "mpeg" -> "mp3"; "x-wav", "wave", "vnd.wave" -> "wav"; "mp4", "x-m4a" -> "m4a"; else -> it }
         } ?: "wav"
-        val cil = File(aioStore.dir(), "${nazev}_${System.currentTimeMillis()}.$pripona")
+        val cil = File(aioStore.dir(), "${nazev}_${cz.promptlab.h3video.util.jedinecnyCas()}.$pripona")
         ctx.contentResolver.openInputStream(uri)!!.use { i -> cil.outputStream().use { i.copyTo(it) } }
         cil.takeIf { it.length() > 0 }
     }.getOrNull()
@@ -2759,7 +2872,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val ulozeny = withContext(Dispatchers.IO) {
                 runCatching {
-                    val cil = File(aioStore.dir(), "vzorek_ref${refKey}_${System.currentTimeMillis()}.${file.extension.ifBlank { "wav" }}")
+                    val cil = File(aioStore.dir(), "vzorek_ref${refKey}_${cz.promptlab.h3video.util.jedinecnyCas()}.${file.extension.ifBlank { "wav" }}")
                     if (file.parentFile == aioStore.dir()) file.renameTo(cil).let { if (!it) file.copyTo(cil, overwrite = true) }
                     else { file.copyTo(cil, overwrite = true); file.delete() }
 
@@ -3175,6 +3288,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _claudePise = MutableStateFlow(settings.claudePise)
     val claudePise: StateFlow<Boolean> = _claudePise.asStateFlow()
+
+    private val _pisarMistni = MutableStateFlow(false)
+    val pisarMistni: StateFlow<Boolean> = _pisarMistni.asStateFlow()
+    fun overPisare() {
+        viewModelScope.launch {
+            val stav = withContext(Dispatchers.IO) { higgsLauncher().claudeStav(znovu = false) }
+            if (!stav.neovereno) _pisarMistni.value = stav.mistni
+        }
+    }
 
     private val _claudeOveruje = MutableStateFlow(false)
     val claudeOveruje: StateFlow<Boolean> = _claudeOveruje.asStateFlow()
@@ -3990,6 +4112,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         _rewriteState.value = RewriteState.Busy(PraceNaPromptu.PREKLAD)
+
+        val kartaPriKlepnuti = _params.value.mode
         viewModelScope.launch {
             val vysledek = withContext(Dispatchers.IO) {
                 odolne {
@@ -4000,11 +4124,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             vysledek.onSuccess { preklady ->
+
+                var zmeneno = false
                 preklady.forEach { (p, text) ->
+                    val sdilene = p == PromptPole.OBRAZEK || p == PromptPole.STORYBOARD
+                    val stejne = textPole(p).trim() == zadani.getValue(p) &&
+                        (!sdilene || _params.value.mode == kartaPriKlepnuti)
+                    if (!stejne) { zmeneno = true; return@forEach }
                     ulozPuvodni(p, zadani.getValue(p))
                     zapisPole(p, ImagePromptBuilder.ocisti(text))
                 }
-                _rewriteState.value = RewriteState.Idle
+                _rewriteState.value = if (zmeneno) RewriteState.Fail(
+                    t("Zadání se během překladu změnilo, proto jsem překlad nevložil. Spusť ho znovu."),
+                    PraceNaPromptu.PREKLAD,
+                ) else RewriteState.Idle
             }.onFailure { e ->
                 _rewriteState.value = RewriteState.Fail(
                     (e as? ComfyException)?.userMessage ?: e.message ?: t("Překlad se nepovedl."),
@@ -4527,12 +4660,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun prevezmiPomerZeVstupu(druh: String, soubor: java.io.File, video: Boolean) {
         if (!cz.promptlab.h3video.data.vstupUrcujePomer(druh, _aio.value)) return
 
+        val karta = _params.value.mode
         viewModelScope.launch {
             val rozmery = withContext(Dispatchers.IO) {
                 if (video) ImageUtils.rozmeryVidea(soubor) else ImageUtils.rozmery(soubor)
             } ?: return@launch
             val novy = cz.promptlab.h3video.data.Aspect.nejblizsi(rozmery.first, rozmery.second)
                 ?: return@launch
+
+            if (_params.value.mode != karta) return@launch
             update { if (it.aspect == novy) it else it.copy(aspect = novy) }
         }
     }
@@ -5602,6 +5738,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setUpravaPredlohaRychle(v: Boolean) = updateUprava { it.copy(predlohaRychle = v) }
     fun setUpravaZadaniRychle(v: Boolean) = updateUprava { it.copy(zadaniRychle = v) }
     fun setUpravaPostavaUsek(od: Float, doS: Float) = updateUprava { it.copy(postavaOd = od, postavaDo = doS) }
+
+    fun setUpravaRychlost(v: Float) = updateUprava {
+        it.copy(rychlost = Math.round(v.coerceIn(
+            cz.promptlab.h3video.data.UpravaScene.RYCHLOST_MIN, cz.promptlab.h3video.data.UpravaScene.RYCHLOST_MAX) * 10f) / 10f)
+    }
+
+    fun setUpravaRychlostCast(v: Boolean) = updateUprava { s ->
+        if (v && s.videoSekund > 0f && (s.rychlostDo <= 0f || s.rychlostDo > s.videoSekund || s.rychlostOd >= s.rychlostDo))
+            s.copy(rychlostCast = true, rychlostOd = Math.round(s.videoSekund * 2.5f) / 10f, rychlostDo = Math.round(s.videoSekund * 7.5f) / 10f)
+        else s.copy(rychlostCast = v)
+    }
+    fun setUpravaRychlostUsek(od: Float, doS: Float) = updateUprava { it.copy(rychlostOd = od, rychlostDo = doS) }
+
+    private val _rychlostDostupna = MutableStateFlow<Boolean?>(null)
+    val rychlostDostupna: StateFlow<Boolean?> = _rychlostDostupna.asStateFlow()
+
+    fun overRychlostPohybu() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                _rychlostDostupna.value =
+                    ComfyClient(settings.serverUrl).objectInfo(cz.promptlab.h3video.comfy.RychlostBuilder.CLASS) != null
+            }
+        }
+    }
+
     fun setUpravaPredlohaSekundy(v: Float) = updateUprava {
         it.copy(predlohaSekundy = v.coerceIn(cz.promptlab.h3video.data.UpravaScene.PREDLOHA_MIN_S, it.predlohaMax))
     }
@@ -5691,6 +5852,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 videoSekund = sekund,
 
                 postavaOd = 0f, postavaDo = 0f,
+                rychlostCast = false, rychlostOd = 0f, rychlostDo = 0f,
                 videoSirka = info?.sirka ?: 0,
                 videoVyska = info?.vyska ?: 0,
                 videoSnimku = info?.snimku ?: 0,
@@ -5712,12 +5874,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return f
     }
 
-    fun pickUpravaVideo(uri: Uri?) {
+    fun pickUpravaVideo(uri: Uri?, zachovatUsek: Boolean = false) {
         if (uri == null) return
         viewModelScope.launch {
             val f = videoDoKarty(uri, "uprava_video") ?: return@launch
             val zmena = sNovymVideem(f)
-            updateUprava(zmena)
+            updateUprava { s -> if (zachovatUsek) zmena(s).sUsekyZ(s) else zmena(s) }
         }
     }
 
@@ -6780,11 +6942,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val chci = cz.promptlab.h3video.data.SbCodex.obrazkyDeje(p)
         val stazene = withContext(Dispatchers.IO) {
             chci.mapNotNull { co ->
-                val tmp = sbFilmStore.soubor("misto_${co}_${System.currentTimeMillis()}.part")
+                val tmp = sbFilmStore.soubor("misto_${co}_${cz.promptlab.h3video.util.jedinecnyCas()}.part")
                 val f = higgsLauncher().stahniStoryboard(p.id, co, tmp) ?: return@mapNotNull null
                 val hlava = runCatching { f.inputStream().use { s -> ByteArray(4).also { s.read(it) } } }.getOrNull()
                 val ext = if (hlava != null && hlava[0] == 0xFF.toByte() && hlava[1] == 0xD8.toByte()) "jpg" else "png"
-                val cil = sbFilmStore.soubor("misto_${co}_${System.currentTimeMillis()}.$ext")
+                val cil = sbFilmStore.soubor("misto_${co}_${cz.promptlab.h3video.util.jedinecnyCas()}.$ext")
                 if (!f.renameTo(cil)) { f.copyTo(cil, overwrite = true); f.delete() }
                 val nahled = ImageUtils.loadFileThumb(cil) ?: run { cil.delete(); return@mapNotNull null }
                 co to cz.promptlab.h3video.data.LongMmRef(cil, nahled)
@@ -6906,7 +7068,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun nastavSbStoryboard(uri: Uri): Boolean {
-        val cil = sbFilmStore.soubor("storyboard_${System.currentTimeMillis()}.jpg")
+        val cil = sbFilmStore.soubor("storyboard_${cz.promptlab.h3video.util.jedinecnyCas()}.jpg")
         val thumb = withContext(Dispatchers.IO) {
             ImageUtils.importToApp(getApplication(), uri, cil)
         } ?: return false
@@ -6955,16 +7117,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return n
     }
 
+    private val ukladaniPostav = kotlinx.coroutines.sync.Mutex()
+
     fun addSbPostava(uri: Uri?) {
         if (uri == null || _sbFilm.value.postavy.size >= cz.promptlab.h3video.data.SbFilmScene.MAX_POSTAV) return
         viewModelScope.launch {
-            val cil = sbFilmStore.soubor("postava_${System.currentTimeMillis()}.jpg")
+            ukladaniPostav.lock()
+            try {
+            val cil = sbFilmStore.soubor("postava_${cz.promptlab.h3video.util.jedinecnyCas()}.jpg")
             val thumb = withContext(Dispatchers.IO) {
                 ImageUtils.importToApp(getApplication(), uri, cil)
             } ?: return@launch
             updateSbFilm {
-                it.copy(postavy = it.postavy + cz.promptlab.h3video.data.LongMmRef(cil, thumb), zadaniUseku = emptyList())
+                if (it.postavy.size >= cz.promptlab.h3video.data.SbFilmScene.MAX_POSTAV) it
+                else it.copy(postavy = it.postavy + cz.promptlab.h3video.data.LongMmRef(cil, thumb), zadaniUseku = emptyList())
             }
+            } finally { ukladaniPostav.unlock() }
         }
     }
 
@@ -6981,7 +7149,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         jmeno: String, refMod: cz.promptlab.h3video.data.RefModPostava?, nacti: (File) -> Boolean,
     ): Boolean {
         if (_sbFilm.value.postavy.size >= cz.promptlab.h3video.data.SbFilmScene.MAX_POSTAV) return false
-        val cil = sbFilmStore.soubor("postava_${System.currentTimeMillis()}.jpg")
+        val cil = sbFilmStore.soubor("postava_${cz.promptlab.h3video.util.jedinecnyCas()}.jpg")
         val thumb = withContext(Dispatchers.IO) {
             if (runCatching { nacti(cil) }.getOrDefault(false) && cil.length() > 0) ImageUtils.loadFileThumb(cil) else null
         } ?: run { cil.delete(); return false }
@@ -7993,14 +8161,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (cz.promptlab.h3video.data.sbFilmProblem(s) != null) return
         val p = _params.value
         settings.save(p)
+        val zadaniKarty = snimekKarty(p.mode)
         if (GenerationEngine.isRunning || RunQueue.queue.value.isNotEmpty()) {
             viewModelScope.launch {
                 val snimek = withContext(Dispatchers.IO) { snimekVstupu() }
-                RunQueue.add(seSnimkem(makeRunner(p), snimek))
+                RunQueue.add(seZadanimKarty(seSnimkem(RunQueue.trvale(makeRunner(p), snimek), snimek), zadaniKarty))
             }
             return
         }
-        RunQueue.add(makeRunner(p))
+        RunQueue.add(seZadanimKarty(makeRunner(p), zadaniKarty))
     }
 
     fun setSbZadaniUseku(index: Int, text: String) = updateSbFilm { s ->
@@ -8278,7 +8447,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val pripona = ctx.contentResolver.getType(uri)?.substringAfter('/')?.let {
             when (it) { "mpeg" -> "mp3"; "x-wav", "wave", "vnd.wave" -> "wav"; "mp4", "x-m4a" -> "m4a"; else -> it }
         } ?: "wav"
-        val cil = File(File(ctx.filesDir, "sbfilm").apply { mkdirs() }, "${nazev}_${System.currentTimeMillis()}.$pripona")
+        val cil = File(File(ctx.filesDir, "sbfilm").apply { mkdirs() }, "${nazev}_${cz.promptlab.h3video.util.jedinecnyCas()}.$pripona")
         ctx.contentResolver.openInputStream(uri)!!.use { i -> cil.outputStream().use { i.copyTo(it) } }
         cil.takeIf { it.length() > 0 }
     }.getOrNull()
@@ -8404,7 +8573,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         ?: throw IllegalStateException(t("Drama umí jen hlasy z knihovny (k vlastnímu vzorku chybí přepis). Vyber hlas z knihovny, nebo repliku namluv Higgsem."))
                     val smer = dlg.dramaSmer(sNyni, r)
                     val cil = File(File(getApplication<Application>().filesDir, "sbfilm").apply { mkdirs() },
-                        "drama_${r.panel}_${r.index}_${System.currentTimeMillis()}.wav")
+                        "drama_${r.panel}_${r.index}_${cz.promptlab.h3video.util.jedinecnyCas()}.wav")
                     cz.promptlab.h3video.beh.PredkrokyHlasu.drama(
                         spoustec, lib.voiceId, textHiggs, smer,
                         cz.promptlab.h3video.data.DramaPodani.seed(r.text, hlas.klic, pokus), cil,
@@ -8428,7 +8597,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             if (j.failed) throw IllegalStateException(j.error.ifBlank { t("Namluvení se nepovedlo.") })
                             if (j.done) {
                                 val cil = File(File(getApplication<Application>().filesDir, "sbfilm").apply { mkdirs() },
-                                    "higgs_${r.panel}_${r.index}_${System.currentTimeMillis()}.wav")
+                                    "higgs_${r.panel}_${r.index}_${cz.promptlab.h3video.util.jedinecnyCas()}.wav")
                                 client.downloadAudio(id, cil)
                                 return cil
                             }
@@ -9867,6 +10036,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val konceptNabidka: StateFlow<cz.promptlab.h3video.data.Koncepty.Koncept?> = _konceptNabidka.asStateFlow()
 
+    private val _konceptChyba = MutableStateFlow<String?>(null)
+
+    val konceptChyba: StateFlow<String?> = _konceptChyba.asStateFlow()
+    fun zavriKonceptChybu() { _konceptChyba.value = null }
+
     private val _konceptyNaposledy = MutableStateFlow<List<cz.promptlab.h3video.data.Koncepty.Shrnuti>>(emptyList())
 
     val konceptyNaposledy: StateFlow<List<cz.promptlab.h3video.data.Koncepty.Shrnuti>> = _konceptyNaposledy.asStateFlow()
@@ -9898,7 +10072,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun stavKaretProKoncept() = cz.promptlab.h3video.data.Koncepty.StavKaret(
         params = _params.value, edit = _edit.value, aio = _aio.value, upscale = _upscale.value,
         inpaint = _inpaint.value, music = _music.value, uprava = _uprava.value, sbFilm = _sbFilm.value,
-        talk = _scene.value, threeStepRefs = _threeStepRefs.value.map { it.soubor },
+        talk = _scene.value, threeStepRefs = _threeStepRefs.value.map { it.soubor }, h3image = _h3image.value,
     )
 
     private fun klicSouboru(f: File) = "${f.absolutePath}|${f.length()}|${f.lastModified()}"
@@ -9916,8 +10090,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return md.digest().joinToString("") { "%02x".format(it) }.take(32)
     }
 
-    private fun poleKonceptu(m: Mode): org.json.JSONObject? {
-        val s = stavKaretProKoncept()
+    private fun poleKonceptu(m: Mode, s: cz.promptlab.h3video.data.Koncepty.StavKaret = stavKaretProKoncept()): org.json.JSONObject? {
         val soubory = mutableListOf<File>()
         cz.promptlab.h3video.data.Koncepty.naPole(m, s) { f -> soubory += f; "" } ?: return null
         val klient = ComfyClient(settings.serverUrl)
@@ -9933,10 +10106,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return cz.promptlab.h3video.data.Koncepty.naPole(m, s) { f -> konceptySoubory[klicSouboru(f)] }
     }
 
-    private suspend fun ulozKoncept(m: Mode) {
+    private suspend fun ulozKoncept(m: Mode, stav: cz.promptlab.h3video.data.Koncepty.StavKaret? = null) {
         if (!konceptyZapnute() || !cz.promptlab.h3video.data.Koncepty.umi(m) || konceptPrebira) return
         val karta = m.name
-        val pole = withContext(Dispatchers.IO) { poleKonceptu(m) }
+        val pole = withContext(Dispatchers.IO) { if (stav != null) poleKonceptu(m, stav) else poleKonceptu(m) }
         if (pole == null) {
             ulozMistniKonceptu(karta, ceka = true)
             return
@@ -9953,6 +10126,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         ulozMistniKonceptu(karta, ceka = true)
         val ja = zarizeniKonceptu()
+
+        val cizi = withContext(Dispatchers.IO) { cz.promptlab.h3video.data.KonceptyKlient(settings.serverUrlRaw).nacti(karta) }
+            ?: return
+        val krok = cz.promptlab.h3video.data.Koncepty.rozhodni(cizi.koncept, ja, mistniKonceptu(karta), false)
+        if (krok is cz.promptlab.h3video.data.Koncepty.Krok.Nabidnout) {
+            if (_params.value.mode == m) _konceptNabidka.value = krok.k
+            return
+        }
         val k = cz.promptlab.h3video.data.Koncepty.Koncept(
             karta = karta, verze = cz.promptlab.h3video.data.Koncepty.VERZE,
             zmeneno = cz.promptlab.h3video.data.Koncepty.casZapisu(System.currentTimeMillis(), mistniKonceptu(karta).znamy),
@@ -10025,16 +10206,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val k = _konceptNabidka.value ?: return
         ulozMistniKonceptu(k.karta, znamy = maxOf(mistniKonceptu(k.karta).znamy, k.zmeneno))
         _konceptNabidka.value = null
+        synchronizujKoncept()
     }
 
     fun otevriRozpracovane(s: cz.promptlab.h3video.data.Koncepty.Shrnuti) {
         val m = Mode.entries.firstOrNull { it.name == s.karta } ?: return
-        if (_params.value.mode != m) {
-            val next = _params.value.copy(mode = m, prompt = settings.promptFor(m))
-            _params.value = next
-            settings.save(next)
-            hlidejProfilKCeste()
-        }
+
+        if (_params.value.mode != m) prepniKartu(m)
         selectTab(Tab.CREATE)
         synchronizujKoncept(prevzit = true)
     }
@@ -10044,27 +10222,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         konceptPrebira = true
         try {
             konceptyServer[k.karta] = k.pole
-            val (n, sloty) = cz.promptlab.h3video.data.Koncepty.prevezmi(m, k.pole, stavKaretProKoncept())
-            when (m) {
-                Mode.IMAGE, Mode.SBLIST -> update { n.params.copy(mode = it.mode) }
-                Mode.THREESTEP -> {
-                    update { n.params.copy(mode = it.mode) }
-                    _threeStepRefs.value.forEach { r -> runCatching { r.soubor.delete() } }
-                    _threeStepRefs.value = emptyList()
-                }
-                Mode.EDIT -> updateEdit { n.edit }
-                Mode.ALLINONE -> updateAio { n.aio }
-                Mode.UPSCALE -> updateUpscale { n.upscale }
-                Mode.INPAINT -> updateInpaint { n.inpaint }
-                Mode.SBFILM -> updateSbFilm { n.sbFilm }
-                Mode.TALK -> updateScene { n.talk }
-                Mode.MUSIC -> updateMusic { n.music }
-                Mode.UPRAVA_VIDEA -> updateUprava { n.uprava }
-                else -> Unit
-            }
+            val sloty = cz.promptlab.h3video.data.Koncepty.prevezmi(m, k.pole, stavKaretProKoncept()).second
 
+            _konceptChyba.value = null
             val klient = ComfyClient(settings.serverUrl)
             val slozka = File(getApplication<Application>().cacheDir, "koncepty").apply { mkdirs() }
+            val stazene = ArrayList<Pair<cz.promptlab.h3video.data.Koncepty.Slot, File>>()
+
             for (slot in sloty.sortedBy { if (it.kam == "inpaint.mask") 1 else 0 }) {
                 val jmeno = slot.jmeno.substringAfterLast('/')
                 val podslozka = slot.jmeno.substringBeforeLast('/', "")
@@ -10074,21 +10238,177 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         if (!cil.isFile || cil.length() == 0L) klient.download(klient.viewUrl(jmeno, podslozka, "input"), cil) { _, _ -> }
                         cil.takeIf { it.isFile && it.length() > 0 }
                     }.getOrNull()
-                } ?: continue
-                val pred = stavKaretProKoncept()
-                if (!vlozSlotKonceptu(slot, f)) continue
-
-                var cekej = 0
-                while (stavKaretProKoncept() == pred && cekej < 75) {
-                    kotlinx.coroutines.delay(200)
-                    cekej++
                 }
+                if (f == null) {
+                    _konceptChyba.value = t("Rozpracovanou verzi se nepodařilo stáhnout celou. Tvoje zadání zůstalo beze změny, zkus to znovu.")
+                    if (_params.value.mode == m) _konceptNabidka.value = k
+                    return
+                }
+                stazene += slot to f
             }
+            val (n, kVlozeni) = prevezmiCerstve(m, k.pole, sloty, stazene)
+            vlozPrevzate(m, n, kVlozeni)
 
             val po = withContext(Dispatchers.IO) { poleKonceptu(m) }
             ulozMistniKonceptu(k.karta, znamy = k.zmeneno, ceka = false, odeslano = po ?: k.pole)
         } finally {
             konceptPrebira = false
+        }
+    }
+
+    private fun prevezmiCerstve(
+        m: Mode, pole: org.json.JSONObject, sloty: List<cz.promptlab.h3video.data.Koncepty.Slot>,
+        pripravene: List<Pair<cz.promptlab.h3video.data.Koncepty.Slot, File>>,
+    ): Pair<cz.promptlab.h3video.data.Koncepty.StavKaret, List<Pair<cz.promptlab.h3video.data.Koncepty.Slot, File>>> {
+        val (n, nove) = cz.promptlab.h3video.data.Koncepty.prevezmi(m, pole, stavKaretProKoncept())
+
+        if (nove.size != sloty.size) return n to pripravene
+        val podle = sloty.zip(nove).toMap()
+        return n to pripravene.map { (slot, f) -> (podle[slot] ?: slot) to f }
+    }
+
+    private suspend fun vlozPrevzate(
+        m: Mode, n: cz.promptlab.h3video.data.Koncepty.StavKaret,
+        stazene: List<Pair<cz.promptlab.h3video.data.Koncepty.Slot, File>>,
+    ) {
+
+        val otevrena = _params.value.mode == m
+        when (m) {
+            Mode.IMAGE, Mode.SBLIST -> {
+                if (otevrena) update { n.params.copy(mode = it.mode) }
+                updateH3Image { n.h3image }
+            }
+            Mode.THREESTEP -> {
+                if (otevrena) update { n.params.copy(mode = it.mode) }
+                _threeStepRefs.value.forEach { r -> runCatching { r.soubor.delete() } }
+                _threeStepRefs.value = emptyList()
+            }
+            Mode.EDIT -> updateEdit { n.edit }
+            Mode.ALLINONE -> updateAio { n.aio }
+            Mode.UPSCALE -> updateUpscale { n.upscale }
+            Mode.INPAINT -> updateInpaint { n.inpaint }
+            Mode.SBFILM -> updateSbFilm { n.sbFilm }
+            Mode.TALK -> updateScene { n.talk }
+            Mode.MUSIC -> updateMusic { n.music }
+            Mode.UPRAVA_VIDEA -> updateUprava { n.uprava }
+            else -> Unit
+        }
+        for ((slot, f) in stazene) {
+            val pred = stavKaretProKoncept()
+            if (!vlozSlotKonceptu(slot, f)) continue
+
+            var cekej = 0
+            while (stavKaretProKoncept() == pred && cekej < 75) {
+                kotlinx.coroutines.delay(200)
+                cekej++
+            }
+        }
+
+        if (m == Mode.ALLINONE) updateAio { it.copy(useLastFrame = n.aio.useLastFrame) }
+
+        if (m == Mode.UPRAVA_VIDEA && n.uprava.hlasId.isNotBlank() && n.uprava.hlasVzorek == null) {
+            setUpravaHlas(cz.promptlab.h3video.higgs.Voice(
+                id = n.uprava.hlasId, name = n.uprava.hlasNazev.ifBlank { n.uprava.hlasId },
+                language = "", isPreset = false, seconds = 0f,
+            ))
+        }
+    }
+
+    private val _znovuZprava = MutableStateFlow<String?>(null)
+
+    val znovuZprava: StateFlow<String?> = _znovuZprava.asStateFlow()
+    fun zavriZnovuZpravu() { _znovuZprava.value = null }
+
+    private fun stavProKartu(m: Mode): cz.promptlab.h3video.data.Koncepty.StavKaret = stavKaretProKoncept().let { s ->
+        if (s.params.mode == m) s
+        else s.copy(params = s.params.copy(mode = m, prompt = settings.promptFor(m), aspect = settings.aspectFor(m) ?: s.params.aspect))
+    }
+
+    fun znovuSUpravou(item: VideoItem, prepsat: Boolean = false): Boolean {
+        val zs = cz.promptlab.h3video.data.ZnovuSUpravou
+        val koncepty = cz.promptlab.h3video.data.Koncepty
+        val m = zs.karta(item) ?: return true
+        val snimek = zs.rozeber(item.zadani)
+        val stav = stavProKartu(m)
+
+        val stare = if (snimek == null) zs.textDoStavu(m, item.prompt, stav) else null
+        if (!prepsat) {
+            val jmena: (File) -> String? = snimek?.let(zs::jmenaPodle) ?: { "x" }
+            val vracene = snimek?.pole ?: stare?.let { koncepty.naPole(m, it, jmena) }
+            if (vracene != null && zs.jine(koncepty.naPole(m, stav, jmena), vracene)) return false
+        }
+        _znovuZprava.value = null
+        setMode(m)
+        selectTab(Tab.CREATE)
+        viewModelScope.launch {
+            konceptyZamek.withLock {
+                if (snimek != null) pouzijSnimekKarty(m, snimek)
+                else if (stare != null) {
+
+                    update { stare.params.copy(mode = it.mode) }
+                    updateH3Image { it.copy(prompt = stare.h3image.prompt, dej = stare.h3image.dej) }
+                    updateEdit { it.copy(prompt = stare.edit.prompt) }
+                    updateAio { it.copy(prompt = stare.aio.prompt) }
+                    updateInpaint { it.copy(prompt = stare.inpaint.prompt) }
+                    updateMusic { it.copy(styl = stare.music.styl) }
+                }
+
+                if (item.seed > 0L) {
+                    update { it.copy(seed = item.seed, randomSeed = false) }
+                    if (jeH3Obrazek(_params.value)) updateH3Image { it.copy(seed = item.seed, nahodnySeed = false) }
+                }
+            }
+        }
+        return true
+    }
+
+    private suspend fun pouzijSnimekKarty(m: Mode, snimek: cz.promptlab.h3video.data.ZnovuSUpravou.Snimek) {
+        val zs = cz.promptlab.h3video.data.ZnovuSUpravou
+        konceptPrebira = true
+        try {
+            val sloty = cz.promptlab.h3video.data.Koncepty.prevezmi(m, snimek.pole, stavKaretProKoncept()).second
+
+            val klient = ComfyClient(settings.serverUrl)
+            val slozka = File(getApplication<Application>().cacheDir, "koncepty").apply { mkdirs() }
+            val pripravene = ArrayList<Pair<cz.promptlab.h3video.data.Koncepty.Slot, File>>()
+            var chybi = 0
+            for ((i, slot) in sloty.sortedBy { if (it.kam == "inpaint.mask") 1 else 0 }.withIndex()) {
+                val jmeno = slot.jmeno.substringAfterLast('/')
+                val cisty = jmeno.filter { it.isLetterOrDigit() || it == '.' || it == '_' || it == '-' }.ifEmpty { "soubor" }
+                val f = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val mistni = zs.mistniSoubor(snimek.mistni[slot.jmeno])
+                        when {
+                            mistni != null -> mistni.copyTo(File(slozka, "znovu_${i}_$cisty"), overwrite = true)
+                            slot.jmeno.startsWith(zs.MISTNI) || !konceptyZapnute() -> null
+                            else -> File(slozka, cisty).also { cil ->
+                                if (!cil.isFile || cil.length() == 0L)
+                                    klient.download(klient.viewUrl(jmeno, slot.jmeno.substringBeforeLast('/', ""), "input"), cil) { _, _ -> }
+                            }
+                        }?.takeIf { it.isFile && it.length() > 0 }
+                    }.getOrNull()
+                }
+                if (f == null) chybi++ else pripravene += slot to f
+            }
+            val (n, kVlozeni) = prevezmiCerstve(m, snimek.pole, sloty, pripravene)
+            vlozPrevzate(m, n, kVlozeni)
+            if (chybi > 0) _znovuZprava.value =
+                t("Zadání je zpátky v kartě. Některé soubory už nejsou k dispozici (%d) — vlož je znovu.").format(chybi)
+        } finally {
+            konceptPrebira = false
+        }
+    }
+
+    private fun vlozNahravkuKonceptu(key: Int, f: File) {
+        viewModelScope.launch {
+            val soubor = withContext(Dispatchers.IO) {
+                runCatching { talkStore.audioTake(key).also { f.copyTo(it, overwrite = true) } }.getOrNull()
+            } ?: return@launch
+            updateScene { s ->
+                s.copy(lines = s.lines.map { l ->
+                    if (l.key != key) l else l.copy(audio = soubor, status = VoiceStatus.READY, error = "")
+                })
+            }
         }
     }
 
@@ -10101,6 +10421,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             "aio.first" -> pickAioImage("first", slot.klic, uri)
             "aio.last" -> pickAioImage("last", slot.klic, uri)
             "aio.ref" -> pickAioImage("ref", slot.klic, uri)
+            "aio.key" -> pickAioImage("key", slot.klic, uri)
+            "aio.refvideo" -> pickAioVideo("refvideo", uri)
+            "aio.source" -> pickAioVideo("source", uri)
             "upscale.source" -> pickUpscaleImage(uri)
             "inpaint.source" -> pickInpaintImage(uri)
             "inpaint.mask" -> {
@@ -10111,18 +10434,86 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             "sbfilm.postava" -> addSbPostava(uri)
             "talk.speaker" -> pickSpeakerImage(slot.klic, uri)
             "talk.prostredi" -> pickTalkProstredi(uri)
+            "talk.line" -> vlozNahravkuKonceptu(slot.klic, f)
             "music.predloha" -> pickMusicPredloha(uri)
-            "uprava.video" -> pickUpravaVideo(uri)
+            "uprava.video" -> pickUpravaVideo(uri, zachovatUsek = true)
+            "uprava.postava" -> pickUpravaPostava(uri)
+            "uprava.ref" -> pickUpravaRefs(listOf(uri))
+            "uprava.reference" -> pickUpravaReference(uri)
             "threestep.ref" -> pickThreeStepRef(_threeStepRefs.value.size, uri)
             else -> return false
         }
         return true
     }
 
+    private val oblibenaPrefs by lazy {
+        getApplication<Application>().getSharedPreferences("oblibena_zadani", android.content.Context.MODE_PRIVATE)
+    }
+    private val oblibenaZamek = kotlinx.coroutines.sync.Mutex()
+    private val _oblibenaStav by lazy {
+        MutableStateFlow(cz.promptlab.h3video.data.OblibenaZadani.stavZJson(oblibenaPrefs.getString("stav", null)))
+    }
+    private val _oblibena by lazy { MutableStateFlow(_oblibenaStav.value.seznam) }
+
+    val oblibena: StateFlow<List<cz.promptlab.h3video.data.OblibenaZadani.Polozka>> by lazy { _oblibena.asStateFlow() }
+
+    private fun zapisOblibena(s: cz.promptlab.h3video.data.OblibenaZadani.Stav) {
+        if (s == _oblibenaStav.value) return
+        _oblibenaStav.value = s
+        _oblibena.value = s.seznam
+        oblibenaPrefs.edit().putString("stav", cz.promptlab.h3video.data.OblibenaZadani.stavNaJson(s).toString()).apply()
+    }
+
+    fun ulozOblibene(nazev: String, text: String) {
+        val id = "a" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
+        zapisOblibena(cz.promptlab.h3video.data.OblibenaZadani.pridej(_oblibenaStav.value, id, nazev, text))
+        synchronizujOblibena()
+    }
+
+    fun smazOblibene(id: String) {
+        zapisOblibena(cz.promptlab.h3video.data.OblibenaZadani.smaz(_oblibenaStav.value, id))
+        synchronizujOblibena()
+    }
+
+    fun vratOblibene(p: cz.promptlab.h3video.data.OblibenaZadani.Polozka, misto: Int) {
+        zapisOblibena(cz.promptlab.h3video.data.OblibenaZadani.vrat(_oblibenaStav.value, p, misto))
+        synchronizujOblibena()
+    }
+
+    fun synchronizujOblibena() {
+        if (!settings.serverConfigured || !settings.serverPocket) return
+        val adresa = settings.serverUrlRaw
+        viewModelScope.launch {
+            oblibenaZamek.withLock {
+                val oz = cz.promptlab.h3video.data.OblibenaZadani
+                val klient = cz.promptlab.h3video.data.OblibenaZadaniKlient(adresa)
+
+                repeat(2) {
+
+                    val mistni = _oblibenaStav.value
+                    val pred = if (oblibenaPrefs.getString("server", null) == adresa) mistni
+                        else mistni.copy(smazane = emptySet(), znama = emptySet())
+                    val server = withContext(Dispatchers.IO) { klient.nacti() } ?: return@withLock
+                    val krok = oz.sluc(pred, server)
+                    val po = if (!krok.zapsat) krok.stav
+                    else oz.poZapisu(withContext(Dispatchers.IO) { klient.zapis(krok.stav.seznam) } ?: return@withLock)
+                    oblibenaPrefs.edit().putString("server", adresa).apply()
+                    if (_oblibenaStav.value != mistni) {
+
+                        zapisOblibena(oz.poSoubehu(mistni, _oblibenaStav.value, po.seznam))
+                        return@repeat
+                    }
+                    zapisOblibena(po)
+                    return@withLock
+                }
+            }
+        }
+    }
+
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     private fun hlidejKoncepty() {
         val zmeny: List<kotlinx.coroutines.flow.Flow<Any?>> = listOf(
-            _params, _edit, _aio, _upscale, _inpaint, _music, _uprava, _sbFilm, _scene, _threeStepRefs,
+            _params, _edit, _aio, _upscale, _inpaint, _music, _uprava, _sbFilm, _scene, _threeStepRefs, _h3image,
         )
         viewModelScope.launch {
             combine(zmeny) { it.toList() }

@@ -90,7 +90,7 @@ fun TalkSceneSection(vm: MainViewModel) {
     val higgs by vm.higgs.collectAsStateWithLifecycle()
     val higgsNote by vm.higgsNote.collectAsStateWithLifecycle()
 
-    var pickAudioFor by androidx.compose.runtime.remember {
+    var pickAudioFor by androidx.compose.runtime.saveable.rememberSaveable {
         androidx.compose.runtime.mutableStateOf<Int?>(null)
     }
     val pickLineAudio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) {
@@ -623,6 +623,7 @@ private fun LineCard(
             placeholder = t("Co má říct…"),
             minHeight = 92.dp,
             onClear = { vm.setLineText(line.key, "") },
+            oblibena = false,
         )
 
         if (line.spokenVoice != cz.promptlab.h3video.data.VLASTNI_ZVUK || !hlasPlati) {

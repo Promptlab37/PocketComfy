@@ -122,7 +122,7 @@ fun PudorysKamery(
                 popisek(
                     mericTextu, t(nazevCs), bod,
                     if (i == smer) Cyan else TextLow,
-                    if (i == smer) 11.sp.value else 10.sp.value,
+                    if (i == smer) 13.sp.value else 12.sp.value,
                 )
             }
 
@@ -212,7 +212,7 @@ fun BokorysKamery(vyska: Int, onZmena: (Int) -> Unit) {
 
             popisek(
                 mericTextu, t(AngleBuilder.VYSKY[vyska].second),
-                Offset(kamera.x, kamera.y - 22.dp.toPx()), Cyan, 11f,
+                Offset(kamera.x, kamera.y - 22.dp.toPx()), Cyan, 12f,
             )
         }
     }

@@ -61,7 +61,7 @@ The pinned commit is the version the app is tested with; a newer package version
 | ComfyUI-PocketDuckMix (in this repository, `server/custom_nodes`) | Film from storyboard (music, Sharpen) | – | no |
 | ComfyUI-PocketPrevis (in this repository, `server/custom_nodes`) | Scene blocking, Edit video (Change voice) | – | no |
 | ComfyUI-H3-AdalnRef2va (in this repository, `server/custom_nodes`) | Film from storyboard (Singularity keeps the voice) | – | no |
-| ComfyUI-PocketPostprodukce (in this repository, `server/custom_nodes`) | Film from storyboard (Action cut, Subtitles, Sound effects) | – | no |
+| ComfyUI-PocketPostprodukce (in this repository, `server/custom_nodes`) | Film from storyboard (Action cut, Subtitles, Sound effects), Edit video – Rychlost pohybu | – | no |
 | ComfyUI-H3-NativeAudioLock (in this repository, `server/custom_nodes`) | Film finishing (Regenerate 2K) | – | no |
 | ComfyUI-H3-TesseractOCR (in this repository, `server/custom_nodes`) | Film from storyboard (reading captions, needs Tesseract) | – | no |
 
@@ -106,7 +106,7 @@ in `pc/manifest/modely.json`; the Models page on the PC verifies them while down
 | `dino_v3_vit_l.safetensors` | `clip_vision` | 1.2 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | see the model page |
 | `elusarcas-qwen2-1-detailer-v1.safetensors` | `loras` | 0.1 GB | *Image*, *Image edit*, Photo restore | [reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora](https://huggingface.co/reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora) | see the model page |
 | `ernie-image-turbo-Q8_0.gguf` | `diffusion_models` | 8.7 GB | *Image* | [unsloth/ERNIE-Image-Turbo-GGUF](https://huggingface.co/unsloth/ERNIE-Image-Turbo-GGUF) | see the model page |
-| `film_net_fp16.safetensors` | `frame_interpolation` | 0.1 GB | Enhance video | [Comfy-Org/frame_interpolation](https://huggingface.co/Comfy-Org/frame_interpolation) | see the model page |
+| `film_net_fp16.safetensors` | `frame_interpolation` | 0.1 GB | Edit video, Enhance video | [Comfy-Org/frame_interpolation](https://huggingface.co/Comfy-Org/frame_interpolation) | see the model page |
 | `flashdecoder.safetensors` | `recavsr` | 0.2 GB | *Enhance video* | [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) | see the model page |
 | `flux-2-klein-9b.safetensors` | `diffusion_models` | 9.4 GB | *Image*, *Image edit*, *Inpaint* | [black-forest-labs/FLUX.2-klein-9b-fp8](https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8) (gated) | FLUX Klein licence (accept it on Hugging Face) |
 | `FLUX.1-Turbo-Alpha.safetensors` | `loras` | 0.7 GB | *Face swap* | [alimama-creative/FLUX.1-Turbo-Alpha](https://huggingface.co/alimama-creative/FLUX.1-Turbo-Alpha) | see the model page |

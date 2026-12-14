@@ -70,6 +70,10 @@ function ovlada(rezim: string): Ovlada {
   return { profil: true, pomer: true, rozliseni: true, kroky: true, lora: true, shift: true, teaCache: true, shiftZvuku: true, detaily: true, vernost: rezim === "REFERENCE" };
 }
 
+function mimoProfily(rezim: string): string[] {
+  return [...(rezim === "REFERENCE" || rezim === "CHARSHEET" ? ["FAST"] : []), ...(rezim === "REFERENCE" ? [] : ["SINGULARITY"])];
+}
+
 const slot = (s: Soubor | null, key: number, position = 1) => ({ key, image: s?.jmeno ?? null, thumb: null, position });
 
 export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
@@ -84,7 +88,9 @@ export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormular
   const frames = snimku(sekundy);
   const pomer = param(popis.data, f, "aspect", "LANDSCAPE_16_9");
   const titul = t(karta("ALLINONE").title);
-  const klice = f.klice.length ? f.klice : [{ soubor: null, pozice: 1 }];
+  const profil = param(popis.data, f, "profile", "TURBO");
+  const profilyMimo = mimoProfily(rezim);
+  const klice =f.klice.length ? f.klice : [{ soubor: null, pozice: 1 }];
   const nam = useNamlouvani();
   const hlasyRef = f.hlasyRef ?? {};
   const repliky = (f.repliky ?? []).filter((x) => x.ref < f.refs.length);
@@ -109,14 +115,18 @@ export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormular
       ? prodlouzit
         ? t("Napiš, co se má dít v prodloužení.")
         : t("Napiš, co se má ve videu dít.")
-      : rezim === "IMAGE" && !f.prvni
+      : rezim === "IMAGE" && !f.prvni && !(s("useLastFrame", false) && f.posledni)
         ? t("Vyber snímek, ze kterého se má vyjít.")
         : rezim === "IMAGE" && s("useLastFrame", false) && !f.posledni
           ? t("Vyber poslední snímek, nebo ho vypni.")
           : rezim === "REFERENCE" && !f.refs.length && !f.refVideo
             ? t("Přidej aspoň jednu referenci – obrázek nebo video.")
-            : rezim === "REFERENCE" && dialog && f.refs.length && problemDialogu
+            : rezim === "REFERENCE" && dialog && !f.refs.length
+              ? t("Dialog potřebuje aspoň jednu referenci s obrázkem.")
+              : rezim === "REFERENCE" && dialog && problemDialogu
               ? problemDialogu
+              : profilyMimo.includes(profil)
+              ? t("Zvolená rychlost v tomto režimu nejde. Vyber jinou v nastavení.")
               : rezim === "KEYFRAMES" && !klice.some((k) => k.soubor)
                 ? t("Přidej aspoň jeden klíčový snímek.")
                 : rezim === "KEYFRAMES" && klice.some((k) => k.soubor && k.pozice > frames)
@@ -263,7 +273,11 @@ export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormular
       <>
         {popis.isError ? <Chyba text={(popis.error as Error).message} /> : null}
         <Sekce nazev={t("Co udělat")}>
-          <VolbaVyctu hodnoty={VKARTE} zvolena={rezim} popisky={REZIMY} onChange={(h) => upravScenu({ mode: h })} />
+          <VolbaVyctu hodnoty={VKARTE} zvolena={rezim} popisky={REZIMY} onChange={(h) => {
+              upravScenu({ mode: h });
+              if (mimoProfily(h).includes(profil)) upravParams({ profile: "TURBO" });
+            }}
+          />
         </Sekce>
 
         {rezim === "IMAGE" ? (
@@ -378,7 +392,7 @@ export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormular
                         pracuje={nam.klic === String(x.key)}
                         poznamka={nam.poznamka}
                         zablokovano={nam.bezi}
-                        duvod={hlasyRef[x.ref]?.id ? null : t("Vyber referenci hlas.")}
+                        duvod={hlasyRef[x.ref]?.id ? null : t("Vyber hlas pro tuto referenci.")}
                       />
                     </div>
                   ))}
@@ -481,7 +495,7 @@ export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormular
             {t("Model")}: {t("MiniMax H3 fl2va — pro video z obrázku vždy")}
           </div>
         ) : null}
-        <NastaveniVidea popis={popis.data} f={f} upravParams={upravParams} uprav={uprav} ovlada={ovlada(rezim)} />
+        <NastaveniVidea popis={popis.data} f={f} upravParams={upravParams} uprav={uprav} ovlada={ovlada(rezim)} profilyMimo={profilyMimo} />
         <Pilulka aktivni={false} onClick={() => uprav({ ...VYCHOZI })}>
           {t("Vymazat formulář")}
         </Pilulka>

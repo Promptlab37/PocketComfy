@@ -62,6 +62,7 @@ export interface ExtraData {
 export interface PopisUlohy {
   zdroj?: "web" | "appka" | string;
   karta?: string;
+  mod?: string;
   zadani?: string;
   od?: number;
   klient?: string;

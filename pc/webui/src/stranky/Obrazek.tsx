@@ -17,6 +17,7 @@ import { DveLory, type VolbaLory } from "../ui/vyber";
 import { loryProMotor, type MotorObrazku } from "../ui/lory";
 import { rozmeryH3, sceneH3, VolbyH3Image, VYCHOZI_H3, type VolbyH3 } from "../ui/h3image";
 import { t, tk, tn } from "../i18n";
+import { useViditelneVolby } from "../karty/skryte";
 
 interface Formular {
   zadani: string;
@@ -78,6 +79,7 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
   const popis = usePopisKaret();
   const seznamLor = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false });
   const [f, uprav] = useFormular<Formular>(KLIC_OBRAZEK, VYCHOZI);
+  const jenViditelne = useViditelneVolby("IMAGE");
 
   const modely = useMemo(() => nabidka.data?.modely ?? [], [nabidka.data]);
   const model = modely.find((m) => m.id === f.model) ?? modely.find((m) => m.id === nabidka.data?.vychozi) ?? modely[0];
@@ -91,7 +93,7 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
   const fotky = useFotky(1, (zmena) => {
     const nove = zmena([]);
     if (!nove.length) return;
-    zapis(KLIC_UPRAVA, { fotky: nove, motor: motor === "ERNIE" ? "QWEN21" : motor, ...(f.zadani.trim() ? { zadani: f.zadani } : {}) });
+    zapis(KLIC_UPRAVA, { fotky: nove, motor: motor === "ERNIE" ? "QWEN21" : motor, zadani: f.zadani.trim() ? f.zadani : "" });
     void navigace("/uprava");
   });
   const poleVylepseni = POLE_VYLEPSENI(model?.id ?? "");
@@ -213,7 +215,7 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
       <>
         <Sekce nazev={t("Model")}>
           {nabidka.isPending ? <div className="pulz text-sm text-low">{t("Načítá se nabídka modelů…")}</div> : null}
-          {!nabidka.isPending ? <VyberModelu modely={modely.map((m) => ({ ...m, popis: m.podtitul ? t(m.podtitul) : m.podtitul }))} zvoleny={model?.id} onChange={(id) => uprav({ model: id, kroky: null, cfg: null })} /> : null}
+          {!nabidka.isPending ? <VyberModelu modely={jenViditelne(modely, model?.id.toUpperCase(), (m) => m.id.toUpperCase()).map((m) => ({ ...m, popis: m.podtitul ? t(m.podtitul) : m.podtitul }))} zvoleny={model?.id} onChange={(id) => uprav({ model: id, kroky: null, cfg: null })} /> : null}
         </Sekce>
 
         {h3 ? (

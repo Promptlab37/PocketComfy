@@ -49,7 +49,7 @@ Starší cesty `/karty/obrazek|video|zvetsit|uprava|storyboard/…` (jen stavba 
 - `zadani` = `ZadaniBehu` (`core/…/beh/ZadaniBehu.kt`): `params` (= `GenParams`), přepínače `t2i`, `sbSpoustece`,
   `talkRefMods` a **nejvýš jedna scéna** z těch, které karta smí (seznam `sceny` v `/karty`).
 - `vstupy` = `NahraneSoubory`: `obrazky` (pořadí jako ve scéně), `video`, `hudbaPredloha`, `danceHudba`,
-  `animateVideo`, `interpVideo`, `hlasVideo`, `hlasUkazka`, `scailVideo`, `cnVideo`, `berniniVideo`, `talkZvuky`
+  `animateVideo`, `interpVideo`, `hlasVideo`, `hlasUkazka`, `scailVideo`, `cnVideo`, `berniniVideo`, `rychlostVideo`, `talkZvuky`
   (pořadí = `<Audio N>`), `sbNahravky` (objekt: cesta souboru ve scéně → jméno na serveru).
 
 **Převod JSON ↔ scény** dělá obecný kodek `core/…/beh/JsonKodek.kt` (Java reflexe, bez pluginu překladače):
@@ -156,8 +156,8 @@ Výchozí hodnoty všech polí vrací `/karty` (`sceny.<pole>.vychozi`); níž j
 | MUSIC | `{"musicScene":{…}}` | `hudbaPredloha` (předělávka) |
 | POHYB / DANCE / ANIMATE | `{"danceScene":{…}}` nebo `{"animateScene":{…}}` | `obrazky`, `danceHudba` / `animateVideo` |
 | LONGMM | `{"longMmScene":{…}}` | `obrazky`, `video` (další záběr) |
-| UPRAVA_VIDEA | jedna z `scailScene`, `cnScene`, `berniniScene`, `hlasScene` (vše `UpravaScene`) | `scailVideo` / `cnVideo` / `berniniVideo` / `hlasVideo`+`hlasUkazka`, `obrazky`; Přemalovat a výměna postavy přes H3 (→ All in One) `video` |
-| VYLEPSENI_VIDEA | `{"interpScene":{"rezim":"…"}}` | `interpVideo`; Zvětšit (→ All in One) `video` |
+| UPRAVA_VIDEA | jedna z `scailScene`, `cnScene`, `berniniScene`, `hlasScene`, `rychlostScene` (vše `UpravaScene`) | `scailVideo` / `cnVideo` / `berniniVideo` / `hlasVideo`+`hlasUkazka` / `rychlostVideo`, `obrazky`; Přemalovat a výměna postavy přes H3 (→ All in One) `video` |
+| VYLEPSENI_VIDEA | `{"interpScene":{"rezim":"…"}}`; Zplynulit (`ZPLYNULIT`) bez počtu snímků videa (`snimku` ve scéně) projde jen s `nasobek: 2` — vyšší násobek chce `snimku`, `sirka` a `vyska` (předkrok `video-info`), jinak 400 | `interpVideo`; Zvětšit (→ All in One) `video` |
 | PREVIS | `{"previsScene":{…}}` | `obrazky` (hloubka + fotky postav) |
 | SBFILM | `{"sbFilmScene":{…}}` (hotové zadání úseků) nebo `{"sbHudba":{…}}` | `obrazky` (list + fotky); nahrávky replik ze scény |
 | SCENAR | `{"obrazkovyScenar":{…}}` (A5) nebo `{"talkFilm":{…,"scenar":{…}}}` | `obrazky`, `sbNahravky` |
@@ -414,7 +414,7 @@ Obrázkové a ostatní karty (agent E1; vzory `pc/webui/testy/karty/*.json` s po
     tlačítka jsou na webu připravená a vypnutá (`VYLEPSENI_DEJE` ve stranky/Storyboard.tsx).
 15. **Skryté volby z Nastavení appky** (výchozí motor úprav, doplňkový přepisovač, velikost plátna…): web posílá
     jen pole formuláře, zbytek jsou výchozí hodnoty `GenParams`, ne uložené nastavení uživatele.
-16. **Seed u H3 Image**: záznam běhu vrací `seed` z `params`; scéna `h3ImageScene` má vlastní seed. Pro „Převzít“
+16. **Seed u H3 Image**: záznam běhu vrací `seed` z `params`; scéna `h3ImageScene` má vlastní seed. Pro „Znovu s úpravou“
     s náhodným seedem by web potřeboval skutečně použitý seed scény.
 
 Vícekrokové karty a vylepšení (agent E3, 4. 12.; tlačítko „Vylepšit zadání“ u Rychlého videa, All in One a Long MiniMax

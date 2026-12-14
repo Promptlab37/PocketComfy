@@ -475,9 +475,11 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 
             val claudePise by vm.claudePise.collectAsStateWithLifecycle()
             val claudeOveruje by vm.claudeOveruje.collectAsStateWithLifecycle()
+            val pisarMistni by vm.pisarMistni.collectAsStateWithLifecycle()
+            LaunchedEffect(server) { vm.overPisare() }
             SectionCard(
                 title = t("Storyboard a prompty píše Claude"),
-                stav = if (claudeOveruje) t("Ověřuji Claude Code na počítači…") else t(cz.promptlab.h3video.data.ClaudePisar.POPIS),
+                stav = if (claudeOveruje) t("Ověřuji Claude Code na počítači…") else t(if (pisarMistni) cz.promptlab.h3video.data.ClaudePisar.POPIS_MISTNI else cz.promptlab.h3video.data.ClaudePisar.POPIS),
                 trailing = {
                     Switch(
                         checked = claudePise,
@@ -1069,7 +1071,7 @@ fun PodpisPromptLab() {
         Text(
             t("vytvořil PromptLab"),
             fontFamily = cz.promptlab.h3video.ui.theme.JetBrainsMono,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             letterSpacing = 2.sp,
             color = cz.promptlab.h3video.ui.theme.Vzhled.motiv.popisekBarva,
         )

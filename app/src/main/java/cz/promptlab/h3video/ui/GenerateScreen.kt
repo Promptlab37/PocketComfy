@@ -715,7 +715,17 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
                 chybi,
                 style = MaterialTheme.typography.bodySmall,
                 color = TextMid,
-                maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+            )
+        }
+
+        val odhadCasu by vm.odhadCasu.collectAsStateWithLifecycle()
+        if (chybi == null && !sbPripravit) odhadCasu?.let { odhad ->
+            Text(
+                odhad,
+                style = MaterialTheme.typography.bodySmall,
+                color = TextLow,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
             )
@@ -724,8 +734,10 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
         val dveAkce = sbPripravit && !blocked && (sbKrok == cz.promptlab.h3video.data.SbKrok.NAPSAT ||
             sbKrok == cz.promptlab.h3video.data.SbKrok.POKRACOVAT)
         val pisatelClaude by vm.claudePise.collectAsStateWithLifecycle()
+        val pisarMistni by vm.pisarMistni.collectAsStateWithLifecycle()
+        LaunchedEffect(dveAkce) { if (dveAkce) vm.overPisare() }
         if (dveAkce) Text(
-            if (pisatelClaude) t("Prompty píše: Claude, nejdřív zkontroluje celý film") else t("Prompty píše: místní model"),
+            if (pisatelClaude && !pisarMistni) t("Prompty píše: Claude, nejdřív zkontroluje celý film") else t("Prompty píše: místní model"),
             style = MaterialTheme.typography.labelMedium, color = cz.promptlab.h3video.ui.theme.TextMid,
             modifier = Modifier.padding(bottom = 6.dp),
         )
@@ -768,9 +780,11 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
                 mode == Mode.EDIT -> t("Upravit obrázek")
                 mode == Mode.UPSCALE -> t("Zvětšit fotku")
                 mode == Mode.UPRAVA_VIDEA ->
-                    if (vm.uprava.collectAsStateWithLifecycle().value.rezim ==
-                        cz.promptlab.h3video.data.UpravaRezim.HLAS
-                    ) t("Změnit hlas") else t("Upravit video")
+                    when (vm.uprava.collectAsStateWithLifecycle().value.rezim) {
+                        cz.promptlab.h3video.data.UpravaRezim.HLAS -> t("Změnit hlas")
+                        cz.promptlab.h3video.data.UpravaRezim.RYCHLOST -> t("Změnit rychlost")
+                        else -> t("Upravit video")
+                    }
                 mode == Mode.PREVIS -> t("Natočit scénu")
                 mode == Mode.VYLEPSENI_VIDEA -> when (vm.vylepseni.collectAsStateWithLifecycle().value.rezim) {
                     cz.promptlab.h3video.data.VylepseniRezim.ZPLYNULIT -> t("Zplynulit video")
@@ -1576,8 +1590,11 @@ fun DarkTextField(
     focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 
     diktat: Boolean = !singleLine && !secret,
+
+    oblibena: Boolean = diktat && minHeight >= 88.dp,
 ) {
     val focus = LocalFocusManager.current
+    val sOblibenymi = oblibena && LocalOblibenaZadani.current != null
     Column {
 
     var maFokus by remember { mutableStateOf(false) }
@@ -1632,8 +1649,10 @@ fun DarkTextField(
             placeholder = {
                 Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = TextLow)
             },
-            trailingIcon = if (diktat || (onClear != null && value.isNotEmpty())) {
+            trailingIcon = if (diktat || sOblibenymi || (onClear != null && value.isNotEmpty())) {
                 {
+
+                    Column(horizontalAlignment = Alignment.End) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (diktat) {
                             DiktatTlacitko(hodnota = value, naZmenu = onValueChange)
@@ -1648,6 +1667,15 @@ fun DarkTextField(
                                 )
                             }
                         }
+                    }
+                    if (sOblibenymi) OblibenaTlacitko(hodnota = value) { vkladany ->
+
+                        val (text, kurzor) = cz.promptlab.h3video.data.OblibenaZadani.vloz(
+                            pole.text, pole.selection.min, pole.selection.max, vkladany,
+                        )
+                        pole = androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(kurzor))
+                        onValueChange(text)
+                    }
                     }
                 }
             } else null,

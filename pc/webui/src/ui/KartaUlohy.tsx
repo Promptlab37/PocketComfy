@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { Box, Check, Clapperboard, Copy, Download, ImageIcon, Loader2, Maximize2, Music, RotateCcw, Settings2, UserPlus, Wand2, X, XCircle } from "lucide-react";
 import { adresaObrazku, JE_VIDEO } from "../api/comfy";
 import { doVideaJakoPostava } from "../api/odeslat";
-import { doKarty, odesliZnovu, prevezmiKartu } from "../api/odeslatKarty";
+import { doKarty, odesliZnovu, znovuSUpravou } from "../api/odeslatKarty";
 import { CESTA_DRUHU, cestaUlohy, JE_MODEL_3D, JE_ZVUK, odeberUlohu, zrusMojiUlohu, type DruhUlohy, type Uloha, type ZivyStav } from "../stav/ulohy";
 import { Lightbox } from "./Lightbox";
 import { Prohlizec3d } from "./NahledModelu3d";
@@ -11,7 +11,7 @@ import { LicenceModelu } from "./LicenceModelu";
 import { gb } from "../api/modely";
 import { ChybaUlohy } from "./ChybaUlohy";
 import { TEXT_NEZKOPIROVANO, TEXT_ZKOPIROVANO, useKopirovani } from "./kopirovani";
-import { t, tk } from "../i18n";
+import { t, tk, tn } from "../i18n";
 import { NahledVystupu } from "./NahledVystupu";
 
 const NAZEV_DRUHU: Record<DruhUlohy, string> = {
@@ -46,7 +46,7 @@ export function popisStavu(u: Uloha, s: ZivyStav, ted: number): string {
       if (s.stahovaniModelu)
         return t("Stahuji modely pro kartu… {stazeno} / {celkem}", { stazeno: gb(s.stahovaniModelu.stazeno), celkem: gb(s.stahovaniModelu.celkem) });
       if (s.licence.length) return t("Čekám na souhlas s licencí modelu");
-      return s.poradi && s.poradi > 1 ? t("Ve frontě · {poradi}. na řadě", { poradi: s.poradi }) : (s.poznamka ?? t("Připravuje se"));
+      return s.poradi ? t("Ve frontě · {poradi}. na řadě", { poradi: s.poradi }) : (s.poznamka ?? t("Připravuje se"));
     case "bezi":
       return [
         t("Generuje {procenta} %", { procenta: s.procenta }),
@@ -86,6 +86,7 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
   const [velky, setVelky] = useState<number | null>(null);
   const [prace, setPrace] = useState<string | null>(null);
   const [chybaAkce, setChybaAkce] = useState<string | null>(null);
+  const [bezSouboru, setBezSouboru] = useState(0);
   const { vysledek: zkopirovano, zkopiruj } = useKopirovani();
   const vystup = s.vystupy[0];
 
@@ -102,6 +103,14 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
   };
 
   const znovu = () => akce("znovu", () => odesliZnovu(u));
+  const znovuUpravit = () =>
+    void akce("upravit", async () => {
+      setBezSouboru(0);
+      const v = await znovuSUpravou(u, () => window.confirm(t("Přepsat rozpracované zadání?")));
+      if (!v.prevzato) return;
+      setBezSouboru(v.chybi);
+      navigace(cestaUlohy(u));
+    });
   const obrazek = u.druh !== "video" && vystup && !JE_VIDEO.test(vystup.filename) && !JE_ZVUK.test(vystup.filename) && !JE_MODEL_3D.test(vystup.filename) ? vystup : null;
   const doDalsi = (kam: "uprava" | "zvetsit") =>
     void akce(kam, async () => {
@@ -222,6 +231,16 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
         {u.poznamky.length ? <div className="text-xs text-varovani">{u.poznamky.join(" ")}</div> : null}
         <ChybaUlohy text={s.chyba} mala />
         <ChybaUlohy text={chybaAkce} mala />
+        {bezSouboru ? (
+          <div role="status" className="text-xs text-varovani">
+            {tn(
+              bezSouboru,
+              "{n} soubor už na počítači není, zadání se vrátilo bez něj.",
+              "{n} soubory už na počítači nejsou, zadání se vrátilo bez nich.",
+              "{n} souborů už na počítači není, zadání se vrátilo bez nich.",
+            )}
+          </div>
+        ) : null}
         {zkopirovano && !zkopirovano.ok ? (
           <div role="alert" className="text-xs text-chyba">
             {t(TEXT_NEZKOPIROVANO)}
@@ -249,14 +268,8 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
               <Akce onClick={znovu} title={t("Stejné nastavení, nový seed")} disabled={!!prace}>
                 <RotateCcw size={14} /> {t("Znovu")}
               </Akce>
-              <Akce
-                onClick={() => {
-                  prevezmiKartu(u);
-                  navigace(cestaUlohy(u));
-                }}
-                title={t("Vrátit zadání a nastavení do formuláře (i seed — stejný výsledek)")}
-              >
-                <Settings2 size={14} /> {t("Převzít")}
+              <Akce onClick={znovuUpravit} title={t("Vrátit zadání a nastavení do formuláře (i seed — stejný výsledek)")} disabled={!!prace}>
+                <Settings2 size={14} /> {t("Znovu s úpravou")}
               </Akce>
               {s.vylepseneZadani ? (
                 <Akce onClick={() => void zkopiruj(s.vylepseneZadani!)} title={t("Zkopírovat vylepšené zadání")}>

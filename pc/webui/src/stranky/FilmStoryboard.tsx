@@ -36,6 +36,7 @@ interface Formular extends ZakladFormulare {
   postavy: Soubor[];
   cteni: { claudem: boolean; rozdily: string[]; modelem: Record<string, unknown> | null } | null;
   stitky: Record<string, string[]>;
+  otiskPodkladu?: string;
 }
 
 const VYCHOZI: Formular = {
@@ -112,18 +113,28 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
         ? t("Vlož scénář.")
         : null;
 
+  const otiskPodkladu = JSON.stringify([
+    f.zdroj,
+    zDeje ? null : (f.list?.jmeno ?? null),
+    zDeje ? f.dej.trim() : "",
+    f.zdroj === "SCENAR" ? f.scenar.trim() : "",
+    f.postavy.map((p) => p.jmeno),
+  ]);
+  const podkladyZmeneny = panely.length > 0 && f.otiskPodkladu !== undefined && f.otiskPodkladu !== otiskPodkladu;
+
   const precti = async () => {
     if (duvodCteni) return;
+    const otisk = otiskPodkladu;
     if (zDeje) {
       const v = await pk.spust<{ sbFilmScene: Record<string, unknown> }>("navrh-zaberu", { sbFilmScene: podklady() });
-      if (v) uprav({ scena: v.sbFilmScene, cteni: null });
+      if (v) uprav({ scena: v.sbFilmScene, cteni: null, otiskPodkladu: otisk });
       return;
     }
     const v = await pk.spust<{ sbFilmScene: Record<string, unknown>; ctenoClaudem?: boolean; neshoda?: boolean; rozdily?: string[]; sbFilmSceneModelem?: Record<string, unknown> | null }>(
       "cteni",
       { sbFilmScene: podklady() },
     );
-    if (v) uprav({ scena: v.sbFilmScene, cteni: v.neshoda ? { claudem: !!v.ctenoClaudem, rozdily: v.rozdily ?? [], modelem: v.sbFilmSceneModelem ?? null } : null });
+    if (v) uprav({ scena: v.sbFilmScene, cteni: v.neshoda ? { claudem: !!v.ctenoClaudem, rozdily: v.rozdily ?? [], modelem: v.sbFilmSceneModelem ?? null } : null, otiskPodkladu: otisk });
   };
 
   const upravPanely = (nove: Panel[]) => upravScenu({ panely: nove, zadaniUseku: [] });
@@ -134,8 +145,14 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
     if (v) uprav({ scena: v.sbFilmScene, stitky: v.stitky ?? {} });
   };
   const napisPrompty = async () => {
-    const v = await pk.spust<{ sbFilmScene: Record<string, unknown> }>("napsat-prompty", { sbFilmScene: f.scena, krokOd: 1 });
-    if (v) uprav({ scena: v.sbFilmScene });
+    const scena = f.scena;
+    const v = await pk.spust<{ sbFilmScene: Record<string, unknown> }>("napsat-prompty", { sbFilmScene: scena, krokOd: 1 });
+    if (!v) return;
+    uprav((st) => {
+      if (JSON.stringify(st.scena) === JSON.stringify(scena)) return { scena: v.sbFilmScene };
+      if (JSON.stringify(st.scena.panely) !== JSON.stringify(scena.panely)) return {};
+      return { scena: { ...st.scena, zadaniUseku: v.sbFilmScene.zadaniUseku, otiskZadani: v.sbFilmScene.otiskZadani } };
+    });
   };
 
   const namluv = async (r: ReplikaFilmu) => {
@@ -158,6 +175,10 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
   const replikyBezHlasu = dialogyHiggs && mluvci.some((m) => !hlasKdo(m));
   const duvod = !panely.length
     ? t("Nejdřív přečti storyboard nebo navrhni záběry (krok 2).")
+    : podkladyZmeneny
+      ? t("Podklady se změnily. Přečti je znovu (krok 2), ať film sedí k novým.")
+      : pk.bezi || nam.bezi
+        ? t("Počkej, až doběhne rozpracovaný krok.")
     : !zadaniUseku.length
       ? t("Nech napsat zadání úseků (krok 4).")
       : replikyBezHlasu

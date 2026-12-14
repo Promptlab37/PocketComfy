@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent as UdalostMysi, type PointerEvent as UdalostUkazatele, type ReactNode } from "react";
+import { useRef, type KeyboardEvent as UdalostKlaves, type MouseEvent as UdalostMysi, type PointerEvent as UdalostUkazatele, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
 import { odesliBeh } from "../api/beh";
@@ -95,8 +95,23 @@ function Pudorys({ smer, odstup, onZmena }: { smer: number; odstup: number; onZm
   };
   const tah = useTah(() => kamera, zBodu);
   const r = 18;
+  const klavesa = (e: UdalostKlaves<SVGSVGElement>) => {
+    const zmena: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    const z = zmena[e.key];
+    if (!z) return;
+    e.preventDefault();
+    onZmena((smer + z[0] + 8) % 8, Math.min(ODSTUP_POMER.length - 1, Math.max(0, odstup + z[1])));
+  };
   return (
-    <svg viewBox={`0 0 ${VELIKOST} ${VELIKOST}`} className="mx-auto block w-full max-w-[300px] touch-pan-y select-none" role="img" aria-label={t("Kde má být kamera")} {...tah}>
+    <svg
+      viewBox={`0 0 ${VELIKOST} ${VELIKOST}`}
+      className="mx-auto block w-full max-w-[300px] touch-pan-y select-none"
+      role="group"
+      tabIndex={0}
+      aria-label={`${t("Kde má být kamera")}: ${t(AZIMUTY[smer])}, ${t(ODSTUPY[odstup])}. ${t("Šipkami změníš směr a vzdálenost.")}`}
+      onKeyDown={klavesa}
+      {...tah}
+    >
       {ODSTUP_POMER.map((p, i) => (
         <circle key={p} cx={c} cy={c} r={polomer * p} fill="none" className={i === odstup ? "stroke-primarni" : "stroke-obrys"} strokeOpacity={i === odstup ? 0.55 : 1} strokeWidth={i === odstup ? 2.5 : 1} />
       ))}
@@ -137,8 +152,22 @@ function Bokorys({ vyska, onZmena }: { vyska: number; onZmena: (vyska: number) =
     () => kamera,
     (x, y) => onZmena(nejblizsi(VYSKA_STUPNE, (Math.atan2(-(y - zaklad.y), Math.abs(x - zaklad.x)) * 180) / Math.PI)),
   );
+  const klavesa = (e: UdalostKlaves<SVGSVGElement>) => {
+    const krok = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+    if (!krok) return;
+    e.preventDefault();
+    onZmena(Math.min(VYSKA_STUPNE.length - 1, Math.max(0, vyska + krok)));
+  };
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="block w-full max-w-[420px] touch-pan-y select-none" role="img" aria-label={t("Jak vysoko")} {...tah}>
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="block w-full max-w-[420px] touch-pan-y select-none"
+      role="group"
+      tabIndex={0}
+      aria-label={`${t("Jak vysoko")}: ${t(VYSKY[vyska])}. ${t("Šipkami nahoru a dolů změníš výšku.")}`}
+      onKeyDown={klavesa}
+      {...tah}
+    >
       <line x1={20} y1={zaklad.y} x2={w - 20} y2={zaklad.y} className="stroke-obrys" strokeWidth={1} />
       <circle cx={zaklad.x} cy={zaklad.y - 26} r={6} className="fill-mid" />
       <line x1={zaklad.x} y1={zaklad.y - 20} x2={zaklad.x} y2={zaklad.y} className="stroke-mid" strokeWidth={3} />
@@ -158,6 +187,21 @@ function Bokorys({ vyska, onZmena }: { vyska: number; onZmena: (vyska: number) =
         {t(VYSKY[vyska])}
       </text>
     </svg>
+  );
+}
+
+function VolbaPolohy({ popisek, nazvy, hodnota, onChange }: { popisek: string; nazvy: string[]; hodnota: number; onChange: (v: number) => void }) {
+  return (
+    <label className="grid gap-1 text-sm">
+      <span className="text-mid">{popisek}</span>
+      <select value={hodnota} onChange={(e) => onChange(Number(e.target.value))} className="h-11 w-full rounded-polozka border border-obrys-silny bg-pozadi/60 px-3 text-sm text-hi outline-none transition-colors hover:border-low focus:border-primarni">
+        {nazvy.map((n, i) => (
+          <option key={n} value={i}>
+            {t(n)}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -207,10 +251,16 @@ export function FormularUhelKamery({ ramec, podPolem }: { ramec: (c: CastiFormul
         <Sekce nazev={t("Kde má být kamera")}>
           <p className="text-xs text-low">{t("Táhni kamerou kolem objektu — blíž je detail, dál celek")}</p>
           <Pudorys smer={f.azimut} odstup={f.odstup} onZmena={(azimut, odstup) => uprav({ azimut, odstup })} />
+          {                                                                    }
+          <div className="grid gap-2 sm:grid-cols-2">
+            <VolbaPolohy popisek={t("Směr")} nazvy={AZIMUTY} hodnota={f.azimut} onChange={(azimut) => uprav({ azimut })} />
+            <VolbaPolohy popisek={t("Vzdálenost")} nazvy={ODSTUPY} hodnota={f.odstup} onChange={(odstup) => uprav({ odstup })} />
+          </div>
         </Sekce>
         <Sekce nazev={t("Jak vysoko")}>
           <p className="text-xs text-low">{t("Táhni kamerou od podhledu po nadhled")}</p>
           <Bokorys vyska={f.vyska} onZmena={(vyska) => uprav({ vyska })} />
+          <VolbaPolohy popisek={t("Výška")} nazvy={VYSKY} hodnota={f.vyska} onChange={(vyska) => uprav({ vyska })} />
           <p className="text-sm text-mid">{popis}</p>
         </Sekce>
       </>

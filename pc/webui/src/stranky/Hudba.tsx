@@ -10,6 +10,7 @@ import { ChybaUlohy } from "../ui/ChybaUlohy";
 import { TlacitkoPrekladu } from "../ui/VylepsitZadani";
 import { useDuvodComfy } from "../ui/dostupnost";
 import { t, tk } from "../i18n";
+import { useViditelneVolby } from "../karty/skryte";
 
 export const KLIC_HUDBA = "pocketcomfy.hudba";
 
@@ -74,6 +75,7 @@ function Pole({ hodnota, onChange, placeholder, radku }: { hodnota: string; onCh
 
 export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const [f, uprav] = useFormular<Formular>(KLIC_HUDBA, VYCHOZI);
+  const jenViditelne = useViditelneVolby("MUSIC");
   const motor = MOTORY.find((m) => m.id === f.motor) ?? MOTORY[0];
   const ace = motor.id === "ACE_FLASH";
   const rezim = (motor.predelat && REZIMY.find((r) => r.id === f.rezim)) || REZIMY[0];
@@ -158,7 +160,7 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
     nastaveni: (
       <>
         <Sekce nazev={t("Model")}>
-          <VyberModelu modely={MOTORY.map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))} zvoleny={motor.id} onChange={(m) => uprav({ motor: m })} />
+          <VyberModelu modely={jenViditelne(MOTORY, motor.id, (m) => m.id).map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))} zvoleny={motor.id} onChange={(m) => uprav({ motor: m })} />
           {ace ? (
             <a href="https://acemusic.ai" target="_blank" rel="noreferrer" className="text-sm font-semibold text-akcent underline underline-offset-2">
               ACE Music
@@ -186,6 +188,8 @@ export function FormularHudba({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
             krok={1}
             onChange={(s) => uprav(ace ? { aceSeconds: s } : { maxSeconds: s })}
             format={() => ""}
+            nazevProCtecku={ace ? t("Délka písně") : t("Délka (nejvýše)")}
+            hodnotaProCtecku={`${delka} s`}
           />
           {ace ? (
             <p className="text-xs text-low">

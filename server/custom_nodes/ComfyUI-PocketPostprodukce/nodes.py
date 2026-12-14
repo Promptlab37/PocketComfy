@@ -172,8 +172,48 @@ class PocketRuchy:
         return _vysledek(z['vystup'], z)
 
 
-NODE_CLASS_MAPPINGS = {'PocketAkcniStrih_v1': PocketAkcniStrih, 'PocketRuchy_v1': PocketRuchy}
-NODE_DISPLAY_NAME_MAPPINGS = {'PocketAkcniStrih_v1': 'Pocket Akční střih v1 (CPU)', 'PocketRuchy_v1': 'Pocket Ruchy v1 (Stable Audio Open)'}
+class PocketRychlost:
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            'required': {
+                'snimky': ('IMAGE',),
+                'video': ('STRING', {'default': '', 'multiline': False}),
+                'nasobek': ('INT', {'default': 2, 'min': 1, 'max': 8}),
+                'rychlost': ('FLOAT', {'default': 1.5, 'min': 0.5, 'max': 3.0, 'step': 0.05}),
+            },
+            'optional': {
+                'od': ('FLOAT', {'default': 0.0, 'min': 0.0, 'max': 36000.0, 'step': 0.05}),
+                'do': ('FLOAT', {'default': 0.0, 'min': 0.0, 'max': 36000.0, 'step': 0.05}),
+                'nabeh': ('FLOAT', {'default': 0.5, 'min': 0.0, 'max': 5.0, 'step': 0.05}),
+                'filename_prefix': ('STRING', {'default': 'PocketRychlost'}),
+            },
+        }
+
+    RETURN_TYPES = ('STRING', 'STRING')
+    RETURN_NAMES = ('video', 'zprava')
+    FUNCTION = 'rychlost'
+    OUTPUT_NODE = True
+    CATEGORY = 'video/PocketPostprodukce'
+
+    def rychlost(self, snimky, video, nasobek, rychlost, od=0.0, do=0.0, nabeh=0.5, filename_prefix='PocketRychlost'):
+        from . import rychlost_v1
+        log = log_tisk('PocketRychlost_v1')
+        slozka = _vystupni_slozka() or os.getcwd()
+        prefix = os.path.basename((filename_prefix or 'PocketRychlost').strip()) or 'PocketRychlost'
+        k = 1
+        while os.path.exists(os.path.join(slozka, f'{prefix}_{k:05d}_.mp4')):
+            k += 1
+        cil = os.path.join(slozka, f'{prefix}_{k:05d}_.mp4')
+        z = rychlost_v1.zmen_rychlost(snimky, _cesta_videa(video), cil, nasobek, od, do, rychlost, nabeh, log=log)
+        return _vysledek(cil, z)
+
+
+NODE_CLASS_MAPPINGS = {'PocketAkcniStrih_v1': PocketAkcniStrih, 'PocketRuchy_v1': PocketRuchy,
+                       'PocketRychlost_v1': PocketRychlost}
+NODE_DISPLAY_NAME_MAPPINGS = {'PocketAkcniStrih_v1': 'Pocket Akční střih v1 (CPU)', 'PocketRuchy_v1': 'Pocket Ruchy v1 (Stable Audio Open)',
+                              'PocketRychlost_v1': 'Pocket Rychlost pohybu v1 (CPU)'}
 if BLENDER or os.name == 'nt':
     NODE_CLASS_MAPPINGS['PocketTitulky_v1'] = PocketTitulky
     NODE_DISPLAY_NAME_MAPPINGS['PocketTitulky_v1'] = 'Pocket Titulky v1 (Blender)'

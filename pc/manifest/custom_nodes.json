@@ -317,7 +317,7 @@
   "cesta": "server/custom_nodes/ComfyUI-PocketPostprodukce",
   "pip": "zamek",
   "volitelny": false,
-  "karty": "Film ze storyboardu (Akční střih, Titulky, Ruchy)"
+  "karty": "Film ze storyboardu (Akční střih, Titulky, Ruchy), Upravit video – Rychlost pohybu"
  },
  {
   "nazev": "ComfyUI-H3-NativeAudioLock",

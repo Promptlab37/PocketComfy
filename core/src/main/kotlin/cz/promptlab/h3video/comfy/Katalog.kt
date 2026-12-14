@@ -278,6 +278,7 @@ object Katalog {
         SbOstreniBuilder.ULOZ_CLASS to POCKETDUCK,
         SbOstreniBuilder.SPOJ_CLASS to POCKETDUCK,
         SbPostprodukceBuilder.AKCE_CLASS to POSTPRODUKCE,
+        RychlostBuilder.CLASS to POSTPRODUKCE,
         SbPostprodukceBuilder.TITULKY_CLASS to POSTPRODUKCE,
         SbRegenBuilder.ZAMEK_CLASS to ZAMEK_ZVUKU,
 

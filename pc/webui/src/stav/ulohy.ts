@@ -25,6 +25,7 @@ export type Faze = "ceka" | "bezi" | "hotovo" | "chyba" | "zruseno";
 export interface Uloha {
   promptId: string;
   behId?: string;
+  comfyId?: string;
   cesta?: string;
   stitek?: string;
   druh: DruhUlohy;
@@ -124,7 +125,9 @@ async function obnovSkryte() {
     if (Array.isArray(d.ids)) {
       for (const x of d.ids) if (typeof x === "string") skryte.add(x);
       ulozSkryte();
-      const pryc = ulohy.filter((u) => (skryte.has(u.promptId) || (u.behId && skryte.has(u.behId))) && skoncila(stav(u.promptId).faze));
+      const pryc = ulohy.filter(
+        (u) => (skryte.has(u.promptId) || (u.behId && skryte.has(u.behId)) || (u.comfyId && skryte.has(u.comfyId))) && skoncila(stav(u.promptId).faze),
+      );
       if (pryc.length) {
         ulohy = ulohy.filter((u) => !pryc.includes(u));
         uloz();
@@ -183,7 +186,7 @@ export function pridejUlohu(u: Uloha) {
 
 export function odeberUlohu(id: string) {
   const u = ulohy.find((x) => x.promptId === id);
-  skryjUlohy(u?.behId ? [id, u.behId] : [id]);
+  skryjUlohy([id, u?.behId ?? "", u?.comfyId ?? ""]);
   ulohy = ulohy.filter((u) => u.promptId !== id);
   uloz();
   const { [id]: pryc, ...zbytek } = stavy;
@@ -268,10 +271,10 @@ export async function synchronizuj() {
   if (probiha) return;
   probiha = true;
   try {
-    const fronta = await nactiFrontu();
-    const bezi = new Set(fronta.queue_running.map((p) => p[1]));
-    const cekajici = fronta.queue_pending.toSorted((a, b) => a[0] - b[0]);
-    await prepocitejCizi(fronta);
+    const fronta = await nactiFrontu().catch(() => null);
+    const bezi = new Set((fronta?.queue_running ?? []).map((p) => p[1]));
+    const cekajici = (fronta?.queue_pending ?? []).toSorted((a, b) => a[0] - b[0]);
+    if (fronta) await prepocitejCizi(fronta);
     for (const u of ulohy) {
       const s = stav(u.promptId);
       if (skoncila(s.faze)) continue;
@@ -279,13 +282,14 @@ export async function synchronizuj() {
         await dotahniBeh(u);
         continue;
       }
+      if (!fronta) continue;
       if (bezi.has(u.promptId)) {
         if (s.faze !== "bezi" || s.poradi !== null) zmen(u.promptId, { faze: "bezi", poradi: null });
         continue;
       }
       const index = cekajici.findIndex((p) => p[1] === u.promptId);
       if (index >= 0) {
-        const poradi = index + 1 + fronta.queue_running.length;
+        const poradi = index + 1;
         if (s.faze !== "ceka" || s.poradi !== poradi) zmen(u.promptId, { faze: "ceka", poradi });
         continue;
       }
@@ -343,8 +347,10 @@ function fazeBehu(s: StavBehu): Faze {
 function prevezmiBeh(id: string, z: ZaznamBehu) {
   const faze = fazeBehu(z.stav);
   const u = ulohy.find((x) => x.promptId === id);
-  if (u && typeof z.seed === "number" && z.seed !== u.seed) {
-    ulohy = ulohy.map((x) => (x.promptId === id ? { ...x, seed: z.seed as number } : x));
+  const seed = typeof z.seed === "number" ? z.seed : u?.seed;
+  const comfyId = typeof z.prompt_id === "string" && z.prompt_id ? z.prompt_id : u?.comfyId;
+  if (u && (seed !== u.seed || comfyId !== u.comfyId)) {
+    ulohy = ulohy.map((x) => (x.promptId === id ? { ...x, seed: seed as number, comfyId } : x));
     uloz();
   }
   zmen(id, {
@@ -391,6 +397,10 @@ async function dohledejBehVComfy(u: Uloha) {
       zmen(u.promptId, { faze: "chyba", chyba: KOD_ULOHA_NEZNAMA, konec: Date.now() });
       return;
     }
+    if ((posledni.status?.messages ?? []).some((m) => Array.isArray(m) && m[0] === "execution_interrupted")) {
+      zmen(u.promptId, { faze: "zruseno", konec: Date.now() });
+      return;
+    }
     if (posledni.status?.status_str === "error") {
       zmen(u.promptId, { faze: "chyba", chyba: KOD_ULOHA_SELHALA, konec: Date.now() });
       return;
@@ -416,6 +426,11 @@ async function dotahniZHistorie(u: Uloha) {
     if (u.tridyUzlu[uzel] === "PreviewAny") text = textZVystupu(vystup as Record<string, unknown>) ?? text;
     for (const o of vystup.images ?? []) if (o.type === "output") vystupy.push(o);
   }
+  const preruseno = (z.status?.messages ?? []).some((m) => Array.isArray(m) && m[0] === "execution_interrupted");
+  if (preruseno) {
+    zmen(u.promptId, { faze: "zruseno", konec: Date.now() });
+    return;
+  }
   const status = z.status?.status_str;
   if (status === "error") {
     const zprava = (z.status?.messages ?? []).find((m) => Array.isArray(m) && m[0] === "execution_error") as
@@ -427,11 +442,6 @@ async function dotahniZHistorie(u: Uloha) {
       vylepseneZadani: text ?? stav(u.promptId).vylepseneZadani,
       konec: Date.now(),
     });
-    return;
-  }
-  const preruseno = (z.status?.messages ?? []).some((m) => Array.isArray(m) && m[0] === "execution_interrupted");
-  if (preruseno) {
-    zmen(u.promptId, { faze: "zruseno", konec: Date.now() });
     return;
   }
   if (z.status?.completed) {

@@ -44,7 +44,10 @@ export function casZapisu(ted: number, znamy: number): number {
 }
 
 const TEXTY = ["prompt", "dej", "scenar", "text", "styl", "popis", "sceneNote", "nazev", "look"];
-const SOUBORY = new Set(["source", "person", "mask", "image", "file", "storyboard", "soubor", "predloha", "video", "prostredi", "obrazky"]);
+const SOUBORY = new Set([
+  "source", "person", "mask", "image", "file", "storyboard", "soubor", "predloha", "video", "prostredi", "obrazky",
+  "refVideo", "sourceVideo", "postava", "zadaniReference",
+]);
 
 function jeObjekt(h: unknown): h is Record<string, unknown> {
   return !!h && typeof h === "object" && !Array.isArray(h);

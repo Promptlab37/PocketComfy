@@ -248,7 +248,7 @@ object StavbaGrafu {
             }
 
             sbFilmScene != null -> {
-                cz.promptlab.h3video.data.SbPromptyTok.rozporyPanelu(sbFilmScene).firstOrNull()?.let {
+                cz.promptlab.h3video.data.SbPromptyTok.rozporyPanelu(sbFilmScene) { it.exists() || it in n.sbNahravky.keys }.firstOrNull()?.let {
                     throw ComfyException("prompt nesedi", t("Prompt nesedí se storyboardem — %s Napiš prompty znovu.").format(it))
                 }
                 if (sbFilmScene.uploadImages.any { it.absolutePath in sbFilmScene.refModFotek }) refModyNaServeru()
@@ -327,6 +327,12 @@ object StavbaGrafu {
                 if (!umi(cz.promptlab.h3video.comfy.HlasBuilder.CLASS)) throw ComfyException("seedvc chybi", t(CHYBI_SEEDVC))
                 if (!umi(cz.promptlab.h3video.comfy.HlasBuilder.ZVUK_DO_VIDEA)) throw ComfyException("previs chybi", t(CHYBI_PREVIS))
                 cz.promptlab.h3video.comfy.HlasBuilder.build(n.hlasVideo, n.hlasUkazka)
+            }
+
+            z.rychlostScene != null -> {
+                if (!umi(cz.promptlab.h3video.comfy.RychlostBuilder.CLASS))
+                    throw ComfyException("rychlost chybi", t(cz.promptlab.h3video.comfy.RychlostBuilder.CHYBI_BALIK))
+                cz.promptlab.h3video.comfy.RychlostBuilder.build(z.rychlostScene, n.rychlostVideo)
             }
 
             z.animateScene != null ->
@@ -450,6 +456,8 @@ object StavbaGrafu {
             cz.promptlab.h3video.comfy.SbFilmBuilder.nodeClasses(workflow)
         if (z.animateScene != null) nodeClasses = cz.promptlab.h3video.comfy.AnimateBuilder.nodeClasses(workflow)
         if (z.hlasScene != null) nodeClasses = cz.promptlab.h3video.comfy.HlasBuilder.nodeClasses(workflow)
+
+        if (z.rychlostScene != null) nodeClasses = cz.promptlab.h3video.comfy.InterpolaceBuilder.nodeClasses(workflow)
         if (z.interpScene != null) nodeClasses =
             if (z.interpScene.rezim == cz.promptlab.h3video.data.VylepseniRezim.OBNOVIT)
                 cz.promptlab.h3video.comfy.ObnovaDetailuBuilder.nodeClasses(workflow)

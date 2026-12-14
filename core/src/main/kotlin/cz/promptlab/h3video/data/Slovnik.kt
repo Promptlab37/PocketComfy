@@ -2,7 +2,7 @@ package cz.promptlab.h3video.data
 
 object Slovnik {
 
-    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F + SLOVNIK_POCITAC + SLOVNIK_KONCEPTY }
+    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F + SLOVNIK_G + SLOVNIK_POCITAC + SLOVNIK_KONCEPTY }
 
     private val ZAKLAD: Map<String, String> = mapOf(
         "Vybrat" to "Select",
@@ -94,7 +94,6 @@ object Slovnik {
         "Kam uložit cache" to "Where to store the cache",
         "Přesnost cache" to "Cache precision",
         "Automaticky" to "Automatic",
-        "Grafická karta" to "GPU",
         "Operační paměť" to "System memory",
         "Vypnout cache" to "Disable cache",
         "Plná přesnost" to "Full precision",
@@ -191,7 +190,6 @@ object Slovnik {
         "Hudba" to "Music",
         "Co se dělá" to "What to do",
         "Z textu" to "From text",
-        "Z obrázku" to "From a photo",
         "Délka" to "Length",
         "trénovaná na Turbu" to "trained on Turbo",
         "trénovaná na Base" to "trained on Base",
@@ -222,7 +220,8 @@ object Slovnik {
         "Načítám Krea 2" to "Loading Krea 2",
         "Načítám Qwen Edit" to "Loading Qwen Edit",
         "Načítám Flux Fill" to "Loading Flux Fill",
-        "Načítám SeedVR2" to "Loading SeedVR2",
+        "Načítám model na zvětšení" to "Loading the upscaling model",
+        "Model na zvětšení + VAE" to "Upscaling model + VAE",
         "Připravuji podklady" to "Preparing the inputs",
         "Načítám fotku" to "Loading the photo",
         "Připravuji výřez tváře" to "Preparing the face crop",
@@ -262,7 +261,7 @@ object Slovnik {
         "Flux Fill + portrétní LoRA" to "Flux Fill + portrait LoRA",
         "Nejdelší část – obraz i zvuk najednou" to "The long part — video and audio at once",
         "Celá skladba vzniká najednou" to "The whole song is generated in one pass",
-        "Dlaždice po dlaždici na 3200 px" to "Tile by tile, up to 3200 px each",
+        "Zvětšuji dlaždici po dlaždici" to "Upscaling tile by tile",
         "Nejdelší část běhu" to "The longest part of the run",
         "Přenáším ji z počítače do Galerie aplikace" to
             "Transferring it from the PC to the app gallery",
@@ -565,7 +564,6 @@ object Slovnik {
         "Co z fotek držet (obličej, účes, oblečení) a co vynechat" to
             "What to keep from the photos (face, hair, clothes) and what to skip",
         "✨ Vylepšit prompt" to "✨ Improve the prompt",
-        "✨ Vylepšit zadání" to "✨ Improve the instruction",
         "✨ Vylepšit (Qwen)" to "✨ Improve (Qwen)",
         "Qwenův přepisovač tohle zadání odmítl. " +
             "Zkus ✨ Vylepšit (odvázaně) — ten nic nepřepisuje." to
@@ -653,7 +651,6 @@ object Slovnik {
             "The rewriter returned nothing usable. Try again.",
         "Přepisuji…" to "Rewriting…",
 
-        "Domalovat do masky" to "Paint into a mask",
         "Rozšířit obrázek" to "Extend the image",
         "Začmáráš místo a model ho přemaluje podle věty" to
             "You scribble over a spot and the model repaints it from your sentence",
@@ -950,7 +947,6 @@ object Slovnik {
         "Hudba" to "Music",
         "Na tuhle skladbu se bude tančit" to "The track to dance to",
         "Vybrat hudbu" to "Pick music",
-        "Vybrat jinou" to "Pick another",
         "Odebrat hudbu" to "Remove the music",
         "Délka skladby %.1f s" to "Track length %.1f s",
         "Hudbu se nepodařilo načíst. Zkus jiný soubor." to
@@ -1237,14 +1233,12 @@ object Slovnik {
         "Dialog" to "Dialogue",
         "Fotka" to "Photo",
         "Vyfotit" to "Take a photo",
-        "Vybrat hlas" to "Pick a voice",
         "Namluvit" to "Voice it",
         "Namluvit repliku" to "Voice this line",
         "Namluvit znovu" to "Voice it again",
         "Zastavit" to "Stop",
         "Přepis na serveru selhal (%s):" to "Rewrite failed on the server (%s):",
         "Přepis na serveru selhal — mrkni do logu ComfyUI." to "Rewrite failed on the server — check the ComfyUI log.",
-        "Odebrat postavu" to "Remove the character",
         "Odebrat repliku" to "Remove the line",
         "Prompt pro model" to "Prompt for the model",
         "Postava %d" to "Character %d",
@@ -1384,12 +1378,10 @@ object Slovnik {
         "Načítám YuE2" to "Loading YuE2",
         "Načítám ACE Music" to "Loading ACE Music",
         "Píšu noty a plán skladby" to "Writing the score and the song plan",
-        "Zpívá podle stylu a textu písně" to "Singing from the style and the lyrics",
-        "Rozeznívám skladbu" to "Turning the score into sound",
-        "Zpěv podle not" to "Singing from the score",
+        "Tvořím hudbu podle tvého zadání" to "Making the music from your prompt",
+        "Rozeznívám skladbu" to "Generating the music",
+        "Tvorba skladby" to "Making the track",
         "Píšu noty skladby" to "Writing the score",
-        "Zpívá podle not, které si sám napsal" to
-            "Singing from the score it wrote itself",
 
         "Fotka k úpravě" to "Photo to edit",
         "Upravovaná fotka" to "The photo being edited",
@@ -1671,8 +1663,8 @@ object Slovnik {
         "Načítám YuE2 a přepisovač" to "Loading YuE2 and the transcriber",
         "Přepisuji nahrávku do not" to "Transcribing the recording into a score",
         "Hraji ji v novém stylu" to "Playing it in the new style",
-        "Zpívá podle melodie přepisané z nahrávky" to
-            "Sings to the melody transcribed from the recording",
+        "Tvořím hudbu podle melodie přepsané z nahrávky" to
+            "Making the music from the melody transcribed from the recording",
         "Předělání nahrávky" to "Reworking a recording",
         "Spojení a odeslání nahrávky" to "Connecting and uploading the recording",
         "Nahrávka musí být na serveru, než se z ní vezme melodie" to

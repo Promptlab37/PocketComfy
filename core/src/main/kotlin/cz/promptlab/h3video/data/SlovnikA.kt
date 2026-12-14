@@ -79,10 +79,6 @@ val SLOVNIK_A: Map<String, String> = mapOf(
 
     "Chyba" to "Error",
     "Přepis se nepovedl." to "The rewrite failed.",
-    "Na serveru chybí balík ComfyUI-llama-cpp_vlm — bez něj " +
-        "překladač nepojede." to
-        "The ComfyUI-llama-cpp_vlm package is missing on the server — " +
-        "the translator needs it.",
     "Uzel nenabízí žádný model." to "The node offers no model.",
     "V models/LLM není žádný GGUF model, ze kterého by šlo překládat." to
         "There is no GGUF model in models/LLM to translate with.",

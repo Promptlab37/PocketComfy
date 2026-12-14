@@ -73,6 +73,7 @@ export interface StavClauda {
   prihlaseny: boolean;
   verze: string;
   hlaska: string;
+  mistni?: boolean;
 }
 
 export async function nactiStavClauda(): Promise<StavClauda | null> {
@@ -83,7 +84,7 @@ export async function nactiStavClauda(): Promise<StavClauda | null> {
     if (!r.ok) return null;
     const d = (await r.json()) as Partial<StavClauda> & { ok?: boolean };
     if (d.nainstalovany === undefined && typeof d.ok === "boolean") return { nainstalovany: d.ok, prihlaseny: d.ok, verze: "", hlaska: "" };
-    return { nainstalovany: !!d.nainstalovany, prihlaseny: !!d.prihlaseny, verze: d.verze ?? "", hlaska: d.hlaska ?? "" };
+    return { nainstalovany: !!d.nainstalovany, prihlaseny: !!d.prihlaseny, verze: d.verze ?? "", hlaska: d.hlaska ?? "", mistni: !!d.mistni };
   } catch {
     return null;
   }

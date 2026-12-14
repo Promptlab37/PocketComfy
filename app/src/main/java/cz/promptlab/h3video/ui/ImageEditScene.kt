@@ -62,7 +62,7 @@ import cz.promptlab.h3video.util.jakoBitmap
 fun ImageEditSection(vm: MainViewModel) {
     val scene by vm.edit.collectAsStateWithLifecycle()
 
-    var pickFor by remember { mutableStateOf<String?>(null) }
+    var pickFor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     val imageOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
     val pick = rememberLauncherForActivityResult(
         cz.promptlab.h3video.ui.VyberMedii()

@@ -11,6 +11,11 @@ import time
 import urllib.parse
 import urllib.request
 
+try:
+    import mistni_pis
+except ImportError:
+    mistni_pis = None
+
 LOG = print
 CASOVAC_S = 420
 CASOVAC_STAVU_S = 30
@@ -117,6 +122,8 @@ def _verze(text):
 
 
 def stav(cfg=None, cerstvy=False):
+    if mistni_pis and mistni_pis.zapnuty(cfg):
+        return mistni_pis.stav(cfg)
     claude = najdi(cfg)
     with _zamek_stavu:
         p = _pamet_stavu
@@ -255,8 +262,9 @@ def s_vlastnim_kontextem(system):
 def pis(telo, cfg=None, comfy_url=None):
     if not isinstance(telo, dict):
         return {"ok": False, "chyba": "neplatný požadavek"}
+    mistni = bool(mistni_pis) and mistni_pis.zapnuty(cfg)
     claude = najdi(cfg)
-    if not claude:
+    if not claude and not mistni:
         return {"ok": False, "chyba": "Claude Code na tomto počítači není nainstalovaný"}
     obrazky = telo.get("obrazky") or []
     if not isinstance(obrazky, list) or len(obrazky) > MAX_OBRAZKU:
@@ -295,6 +303,15 @@ def pis(telo, cfg=None, comfy_url=None):
             else:
                 LOG("claude/pis: návod MiniMaxu k promptům na serveru není, píšu bez něj")
         system = s_vlastnim_kontextem(system)
+        if mistni:
+            data_obrazku = []
+            for s in soubory:
+                with open(os.path.join(d, s), "rb") as f:
+                    data_obrazku.append(f.read())
+            r = mistni_pis.pis(system, str(telo.get("zadani") or ""), data_obrazku, telo.get("pruvodce") == "ref", cfg, comfy_url)
+            if r.get("ok") or not claude:
+                return r
+            LOG(f"místní pisatel: {r.get('chyba')} — píše Claude Code")
         with open(os.path.join(d, "pokyny.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write(system)
         obr = "".join(f"\n- Picture {i + 1} = file {s} (open it with the Read tool and look at it)"

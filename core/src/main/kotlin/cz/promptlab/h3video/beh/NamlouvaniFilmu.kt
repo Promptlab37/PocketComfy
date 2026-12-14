@@ -43,7 +43,7 @@ object NamlouvaniFilmu {
         val podani = SbDialogy.podaniKNamluveni(s, r)
 
         val text = SbZpev.bezNot(r.text)
-        val cil = File(slozka, "replika_${r.panel}_${r.index}_${System.currentTimeMillis()}.wav")
+        val cil = File(slozka, "replika_${r.panel}_${r.index}_${cz.promptlab.h3video.util.jedinecnyCas()}.wav")
         val n = if (SbDialogy.modelRepliky(s, r.panel, r.index) == HlasovyModel.DRAMA) {
             val lib = hlas as? VoiceSource.Library
                 ?: throw ComfyException("drama", t("Drama umí jen hlasy z knihovny (k vlastnímu vzorku chybí přepis). Vyber hlas z knihovny, nebo repliku namluv Higgsem."))

@@ -1,8 +1,8 @@
 {
-    "verze":  "8.10",
-    "soubor":  "pocketcomfy-artefakty-8.10.zip",
-    "url":  "https://github.com/Promptlab37/PocketComfy/releases/download/v0.8/pocketcomfy-artefakty-8.10.zip",
-    "sha256":  "3c198d2f16bbab483d3ba55898d16d2a54f29437e69426ccec80d8e9c94e13f7",
-    "velikost":  9255810,
-    "vydani":  "v0.8"
+    "verze":  "8.11",
+    "soubor":  "pocketcomfy-artefakty-8.11.zip",
+    "url":  "https://github.com/Promptlab37/PocketComfy/releases/download/v0.9/pocketcomfy-artefakty-8.11.zip",
+    "sha256":  "8213bb123e76a9a2d1ced4bc35e9b750e6daae51923e239b110af56efae45f97",
+    "velikost":  9373358,
+    "vydani":  "v0.9"
 }

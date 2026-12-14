@@ -94,7 +94,8 @@ enum class LongMmModel(
         unet = "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
         lora = "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
         silaPrvni = 0.8f, silaDalsi = 0.75f, kroky = 7,
-        titleCs = "Turbo",
+
+        titleCs = "Rychlé",
         popisCs = "",
     ),
 
@@ -103,7 +104,7 @@ enum class LongMmModel(
 
         lora = "h3" + SLOZKA + "TaoMate-H3-3step-ComfyUI.safetensors",
         silaPrvni = 1.0f, silaDalsi = 1.0f, kroky = 4,
-        titleCs = "FastVideo VSA",
+        titleCs = "Nejrychlejší",
         popisCs = "Čtyřkrokový model, k němu LoRA TaoMate",
     ),
 
@@ -112,7 +113,7 @@ enum class LongMmModel(
         lora = "10Eros_Max_H3_test2_pruned_r128.safetensors",
         silaPrvni = 0.5f, silaDalsi = 0.5f, kroky = 10,
         nacitac = "LoraLoaderModelOnly",
-        titleCs = "Eros Max",
+        titleCs = "Kvalitní s detaily",
         popisCs = "Eros model i Eros LoRA",
     ),
 
@@ -120,7 +121,7 @@ enum class LongMmModel(
         unet = "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
         lora = "h3" + SLOZKA + "TaoMate-H3-3step-ComfyUI.safetensors",
         silaPrvni = 1.0f, silaDalsi = 1.0f, kroky = 3, krokyNahore = 2,
-        titleCs = "3 + 2",
+        titleCs = "Ostřejší (dva průchody)",
         popisCs = "Tři kroky dole, zvětšení latentu, dva nahoře",
     ),
 
@@ -129,7 +130,7 @@ enum class LongMmModel(
         lora = "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
         silaPrvni = 0f, silaDalsi = 0f, kroky = 6,
         sampler = "res_multistep",
-        titleCs = "Eros Turbo",
+        titleCs = "Rychlé s detaily",
         popisCs = "",
     ),
 
@@ -137,7 +138,7 @@ enum class LongMmModel(
         unet = "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
         lora = "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
         silaPrvni = 1.0f, silaDalsi = 1.0f, kroky = 8,
-        titleCs = "Singularity",
+        titleCs = "Ostré HD",
         popisCs = "",
     ),
 
@@ -146,7 +147,7 @@ enum class LongMmModel(
         lora = "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
         silaPrvni = 0f, silaDalsi = 0f, kroky = 20,
         sampler = "res_multistep",
-        titleCs = "V2 Kvalita",
+        titleCs = "Nejvěrnější",
         popisCs = "",
     );
 

@@ -320,6 +320,8 @@ fun ovladaProKartu(
         UpravaRezim.ZADANI -> Ovlada.NIC
 
         UpravaRezim.HLAS -> Ovlada.NIC
+
+        UpravaRezim.RYCHLOST -> Ovlada.NIC
     }
 
     Mode.VYLEPSENI_VIDEA -> Ovlada.NIC

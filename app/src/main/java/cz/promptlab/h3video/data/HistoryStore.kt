@@ -122,7 +122,8 @@ class HistoryStore(private val ctx: Context) {
 
     private fun persist(list: List<VideoItem>) {
         val predtim = sp.getString("items", null)
-        val potom = HistoryCodec.encode(list)
+
+        val potom = HistoryCodec.encode(ZnovuSUpravou.jenUNejnovejsich(list))
         sp.edit().putString("items", potom).apply()
         ZmenyHistorie.zapsano(predtim, potom)
     }

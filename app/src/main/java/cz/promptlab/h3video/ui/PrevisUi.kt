@@ -678,7 +678,7 @@ private fun DrawScope.avatar(stred: Offset, c: Color, tvar: ImageBitmap?, vyska:
 }
 
 private fun DrawScope.stitek(tm: TextMeasurer, text: String, kde: Offset, c: Color, maly: Boolean = false, nad: Boolean = false) {
-    val styl = TextStyle(fontSize = if (maly) 10.sp else 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+    val styl = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
     val l = tm.measure(text, styl)
     val px = 6.dp.toPx(); val py = 2.dp.toPx()
     val w = l.size.width + 2 * px

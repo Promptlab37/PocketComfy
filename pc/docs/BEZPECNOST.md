@@ -33,7 +33,9 @@ Tyhle akce projdou jen z prohlížeče na počítači se serverem, nebo s platn�
 Mezi ně záměrně nepatří `PUT|POST /nastaveni/sdilene` (které karty jsou v nabídce schované – výběr společný pro appku
 a web). Zapsat ho smí i telefon z tailnetu bez tokenu: není to citlivý údaj, tvar je pevně omezený (nejvýš 100 id
 z velkých písmen, číslic a podtržítka) a ukládá se do vlastního souboru `sdilene_nastaveni.json` vedle configu, ne do
-configu s tokeny. Kontrola Host, Origin a typu těla platí i tady.
+configu s tokeny. Kontrola Host, Origin a typu těla platí i tady. Stejnou cestou a do stejného souboru jdou oblíbená
+zadání (klíč `oblibena`: nejvýš 200 položek, název do 60 a text do 4000 znaků) – texty, které si uživatel sám uložil
+u pole zadání, čitelné pro zařízení z tailnetu stejně jako rozpracované karty.
 
 Token je `pristupovy_token` v `launcher/config.json`. Při prvním startu ho server vygeneruje (32 náhodných bajtů,
 urlsafe) a uloží. Nikdy ho nepíše do logu a přes API ho vrací jediný endpoint:

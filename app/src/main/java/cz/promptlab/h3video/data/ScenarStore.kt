@@ -12,12 +12,12 @@ class ScenarStore(private val ctx: Context) {
 
     fun dir(): File = File(ctx.filesDir, "scenar").apply { mkdirs() }
 
-    fun novyObrazek(druh: String, key: Int): File = File(dir(), "${druh}_${key}_${System.currentTimeMillis()}.jpg")
+    fun novyObrazek(druh: String, key: Int): File = File(dir(), "${druh}_${key}_${cz.promptlab.h3video.util.jedinecnyCas()}.jpg")
 
-    fun novaNahravka(key: Int, pripona: String = "wav"): File = File(dir(), "line_${key}_${System.currentTimeMillis()}.$pripona")
+    fun novaNahravka(key: Int, pripona: String = "wav"): File = File(dir(), "line_${key}_${cz.promptlab.h3video.util.jedinecnyCas()}.$pripona")
 
     fun ulozVzorek(key: Int, zdroj: File): File? = runCatching {
-        val cil = File(dir(), "sample_${key}_${System.currentTimeMillis()}.${zdroj.extension.ifBlank { "wav" }}")
+        val cil = File(dir(), "sample_${key}_${cz.promptlab.h3video.util.jedinecnyCas()}.${zdroj.extension.ifBlank { "wav" }}")
         zdroj.copyTo(cil, overwrite = true)
         cil
     }.getOrNull()

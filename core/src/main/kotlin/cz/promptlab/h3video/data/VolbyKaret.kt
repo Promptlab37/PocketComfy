@@ -120,6 +120,8 @@ object VolbyKaret {
             add(Volba(Mode.UPRAVA_VIDEA, UpravaRezim.PREDLOHA.name, { UpravaRezim.PREDLOHA.title }, listOf("workflow_h3_controlnet")))
             add(Volba(Mode.UPRAVA_VIDEA, UpravaRezim.ZADANI.name, { UpravaRezim.ZADANI.title }, listOf("workflow_bernini_edit")))
             add(Volba(Mode.UPRAVA_VIDEA, UpravaRezim.HLAS.name, { UpravaRezim.HLAS.title }))
+
+            add(Volba(Mode.UPRAVA_VIDEA, UpravaRezim.RYCHLOST.name, { UpravaRezim.RYCHLOST.title }, listOf("workflow_interpolace")))
             VylepseniRezim.entries.forEach { r ->
                 add(Volba(Mode.VYLEPSENI_VIDEA, r.name, { r.title },
                     if (r == VylepseniRezim.ZPLYNULIT) listOf("workflow_interpolace") else emptyList(),

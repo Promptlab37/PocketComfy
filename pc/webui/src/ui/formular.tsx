@@ -4,6 +4,7 @@ import type { PomerStran } from "../api/jadro";
 import { Napoveda, Popisek, UvnitrSekce } from "./prvky";
 import { ChybaUlohy } from "./ChybaUlohy";
 import { useDuvodComfy } from "./dostupnost";
+import { OblibenaZadani } from "./Oblibena";
 import { t } from "../i18n";
 export { VyberModelu } from "./VyberModelu";
 
@@ -94,6 +95,7 @@ export function PoleZadani({
   volitelne,
   bezTextu,
   tichyDuvod,
+  bezOblibenych,
 }: {
   hodnota: string;
   onChange: (v: string) => void;
@@ -109,6 +111,7 @@ export function PoleZadani({
   volitelne?: boolean;
   bezTextu?: boolean;
   tichyDuvod?: boolean;
+  bezOblibenych?: boolean;
 }) {
   const prazdne = !volitelne && !bezTextu && !hodnota.trim();
   const comfy = useDuvodComfy();
@@ -119,7 +122,8 @@ export function PoleZadani({
   const duvodUTlacitka = duvod && !comfy && !tichyDuvod ? duvod : null;
   return (
     <div className="grid gap-3">
-      <div className="pole-zadani">
+      <div className="pole-zadani relative">
+        {bezTextu || bezOblibenych ? null : <OblibenaZadani hodnota={hodnota} onChange={onChange} pole={pole} />}
         {bezTextu ? <div className="h-3" /> : <textarea
           ref={pole}
           value={hodnota}
@@ -129,7 +133,7 @@ export function PoleZadani({
           placeholder={placeholder}
           aria-label={t("Zadání")}
           aria-describedby={duvodUTlacitka ? idDuvodu : undefined}
-          className="bez-obrysu block max-h-[50vh] min-h-[8.5rem] w-full resize-none bg-transparent px-5 pb-3 pt-5 text-[17px] leading-[1.6] text-hi outline-none [field-sizing:content] placeholder:text-low sm:min-h-[9.5rem] sm:px-6 sm:text-[18px]"
+          className={`bez-obrysu block max-h-[50vh] min-h-[8.5rem] w-full resize-none bg-transparent px-5 pb-3 pt-5 text-[17px] leading-[1.6] text-hi outline-none [field-sizing:content] placeholder:text-low sm:min-h-[9.5rem] sm:px-6 sm:text-[18px] ${bezOblibenych ? "" : "pr-14!"}`}
         />}
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3 px-3 pb-3 sm:pl-6">
           {prilohy ? <div className="min-w-0 flex-1 basis-48">{prilohy}</div> : null}

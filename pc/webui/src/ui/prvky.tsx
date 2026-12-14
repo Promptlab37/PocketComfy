@@ -59,6 +59,8 @@ export function Posuvnik({
   onChange,
   popisek,
   format,
+  nazevProCtecku,
+  hodnotaProCtecku,
 }: {
   hodnota: number;
   min: number;
@@ -67,6 +69,8 @@ export function Posuvnik({
   onChange: (v: number) => void;
   popisek: string;
   format?: (v: number) => string;
+  nazevProCtecku?: string;
+  hodnotaProCtecku?: string;
 }) {
   const podil = max > min ? ((hodnota - min) / (max - min)) * 100 : 0;
   return (
@@ -83,6 +87,8 @@ export function Posuvnik({
         max={max}
         step={krok}
         value={hodnota}
+        aria-label={nazevProCtecku}
+        aria-valuetext={hodnotaProCtecku}
         onChange={(e) => onChange(Number(e.target.value))}
       />
     </label>

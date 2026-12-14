@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { NABIZENE, nastrojKarty, SKUPINY, type IdKarty, type Nastroj } from "./karty";
-import { casZmeny, cizi, kOdeslani, platneId, prevezmi, rozeber, sluc, teloZapisu, type Vzdaleny } from "./skryteSync";
+import { casZmeny, cizi, kOdeslani, platnaVolba, platneId, prevezmi, rozeber, sluc, stejne, teloZapisu, type Vzdaleny } from "./skryteSync";
+import { kliceKarty, viditelneHodnoty } from "./volbyKaret";
 
 const KLIC_SKRYTE = "pocketcomfy.skryteKarty";
+const KLIC_VOLBY = "pocketcomfy.skryteVolby";
 const KLIC_POSLEDNI = "pocketcomfy.posledniKarty";
 
 function cti<T>(klic: string, vychozi: T): T {
@@ -22,6 +24,7 @@ function pis(klic: string, hodnota: unknown) {
 }
 
 let skryte: ReadonlySet<IdKarty> = new Set(cti<string[]>(KLIC_SKRYTE, []).filter((x): x is IdKarty => NABIZENE.includes(x as IdKarty)));
+let skryteVolby: ReadonlySet<string> = new Set(cti<unknown[]>(KLIC_VOLBY, []).filter(platnaVolba));
 let posledni: Record<string, IdKarty> = cti(KLIC_POSLEDNI, {});
 const posluchaci = new Set<() => void>();
 const oznam = () => posluchaci.forEach((p) => p());
@@ -31,8 +34,18 @@ function odebirej(cb: () => void) {
   return () => posluchaci.delete(cb);
 }
 
+let ucinne: { karty: ReadonlySet<IdKarty>; volby: ReadonlySet<string>; vysledek: ReadonlySet<IdKarty> } | null = null;
+function ucinneSkryte(): ReadonlySet<IdKarty> {
+  if (ucinne && ucinne.karty === skryte && ucinne.volby === skryteVolby) return ucinne.vysledek;
+  const bezVoleb = skryteVolby.size ? NABIZENE.filter((k) => !skryte.has(k) && kliceKarty(k).length && kliceKarty(k).every((v) => skryteVolby.has(v))) : [];
+  const vse = new Set([...skryte, ...bezVoleb]);
+  const vysledek = bezVoleb.length && NABIZENE.some((k) => !vse.has(k)) ? vse : skryte;
+  ucinne = { karty: skryte, volby: skryteVolby, vysledek };
+  return vysledek;
+}
+
 export function useSkryteKarty(): ReadonlySet<IdKarty> {
-  return useSyncExternalStore(odebirej, () => skryte, () => skryte);
+  return useSyncExternalStore(odebirej, ucinneSkryte, ucinneSkryte);
 }
 
 export function usePosledniKarty(): Record<string, IdKarty> {
@@ -43,12 +56,40 @@ export function lzeSkryt(karta: IdKarty, mnozina: ReadonlySet<IdKarty> = skryte)
   return NABIZENE.some((k) => k !== karta && !mnozina.has(k));
 }
 
+export function useSkryteVolby(): ReadonlySet<string> {
+  return useSyncExternalStore(odebirej, () => skryteVolby, () => skryteVolby);
+}
+
+export function useViditelneVolby(karta: IdKarty) {
+  const mnozina = useSkryteVolby();
+  return <T>(hodnoty: readonly T[], zvolena?: unknown, jmeno?: (h: T) => string): T[] => viditelneHodnoty(karta, hodnoty, mnozina, zvolena, jmeno);
+}
+
+export function lzeSkrytVolbu(karta: IdKarty, klic: string, mnozina: ReadonlySet<string> = skryteVolby): boolean {
+  return kliceKarty(karta).some((k) => k !== klic && !mnozina.has(k));
+}
+
+export function nastavViditelnostVolby(karta: IdKarty, klic: string, viditelna: boolean) {
+  if (!viditelna && !lzeSkrytVolbu(karta, klic)) return;
+  const nove = new Set(skryteVolby);
+  if (viditelna) nove.delete(klic);
+  else nove.add(klic);
+  zmenMistne(skryte, nove);
+}
+
+function volbyPoZapnuti(karty: readonly IdKarty[]): ReadonlySet<string> {
+  const schovane = ucinneSkryte();
+  const predpony = karty.filter((k) => schovane.has(k)).map((k) => `${k}.`);
+  const zbyle = [...skryteVolby].filter((v) => !predpony.some((p) => v.startsWith(p)));
+  return zbyle.length === skryteVolby.size ? skryteVolby : new Set(zbyle);
+}
+
 export function nastavViditelnost(karta: IdKarty, viditelna: boolean) {
   if (!viditelna && !lzeSkryt(karta)) return;
   const nove = new Set(skryte);
   if (viditelna) nove.delete(karta);
   else nove.add(karta);
-  zmenMistne(nove);
+  zmenMistne(nove, viditelna ? volbyPoZapnuti([karta]) : skryteVolby);
 }
 
 export function viditelneVolby(n: Nastroj, mnozina: ReadonlySet<IdKarty>, otevrena?: IdKarty): IdKarty[] {
@@ -61,11 +102,11 @@ export function lzeSkrytNastroj(n: Nastroj, mnozina: ReadonlySet<IdKarty> = skry
 
 export function nastavViditelnostNastroje(n: Nastroj, viditelny: boolean) {
   if (!viditelny && !lzeSkrytNastroj(n)) return;
-  zmenMistne(new Set(viditelny ? [...skryte].filter((k) => !n.karty.includes(k)) : [...skryte, ...n.karty]));
+  zmenMistne(new Set(viditelny ? [...skryte].filter((k) => !n.karty.includes(k)) : [...skryte, ...n.karty]), viditelny ? volbyPoZapnuti(n.karty) : skryteVolby);
 }
 
 export function zobrazitVsechny() {
-  zmenMistne(new Set());
+  zmenMistne(new Set(), volbyPoZapnuti(NABIZENE));
 }
 
 const KLIC_SYNC = "pocketcomfy.skryteKartySync";
@@ -74,6 +115,7 @@ const CESTA_SDILENE = "/api/nastaveni/sdilene";
 interface StavSync {
   zmeneno: number;
   ceka: boolean;
+  cekaVolby: boolean;
   server: number;
   cizi: string[];
 }
@@ -82,7 +124,7 @@ const cislo = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x 
 
 function nactiSync(): StavSync {
   const s = cti<Partial<StavSync>>(KLIC_SYNC, {});
-  return { zmeneno: cislo(s.zmeneno), ceka: s.ceka === true, server: cislo(s.server), cizi: Array.isArray(s.cizi) ? s.cizi.filter(platneId) : [] };
+  return { zmeneno: cislo(s.zmeneno), ceka: s.ceka === true, cekaVolby: s.ceka === true && s.cekaVolby === true, server: cislo(s.server), cizi: Array.isArray(s.cizi) ? s.cizi.filter(platneId) : [] };
 }
 
 let sync = nactiSync();
@@ -94,21 +136,34 @@ function ulozSync(zmena: Partial<StavSync>) {
   pis(KLIC_SYNC, sync);
 }
 
-function zmenMistne(nove: ReadonlySet<IdKarty>) {
+function zmenMistne(nove: ReadonlySet<IdKarty>, volby: ReadonlySet<string> = skryteVolby) {
   skryte = nove;
   pis(KLIC_SKRYTE, [...nove]);
+  const zmenaVoleb = volby !== skryteVolby;
+  if (zmenaVoleb) {
+    skryteVolby = volby;
+    pis(KLIC_VOLBY, [...volby]);
+  }
   verzeZmen++;
-  ulozSync({ zmeneno: casZmeny(Date.now(), sync.server), ceka: true });
+  ulozSync({ zmeneno: casZmeny(Date.now(), sync.server), ceka: true, cekaVolby: sync.cekaVolby || zmenaVoleb });
   oznam();
   void synchronizujKarty();
 }
 
-function prevezmiZeServeru(zeServeru: readonly string[], zmeneno: number) {
-  ulozSync({ cizi: cizi(zeServeru, NABIZENE), server: zmeneno, zmeneno, ceka: false });
+function prevezmiZeServeru(zeServeru: readonly string[], zmeneno: number, volby?: readonly string[]) {
+  ulozSync({ cizi: cizi(zeServeru, NABIZENE), server: zmeneno, zmeneno, ceka: false, cekaVolby: false });
   const nove = prevezmi(zeServeru, NABIZENE) as IdKarty[];
-  if (nove.length === skryte.size && nove.every((k) => skryte.has(k))) return;
-  skryte = new Set(nove);
-  pis(KLIC_SKRYTE, nove);
+  const stejneKarty = nove.length === skryte.size && nove.every((k) => skryte.has(k));
+  const stejneVolby = !volby || stejne(volby, [...skryteVolby]);
+  if (stejneKarty && stejneVolby) return;
+  if (!stejneKarty) {
+    skryte = new Set(nove);
+    pis(KLIC_SKRYTE, nove);
+  }
+  if (volby && !stejneVolby) {
+    skryteVolby = new Set(volby);
+    pis(KLIC_VOLBY, [...volby]);
+  }
   oznam();
 }
 
@@ -127,20 +182,20 @@ async function dotaz(telo?: unknown): Promise<Vzdaleny | null> {
 
 async function srovnej(): Promise<boolean> {
   const verze = verzeZmen;
-  const mistni = { skryte: kOdeslani([...skryte], sync.cizi, NABIZENE), zmeneno: sync.zmeneno, ceka: sync.ceka };
+  const mistni = { skryte: kOdeslani([...skryte], sync.cizi, NABIZENE), volby: [...skryteVolby], cekaVolby: sync.cekaVolby, zmeneno: sync.zmeneno, ceka: sync.ceka };
   const server = await dotaz();
   if (!server) return true;
   if (verze !== verzeZmen) return false;
   const krok = sluc(mistni, server, Date.now());
-  if (krok.druh === "nic") ulozSync({ server: server.zmeneno, ceka: false });
-  else if (krok.druh === "prevzit") prevezmiZeServeru(krok.skryte, krok.zmeneno);
+  if (krok.druh === "nic") ulozSync({ server: server.zmeneno, ceka: false, cekaVolby: false });
+  else if (krok.druh === "prevzit") prevezmiZeServeru(krok.skryte, krok.zmeneno, krok.volby);
   else {
-    const po = await dotaz(teloZapisu(krok.skryte, krok.zmeneno));
+    const po = await dotaz(teloZapisu(krok.skryte, krok.zmeneno, krok.volby));
     if (!po) return true;
     if (verze !== verzeZmen) return false;
-    const vzal = po.skryte.length === krok.skryte.length && krok.skryte.every((k) => po.skryte.includes(k));
-    if (vzal) ulozSync({ server: po.zmeneno, ceka: false });
-    else prevezmiZeServeru(po.skryte, po.zmeneno);
+    const vzal = stejne(po.skryte, krok.skryte) && (!po.volby || stejne(po.volby, krok.volby ?? [...skryteVolby]));
+    if (vzal) ulozSync({ server: po.zmeneno, ceka: false, cekaVolby: false });
+    else prevezmiZeServeru(po.skryte, po.zmeneno, po.volby);
   }
   return true;
 }

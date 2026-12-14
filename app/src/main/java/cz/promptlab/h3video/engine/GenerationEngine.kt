@@ -188,17 +188,63 @@ object GenerationEngine {
     @Volatile private var snimekProDalsi: SnimekVstupu? = null
     @Volatile private var snimekBehu: SnimekVstupu? = null
 
+    @Volatile private var zadaniKartyProDalsi: String = ""
+    @Volatile private var zadaniKartyBehu: String = ""
+
+    fun pouzijZadaniKarty(snimek: String) { zadaniKartyProDalsi = snimek }
+
     internal fun zapisFrontu(nazvy: List<String>) {
         if (::settings.isInitialized) settings.cekajiciFronta = nazvy.joinToString(", ")
     }
 
-    internal fun nahlasZtracenouFrontu() {
+    internal fun nahlasZtracenouFrontu(obnovene: List<String> = emptyList()) {
         if (!::settings.isInitialized) return
         val z = settings.cekajiciFronta
         if (z.isBlank()) return
         settings.cekajiciFronta = ""
-        runCatching { GenerationService.notifyFailed(app, t("Appka byla mezitím ukončena, úlohy z fronty se ztratily: %s").format(z)) }
+        val zbyle = obnovene.toMutableList()
+        val ztracene = z.split(", ").filter { it.isNotBlank() && !zbyle.remove(it) }
+        if (ztracene.isEmpty()) return
+        runCatching {
+            GenerationService.notifyFailed(
+                app, t("Appka byla mezitím ukončena, úlohy z fronty se ztratily: %s").format(ztracene.joinToString(", ")),
+            )
+        }
     }
+
+    class Spusteni(val zadani: cz.promptlab.h3video.beh.ZadaniBehu, val obrazky: List<File>, val zvuky: List<File>)
+
+    private val zachyceni = ThreadLocal<Array<Spusteni?>?>()
+
+    fun zachyt(spust: () -> Unit): Spusteni? {
+        val slot = arrayOfNulls<Spusteni>(1)
+        zachyceni.set(slot)
+        try { spust() } finally { zachyceni.remove() }
+        return slot[0]
+    }
+
+    fun start(s: Spusteni) = s.zadani.let { z ->
+        start(
+            z.params, s.obrazky, talkAudios = s.zvuky, aioScene = z.aioScene, editScene = z.editScene,
+            upscaleScene = z.upscaleScene, t2i = z.t2i, musicScene = z.musicScene, restoreScene = z.restoreScene,
+            angleScene = z.angleScene, swapScene = z.swapScene, inpaintScene = z.inpaintScene, longScene = z.longScene,
+            model3dScene = z.model3dScene, danceScene = z.danceScene, longMmScene = z.longMmScene,
+            sbFilmScene = z.sbFilmScene, sbHudba = z.sbHudba, sbOstreni = z.sbOstreni, sbPost = z.sbPost,
+            animateScene = z.animateScene, interpScene = z.interpScene, scailScene = z.scailScene, cnScene = z.cnScene,
+            previsScene = z.previsScene, berniniScene = z.berniniScene, hlasScene = z.hlasScene,
+            sbSpoustece = z.sbSpoustece, talkRefMods = z.talkRefMods, talkFilm = z.talkFilm,
+            h3ImageScene = z.h3ImageScene, rychlostScene = z.rychlostScene,
+        )
+    }
+
+    internal val cekaNaNavazani: Boolean get() = ::settings.isInitialized && settings.activePromptId != null && !isRunning
+
+    internal fun navazZnovu() {
+        if (job?.isActive == true || _state.value !is GenState.Idle) return
+        runCatching { resumeIfPending() }
+    }
+
+    internal val kontext: Context get() = app
 
     fun pouzijSnimek(s: SnimekVstupu?) { snimekProDalsi = s }
 
@@ -261,7 +307,8 @@ object GenerationEngine {
     var rodicBehu: String = ""
         private set
 
-    private val clientId = cz.promptlab.h3video.comfy.UlohyPocitace.noveIdKlienta()
+    @Volatile
+    private var clientId = cz.promptlab.h3video.comfy.UlohyPocitace.noveIdKlienta()
 
     @Volatile private var popisBehu: JSONObject? = null
 
@@ -327,6 +374,8 @@ object GenerationEngine {
     @Volatile private var outpaintRun: Boolean = false
 
     @Volatile private var runModel: Pair<String, String> = "" to ""
+
+    @Volatile private var volbaBehu: String = ""
 
     @Volatile private var longRun: Boolean = false
 
@@ -613,10 +662,30 @@ object GenerationEngine {
         talkFilm: cz.promptlab.h3video.data.TalkFilm.Beh? = null,
 
         h3ImageScene: cz.promptlab.h3video.data.H3ImageScene? = null,
+
+        rychlostScene: cz.promptlab.h3video.data.UpravaScene? = null,
     ) {
+        val zadaniBehu = cz.promptlab.h3video.beh.ZadaniBehu(
+            params = params, t2i = t2i, sbSpoustece = sbSpoustece, talkRefMods = talkRefMods,
+            aioScene = aioScene, editScene = editScene, upscaleScene = upscaleScene, musicScene = musicScene,
+            restoreScene = restoreScene, angleScene = angleScene, swapScene = swapScene,
+            inpaintScene = inpaintScene, longScene = longScene, model3dScene = model3dScene,
+            danceScene = danceScene, longMmScene = longMmScene, animateScene = animateScene,
+            interpScene = interpScene, scailScene = scailScene, cnScene = cnScene, berniniScene = berniniScene,
+            sbFilmScene = sbFilmScene, sbHudba = sbHudba, sbOstreni = sbOstreni, sbPost = sbPost,
+            previsScene = previsScene, hlasScene = hlasScene, talkFilm = talkFilm, h3ImageScene = h3ImageScene,
+            rychlostScene = rychlostScene,
+        )
+
+        zachyceni.get()?.let { slot ->
+            slot[0] = Spusteni(zadaniBehu, images, talkAudios)
+            return
+        }
         if (isRunning) return
         job?.cancel()
         resetRun()
+        volbaBehu = cz.promptlab.h3video.beh.OdhadCasu.volba(zadaniBehu)
+        zadaniKartyBehu = zadaniKartyProDalsi.also { zadaniKartyProDalsi = "" }
 
         rozliseni = ""
         nodeClasses = emptyMap()
@@ -647,7 +716,8 @@ object GenerationEngine {
         model3dRun = model3dScene != null
         danceRun = danceScene != null
         animateRun = animateScene != null
-        interpRun = interpScene != null
+
+        interpRun = interpScene != null || rychlostScene != null
         obnovaRun = interpScene?.rezim == cz.promptlab.h3video.data.VylepseniRezim.OBNOVIT
         hlasRun = hlasScene != null
         scailRun = scailScene != null
@@ -708,6 +778,7 @@ object GenerationEngine {
         popisBehu = cz.promptlab.h3video.comfy.UlohyPocitace.popisAppky(
             params.mode.titleCesky,
             aioScene?.prompt?.takeIf { it.isNotBlank() } ?: h3ImageScene?.prompt?.takeIf { it.isNotBlank() } ?: params.prompt,
+            mod = params.mode.name,
         )
         settings.activeDruh = when {
             danceRun -> "dance"
@@ -758,6 +829,8 @@ object GenerationEngine {
             t("Vyměnit postavu")
         } else if (hlasScene != null) {
             t("Změnit hlas") + " · " + hlasScene.hlasNazev
+        } else if (rychlostScene != null) {
+            rychlostScene.rychlostPopis
         } else if (interpScene != null) {
             if (interpScene.rezim == cz.promptlab.h3video.data.VylepseniRezim.OBNOVIT) t("Obnovit detaily")
             else t("Zplynulit") + " · " + interpScene.nasobek + "×" + (if (interpScene.zpomalit) " · " + t("zpomaleně") else "")
@@ -772,10 +845,10 @@ object GenerationEngine {
             t("Film ze storyboardu") + " · " + t("hudba")
         } else if (sbFilmScene != null) {
             t("Film ze storyboardu") + " · " + "%.1f s".format(sbFilmScene.sekundy) +
-                " · " + t("%d úseky").format(sbFilmScene.useky.size)
+                " · " + pocetUseku(sbFilmScene.useky.size)
         } else if (talkFilm != null) {
             talkFilm.scena.nazev + " · " + "%.1f s".format(talkFilm.sekundy) +
-                " · " + t("%d úseky").format(talkFilm.useky.size)
+                " · " + pocetUseku(talkFilm.useky.size)
         } else if (longMmScene != null) {
             "Long MiniMax · " + longMmScene.rezim.title + " · " + longMmScene.sekundy + " s"
         } else if (musicScene != null) {
@@ -810,6 +883,7 @@ object GenerationEngine {
                     animateScene, interpScene, scailScene, cnScene, berniniScene,
                     sbFilmScene, sbHudba, sbOstreni, sbPost, previsScene, hlasScene,
                     talkRefMods = talkRefMods, talkFilm = talkFilm, h3ImageScene = h3ImageScene,
+                    rychlostScene = rychlostScene,
                 )
             }
                 .onFailure { e ->
@@ -861,6 +935,8 @@ object GenerationEngine {
         postSekundy = verzeBehu.getFloat("post_sekundy", 0f).toDouble()
         hudbaStylBehu = ""
     }
+
+    private fun pocetUseku(n: Int): String = t(if (n == 1) "%d úsek" else if (n in 2..4) "%d úseky" else "%d úseků").format(n)
 
     fun resumeIfPending() {
         if (isRunning) return
@@ -922,13 +998,21 @@ object GenerationEngine {
 
             startedAt = zacatekObnovenehoBehu(verzeBehu.getLong("beh_od", 0L), System.currentTimeMillis())
             label = settings.activeLabel
-            rozliseni = ""
+            rozliseni = verzeBehu.getString("beh_rozliseni", "").orEmpty()
+
+            logSince = if (verzeBehu.contains("beh_log")) verzeBehu.getString("beh_log", "").orEmpty().ifBlank { null }
+            else runCatching { withContext(Dispatchers.IO) { client.nodeWarnings().lastOrNull()?.first } }.getOrNull()
 
             publish(Stage.QUEUED, 0.05f, note = t("Navazuji na rozdělané generování"))
 
             runCatching { GenerationService.start(app) }
                 .onFailure { Log.w(TAG, "sluzbu na popredi se nepodarilo spustit", it) }
             runCatching {
+
+                verzeBehu.getString("beh_klient", "").orEmpty().ifBlank { null }?.let {
+                    cz.promptlab.h3video.comfy.UlohyPocitace.prevezmiKlienta(it)
+                    clientId = it
+                }
                 connectSocket(client, pid)
                 watch(client, pid)
                 finishFromHistory(client, pid, null)
@@ -1038,6 +1122,7 @@ object GenerationEngine {
         talkRefMods: List<String> = emptyList(),
         talkFilm: cz.promptlab.h3video.data.TalkFilm.Beh? = null,
         h3ImageScene: cz.promptlab.h3video.data.H3ImageScene? = null,
+        rychlostScene: cz.promptlab.h3video.data.UpravaScene? = null,
     ) {
         val client = ComfyClient(settings.serverUrl)
 
@@ -1129,6 +1214,7 @@ object GenerationEngine {
             animateScene != null -> null
             interpScene != null -> null
             hlasScene != null -> null
+            rychlostScene != null -> null
             scailScene != null -> null
             cnScene != null -> null
             previsScene != null -> null
@@ -1188,6 +1274,8 @@ object GenerationEngine {
             ?.let { uploadMediaWithRetry(client, it, 0.05f) }.orEmpty()
         val hlasUkazka = hlasScene?.hlasVzorek
             ?.let { uploadMediaWithRetry(client, it, 0.05f) }.orEmpty()
+        val rychlostVideo = rychlostScene?.video
+            ?.let { uploadMediaWithRetry(client, it, 0.05f) }.orEmpty()
         val scailVideo = scailScene?.video
             ?.let { uploadMediaWithRetry(client, it, 0.05f) }.orEmpty()
         val cnVideo = cnScene?.video
@@ -1224,13 +1312,13 @@ object GenerationEngine {
             longMmScene = longMmScene, animateScene = animateScene, interpScene = interpScene, scailScene = scailScene,
             cnScene = cnScene, berniniScene = berniniScene, sbFilmScene = sbFilmScene, sbHudba = sbHudba,
             sbOstreni = sbOstreni, sbPost = sbPost, previsScene = previsScene, hlasScene = hlasScene,
-            talkFilm = talkFilm, h3ImageScene = h3ImageScene,
+            talkFilm = talkFilm, h3ImageScene = h3ImageScene, rychlostScene = rychlostScene,
         )
         val nahrane = cz.promptlab.h3video.beh.NahraneSoubory(
             obrazky = names, video = videoName, hudbaPredloha = hudbaPredloha,
             danceHudba = danceHudba, animateVideo = animateVideo, interpVideo = interpVideo, hlasVideo = hlasVideo,
             hlasUkazka = hlasUkazka, scailVideo = scailVideo, cnVideo = cnVideo, berniniVideo = berniniVideo,
-            talkZvuky = talkNames, sbNahravky = sbNahravky,
+            talkZvuky = talkNames, sbNahravky = sbNahravky, rychlostVideo = rychlostVideo,
         )
         val hotovy = withContext(Dispatchers.IO) {
             cz.promptlab.h3video.beh.StavbaGrafu.sestav(
@@ -1743,6 +1831,9 @@ object GenerationEngine {
 
     private suspend fun submitWithRetry(client: ComfyClient, wf: JSONObject, promptId: String) {
         var attempt = 0
+
+        verzeBehu.edit().putString("beh_klient", clientId).putString("beh_log", logSince.orEmpty())
+            .putString("beh_rozliseni", rozliseni).apply()
         while (true) {
             try {
                 client.queuePrompt(wf, clientId, promptId,
@@ -2046,6 +2137,10 @@ object GenerationEngine {
             tookSeconds = if (params != null && startedAt > 0)
                 ((createdAt - startedAt) / 1000L).toInt().coerceAtLeast(0) else 0,
 
+            volba = if (params != null) volbaBehu else "",
+
+            zadani = if (params != null) zadaniKartyBehu else "",
+
             retez = longMmRetez,
             serverFile = if (jenServer) filename else "",
             serverSubfolder = if (jenServer) subfolder else "",
@@ -2099,7 +2194,13 @@ object GenerationEngine {
     var mezikrok: (VideoItem) -> Boolean = { false }
 
     internal fun reportQueueFailure(title: String, detail: String) {
-        fail(t("Úlohu z fronty se nepodařilo spustit: %s").format(title) + "\n" + detail)
+        val zprava = t("Úlohu z fronty se nepodařilo spustit: %s").format(title) + "\n" + detail
+
+        if (isRunning || job?.isActive == true) {
+            runCatching { GenerationService.notifyFailed(app, zprava) }
+            return
+        }
+        fail(zprava)
     }
 
     private fun fail(message: String, canRetryDownload: Boolean = false) {

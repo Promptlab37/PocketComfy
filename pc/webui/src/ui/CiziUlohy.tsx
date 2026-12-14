@@ -5,7 +5,7 @@ import { adresaObrazku, JE_VIDEO, nahrajObrazek } from "../api/comfy";
 import type { ObrazekVystupu } from "../api/jadro";
 import { doVideaJakoPostava, zapis } from "../api/odeslat";
 import { doKarty } from "../api/odeslatKarty";
-import { karta as kartaPodleId } from "../karty/karty";
+import { karta as kartaPodleId, nazevVNabidce } from "../karty/karty";
 import { JE_MODEL_3D, JE_ZVUK, skryjUlohy } from "../stav/ulohy";
 import type { CiziUloha, OdkudUlohy } from "../stav/ciziUlohy";
 import { Lightbox } from "./Lightbox";
@@ -26,6 +26,12 @@ export function IkonaOdkud({ odkud, size = 14 }: { odkud: OdkudUlohy; size?: num
 
 export function textOdkud(odkud: OdkudUlohy): string {
   return t(ODKUD[odkud].text);
+}
+
+export function nazevCiziUlohy(u: CiziUloha): string {
+  const n = nazevVNabidce(u.karta, u.mod);
+  if (!n && !u.karta) return t("Úloha");
+  return n ? [t(n.nastroj), n.volba ? t(n.volba) : null].filter(Boolean).join(" · ") : t(u.karta);
 }
 
 export function textStavu(u: CiziUloha): string {
@@ -115,7 +121,7 @@ export function KartaCiziUlohy({ uloha: u }: { uloha: CiziUloha }) {
   const [velky, setVelky] = useState(false);
   const [smazano, setSmazano] = useState(false);
   const vystup = u.vystupy[0];
-  const nazev = u.karta ? t(u.karta) : t("Úloha");
+  const nazev = nazevCiziUlohy(u);
   const cas = textCasu(u.od);
 
   let nahled;
@@ -256,7 +262,7 @@ export function RadekCiziUlohy({ uloha: u, onOtevri }: { uloha: CiziUloha; onOte
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-[13px] font-semibold text-hi">{u.karta ? t(u.karta) : t("Úloha")}</span>
+            <span className="truncate text-[13px] font-semibold text-hi">{nazevCiziUlohy(u)}</span>
             <span className={`shrink-0 text-xs font-semibold ${barvaStavu(u)}`}>{textStavu(u)}</span>
           </span>
           <span className="truncate text-xs text-mid">{u.zadani || "—"}</span>

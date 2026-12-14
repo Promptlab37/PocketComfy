@@ -65,7 +65,11 @@ File names are names in the ComfyUI input folder returned by `upload_file`.
 - ALLINONE (MiniMax H3 video): task={"aioScene": {"mode": "TEXT"|"IMAGE"|"KEYFRAMES"|"REFERENCE"|"EXTEND"|…, …}}.
 - INPAINT › remove object: upload photo + mask (white = remove) → inputs={"obrazky": [photo, mask]}.
 - UPRAVA_VIDEA / VYLEPSENI_VIDEA: one of the listed scenes + the video in the matching inputs field
-  (scailVideo, cnVideo, berniniVideo, hlasVideo + hlasUkazka, interpVideo; repaint/upscale via H3 → inputs.video).
+  (scailVideo, cnVideo, berniniVideo, hlasVideo + hlasUkazka, rychlostVideo, interpVideo; repaint/upscale via H3 → inputs.video).
+  Motion speed: task={"rychlostScene": {"rezim": "RYCHLOST", "rychlost": 1.6, "rychlostCast": true, "rychlostOd": 2, "rychlostDo": 6,
+  "videoSekund": 8}}, inputs={"rychlostVideo": "clip.mp4"} (rychlost 0.5–3.0; without videoSekund the part is ignored).
+  Smoother motion: task={"interpScene": {"rezim": "ZPLYNULIT", "nasobek": 2}}, inputs={"interpVideo": "clip.mp4"}. Without the
+  frame count in the scene (snimku) only nasobek 2 is accepted; a higher nasobek needs snimku, sirka and vyska, otherwise 400.
 - Prompt enhancement like the ✨ button: run_step("vylepsit", input={"druh": "h3"|"reference"|"obrazek"|"preklad"|…, "zadani": "…"}) → result.text.
 
 ## Chains (one job, several segments)

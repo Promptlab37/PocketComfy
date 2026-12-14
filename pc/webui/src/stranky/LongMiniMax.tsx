@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Clapperboard } from "lucide-react";
 import { Chyba, Posuvnik, Prepinac } from "../ui/prvky";
@@ -10,6 +10,7 @@ import {
 import { VolbaSeedu } from "../ui/volby";
 import { TlacitkoVylepseni, pomerProVylepseni } from "../ui/VylepsitZadani";
 import { karta } from "../karty/karty";
+import { useViditelneVolby } from "../karty/skryte";
 import { t, tk } from "../i18n";
 
 const KLIC = "pocketcomfy.beh.longmm";
@@ -68,8 +69,13 @@ function retez(latent: string): string {
   return m ? m[1] : latent;
 }
 
+function posledniLatent(seznam: string[], scena: string): string {
+  return seznam.filter((l) => retez(l) === scena).toSorted().at(-1) ?? "";
+}
+
 export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const { popis, f, uprav, odeslani, krok } = useKartaBehu<Formular>(KLIC, VYCHOZI);
+  const jenViditelne = useViditelneVolby("LONGMM");
   const s = <T,>(jmeno: string, nahradni: T): Siroky<T> => poleSceny<T>(popis.data, S, f.scena, jmeno, nahradni);
   const upravScenu = (z: Record<string, unknown>) => uprav((st) => ({ scena: { ...st.scena, ...z } }));
   const rezim = s("rezim", "PRVNI");
@@ -77,15 +83,18 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
   const model = s("model", "TURBO");
   const sekundy = s("sekundy", 5);
   const nazev = s("nazev", "zaber");
-  const latent = s("latent", "");
+  const ulozenyLatent = s("latent", "");
   const titul = t(karta("LONGMM").title);
   const latenty = useQuery({ queryKey: ["comfy", "latenty"], queryFn: nactiLatenty, enabled: !prvni, retry: false, staleTime: 10_000 });
   const sceny = useMemo(() => [...new Set((latenty.data ?? []).map(retez))], [latenty.data]);
   const posilaFotky = prvni || s("referenceVNavazani", false);
 
+  const latent = prvni ? ulozenyLatent : posledniLatent(latenty.data ?? [], String(nazev)) || ulozenyLatent;
+  const cisloZaberu = Number(/_(\d{5})\./.exec(latent)?.[1] ?? 0);
+  const posila = useRef(false);
+
   const vyberScenu = (jmeno: string) => {
-    const posledni = (latenty.data ?? []).filter((l) => retez(l) === jmeno).toSorted().at(-1) ?? "";
-    upravScenu({ nazev: jmeno, latent: posledni });
+    upravScenu({ nazev: jmeno, latent: posledniLatent(latenty.data ?? [], jmeno) });
   };
 
   const duvod = !f.prompt.trim()
@@ -102,15 +111,25 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
               : t("Načítá se nabídka…")
             : null;
 
-  const odesli = () => {
-    if (duvod || odeslani.isPending) return;
+  const odesli = async () => {
+    if (duvod || odeslani.isPending || posila.current) return;
+    let navazat = latent;
+    if (!prvni) {
+      posila.current = true;
+      try {
+        const cerstve = (await latenty.refetch()).data;
+        if (cerstve) navazat = posledniLatent(cerstve, String(nazev)) || navazat;
+      } finally {
+        posila.current = false;
+      }
+    }
     const obrazky = posilaFotky ? f.fotky.map((x) => x.jmeno) : [];
     odeslani.mutate({
       telo: {
         karta: "LONGMM",
         zadani: {
           params: paramsBehu(f, { prompt: f.prompt.trim() }),
-          [S]: { ...f.scena, prompt: f.prompt.trim(), reference: f.fotky.map((x) => ({ soubor: x.jmeno })), zdroj: prvni ? null : (f.zdroj?.jmeno ?? null) },
+          [S]: { ...f.scena, ...(prvni ? {} : { latent: navazat }), prompt: f.prompt.trim(), reference: f.fotky.map((x) => ({ soubor: x.jmeno })), zdroj: prvni ? null : (f.zdroj?.jmeno ?? null) },
         },
         vstupy: { obrazky, video: prvni ? null : (f.zdroj?.jmeno ?? null) },
       },
@@ -124,7 +143,7 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
       <PoleZadani
         hodnota={f.prompt}
         onChange={(v) => uprav({ prompt: v })}
-        onOdeslat={odesli}
+        onOdeslat={() => void odesli()}
         placeholder={t("Co se má dít")}
         popisek={t("Vygenerovat video")}
         ikona={<Clapperboard size={18} />}
@@ -166,7 +185,9 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
               moznosti={[{ id: "", nazev: "—" }, ...sceny.map((x) => ({ id: x, nazev: x }))]}
               onChange={vyberScenu}
             />
-            {latent ? <div className="text-xs text-low">{t("Naváže se na poslední záběr této scény.")}</div> : null}
+            {latent ? (
+              <div className="text-xs text-low">{cisloZaberu ? t("Naváže se na poslední záběr této scény (záběr {n}).", { n: cisloZaberu }) : t("Naváže se na poslední záběr této scény.")}</div>
+            ) : null}
             <button type="button" onClick={() => void latenty.refetch()} className="justify-self-start text-xs font-semibold text-akcent hover:text-hi">
               {t("Načíst znovu ze serveru")}
             </button>
@@ -182,7 +203,7 @@ export function FormularLongMiniMax({ ramec, podPolem }: { ramec: (c: CastiFormu
         <Sekce nazev={t("Rychlost a kvalita")}>
           <VyberModelu
             popisek={t("Rychlost a kvalita")}
-            modely={podleRychlosti(vyctyAZvolena(popis.data, S, "model")).map((id) => ({ id, title: t(MODELY[id] ?? id), popis: POPIS_MODELU[id] ? t(POPIS_MODELU[id]) : undefined }))}
+            modely={jenViditelne(podleRychlosti(vyctyAZvolena(popis.data, S, "model")), model).map((id) => ({ id, title: t(MODELY[id] ?? id), popis: POPIS_MODELU[id] ? t(POPIS_MODELU[id]) : undefined }))}
             zvoleny={model}
             onChange={(h) => upravScenu({ model: h, kroky: KROKY_MODELU[h] ?? s("kroky", 7), dvaPruchodyVolba: -1 })}
           />

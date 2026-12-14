@@ -49,6 +49,10 @@ data class VideoItem(
     val casyTitulku: String = "",
 
     val pcZdroj: String = "",
+
+    val volba: String = "",
+
+    val zadani: String = "",
 ) {
 
     val doostreno: Boolean get() = FilmVerze.upravy(this).any { it == FilmVerze.OSTRENI || it == FilmVerze.REGEN }

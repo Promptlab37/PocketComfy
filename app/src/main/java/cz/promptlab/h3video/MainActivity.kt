@@ -120,8 +120,14 @@ class MainActivity : ComponentActivity() {
     private val askNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        cz.promptlab.h3video.engine.GenerationService.prevezmiVysledek(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) cz.promptlab.h3video.engine.GenerationService.prevezmiVysledek(intent)
 
         runCatching {
             val s = cz.promptlab.h3video.data.AppSettings(this)
@@ -129,7 +135,10 @@ class MainActivity : ComponentActivity() {
             cz.promptlab.h3video.ui.VyberFotek.hledatNaInternetu = s.hledatNaInternetu
         }
 
-        runCatching { enableEdgeToEdge() }
+        runCatching {
+            val tmava = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            enableEdgeToEdge(statusBarStyle = tmava, navigationBarStyle = tmava)
+        }
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -180,7 +189,13 @@ private fun Root(vm: MainViewModel = viewModel()) {
         cz.promptlab.h3video.ui.OnboardingScreen(vm)
         return
     }
-    RootObsah(vm)
+
+    val oblibena by vm.oblibena.collectAsStateWithLifecycle()
+    androidx.compose.runtime.CompositionLocalProvider(
+        cz.promptlab.h3video.ui.LocalOblibenaZadani provides androidx.compose.runtime.remember(oblibena) {
+            cz.promptlab.h3video.ui.OblibenaAkce(oblibena, vm::ulozOblibene, vm::smazOblibene, vm::vratOblibene)
+        },
+    ) { RootObsah(vm) }
 }
 
 @Composable
@@ -210,6 +225,15 @@ private fun RootObsah(vm: MainViewModel) {
     val otevritVysledek by vm.otevritVysledek.collectAsStateWithLifecycle()
     LaunchedEffect(otevritVysledek) {
         otevritVysledek?.let { opened = it; vm.vysledekOtevren() }
+    }
+
+    val zOznameni by cz.promptlab.h3video.engine.GenerationService.otevritVysledek.collectAsStateWithLifecycle()
+    LaunchedEffect(zOznameni, history) {
+        val id = zOznameni ?: return@LaunchedEffect
+        val polozka = history.firstOrNull { it.id == id }
+        if ((state as? GenState.Done)?.item?.id != id && polozka != null) opened = polozka
+        if (polozka != null || history.isNotEmpty() || (state as? GenState.Done)?.item?.id == id)
+            cz.promptlab.h3video.engine.GenerationService.otevritVysledek.value = null
     }
 
     val retez by vm.retezUprav.collectAsStateWithLifecycle()
@@ -512,6 +536,10 @@ private fun RootObsah(vm: MainViewModel) {
                         stahovani = rucniStahovani[vysledek.id],
                         onStahnout = { vm.stahnoutVysledek(vysledek) },
                         onClose = { GenerationEngine.dismissResult() },
+
+                        onRedo = cz.promptlab.h3video.data.ZnovuSUpravou.karta(vysledek)?.takeUnless { it in skryteKarty }?.let {
+                            { prepsat: Boolean -> vm.znovuSUpravou(vysledek, prepsat).also { ok -> if (ok) GenerationEngine.dismissResult() } }
+                        },
                         onAgain = {
                             GenerationEngine.dismissResult()
                             vm.selectTab(Tab.CREATE)
@@ -692,6 +720,9 @@ private fun RootObsah(vm: MainViewModel) {
                     stahovani = rucniStahovani[open.id],
                     onStahnout = { vm.stahnoutVysledek(open) },
                     onClose = { opened = null },
+                    onRedo = cz.promptlab.h3video.data.ZnovuSUpravou.karta(open)?.takeUnless { it in skryteKarty }?.let {
+                        { prepsat: Boolean -> vm.znovuSUpravou(open, prepsat).also { ok -> if (ok) opened = null } }
+                    },
                     onAgain = { opened = null; vm.selectTab(Tab.CREATE) },
                     onDiscard = if (open.retez.isNotBlank()) {
                         { vm.zahodZaber(open); opened = null; vm.selectTab(Tab.CREATE) }

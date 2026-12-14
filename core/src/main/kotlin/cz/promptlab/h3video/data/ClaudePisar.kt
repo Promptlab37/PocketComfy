@@ -92,6 +92,8 @@ object ClaudePisar {
     data class Stav(
         val nainstalovany: Boolean, val prihlaseny: Boolean, val verze: String = "", val hlaska: String = "",
         val neovereno: Boolean = false,
+
+        val mistni: Boolean = false,
     ) {
 
         val lzeZapnout: Boolean get() = neovereno || (nainstalovany && prihlaseny)
@@ -101,6 +103,8 @@ object ClaudePisar {
         "Prompty zatím píše místní model."
 
     const val POPIS = "Čerpá limit tvého předplatného Claude (nebo kredit API). Vypnuto = píše místní model zdarma."
+
+    const val POPIS_MISTNI = "Teď píše místní model na počítači."
     const val ZAPNUTO_NEOVERENO = "Zapnuto. Claude Code na počítači nešlo ověřit — když při běhu neodpoví, píše místní model."
 
     fun stavZOdpovedi(kod: Int?, telo: String?): Stav {
@@ -111,7 +115,7 @@ object ClaudePisar {
         if (!j.has("nainstalovany") && j.has("ok")) return j.optBoolean("ok").let { Stav(it, it) }
         return Stav(
             j.optBoolean("nainstalovany"), j.optBoolean("prihlaseny"),
-            j.optString("verze"), j.optString("hlaska"),
+            j.optString("verze"), j.optString("hlaska"), mistni = j.optBoolean("mistni"),
         )
     }
 

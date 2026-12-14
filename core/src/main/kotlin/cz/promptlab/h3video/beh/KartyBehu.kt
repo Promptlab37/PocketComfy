@@ -46,7 +46,7 @@ object KartyBehu {
         Karta(Mode.SCENAR, listOf("talkFilm", "obrazkovyScenar"), predkroky = listOf("namluveni replik (predkrok namluvit)")),
         Karta(Mode.PREVIS, listOf("previsScene"), predkroky = listOf("hloubka z Blenderu (previs.json)")),
         Karta(Mode.POHYB, listOf("danceScene", "animateScene")),
-        Karta(Mode.UPRAVA_VIDEA, listOf("scailScene", "cnScene", "berniniScene", "hlasScene")),
+        Karta(Mode.UPRAVA_VIDEA, listOf("scailScene", "cnScene", "berniniScene", "hlasScene", "rychlostScene")),
         Karta(Mode.VYLEPSENI_VIDEA, listOf("interpScene")),
         Karta(Mode.CHAT, emptyList(), generuje = false),
     )

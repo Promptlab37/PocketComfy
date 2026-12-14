@@ -1,9 +1,9 @@
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { MessageSquare, Plus, Trash2 } from "lucide-react";
 import { Chyba, Pilulka } from "../ui/prvky";
 import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
 import { KrokBehu, SlotSouboru, ZAKLAD, paramsBehu, useKartaBehu, type Soubor, type ZakladFormulare } from "../ui/beh";
-import { RadekRepliky, VyberHlasu, nahravkaPlati, useNamlouvani, type Nahravka } from "../ui/repliky";
+import { RadekRepliky, VLASTNI_ZVUK, VyberHlasu, nahravkaPlati, useNamlouvani, type Nahravka } from "../ui/repliky";
 import { karta } from "../karty/karty";
 import { t, tk } from "../i18n";
 
@@ -56,7 +56,7 @@ export function talkScene(f: Formular): Record<string, unknown> {
       podani: r.podani.trim(),
       audio: r.nahravka?.jmeno ?? null,
       spokenText: r.nahravka?.text.trim() ?? "",
-      spokenVoice: r.nahravka ? `lib:${r.nahravka.hlas}` : "",
+      spokenVoice: r.nahravka ? (r.nahravka.hlas === VLASTNI_ZVUK ? VLASTNI_ZVUK : `lib:${r.nahravka.hlas}`) : "",
       spokenPodani: r.nahravka?.podani.trim() ?? "",
       audioSeconds: r.nahravka?.sekundy ?? 0,
       pokus: r.nahravka?.pokus ?? 0,
@@ -73,6 +73,7 @@ export function FormularDialogy({ ramec, podPolem }: { ramec: (c: CastiFormulare
   const titul = t(karta("TALK").title);
   const postava = (k: number) => f.postavy.find((p) => p.key === k);
   const cislo = (k: number) => f.postavy.findIndex((p) => p.key === k) + 1;
+  const pocetReplik = (k: number) => f.repliky.filter((r) => r.postava === k).length;
 
   const upravPostavu = (k: number, z: Partial<Postava>) => uprav((st) => ({ postavy: st.postavy.map((p) => (p.key === k ? { ...p, ...z } : p)) }));
   const upravRepliku = (k: number, z: Partial<Replika>) => uprav((st) => ({ repliky: st.repliky.map((r) => (r.key === k ? { ...r, ...z } : r)) }));
@@ -84,6 +85,39 @@ export function FormularDialogy({ ramec, podPolem }: { ramec: (c: CastiFormulare
     if (n) upravRepliku(r.key, { nahravka: n });
   };
 
+  const [chybaZvuku, setChybaZvuku] = useState<string | null>(null);
+  const vlastniZvuk = (r: Replika, s: Soubor | null) => {
+    setChybaZvuku(null);
+    if (!s) return upravRepliku(r.key, { nahravka: null });
+    const sekundy = s.meta?.sekund ?? 0;
+    if (sekundy <= 0) return setChybaZvuku(t("Délku zvuku se nepodařilo změřit. Vyber jiný soubor."));
+    upravRepliku(r.key, { nahravka: { jmeno: s.jmeno, sekundy, model: r.model, text: r.text.trim(), hlas: VLASTNI_ZVUK, podani: r.podani, pokus: 0 } });
+  };
+  const maVlastniZvuk = (r: Replika) => r.nahravka?.hlas === VLASTNI_ZVUK && nahravkaPlati(r.nahravka, r.text, "", r.podani, r.model);
+
+  const [odebrana, setOdebrana] = useState<{ postava: Postava; misto: number; repliky: { r: Replika; misto: number }[] } | null>(null);
+  const odeberPostavu = (p: Postava) => {
+    setOdebrana({
+      postava: p,
+      misto: f.postavy.findIndex((x) => x.key === p.key),
+      repliky: f.repliky.flatMap((r, misto) => (r.postava === p.key ? [{ r, misto }] : [])),
+    });
+    uprav((st) => ({ postavy: st.postavy.filter((x) => x.key !== p.key), repliky: st.repliky.filter((r) => r.postava !== p.key) }));
+  };
+  const vratPostavu = () => {
+    const o = odebrana;
+    if (!o) return;
+    setOdebrana(null);
+    uprav((st) => {
+      if (st.postavy.some((x) => x.key === o.postava.key)) return {};
+      const postavy = [...st.postavy];
+      postavy.splice(Math.min(o.misto, postavy.length), 0, o.postava);
+      const repliky = [...st.repliky];
+      for (const { r, misto } of o.repliky) if (!repliky.some((x) => x.key === r.key)) repliky.splice(Math.min(misto, repliky.length), 0, r);
+      return { postavy, repliky };
+    });
+  };
+
   const psane = f.repliky.filter((r) => r.text.trim());
   const duvod = !f.postavy.length
     ? t("Přidej aspoň jednu postavu.")
@@ -93,7 +127,7 @@ export function FormularDialogy({ ramec, podPolem }: { ramec: (c: CastiFormulare
         ? t("Napiš aspoň jednu repliku.")
         : psane.some((r) => !postava(r.postava)?.fotka)
           ? t("Repliku říká postava bez fotky – doplň jí fotku.")
-          : psane.some((r) => !postava(r.postava)?.hlas)
+          : psane.some((r) => !postava(r.postava)?.hlas && !maVlastniZvuk(r))
             ? t("Postava, která mluví, potřebuje vybraný hlas.")
             : psane.some((r) => !nahravkaPlati(r.nahravka, r.text, postava(r.postava)?.hlas ?? "", r.podani, r.model))
               ? psane.some((r) => !r.nahravka)
@@ -122,7 +156,7 @@ export function FormularDialogy({ ramec, podPolem }: { ramec: (c: CastiFormulare
   };
 
   const doNastaveni = !f.postavy.length || !f.postavy.some((p) => p.fotka) ||
-    psane.some((r) => !postava(r.postava)?.fotka || !postava(r.postava)?.hlas);
+    psane.some((r) => !postava(r.postava)?.fotka || (!postava(r.postava)?.hlas && !maVlastniZvuk(r)));
 
   return ramec({
     doNastaveni,
@@ -173,10 +207,20 @@ export function FormularDialogy({ ramec, podPolem }: { ramec: (c: CastiFormulare
                       zablokovano={nam.bezi}
                       duvod={p?.hlas ? null : t("Vyber postavě hlas.")}
                     />
+                    {r.text.trim() ? (
+                      <SlotSouboru
+                        druh="zvuk"
+                        drobny
+                        popisek={t("Vlastní zvuk místo namluvení (nepovinné)")}
+                        hodnota={r.nahravka?.hlas === VLASTNI_ZVUK ? { jmeno: r.nahravka.jmeno, nazev: r.nahravka.jmeno.split("/").pop() ?? r.nahravka.jmeno, meta: null } : null}
+                        onChange={(s) => vlastniZvuk(r, s)}
+                      />
+                    ) : null}
                   </div>
                 );
               })}
               <Chyba text={nam.chyba} />
+              <Chyba text={chybaZvuku} />
               {f.postavy.length && f.repliky.length < MAX_REPLIK ? (
                 <button
                   type="button"
@@ -201,9 +245,10 @@ export function FormularDialogy({ ramec, podPolem }: { ramec: (c: CastiFormulare
                 <span className="text-sm font-semibold text-hi">{t("Postava {n}", { n: i + 1 })}</span>
                 <button
                   type="button"
-                  className="text-low hover:text-varovani"
-                  onClick={() => uprav((st) => ({ postavy: st.postavy.filter((x) => x.key !== p.key), repliky: st.repliky.filter((r) => r.postava !== p.key) }))}
-                  aria-label={t("Odebrat postavu")}
+                  className="dotyk grid h-8 w-8 place-items-center rounded-full text-low hover:bg-plocha3 hover:text-varovani"
+                  onClick={() => odeberPostavu(p)}
+                  title={pocetReplik(p.key) ? t("Odebrat postavu i s jejími replikami ({n})", { n: pocetReplik(p.key) }) : t("Odebrat postavu")}
+                  aria-label={pocetReplik(p.key) ? t("Odebrat postavu i s jejími replikami ({n})", { n: pocetReplik(p.key) }) : t("Odebrat postavu")}
                 >
                   <Trash2 size={16} />
                 </button>
@@ -219,6 +264,14 @@ export function FormularDialogy({ ramec, podPolem }: { ramec: (c: CastiFormulare
               <VyberHlasu povinny popisek={t("Hlas")} hlas={p.hlas} onChange={(hlas, hlasNazev) => upravPostavu(p.key, { hlas, hlasNazev })} />
             </div>
           ))}
+          {odebrana ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-obrys px-3 py-2 text-[13px] text-mid">
+              <span>{odebrana.repliky.length ? t("Postava odebrána i s replikami ({n}).", { n: odebrana.repliky.length }) : t("Postava odebrána.")}</span>
+              <button type="button" onClick={vratPostavu} className="dotyk font-semibold text-akcent hover:text-hi">
+                {t("Vrátit")}
+              </button>
+            </div>
+          ) : null}
           {f.postavy.length < MAX_POSTAV ? (
             <button
               type="button"

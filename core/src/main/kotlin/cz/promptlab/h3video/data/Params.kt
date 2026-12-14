@@ -361,7 +361,7 @@ enum class Profile(
 ) {
 
     TURBO(
-        titleCs = "Turbo",
+        titleCs = "Rychlé",
         detailCs = "lightx2v LoRA, 8 kroků – rychlé",
         steps = 8, sampler = "euler", scheduler = "simple",
         shiftVideo = 12f, useLora = true,
@@ -369,14 +369,14 @@ enum class Profile(
     ),
 
     FULL(
-        titleCs = "Kvalita",
+        titleCs = "Kvalitní",
         detailCs = "Plný model bez LoRA, 10 kroků – lepší hlas",
         steps = 10, sampler = "euler", scheduler = "beta",
         shiftVideo = 12.191111f, useLora = false,
     ),
 
     V2_QUALITY(
-        titleCs = "V2 Kvalita",
+        titleCs = "Nejvěrnější",
         detailCs = "Bez LoRA, res_multistep, 10 kroků – nejvěrnější",
         steps = 10, sampler = "res_multistep", scheduler = "simple",
         shiftVideo = 12f, useLora = false,
@@ -384,8 +384,8 @@ enum class Profile(
     ),
 
     SINGULARITY(
-        titleCs = "Singularity",
-        detailCs = "Doladěný Ref2VA, 2 průchody – 480P → HD",
+        titleCs = "Ostré HD",
+        detailCs = "Singularity, 2 průchody – 480P → HD",
         steps = 12, sampler = "euler", scheduler = "beta",
         shiftVideo = 12f, useLora = true,
         clip = CLIP_NVFP4,
@@ -394,7 +394,7 @@ enum class Profile(
     ),
 
     FAST(
-        titleCs = "Fast",
+        titleCs = "Nejrychlejší",
         detailCs = "FastH3, 4 kroky – nejrychlejší, ale bez referencí",
         steps = 4, sampler = "euler", scheduler = "simple",
         shiftVideo = 12f, useLora = true,

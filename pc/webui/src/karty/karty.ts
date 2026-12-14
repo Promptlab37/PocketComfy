@@ -149,6 +149,15 @@ export function nastrojKarty(id: IdKarty): Nastroj {
   return NASTROJE.find((n) => n.karty.includes(cil)) ?? NASTROJE[0];
 }
 
+export function nazevVNabidce(titul: string, mod?: string): { nastroj: string; volba: string | null } | null {
+  const m = (mod ? MODY.find((x) => x.id === mod) : undefined) ?? MODY.find((x) => x.title === titul);
+  if (!m) return null;
+  const cil = NAHRADNI[m.id] ?? m.id;
+  const n = NASTROJE.find((x) => x.karty.includes(cil));
+  if (!n) return null;
+  return { nastroj: n.title, volba: n.karty.length > 1 ? (n.volby[n.karty.indexOf(cil)] ?? null) : null };
+}
+
 export const NABIZENE: IdKarty[] = SKUPINY.flatMap((s) => s.karty);
 
 export function nazevKarty(cesta: string): string {

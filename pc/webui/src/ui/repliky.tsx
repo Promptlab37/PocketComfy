@@ -17,8 +17,11 @@ export interface Nahravka {
   pokus: number;
 }
 
+export const VLASTNI_ZVUK = "vlastni";
+
 export function nahravkaPlati(n: Nahravka | null | undefined, text: string, hlas: string, podani: string, model: string): boolean {
-  return !!n && n.text.trim() === text.trim() && n.hlas === hlas && n.podani.trim() === podani.trim() && n.model === model;
+  if (!n || n.text.trim() !== text.trim() || n.podani.trim() !== podani.trim()) return false;
+  return n.hlas === VLASTNI_ZVUK || (n.hlas === hlas && n.model === model);
 }
 
 const VYBER = "w-full rounded-xl border border-obrys bg-plocha2 px-3 py-2 text-sm text-hi focus:border-primarni focus:outline-none";
@@ -131,6 +134,8 @@ export function RadekRepliky({
           </span>
         ) : null}
       </div>
+      {                                                      }
+      {duvod && text.trim() ? <div className="text-xs text-low">{duvod}</div> : null}
       {pracuje && poznamka ? <div className="pulz text-xs text-low">{poznamka}</div> : null}
       {nahravka ? <audio controls preload="none" className="h-9 w-full" src={adresaVstupu(nahravka.jmeno)} /> : null}
     </div>

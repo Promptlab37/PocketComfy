@@ -176,10 +176,11 @@ function rizeni<T extends object>(klic: string, f0: T, nastav: (f: T) => void, v
   };
   const pouzij = (k: Koncept) => {
     const web = k.pole.web;
-    const zaklad = k.zdroj === ZDROJ_WEB && web && typeof web === "object" && !Array.isArray(web)
+    const zWebu = k.zdroj === ZDROJ_WEB && !!web && typeof web === "object" && !Array.isArray(web);
+    const zaklad = zWebu
       ? { ...(vychozi as Record<string, unknown>), ...(web as Record<string, unknown>) }
       : (r.f as Record<string, unknown>);
-    const nove = adapter.doFormulare(k.pole, zaklad) as T;
+    const nove = adapter.doFormulare(k.pole, zaklad, !zWebu) as T;
     r.odeslano = adapter.naPole(nove as Record<string, unknown>);
     r.server = k.pole;
     r.f = nove;
@@ -195,6 +196,7 @@ function rizeni<T extends object>(klic: string, f0: T, nastav: (f: T) => void, v
         const m = ctiMistni(karta);
         ulozMistni(karta, { ...m, znamy: Math.max(m.znamy, k.zmeneno) });
         nastavNabidku(karta, null);
+        if (m.ceka) void r.uloz();
       },
     });
   r.uloz = async () => {
@@ -208,6 +210,13 @@ function rizeni<T extends object>(klic: string, f0: T, nastav: (f: T) => void, v
     try {
       const m = ctiMistni(karta);
       const ja = idZarizeni();
+      const cizi = await nacti(karta);
+      if (cizi === undefined) return;
+      const krok = rozhodni(cizi, ja, m, false);
+      if (krok.druh === "nabidnout") {
+        nabidni(krok.k);
+        return;
+      }
       const k: Koncept = {
         karta,
         verze: VERZE,

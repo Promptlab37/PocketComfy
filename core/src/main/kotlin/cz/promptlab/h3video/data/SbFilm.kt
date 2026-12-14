@@ -30,11 +30,11 @@ enum class SbZdroj(private val titleCs: String) {
 }
 
 enum class SbModel(private val titleCs: String) {
-    TURBO("Turbo"),
-    KVALITA("Kvalita"),
-    TRIPLUSDVA("3 + 2"),
+    TURBO("Rychlé"),
+    KVALITA("Kvalitní"),
+    TRIPLUSDVA("Ostřejší (dva průchody)"),
 
-    SINGULARITY("Singularity");
+    SINGULARITY("Ostré HD");
 
     companion object {
 
@@ -1782,6 +1782,7 @@ fun sbFilmProblem(s: SbFilmScene): String? = when (s.zdroj) {
 
     SbZdroj.DEJ -> when {
         s.postavy.isEmpty() -> t("Přidej aspoň jednu fotku postavy.")
+        s.dej.isBlank() && s.panely.isEmpty() -> t("Nejdřív napiš aspoň pár slov o tom, co se má dít.")
         s.panely.isEmpty() || !SbPodklady.cteniPlati(s) -> t("Nejdřív připrav film.")
         else -> fotkyProblem(s) ?: hlasyProblem(s) ?: scenarProblem(s)
     }

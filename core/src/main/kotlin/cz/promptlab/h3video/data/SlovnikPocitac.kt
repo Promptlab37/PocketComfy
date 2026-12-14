@@ -37,6 +37,8 @@ internal val SLOVNIK_POCITAC: Map<String, String> = mapOf(
     "Smazat z počítače" to "Delete from the PC",
     "V telefonu" to "On the phone",
     "Na počítači" to "On the PC",
+    "Na počítači: %d úloha z jiného zařízení" to "On the PC: %d job from another device",
+    "Na počítači: %d úlohy z jiných zařízení" to "On the PC: %d jobs from other devices",
     "Na počítači: %d úloh z jiných zařízení" to "On the PC: %d jobs from other devices",
     "na počítači dalších %d" to "%d more on the PC",
     "Tohle umí jen server PocketComfy na počítači." to "This needs the PocketComfy server on the PC.",

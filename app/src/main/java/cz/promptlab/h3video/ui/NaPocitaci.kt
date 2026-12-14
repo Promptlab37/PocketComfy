@@ -74,7 +74,7 @@ fun stavText(u: Uloha): String = when (u.stav) {
     Stav.BEZI -> t("běží")
     Stav.FRONTA -> t("%d. ve frontě").format(u.poradi)
     Stav.HOTOVO -> t("hotovo")
-    Stav.CHYBA -> t("chyba")
+    Stav.CHYBA -> if (u.zrusena) t("zrušeno") else t("chyba")
 }
 
 fun kartaText(u: Uloha): String = if (u.maPopis) t(u.karta) else t("Jiný nástroj")
@@ -412,7 +412,7 @@ private fun CiziUlohaKarta(vm: MainViewModel, u: Uloha, onOtevrit: (Vystup) -> U
         }
         Column(Modifier.weight(1f)) {
             Text(kartaText(u) + " · " + stavText(u), style = MaterialTheme.typography.bodyMedium,
-                color = if (u.stav == Stav.CHYBA) Danger else TextHi, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                color = if (u.stav == Stav.CHYBA && !u.zrusena) Danger else TextHi, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(odkudText(u.odkud), style = MaterialTheme.typography.bodySmall, color = TextLow, maxLines = 1)
             if (u.zadani.isNotBlank()) Text(u.zadani, style = MaterialTheme.typography.bodySmall, color = TextMid,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)

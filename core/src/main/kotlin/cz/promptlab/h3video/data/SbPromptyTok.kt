@@ -59,10 +59,10 @@ object SbPromptyTok {
         }
     }
 
-    fun rozporyPanelu(s: SbFilmScene): List<String> {
+    fun rozporyPanelu(s: SbFilmScene, existuje: (java.io.File) -> Boolean = { it.exists() }): List<String> {
         val useky = s.useky
         if (s.zadaniUseku.size != useky.size) return emptyList()
-        val stopy = runCatching { SbDialogy.planuj(s, useky) }.getOrDefault(emptyList())
+        val stopy = runCatching { SbDialogy.planuj(s, useky, existuje = existuje) }.getOrDefault(emptyList())
         return s.zadaniUseku.withIndex().flatMap { (k, z) ->
             if (z.isBlank()) return@flatMap emptyList()
             val u = SbMluvciZabery.rozdel(useky[k], stopy.filter { it.usek == k }.singleOrNull())

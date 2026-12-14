@@ -60,7 +60,7 @@ Připnutý commit je verze, se kterou je appka vyzkoušená; novější verze ba
 | ComfyUI-PocketDuckMix (v tomto repozitáři, `server/custom_nodes`) | Film ze storyboardu (hudba, Doostřit) | – | ne |
 | ComfyUI-PocketPrevis (v tomto repozitáři, `server/custom_nodes`) | Režie scény, Upravit video (Změnit hlas) | – | ne |
 | ComfyUI-H3-AdalnRef2va (v tomto repozitáři, `server/custom_nodes`) | Film ze storyboardu (Singularity drží hlas) | – | ne |
-| ComfyUI-PocketPostprodukce (v tomto repozitáři, `server/custom_nodes`) | Film ze storyboardu (Akční střih, Titulky, Ruchy) | – | ne |
+| ComfyUI-PocketPostprodukce (v tomto repozitáři, `server/custom_nodes`) | Film ze storyboardu (Akční střih, Titulky, Ruchy), Upravit video – Rychlost pohybu | – | ne |
 | ComfyUI-H3-NativeAudioLock (v tomto repozitáři, `server/custom_nodes`) | Dokončení filmu (Regenerovat 2K) | – | ne |
 | ComfyUI-H3-TesseractOCR (v tomto repozitáři, `server/custom_nodes`) | Film ze storyboardu (čtení popisků, potřebuje Tesseract) | – | ne |
 
@@ -105,7 +105,7 @@ součty SHA-256 jsou v `pc/manifest/modely.json`; stránka Modely na PC je ově�
 | `dino_v3_vit_l.safetensors` | `clip_vision` | 1,2 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | Viz stránka modelu |
 | `elusarcas-qwen2-1-detailer-v1.safetensors` | `loras` | 0,1 GB | *Obrázek*, *Úprava obrázku*, Oprava fotky | [reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora](https://huggingface.co/reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora) | Viz stránka modelu |
 | `ernie-image-turbo-Q8_0.gguf` | `diffusion_models` | 8,7 GB | *Obrázek* | [unsloth/ERNIE-Image-Turbo-GGUF](https://huggingface.co/unsloth/ERNIE-Image-Turbo-GGUF) | Viz stránka modelu |
-| `film_net_fp16.safetensors` | `frame_interpolation` | 0,1 GB | Vylepšit video | [Comfy-Org/frame_interpolation](https://huggingface.co/Comfy-Org/frame_interpolation) | Viz stránka modelu |
+| `film_net_fp16.safetensors` | `frame_interpolation` | 0,1 GB | Upravit video, Vylepšit video | [Comfy-Org/frame_interpolation](https://huggingface.co/Comfy-Org/frame_interpolation) | Viz stránka modelu |
 | `flashdecoder.safetensors` | `recavsr` | 0,2 GB | *Vylepšit video* | [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) | Viz stránka modelu |
 | `flux-2-klein-9b.safetensors` | `diffusion_models` | 9,4 GB | *Obrázek*, *Úprava obrázku*, *Domalovat* | [black-forest-labs/FLUX.2-klein-9b-fp8](https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8) (gated) | FLUX Klein (BFL, licenci je potřeba odklepnout na Hugging Face) |
 | `FLUX.1-Turbo-Alpha.safetensors` | `loras` | 0,7 GB | *Výměna tváře* | [alimama-creative/FLUX.1-Turbo-Alpha](https://huggingface.co/alimama-creative/FLUX.1-Turbo-Alpha) | Viz stránka modelu |

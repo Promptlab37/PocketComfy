@@ -212,6 +212,10 @@ class AppSettings(ctx: Context) {
         get() = sp.getLong("sdileneKartyServer", 0L)
         set(v) = sp.edit().putLong("sdileneKartyServer", v).apply()
 
+    var sdileneVolbyZname: Boolean
+        get() = sp.getBoolean("sdileneVolbyZname", false)
+        set(v) = sp.edit().putBoolean("sdileneVolbyZname", v).apply()
+
     var sdileneKartyCizi: Set<String>
         get() = sp.getStringSet("sdileneKartyCizi", emptySet())!!.toSet()
         set(v) = sp.edit().putStringSet("sdileneKartyCizi", v.toSet()).apply()
@@ -253,6 +257,9 @@ class AppSettings(ctx: Context) {
         set(v) = sp.edit().putString("activeDruh", v).apply()
 
     fun promptFor(mode: Mode): String = sp.getString("prompt_${mode.name}", "")!!
+
+    fun aspectFor(mode: Mode): Aspect? =
+        sp.getString("aspect_${mode.name}", null)?.let { runCatching { Aspect.valueOf(it) }.getOrNull() }
 
     private fun migrateToUltra() {
         if (sp.getBoolean(MIGRATED, false)) return
@@ -392,6 +399,7 @@ class AppSettings(ctx: Context) {
             putString("prompt_${p.mode.name}", p.prompt)
             putInt("seconds", p.seconds)
             putString("aspect", p.aspect.name)
+            putString("aspect_${p.mode.name}", p.aspect.name)
             putFloat("megapixels", p.megapixels)
             putString("refSize", p.refImageSize)
             putString("unetFl2va", p.unetFl2va)

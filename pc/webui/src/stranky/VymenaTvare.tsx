@@ -10,6 +10,7 @@ import { nahledVstupu, PoleFotky, useFotky } from "../ui/Fotky";
 import { EditorMasky } from "../ui/EditorMasky";
 import { SlotFotky, VyberPilulek } from "../ui/vyber";
 import { t, tk } from "../i18n";
+import { useViditelneVolby } from "../karty/skryte";
 
 export const KLIC_VYMENA = "pocketcomfy.vymena";
 export const LORA_TELO = "bfs_body_swap_v1.0_qwen_2.1.safetensors";
@@ -34,6 +35,7 @@ const MOTORY: { id: Motor; nazev: string }[] = [
 
 export function FormularVymenaTvare({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const [f, uprav] = useFormular<Formular>(KLIC_VYMENA, VYCHOZI);
+  const jenViditelne = useViditelneVolby("FACESWAP");
   const fotky = useFotky(1, (zmena) => uprav((s) => ({ fotka: zmena(s.fotka ? [s.fotka] : [])[0] ?? "", maska: "" })));
   const lory = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false });
   const [maluje, setMaluje] = useState(false);
@@ -148,7 +150,7 @@ export function FormularVymenaTvare({ ramec, podPolem }: { ramec: (c: CastiFormu
     nastaveni: (
       <>
         <Sekce nazev={t("Čím")}>
-          <VyberModelu modely={MOTORY.map((m) => ({ id: m.id, title: m.nazev, popis: m.id === "FLUX" ? t("Výměna tváře v místě, které označíš maskou.") : t("Výměna hlavy podle fotky; s doplňkem i celé postavy.") }))} zvoleny={f.motor} onChange={(motor) => uprav({ motor })} />
+          <VyberModelu modely={jenViditelne(MOTORY, f.motor, (m) => m.id).map((m) => ({ id: m.id, title: m.nazev, popis: m.id === "FLUX" ? t("Výměna tváře v místě, které označíš maskou.") : t("Výměna hlavy podle fotky; s doplňkem i celé postavy.") }))} zvoleny={f.motor} onChange={(motor) => uprav({ motor })} />
         </Sekce>
         {teloDostupne ? (
           <Sekce nazev={t("Co vyměnit")}>

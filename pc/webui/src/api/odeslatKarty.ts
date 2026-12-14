@@ -13,9 +13,10 @@ import {
   type PozadavekZvetseni,
   type VysledekStoryboardu,
 } from "./jadro";
-import { adresaObrazku, clientId, nactiUlohuZHistorie, nahrajObrazek, zrusUlohu } from "./comfy";
-import { odesliObrazek, odesliVideo, prevezmiNastaveni, zapis, zkontroluj } from "./odeslat";
+import { adresaObrazku, clientId, COMFY, nactiUlohuZHistorie, nahrajObrazek, zrusUlohu } from "./comfy";
+import { nastaveniUlohy, odesliObrazek, odesliVideo, zapis, zkontroluj } from "./odeslat";
 import { pridejUlohu, textZVystupu, tridyZGrafu, type Uloha } from "../stav/ulohy";
+import { bezSouboru, prepiseRozpracovane, souboryFormulare } from "../stav/znovu";
 import { odesliBeh, sNovymSeedem, type PozadavekBehu } from "./beh";
 import { t, tk, tn } from "../i18n";
 import { nazevKarty } from "../karty/karty";
@@ -151,31 +152,64 @@ export function odesliZnovu(u: Uloha): Promise<string> {
   }
 }
 
-export function prevezmiKartu(u: Uloha) {
+function formularUlohy(u: Uloha): { klic: string; zmena: Record<string, unknown> } | null {
   if (u.behId) {
     const b = u.pozadavek as PozadavekBehu;
-    zapis(b.klic, "seedNahodny" in b.formular ? { ...b.formular, seedNahodny: false, seed: u.seed } : b.formular);
-    return;
+    let formular = "seedNahodny" in b.formular ? { ...b.formular, seedNahodny: false, seed: u.seed } : b.formular;
+    const h3 = formular.h3;
+    if (b.zadost.karta === "H3IMAGE" && h3 && typeof h3 === "object" && u.seed > 0) formular = { ...formular, h3: { ...h3, nahodnySeed: false, seed: u.seed } };
+    return { klic: b.klic, zmena: formular };
   }
   const p = u.pozadavek as Record<string, unknown>;
   switch (u.druh) {
     case "uprava":
-      zapis(KLIC_UPRAVA, {
-        zadani: p.zadani, fotky: p.fotky ?? [], motor: p.motor, kroky: p.kroky ?? null, detailer: !!p.detailer,
-        pruhledne: !!p.pruhledne, vylepsit: p.vylepsit, flux3Pup: p.flux3Pup, flux3PupOdvazany: p.flux3PupOdvazany,
-        seedNahodny: false, seed: p.seed,
-      });
-      break;
+      return {
+        klic: KLIC_UPRAVA,
+        zmena: {
+          zadani: p.zadani, fotky: p.fotky ?? [], motor: p.motor, kroky: p.kroky ?? null, detailer: !!p.detailer,
+          pruhledne: !!p.pruhledne, vylepsit: p.vylepsit, flux3Pup: p.flux3Pup, flux3PupOdvazany: p.flux3PupOdvazany,
+          seedNahodny: false, seed: p.seed,
+        },
+      };
     case "zvetsit":
-      zapis(KLIC_ZVETSIT, { fotka: p.fotka, metoda: p.metoda, mrizka: p.mrizka, nasobek: p.nasobek, seedNahodny: false, seed: p.seed });
-      break;
+      return { klic: KLIC_ZVETSIT, zmena: { fotka: p.fotka, metoda: p.metoda, mrizka: p.mrizka, nasobek: p.nasobek, seedNahodny: false, seed: p.seed } };
     case "storyboard":
-      zapis(KLIC_STORYBOARD, { dej: p.dej, pomer: p.pomer, seedNahodny: false, seed: p.seed, lory: p.lory ?? [] });
-      break;
+      return { klic: KLIC_STORYBOARD, zmena: { dej: p.dej, pomer: p.pomer, seedNahodny: false, seed: p.seed, lory: p.lory ?? [] } };
     case "video":
     case "obrazek":
-      prevezmiNastaveni(u.druh, u.pozadavek);
+      return nastaveniUlohy(u.druh, u.pozadavek);
+    default:
+      return null;
   }
+}
+
+async function chybejiciSoubory(jmena: string[]): Promise<string[]> {
+  const stavy = await Promise.all(
+    jmena.map(async (jmeno) => {
+      const lomitko = jmeno.lastIndexOf("/");
+      const p = new URLSearchParams({ filename: jmeno.slice(lomitko + 1), subfolder: lomitko >= 0 ? jmeno.slice(0, lomitko) : "", type: "input" });
+      try {
+        return (await fetch(`${COMFY}/view?${p}`, { method: "HEAD", cache: "no-store" })).status;
+      } catch {
+        return 0;
+      }
+    }),
+  );
+  return jmena.filter((_, i) => stavy[i] === 404);
+}
+
+export async function znovuSUpravou(u: Uloha, potvrd: () => boolean): Promise<{ prevzato: boolean; chybi: number }> {
+  const f = formularUlohy(u);
+  if (!f) return { prevzato: false, chybi: 0 };
+  let soucasny: Record<string, unknown> = {};
+  try {
+    soucasny = JSON.parse(localStorage.getItem(f.klic) ?? "{}") as Record<string, unknown>;
+  } catch {
+  }
+  if (prepiseRozpracovane(soucasny, { ...soucasny, ...f.zmena }) && !potvrd()) return { prevzato: false, chybi: 0 };
+  const chybi = await chybejiciSoubory(souboryFormulare(f.zmena));
+  zapis(f.klic, bezSouboru(f.zmena, chybi));
+  return { prevzato: true, chybi: chybi.length };
 }
 
 export async function doKarty(o: ObrazekVystupu, kam: "uprava" | "zvetsit"): Promise<void> {

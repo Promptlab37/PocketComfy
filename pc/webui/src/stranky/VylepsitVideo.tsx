@@ -1,10 +1,11 @@
 import { type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
-import { Chyba, Pilulka, Posuvnik, Prepinac } from "../ui/prvky";
+import { Chyba, Pilulka, Posuvnik } from "../ui/prvky";
 import { PoleZadani, Sekce, type CastiFormulare } from "../ui/formular";
 import { KrokBehu, SlotSouboru, VolbaVyctu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, type Siroky, vyctyAZvolena, type Soubor, type ZakladFormulare } from "../ui/beh";
 import { karta } from "../karty/karty";
-import { t, tk } from "../i18n";
+import { useViditelneVolby } from "../karty/skryte";
+import { lokal, t, tk } from "../i18n";
 
 const KLIC = "pocketcomfy.beh.vylepsit";
 const S = "interpScene";
@@ -23,9 +24,26 @@ const ZVETSOVACE: Record<string, string> = {
   RECAVSR: tk("ReCaVSR – ostré, drží tváře"),
 };
 const NASOBKY = [2, 3, 4];
+export const PAMET_GB = 24;
+
+export function pametGb(sirka: number, vyska: number, snimku: number, nasobek: number): number {
+  if (sirka <= 0 || vyska <= 0 || snimku <= 0) return 0;
+  return (sirka * vyska * 3 * 4 * (snimku + (snimku - 1) * nasobek + 1)) / 2 ** 30;
+}
+
+function vysledekZplynuleni(sekund: number, snimku: number, nasobek: number, zpomalit: boolean): { sekund: number; fps: number } | null {
+  if (sekund <= 0) return null;
+  const n = Math.max(nasobek, 1);
+  const fps = snimku > 1 ? snimku / sekund : 0;
+  const pomer = snimku > 1 ? ((snimku - 1) * n + 1) / snimku : n;
+  return zpomalit ? { sekund: sekund * pomer, fps } : { sekund: (sekund * pomer) / n, fps: fps * n };
+}
+
+const cislo = (v: number, mist: number) => v.toLocaleString(lokal(), { minimumFractionDigits: mist, maximumFractionDigits: mist });
 
 export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const { popis, f, uprav, odeslani, krok } = useKartaBehu<Formular>(KLIC, VYCHOZI);
+  const jenViditelne = useViditelneVolby("VYLEPSENI_VIDEA");
   const s = <T,>(jmeno: string, nahradni: T): Siroky<T> => poleSceny<T>(popis.data, S, f.scena, jmeno, nahradni);
   const upravScenu = (z: Record<string, unknown>) => uprav((st) => ({ scena: { ...st.scena, ...z } }));
   const rezim = s("rezim", "ZVETSIT");
@@ -33,8 +51,17 @@ export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFor
   const m = f.video?.meta ?? null;
   const titul = t(karta("VYLEPSENI_VIDEA").title);
 
+  const nasobek = s("nasobek", 2);
+  const nasobky = !m || m.snimku <= 0 ? [2] : NASOBKY.filter((n) => pametGb(m.sirka, m.vyska, m.snimku, n) <= PAMET_GB);
+  const zpomalit = s("zpomalit", false);
+  const vysledek = m ? vysledekZplynuleni(m.sekund, m.snimku, nasobek, zpomalit) : null;
+
   const duvod = !f.video
     ? t("Vyber video, které se má vylepšit.")
+    : rezim === "ZPLYNULIT" && !nasobky.length
+      ? t("Video je na zplynulení moc dlouhé nebo velké. Zkrať ho nebo zmenši.")
+      : rezim === "ZPLYNULIT" && !nasobky.includes(nasobek)
+        ? t("Tenhle násobek se do paměti nevejde. Vyber menší.")
     : rezim === "OBNOVIT" && m && m.sekund > OBNOVA_MAX_S + 0.05
         ? t("Obnovit detaily zvládne video do {s} s. Zkrať ho.", { s: OBNOVA_MAX_S })
         : !popis.data
@@ -50,7 +77,7 @@ export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFor
         karta: "VYLEPSENI_VIDEA",
         zadani: {
           params: paramsBehu(f, { prompt: "" }),
-          [S]: { ...f.scena, video: f.video.jmeno, sirka: m?.sirka ?? 0, vyska: m?.vyska ?? 0, snimku: m?.snimku ?? 0, sekund: m?.sekund ?? 0 },
+          [S]: { ...f.scena, video: f.video.jmeno, sirka: m?.sirka ?? 0, vyska: m?.vyska ?? 0, snimku: m?.snimku ?? 0, sekund: m?.sekund ?? 0, ...(m?.maZvuk === undefined ? {} : { maZvuk: m.maZvuk }) },
         },
         vstupy: rezim === "ZVETSIT" ? { video: f.video.jmeno } : { interpVideo: f.video.jmeno },
       },
@@ -85,7 +112,7 @@ export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFor
       <>
         {popis.isError ? <Chyba text={(popis.error as Error).message} /> : null}
         <Sekce nazev={t("Co udělat")}>
-          <VolbaVyctu hodnoty={vyctyAZvolena(popis.data, S, "rezim")} zvolena={rezim} popisky={REZIMY} onChange={(h) => upravScenu({ rezim: h })} />
+          <VolbaVyctu hodnoty={jenViditelne(vyctyAZvolena(popis.data, S, "rezim"), rezim)} zvolena={rezim} popisky={REZIMY} onChange={(h) => upravScenu({ rezim: h })} />
         </Sekce>
         {rezim === "ZVETSIT" ? (
           <>
@@ -106,14 +133,32 @@ export function FormularVylepsitVideo({ ramec, podPolem }: { ramec: (c: CastiFor
           <>
             <Sekce nazev={t("Plynulost (násobek)")}>
               <div className="flex flex-wrap gap-1.5">
-                {NASOBKY.map((n) => (
-                  <Pilulka key={n} aktivni={n === s("nasobek", 2)} onClick={() => upravScenu({ nasobek: n })}>
+                {nasobky.map((n) => (
+                  <Pilulka key={n} aktivni={n === nasobek} onClick={() => upravScenu({ nasobek: n })}>
                     {n}×
                   </Pilulka>
                 ))}
               </div>
+              {nasobky.length < NASOBKY.length ? <div className="text-xs text-low">{t("Větší násobek by se u tohoto videa nevešel do paměti.")}</div> : null}
             </Sekce>
-            <Prepinac zapnuto={s("zpomalit", false)} onChange={(v) => upravScenu({ zpomalit: v })} popisek={t("Zpomalit")} />
+            {                                                                                            }
+            <div className="flex flex-wrap gap-1.5">
+              <Pilulka aktivni={!zpomalit} onClick={() => upravScenu({ zpomalit: false })}>
+                {t("Plynulejší pohyb (stejná délka)")}
+              </Pilulka>
+              <Pilulka aktivni={zpomalit} onClick={() => upravScenu({ zpomalit: true })}>
+                {t("Zpomalený pohyb {n}× (bez zvuku)", { n: nasobek })}
+              </Pilulka>
+            </div>
+            {vysledek ? (
+              <div className="text-xs text-low">
+                {zpomalit
+                  ? t("Výsledek: {s} s bez zvuku", { s: cislo(vysledek.sekund, 1) })
+                  : vysledek.fps > 0
+                    ? t("Výsledek: {s} s, {fps} snímků/s", { s: cislo(vysledek.sekund, 1), fps: cislo(vysledek.fps, 0) })
+                    : t("Výsledek: {s} s", { s: cislo(vysledek.sekund, 1) })}
+              </div>
+            ) : null}
           </>
         ) : null}
         {m ? <div className="text-xs text-low">{`${m.sekund.toFixed(1)} s · ${m.sirka} × ${m.vyska}`}</div> : null}

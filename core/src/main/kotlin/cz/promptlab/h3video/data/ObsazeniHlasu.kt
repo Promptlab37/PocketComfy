@@ -317,9 +317,13 @@ object ObsazeniHlasu {
         return m.groupValues[1] in setOf("woman", "girl", "lady", "female", "her", "she", "mother", "grandma", "grandmother")
     }
 
+    private val DESITKY = mapOf("twenties" to 25, "thirties" to 35, "forties" to 45, "fifties" to 55, "sixties" to 65, "seventies" to 75, "eighties" to 85)
+
     private fun vekZPopisu(popis: String): String? {
         Regex("""of about (\d{1,3})""").find(popis)?.let { return HlasyKategorie.pasmoVeku(it.groupValues[1].toInt()) }
         Regex("""(?:early|mid-?|late)?\s*(\d)0s""").find(popis)?.let { return HlasyKategorie.pasmoVeku(it.groupValues[1].toInt() * 10 + 5) }
+
+        DESITKY.entries.firstOrNull { popis.contains(it.key) }?.let { return HlasyKategorie.pasmoVeku(it.value) }
         return when {
             Regex("""\b(child|child's|kid)\b""").containsMatchIn(popis) -> "dite"
             Regex("""\b(teenage|teen|teenager|youthful)\b""").containsMatchIn(popis) -> "mlady"

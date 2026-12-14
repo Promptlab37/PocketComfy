@@ -61,14 +61,14 @@ enum class Model3dMotor(
     val padFactor: Double,
 ) {
     TRELLIS(
-        "TRELLIS.2",
+        "Rychlý",
         "Fotku shrne do jediného otisku a z něj staví tvar. Rychlejší a osvědčené.",
         unet = "trellis_2_int8_convrot.safetensors",
         clipVision = "dino_v3_vit_l.safetensors",
         padFactor = 1.0,
     ),
     PIXAL3D(
-        "Pixal3D",
+        "Přesnější tvar",
         "Kromě otisku dostane i podrobnosti z celé plochy fotky a odhadnutý " +
             "úhel záběru objektivu, takže ví, jak je předmět vůči kameře " +
             "postavený, ne jen jak vypadá. Náročnější na paměť.",
@@ -78,8 +78,8 @@ enum class Model3dMotor(
     ),
 
     PIXAL3D_MV(
-        "4 pohledy",
-        "",
+        "Více pohledů",
+        "Tvar i povrch skládá z jedné až čtyř fotek z různých stran: zepředu, zleva, zezadu a zprava.",
         unet = "pixal3d_multiview_int8_convrot.safetensors",
         clipVision = "dino_v3_L_naf_fp32.safetensors",
         padFactor = 1.1,
@@ -87,6 +87,12 @@ enum class Model3dMotor(
 
     val nazev: String get() = t(nazevCs)
     val popis: String get() = t(popisCs)
+
+    val technicky: String get() = when (this) {
+        TRELLIS -> "TRELLIS.2"
+        PIXAL3D -> "Pixal3D"
+        PIXAL3D_MV -> "Pixal3D Multi-View"
+    }
 }
 
 @Immutable

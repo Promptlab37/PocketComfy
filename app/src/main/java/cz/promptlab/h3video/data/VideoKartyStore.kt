@@ -16,7 +16,7 @@ class VideoKartyStore(private val ctx: Context) {
 
     fun zadaniReferenceFile(): File = File(dir(), "zadani_reference.png")
 
-    fun hlasVzorekFile(pripona: String): File = File(dir(), "hlas_${System.currentTimeMillis()}.$pripona")
+    fun hlasVzorekFile(pripona: String): File = File(dir(), "hlas_${cz.promptlab.h3video.util.jedinecnyCas()}.$pripona")
 
     private fun soubor(cesta: String): File? =
         cesta.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.exists() }
@@ -60,6 +60,12 @@ class VideoKartyStore(private val ctx: Context) {
             hlasId = j.optString("hlasId"),
             hlasNazev = j.optString("hlasNazev"),
             hlasVzorek = soubor(j.optString("hlasVzorek")),
+            rychlost = j.optDouble("rychlost", 1.5).toFloat().takeIf { it.isFinite() }
+                ?.coerceIn(UpravaScene.RYCHLOST_MIN, UpravaScene.RYCHLOST_MAX) ?: 1.5f,
+            rychlostCast = j.optBoolean("rychlostCast", false),
+            rychlostOd = j.optDouble("rychlostOd", 0.0).toFloat().takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f,
+            rychlostDo = j.optDouble("rychlostDo", 0.0).toFloat().takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f,
+            rychlostNabeh = j.optDouble("rychlostNabeh", 0.5).toFloat().takeIf { it.isFinite() }?.coerceIn(0f, 5f) ?: 0.5f,
         )
     }.getOrDefault(UpravaScene())
 
@@ -97,6 +103,11 @@ class VideoKartyStore(private val ctx: Context) {
                 .put("hlasId", s.hlasId)
                 .put("hlasNazev", s.hlasNazev)
                 .put("hlasVzorek", s.hlasVzorek?.absolutePath ?: "")
+                .put("rychlost", s.rychlost.toDouble())
+                .put("rychlostCast", s.rychlostCast)
+                .put("rychlostOd", s.rychlostOd.toDouble())
+                .put("rychlostDo", s.rychlostDo.toDouble())
+                .put("rychlostNabeh", s.rychlostNabeh.toDouble())
                 .toString()
         ).apply()
     }
@@ -143,7 +154,7 @@ class VideoKartyStore(private val ctx: Context) {
 
     fun previsDir(): File = File(ctx.filesDir, "previs").also { it.mkdirs() }
 
-    fun previsFotka(index: Int): File = File(previsDir(), "postava_${index}_${System.currentTimeMillis()}.png")
+    fun previsFotka(index: Int): File = File(previsDir(), "postava_${index}_${cz.promptlab.h3video.util.jedinecnyCas()}.png")
 
     fun loadPrevis(): PrevisScene = runCatching {
         val j = org.json.JSONObject(sp.getString(K_PREVIS, "{}")!!)

@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FileAudio, FileVideo, ImagePlus, X } from "lucide-react";
 import { hodnotyVyctu, odesliBeh, usePopisKaret, vychoziPole, type PopisKaret, type TeloBehu } from "../api/beh";
 import { nahrajObrazek } from "../api/comfy";
+import { predkrokAPockej } from "../api/predkroky";
 import { nactiLory } from "../api/server";
 import { loryProVideoH3 } from "./lory";
 import { useFormular } from "../stav/formular";
@@ -81,6 +82,8 @@ export interface MetaSouboru {
   sirka: number;
   vyska: number;
   snimku: number;
+  fps?: number;
+  maZvuk?: boolean;
 }
 
 export interface Soubor {
@@ -123,6 +126,26 @@ function zmerMedia(s: File, druh: DruhSouboru): Promise<MetaSouboru | null> {
   });
 }
 
+export async function zmerVideoNaPc(jmeno: string): Promise<MetaSouboru | null> {
+  const lomitko = jmeno.lastIndexOf("/");
+  try {
+    const { vysledek } = await predkrokAPockej<{ sirka?: number; vyska?: number; fps?: number; snimku?: number; sekundy?: number; maZvuk?: boolean }>("video-info", {
+      video: jmeno.slice(lomitko + 1),
+      slozka: lomitko >= 0 ? jmeno.slice(0, lomitko) : "",
+    });
+    const sirka = Number(vysledek.sirka) || 0;
+    const vyska = Number(vysledek.vyska) || 0;
+    const snimku = Number(vysledek.snimku) || 0;
+    if (sirka <= 0 || vyska <= 0 || snimku <= 0) return null;
+    return {
+      sekund: Number(vysledek.sekundy) || 0, sirka, vyska, snimku, fps: Number(vysledek.fps) || undefined,
+      ...(typeof vysledek.maZvuk === "boolean" ? { maZvuk: vysledek.maZvuk } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function nahledVstupu(jmeno: string): string {
   const lomitko = jmeno.lastIndexOf("/");
   const p = new URLSearchParams({ filename: jmeno.slice(lomitko + 1), subfolder: lomitko >= 0 ? jmeno.slice(0, lomitko) : "", type: "input" });
@@ -147,12 +170,36 @@ export function SlotSouboru({
   drobny?: boolean;
 }) {
   const vyber = useRef<HTMLInputElement>(null);
+  const posledni = useRef(onChange);
+  const zivy = useRef(true);
+  useEffect(() => {
+    posledni.current = onChange;
+  });
+  useEffect(() => {
+    zivy.current = true;
+    return () => {
+      zivy.current = false;
+    };
+  }, []);
   const nahrani = useMutation({
     mutationFn: async (s: File) => {
-      const [jmeno, meta] = await Promise.all([nahrajObrazek(s), zmerMedia(s, druh)]);
-      onChange({ jmeno, nazev: s.name, meta });
+      const [jmeno, mistni] = await Promise.all([nahrajObrazek(s), zmerMedia(s, druh)]);
+      const meta = druh === "video" ? ((await zmerVideoNaPc(jmeno)) ?? mistni) : mistni;
+      if (zivy.current) posledni.current({ jmeno, nazev: s.name, meta });
     },
   });
+  const nezmerene = druh === "video" && hodnota && !hodnota.meta ? hodnota.jmeno : null;
+  const nazevNezmereneho = hodnota?.nazev ?? "";
+  useEffect(() => {
+    if (!nezmerene) return;
+    let plati = true;
+    void zmerVideoNaPc(nezmerene).then((meta) => {
+      if (plati && meta && zivy.current) posledni.current({ jmeno: nezmerene, nazev: nazevNezmereneho, meta });
+    });
+    return () => {
+      plati = false;
+    };
+  }, [nezmerene, nazevNezmereneho]);
   const ikona = druh === "obrazek" ? <ImagePlus size={18} /> : druh === "video" ? <FileVideo size={18} /> : <FileAudio size={18} />;
   const delka = hodnota?.meta && druh !== "obrazek" ? ` · ${hodnota.meta.sekund.toFixed(1)} s` : "";
   return (
@@ -306,6 +353,7 @@ const POPIS_PROFILU: Record<string, string> = {
   SINGULARITY: tk("Nejdřív menší video, pak z něj dopočítá ostré HD. Pomalejší."),
   FAST: tk("Nejrychlejší zkouška nápadu — nepoužije ale fotky postav."),
 };
+const POLE_PROFILU = ["steps", "sampler", "scheduler", "shiftVideo", "turboLoraOn"];
 const POZORNOST: Record<string, string> = { KITCHEN: tk("Výchozí"), SAGE: tk("Rychlejší (Sage)"), PLNA: tk("Nejjistější (PyTorch)") };
 const VELIKOSTI = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.98, 1.0, 1.2, 1.5, 1.8, 2.0];
 const VELIKOSTI_HLAVNI: { mpx: number; nazev: string }[] = [
@@ -350,6 +398,7 @@ export function NastaveniVidea({
   uprav,
   ovlada,
   pokrocileNavic,
+  profilyMimo,
 }: {
   popis: PopisKaret | undefined;
   f: ZakladFormulare;
@@ -357,9 +406,21 @@ export function NastaveniVidea({
   uprav: (z: Partial<ZakladFormulare>) => void;
   ovlada: Ovlada;
   pokrocileNavic?: ReactNode;
+  profilyMimo?: string[];
 }) {
-  const p = <T,>(jmeno: string, nahradni: T) => param<T>(popis, f, jmeno, nahradni);
-  const profil = p("profile", "TURBO");
+  const profil = param(popis, f, "profile", "TURBO");
+  const zProfilu = useMemo(() => {
+    const profily = (popis?.nabidky?.profily ?? []) as { id?: string; params?: Record<string, unknown> }[];
+    return (Array.isArray(profily) ? profily.find((x) => x.id === profil)?.params : undefined) ?? {};
+  }, [popis, profil]);
+  const p = <T,>(jmeno: string, nahradni: T): T => {
+    if (!(jmeno in f.params) && POLE_PROFILU.includes(jmeno) && zProfilu[jmeno] !== undefined && zProfilu[jmeno] !== null) return zProfilu[jmeno] as T;
+    return param<T>(popis, f, jmeno, nahradni);
+  };
+  const zmenProfil = (h: string) => {
+    const params = Object.fromEntries(Object.entries(f.params).filter(([k]) => !POLE_PROFILU.includes(k)));
+    uprav({ params: { ...params, profile: h } });
+  };
   const pomer = p("aspect", "LANDSCAPE_16_9");
   const lory = p<LoraEntry[]>("extraLoras", []);
   const seznamLor = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false, enabled: ovlada.lora });
@@ -387,7 +448,7 @@ export function NastaveniVidea({
     <>
       {ovlada.profil ? (
         <Sekce nazev={t("Rychlost a kvalita")}>
-          <VyberModelu popisek={t("Rychlost a kvalita")} modely={podleRychlosti(hodnotyVyctu(popis?.params, "profile")).map((id) => ({ id, title: t(PROFILY[id] ?? id), popis: POPIS_PROFILU[id] ? t(POPIS_PROFILU[id]) : undefined }))} zvoleny={profil} onChange={(h) => upravParams({ profile: h })} />
+          <VyberModelu popisek={t("Rychlost a kvalita")} modely={podleRychlosti(hodnotyVyctu(popis?.params, "profile")).filter((id) => !profilyMimo?.includes(id)).map((id) => ({ id, title: t(PROFILY[id] ?? id), popis: POPIS_PROFILU[id] ? t(POPIS_PROFILU[id]) : undefined }))} zvoleny={profil} onChange={zmenProfil} />
         </Sekce>
       ) : null}
       {ovlada.pomer ? (
@@ -423,7 +484,7 @@ export function NastaveniVidea({
               ) : null}
             </div>
           ) : null}
-          {ovlada.profil ? <Prepinac zapnuto={turbo} onChange={(v) => upravParams({ turboLoraOn: v })} popisek={t("Zrychlení (méně kroků)")} /> : null}
+          {ovlada.profil ? <Prepinac zapnuto={turbo} onChange={(v) => upravParams({ turboLoraOn: v })} popisek={t("Použít zrychlovací model")} /> : null}
           {ovlada.profil && turbo ? (
             <Posuvnik popisek={t("Síla")} hodnota={p("turboLoraStrength", 1)} min={0} max={2} krok={0.05} onChange={(v) => upravParams({ turboLoraStrength: v })} format={(v) => v.toFixed(2)} />
           ) : null}

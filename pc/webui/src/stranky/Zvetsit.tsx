@@ -10,6 +10,7 @@ import { Posuvnik, Prepinac } from "../ui/prvky";
 import { VyberPilulek } from "../ui/vyber";
 import { PruhSouboru } from "../ui/ChybiModely";
 import { lokal, t, tk } from "../i18n";
+import { useViditelneVolby } from "../karty/skryte";
 
 type Metoda = "SEEDVR2" | "DLSS" | "CHYTRE" | "KANDINSKY" | "REALNA";
 type Styl = "VYCHOZI" | "PRIROZENY" | "FILMOVY";
@@ -84,6 +85,7 @@ const cislo = (n: number, mista = 1) => n.toLocaleString(lokal(), { maximumFract
 
 export function FormularZvetsit({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const [f, uprav] = useFormular<Formular>(KLIC_ZVETSIT, VYCHOZI);
+  const jenViditelne = useViditelneVolby("UPSCALE");
   const fotky = useFotky(1, (zmena) => uprav((s) => ({ fotka: zmena(s.fotka ? [s.fotka] : [])[0] ?? "" })));
   const metoda = METODY.find((m) => m.id === f.metoda) ?? METODY[0];
 
@@ -151,7 +153,7 @@ export function FormularZvetsit({ ramec, podPolem }: { ramec: (c: CastiFormulare
     nastaveni: (
       <>
         <Sekce nazev={t("Čím zvětšit")}>
-          <VyberModelu popisek={t("Čím zvětšit")} modely={METODY.map((m) => ({ id: m.id, title: t(m.nazev), popis: t(m.popis) }))} zvoleny={metoda.id} onChange={(m) => uprav({ metoda: m })} />
+          <VyberModelu popisek={t("Čím zvětšit")} modely={jenViditelne(METODY, metoda.id, (m) => m.id).map((m) => ({ id: m.id, title: t(m.nazev), popis: t(m.popis) }))} zvoleny={metoda.id} onChange={(m) => uprav({ metoda: m })} />
           {SOUBORY_METODY[metoda.id] ? <PruhSouboru soubory={SOUBORY_METODY[metoda.id] ?? []} co={t(metoda.nazev)} /> : null}
         </Sekce>
 

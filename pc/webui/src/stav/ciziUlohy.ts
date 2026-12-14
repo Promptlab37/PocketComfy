@@ -8,6 +8,7 @@ export interface CiziUloha {
   promptId: string;
   odkud: OdkudUlohy;
   karta: string;
+  mod?: string;
   zadani: string;
   faze: FazeCizi;
   poradi: number | null;
@@ -54,6 +55,7 @@ function zaklad(promptId: string, extra: ExtraData | undefined): Omit<CiziUloha,
     promptId,
     odkud: odkud(extra),
     karta: typeof p.karta === "string" ? p.karta.trim() : "",
+    ...(typeof p.mod === "string" && p.mod.trim() ? { mod: p.mod.trim() } : {}),
     zadani: typeof p.zadani === "string" ? p.zadani.trim() : "",
     od,
   };
@@ -76,9 +78,9 @@ export function vystupyHistorie(z: HistorieUlohy): ObrazekVystupu[] {
 }
 
 function fazeHistorie(z: HistorieUlohy): FazeCizi | null {
-  if (z.status?.status_str === "error") return "chyba";
   const zpravy = z.status?.messages ?? [];
   if (zpravy.some((m) => Array.isArray(m) && m[0] === "execution_interrupted")) return "zruseno";
+  if (z.status?.status_str === "error") return "chyba";
   if (z.status?.completed) return "hotovo";
   return null;
 }
@@ -111,7 +113,7 @@ export function ciziUlohy(
     ve.add(p[1]);
     if (jeMoje(p[1], p[3], m)) return;
     celkem++;
-    if (maKartu(p[3])) ulohy.push({ ...zaklad(p[1], p[3]), faze: "ceka", poradi: i + 1 + fronta.queue_running.length, vystupy: [] });
+    if (maKartu(p[3])) ulohy.push({ ...zaklad(p[1], p[3]), faze: "ceka", poradi: i + 1, vystupy: [] });
   });
   const hotove: CiziUloha[] = [];
   for (const [id, z] of Object.entries(historie ?? {})) {

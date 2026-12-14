@@ -17,6 +17,7 @@ import androidx.core.app.NotificationManagerCompat
 import cz.promptlab.h3video.R
 import cz.promptlab.h3video.comfy.Stage
 import cz.promptlab.h3video.data.VideoItem
+import cz.promptlab.h3video.data.file
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -164,6 +165,8 @@ class GenerationService : Service() {
 
         fun stop(ctx: Context) {
             if (RunQueue.queue.value.isNotEmpty()) return
+
+            if (!naPopredi) return
             runCatching { ctx.stopService(Intent(ctx, GenerationService::class.java)) }
         }
 
@@ -185,6 +188,56 @@ class GenerationService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        const val EXTRA_VYSLEDEK = "vysledek"
+
+        val otevritVysledek = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+        fun prevezmiVysledek(intent: Intent?) {
+            val id = intent?.getStringExtra(EXTRA_VYSLEDEK)?.takeIf { it.isNotBlank() } ?: return
+            intent.removeExtra(EXTRA_VYSLEDEK)
+            otevritVysledek.value = id
+        }
+
+        private fun openResult(ctx: Context, item: VideoItem): PendingIntent = PendingIntent.getActivity(
+
+            ctx, 1, GenerationEngine.openIntent(ctx).putExtra(EXTRA_VYSLEDEK, item.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        private fun nahledVysledku(ctx: Context, item: VideoItem): android.graphics.Bitmap? = runCatching {
+            val soubor = item.file(ctx).takeIf { it.isFile && it.length() > 0 } ?: return@runCatching null
+            when {
+                item.isImage -> {
+                    val meze = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(soubor.absolutePath, meze)
+                    var vzorek = 1
+                    while (maxOf(meze.outWidth, meze.outHeight) / (vzorek * 2) >= NAHLED_HRANA) vzorek *= 2
+                    android.graphics.BitmapFactory.decodeFile(
+                        soubor.absolutePath, android.graphics.BitmapFactory.Options().apply { inSampleSize = vzorek },
+                    )
+                }
+                item.isVideoFile -> {
+                    val r = android.media.MediaMetadataRetriever()
+                    try {
+                        r.setDataSource(soubor.absolutePath)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1)
+                            r.getScaledFrameAtTime(0L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, NAHLED_HRANA, NAHLED_HRANA)
+
+                        else r.getFrameAtTime(0L)?.let { plny ->
+                            val delsi = maxOf(plny.width, plny.height)
+                            if (delsi <= NAHLED_HRANA) plny
+                            else android.graphics.Bitmap.createScaledBitmap(
+                                plny, maxOf(1, plny.width * NAHLED_HRANA / delsi), maxOf(1, plny.height * NAHLED_HRANA / delsi), true,
+                            ).also { if (it !== plny) plny.recycle() }
+                        }
+                    } finally { r.release() }
+                }
+                else -> null
+            }
+        }.getOrNull()
+
+        private const val NAHLED_HRANA = 800
+
         fun notifyDone(ctx: Context, item: VideoItem) {
             ensureChannels(ctx)
             val text =
@@ -192,6 +245,7 @@ class GenerationService : Service() {
                 else "%.1f s · %s".format(item.seconds, item.resolution)) +
                     if (item.tookSeconds > 0)
                         " · hotovo za ${formatEta(item.tookSeconds)}" else ""
+            val nahled = nahledVysledku(ctx, item)
             val n = NotificationCompat.Builder(ctx, CH_DONE)
                 .setSmallIcon(R.drawable.ic_stat_h3)
                 .setContentTitle(
@@ -202,10 +256,20 @@ class GenerationService : Service() {
                     }
                 )
                 .setContentText(text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(item.prompt.take(180)))
+                .apply {
+
+                    if (nahled != null) {
+                        setLargeIcon(nahled)
+                        setStyle(
+                            NotificationCompat.BigPictureStyle().bigPicture(nahled)
+                                .bigLargeIcon(null as android.graphics.Bitmap?).setSummaryText(text)
+                        )
+                    } else setStyle(NotificationCompat.BigTextStyle().bigText(item.prompt.take(180)))
+                }
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setContentIntent(openApp(ctx))
+
+                .setContentIntent(openResult(ctx, item))
                 .build()
             notifyIfAllowed(ctx, NOTIF_DONE, n)
         }

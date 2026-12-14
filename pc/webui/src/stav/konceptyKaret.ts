@@ -6,12 +6,13 @@ export interface AdapterKarty {
   karta: string;
   klic: string;
   naPole: (f: Formular) => Pole;
-  doFormulare: (pole: Pole, f: Formular) => Formular;
+  doFormulare: (pole: Pole, f: Formular, odjinud?: boolean) => Formular;
 }
 
 const obj = (h: unknown): Record<string, unknown> => (h && typeof h === "object" && !Array.isArray(h) ? (h as Record<string, unknown>) : {});
 const text = (h: unknown): string | undefined => (typeof h === "string" ? h : undefined);
 const cislo = (h: unknown): number | undefined => (typeof h === "number" && Number.isFinite(h) ? h : undefined);
+const ano = (h: unknown): boolean | undefined => (typeof h === "boolean" ? h : undefined);
 const jmeno = (h: unknown): string | null => (typeof h === "string" && h.trim() ? h : null);
 
 export function souborZJmena(j: string): { jmeno: string; nazev: string; meta: null } {
@@ -40,6 +41,7 @@ function bezPrazdnych(o: Record<string, unknown>): Record<string, unknown> {
 
 const UPSCALE_POLE = ["metoda", "grid", "dlssNasobek", "dlssStyl", "dlssSila", "dlssPlet", "chytreNasobek", "realSila", "kandinskyNasobek", "kandinskyKreativita"];
 const INPAINT_POLE = ["prompt", "model", "lora", "loraSila", "sila", "rezim"];
+const VLASTNI_ZVUK = "vlastni";
 const HUDBA_POLE = ["motor", "styl", "text", "maxSeconds", "aceSeconds", "plan", "rezim", "predlohaAkordy"];
 
 export const ADAPTERY: AdapterKarty[] = [
@@ -114,6 +116,7 @@ export const ADAPTERY: AdapterKarty[] = [
     naPole: (f) => {
       const s = obj(f.scena);
       const refs = Array.isArray(f.refs) ? f.refs : [];
+      const klice = (Array.isArray(f.klice) ? f.klice : []).map(obj);
       return {
         aioScene: {
           mode: text(s.mode) ?? "TEXT",
@@ -122,18 +125,44 @@ export const ADAPTERY: AdapterKarty[] = [
           first: { key: 1, image: jmenoSouboru(f.prvni) },
           last: { key: 2, image: jmenoSouboru(f.posledni) },
           refs: refs.map((r, i) => ({ key: i + 1, image: jmenoSouboru(r) })),
+          useLastFrame: ano(s.useLastFrame) ?? false,
+          refVideo: jmenoSouboru(f.refVideo),
+          refVideoAudio: ano(s.refVideoAudio) ?? false,
+          keys: (klice.length ? klice : [{}]).map((k, i) => ({ key: i + 1, image: jmenoSouboru(k.soubor), position: cislo(k.pozice) ?? 1 })),
+          sourceVideo: jmenoSouboru(f.zdroj),
         },
       };
     },
-    doFormulare: (pole, f) => {
+    doFormulare: (pole, f, odjinud) => {
       const a = obj(pole.aioScene);
       const refs = Array.isArray(a.refs) ? a.refs.map((r) => soubor(obj(r).image)).filter(Boolean) : f.refs;
+      const prvni = soubor(obj(a.first).image);
+      const posledni = soubor(obj(a.last).image);
+      const klice = Array.isArray(a.keys)
+        ? a.keys.map(obj).slice(0, 6).map((k) => ({ soubor: soubor(k.image), pozice: Math.max(1, Math.trunc(cislo(k.position) ?? 1)) }))
+        : undefined;
+      const zKonceptu = bezPrazdnych({
+        refVideo: a.refVideo === undefined ? undefined : soubor(a.refVideo),
+        zdroj: a.sourceVideo === undefined ? undefined : soubor(a.sourceVideo),
+        klice: klice && (klice.length ? klice : [{ soubor: null, pozice: 1 }]),
+      });
+      const jmena = (x: unknown) => JSON.stringify((Array.isArray(x) ? x : []).map(jmenoSouboru));
+      const jinaPrace = !!odjinud && (
+        (text(a.mode) !== undefined && text(a.mode) !== (text(obj(f.scena).mode) ?? "TEXT")) ||
+        jmenoSouboru(prvni) !== jmenoSouboru(f.prvni) || jmenoSouboru(posledni) !== jmenoSouboru(f.posledni) || jmena(refs) !== jmena(f.refs)
+      );
+      const posledniZapnuty = typeof a.useLastFrame === "boolean" ? a.useLastFrame : odjinud ? !!posledni : undefined;
       return {
         ...f,
-        scena: bezPrazdnych({ ...obj(f.scena), mode: text(a.mode), seconds: cislo(a.seconds) }),
+        ...(jinaPrace ? { refVideo: null, zdroj: null, klice: [{ soubor: null, pozice: 1 }], role: {}, hlasyRef: {}, repliky: [] } : {}),
+        ...zKonceptu,
+        scena: bezPrazdnych({
+          ...obj(f.scena), mode: text(a.mode), seconds: cislo(a.seconds), refVideoAudio: ano(a.refVideoAudio),
+          ...(posledniZapnuty === undefined ? {} : { useLastFrame: posledniZapnuty }),
+        }),
         prompt: text(a.prompt) ?? f.prompt,
-        prvni: soubor(obj(a.first).image),
-        posledni: soubor(obj(a.last).image),
+        prvni,
+        posledni,
         refs,
       };
     },
@@ -158,13 +187,16 @@ export const ADAPTERY: AdapterKarty[] = [
         mask: jmeno(f.maska),
         ...Object.fromEntries(INPAINT_POLE.map((k) => [k, f[k]]).filter(([, v]) => v !== undefined)),
         smery: (Array.isArray(f.smery) ? f.smery : []).toSorted(),
+        ...(Object.keys(obj(f.procenta)).length ? { procenta: obj(f.procenta) } : {}),
       },
     }),
     doFormulare: (pole, f) => {
       const i = obj(pole.inpaintScene);
       const v: Formular = { ...f, fotka: jmeno(i.source) ?? "", maska: jmeno(i.mask) ?? "" };
       for (const k of INPAINT_POLE) if (i[k] !== undefined && i[k] !== null && (f[k] === undefined || typeof i[k] === typeof f[k])) v[k] = i[k];
-      if (Array.isArray(i.smery) && i.smery.length) v.smery = i.smery.filter((s) => typeof s === "string");
+      if (Array.isArray(i.smery)) v.smery = i.smery.filter((s) => typeof s === "string");
+      const procenta = Object.entries(obj(i.procenta)).filter(([, p]) => cislo(p) !== undefined);
+      if (procenta.length) v.procenta = { ...obj(f.procenta), ...Object.fromEntries(procenta) };
       return v;
     },
   },
@@ -209,7 +241,22 @@ export const ADAPTERY: AdapterKarty[] = [
           look: text(p.vzhled) ?? "",
           voice: jmeno(p.hlas) ? { "@typ": "cz.promptlab.h3video.data.VoiceSource$Library", voiceId: p.hlas, voiceName: text(p.hlasNazev) || p.hlas } : null,
         })),
-        lines: (Array.isArray(f.repliky) ? f.repliky : []).map(obj).map((r) => ({ key: cislo(r.key) ?? 0, speakerKey: cislo(r.postava) ?? 0, text: text(r.text) ?? "" })),
+        lines: (Array.isArray(f.repliky) ? f.repliky : []).map(obj).map((r) => {
+          const n = jmeno(obj(r.nahravka).jmeno) ? obj(r.nahravka) : null;
+          const hlas = text(n?.hlas) ?? "";
+          return {
+            key: cislo(r.key) ?? 0,
+            speakerKey: cislo(r.postava) ?? 0,
+            text: text(r.text) ?? "",
+            podani: text(r.podani) ?? "",
+            audio: jmeno(n?.jmeno),
+            spokenText: text(n?.text) ?? "",
+            spokenVoice: !n || !hlas ? "" : hlas === VLASTNI_ZVUK || hlas.includes(":") ? hlas : `lib:${hlas}`,
+            spokenPodani: text(n?.podani) ?? "",
+            audioSeconds: cislo(n?.sekundy) ?? 0,
+            pokus: cislo(n?.pokus) ?? 0,
+          };
+        }),
       },
     }),
     doFormulare: (pole, f) => {
@@ -225,9 +272,23 @@ export const ADAPTERY: AdapterKarty[] = [
         ? t.lines.map(obj).filter((r) => cislo(r.key) !== undefined).map((r) => {
             const s = stare.find((x) => x.key === r.key);
             const textR = text(r.text) ?? "";
+            const podani = text(r.podani) ?? text(s?.podani) ?? "";
+            const model = text(s?.model) ?? "higgs";
+            const mistni = s && s.text === textR ? (s.nahravka ?? null) : null;
+            const audio = jmeno(r.audio);
+            const zHlasu = text(r.spokenVoice) ?? "";
+            const hlasPostavy = Array.isArray(postavy) ? text(postavy.map(obj).find((p) => p.key === r.speakerKey)?.hlas) : undefined;
+            const nahravka =
+              audio && jmeno(obj(mistni).jmeno) !== audio
+                ? {
+                    jmeno: audio, sekundy: cislo(r.audioSeconds) ?? null, model, text: text(r.spokenText) ?? "",
+                    hlas: zHlasu.startsWith("lib:") ? zHlasu.slice(4) : zHlasu || (hlasPostavy ?? ""),
+                    podani: text(r.spokenPodani) ?? "", pokus: cislo(r.pokus) ?? 0,
+                  }
+                : mistni;
             return s && s.text === textR
-              ? { ...s, postava: cislo(r.speakerKey) ?? s.postava }
-              : { key: r.key, postava: cislo(r.speakerKey) ?? 0, text: textR, podani: text(s?.podani) ?? "", model: text(s?.model) ?? "higgs", nahravka: null };
+              ? { ...s, postava: cislo(r.speakerKey) ?? s.postava, podani, nahravka }
+              : { key: r.key, postava: cislo(r.speakerKey) ?? 0, text: textR, podani, model, nahravka };
           })
         : f.repliky;
       return { ...f, poznamka: text(t.sceneNote) ?? f.poznamka, kamera: text(t.kamera) ?? f.kamera, prostredi: soubor(t.prostredi), postavy, repliky };
@@ -247,14 +308,67 @@ export const ADAPTERY: AdapterKarty[] = [
   {
     karta: "UPRAVA_VIDEA",
     klic: "pocketcomfy.beh.upravit",
-    naPole: (f) => ({ scailScene: { video: jmenoSouboru(f.video), rezim: text(obj(f.scena).rezim) ?? "PREMALOVAT", popis: text(f.popis) ?? "" } }),
-    doFormulare: (pole, f) => {
+    naPole: (f) => {
+      const s = obj(f.scena);
+      const refs = (Array.isArray(f.refs) ? f.refs : []).map(jmenoSouboru).filter(Boolean);
+      return {
+        scailScene: bezPrazdnych({
+          video: jmenoSouboru(f.video),
+          rezim: text(s.rezim) ?? "PREMALOVAT",
+          popis: text(f.popis) ?? "",
+          maskTarget: text(s.maskTarget) ?? "",
+          maskObjects: cislo(s.maskObjects) ?? 1,
+          refs: (refs.length ? refs : [null]).map((image, i) => ({ key: i + 1, image })),
+          sekundy: cislo(s.sekundy) ?? 5,
+          postava: jmenoSouboru(f.postava),
+          kohoVymenit: text(s.kohoVymenit) ?? "",
+          motorPostavy: text(s.motorPostavy) ?? "SCAIL",
+          postavaOd: cislo(s.postavaOd) ?? 0,
+          postavaDo: cislo(s.postavaDo) ?? 0,
+          predlohaDruh: text(s.predlohaDruh) ?? "POZA",
+          predlohaRychle: ano(s.predlohaRychle) ?? true,
+          predlohaSekundy: cislo(s.predlohaSekundy) ?? 5,
+          zadaniRychle: ano(s.zadaniRychle) ?? true,
+          zadaniReference: jmenoSouboru(f.reference),
+          hlasId: text(obj(f.hlas).id) ?? "",
+          hlasNazev: text(obj(f.hlas).nazev) ?? "",
+          rychlost: cislo(s.rychlost),
+          rychlostCast: ano(s.rychlostCast),
+          rychlostOd: cislo(s.rychlostOd),
+          rychlostDo: cislo(s.rychlostDo),
+          rychlostNabeh: cislo(s.rychlostNabeh),
+        }),
+      };
+    },
+    doFormulare: (pole, f, odjinud) => {
       const u = obj(pole.scailScene);
+      const rezim = vycet(u.rezim, ["PREMALOVAT", "POSTAVA", "PREDLOHA", "ZADANI", "HLAS", "RYCHLOST"], obj(f.scena).rezim);
+      const jinaPrace = !!odjinud && (jmeno(u.video) !== jmenoSouboru(f.video) || rezim !== (obj(f.scena).rezim ?? "PREMALOVAT"));
+      const { maskTarget: _cil, postavaOd: _od, postavaDo: _do, kohoVymenit: _koho, rychlostCast: _cast, rychlostOd: _rod, rychlostDo: _rdo, ...zbytekSceny } = obj(f.scena);
+      const hlasId = text(u.hlasId);
+      const zKonceptu = bezPrazdnych({
+        postava: u.postava === undefined ? undefined : soubor(u.postava),
+        reference: u.zadaniReference === undefined ? undefined : soubor(u.zadaniReference),
+        refs: Array.isArray(u.refs) ? u.refs.map((r) => soubor(obj(r).image)).filter(Boolean).slice(0, 6) : undefined,
+        hlas: hlasId === undefined ? undefined : hlasId ? { id: hlasId, nazev: text(u.hlasNazev) || hlasId } : null,
+      });
       return {
         ...f,
+        ...(jinaPrace ? { postava: null, reference: null, refs: [], hlas: null } : {}),
+        ...zKonceptu,
         video: soubor(u.video),
         popis: text(u.popis) ?? f.popis,
-        scena: bezPrazdnych({ ...obj(f.scena), rezim: vycet(u.rezim, ["PREMALOVAT", "POSTAVA", "PREDLOHA", "ZADANI", "HLAS"], obj(f.scena).rezim) }),
+        scena: bezPrazdnych({
+          ...(jinaPrace ? zbytekSceny : obj(f.scena)),
+          rezim,
+          ...bezPrazdnych({
+            maskTarget: text(u.maskTarget), maskObjects: cislo(u.maskObjects), sekundy: cislo(u.sekundy), kohoVymenit: text(u.kohoVymenit),
+            motorPostavy: vycet(u.motorPostavy, ["SCAIL", "H3"], undefined), postavaOd: cislo(u.postavaOd), postavaDo: cislo(u.postavaDo),
+            predlohaDruh: vycet(u.predlohaDruh, ["OBRYSY", "POZA"], undefined), predlohaRychle: ano(u.predlohaRychle),
+            predlohaSekundy: cislo(u.predlohaSekundy), zadaniRychle: ano(u.zadaniRychle),
+          }),
+          ...bezPrazdnych({ rychlost: cislo(u.rychlost), rychlostCast: ano(u.rychlostCast), rychlostOd: cislo(u.rychlostOd), rychlostDo: cislo(u.rychlostDo), rychlostNabeh: cislo(u.rychlostNabeh) }),
+        }),
       };
     },
   },

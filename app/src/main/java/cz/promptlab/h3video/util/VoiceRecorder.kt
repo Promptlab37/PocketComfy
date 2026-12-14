@@ -13,7 +13,7 @@ class VoiceRecorder(private val ctx: Context) {
     fun start(): Boolean = runCatching {
         stopQuietly()
         val dir = File(ctx.cacheDir, "hlas").apply { mkdirs() }
-        val file = File(dir, "vzorek_${System.currentTimeMillis()}.m4a")
+        val file = File(dir, "vzorek_${cz.promptlab.h3video.util.jedinecnyCas()}.m4a")
         val r = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(ctx)
         else @Suppress("DEPRECATION") MediaRecorder()
         r.setAudioSource(MediaRecorder.AudioSource.MIC)

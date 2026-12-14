@@ -275,7 +275,7 @@ fun FrontaPruh(
             Icon(Icons.Default.PlaylistPlay, null, Modifier.size(20.dp), Cyan)
             Spacer(Modifier.width(10.dp))
             Text(
-                if (fronta.isEmpty() && prvni == null) t("Na počítači: %d úloh z jiných zařízení").format(cizi.size)
+                if (fronta.isEmpty() && prvni == null) t(if (cizi.size == 1) "Na počítači: %d úloha z jiného zařízení" else if (cizi.size in 2..4) "Na počítači: %d úlohy z jiných zařízení" else "Na počítači: %d úloh z jiných zařízení").format(cizi.size)
                 else (if (fronta.isEmpty()) t("Právě běží") else t("Ve frontě čeká %d").format(fronta.size)) +
                     (if (cizi.isNotEmpty()) " · " + t("na počítači dalších %d").format(cizi.size) else ""),
                 style = MaterialTheme.typography.bodyMedium,
@@ -530,20 +530,31 @@ fun TextVesel(
     val stav = sdilene ?: vlastni
     var meritko by stav
     var hotovo by androidx.compose.runtime.remember(text, style, fontWeight) { androidx.compose.runtime.mutableStateOf(false) }
+
+    val nejmensi = nejmensiMeritkoTextu(if (style.fontSize.isSp) style.fontSize.value else 0f, minMeritko)
+    var dvaRadky by androidx.compose.runtime.remember(text, style, fontWeight) { androidx.compose.runtime.mutableStateOf(false) }
     Text(
         text,
         modifier = modifier.drawWithContent { if (hotovo) drawContent() },
-        style = style.copy(fontSize = style.fontSize * meritko),
+        style = style.copy(fontSize = style.fontSize * meritko.coerceAtLeast(nejmensi)),
         color = color,
         fontWeight = fontWeight,
-        maxLines = 1,
-        softWrap = false,
+        maxLines = if (dvaRadky) 2 else 1,
+        softWrap = dvaRadky,
+        overflow = if (dvaRadky) androidx.compose.ui.text.style.TextOverflow.Ellipsis else androidx.compose.ui.text.style.TextOverflow.Clip,
         onTextLayout = { r ->
-            if (r.didOverflowWidth && meritko > minMeritko) meritko = (meritko - 0.05f).coerceAtLeast(minMeritko)
+            if (!dvaRadky && r.didOverflowWidth && meritko > nejmensi) meritko = (meritko - 0.05f).coerceAtLeast(nejmensi)
+            else if (!dvaRadky && r.didOverflowWidth) dvaRadky = true
             else hotovo = true
         },
     )
 }
+
+const val NEJMENSI_PISMO_SP = 12f
+
+fun nejmensiMeritkoTextu(velikostSp: Float, minMeritko: Float): Float =
+    if (velikostSp <= 0f) minMeritko
+    else maxOf(minMeritko, (NEJMENSI_PISMO_SP / velikostSp).coerceAtMost(1f))
 
 @Composable
 fun KrizekOdebrat(

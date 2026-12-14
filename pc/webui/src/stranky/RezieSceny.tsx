@@ -135,7 +135,8 @@ function Pudorys({ sada, kusy, postavy, kamera, onPostava, onKamera }: {
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     setTah(t0);
   };
-  const cil = postavy[kamera.na];
+  const cile = postavy[kamera.na] ? [postavy[kamera.na]] : postavy;
+  const cil = cile.length ? { startX: cile.reduce((a, p) => a + p.startX, 0) / cile.length, startY: cile.reduce((a, p) => a + p.startY, 0) / cile.length } : null;
   const smer = cil ? Math.atan2(cil.startY - kamera.y, cil.startX - kamera.x) : Math.PI / 2;
   return (
     <svg
@@ -196,6 +197,24 @@ export function FormularRezieSceny({ ramec, podPolem }: { ramec: (c: CastiFormul
   const [chybaRezie, setChybaRezie] = useState<string | null>(null);
   const upravKameru = (z: Partial<Kamera>) => uprav((st) => ({ kamera: { ...(st.kamera ?? kamera), ...z } }));
   const upravPostavu = (i: number, z: Partial<Postava>) => uprav((st) => ({ postavy: st.postavy.map((p, j) => (j === i ? { ...p, ...z } : p)) }));
+
+  const zmenAkci = (i: number, akce: string) =>
+    uprav((st) => ({
+      postavy: st.postavy.map((p, j) => {
+        if (j !== i) return p;
+        if (akce !== "JDE" && akce !== "BEZI") return { ...p, akce, cilX: p.startX, cilY: p.startY };
+        if (Math.hypot(p.cilX - p.startX, p.cilY - p.startY) > 0.05) return { ...p, akce };
+        const omez = (x: number) => (sada ? omezNaSadu(sada, x, p.startY) : { x, y: p.startY });
+        const vpravo = omez(p.startX + 2.5);
+        const cil = Math.abs(vpravo.x - p.startX) > 0.5 ? vpravo : omez(p.startX - 2.5);
+        return { ...p, akce, cilX: cil.x, cilY: cil.y };
+      }),
+    }));
+  const zmenPohyb = (pohyb: string) =>
+    upravKameru({ pohyb, mira: pohyb === "JIZDA" ? (kamera.mira >= -1 && kamera.mira <= 1 && kamera.mira !== 0 ? kamera.mira : 0.5) : Math.min(1, Math.max(0.1, kamera.mira)) });
+  const jizda = kamera.pohyb === "JIZDA";
+  const zabery = Object.fromEntries(Object.entries(ZABERY).filter(([id]) => id !== "PRES_RAMENO" || f.postavy.length >= 2));
+  const presRameno = kamera.zaber === "PRES_RAMENO";
 
   const pridej = () =>
     uprav((st) => {
@@ -347,7 +366,10 @@ export function FormularRezieSceny({ ramec, podPolem }: { ramec: (c: CastiFormul
                 aria-label={t("Jméno")}
               />
               <SlotSouboru druh="obrazek" popisek={t("Fotka")} hodnota={p.fotka} onChange={(fotka) => upravPostavu(i, { fotka })} />
-              <Volby hodnoty={AKCE} zvolena={p.akce} onChange={(akce) => upravPostavu(i, { akce })} />
+              <Volby hodnoty={AKCE} zvolena={p.akce} onChange={(akce) => zmenAkci(i, akce)} />
+              {(p.akce === "JDE" || p.akce === "BEZI") && Math.hypot(p.cilX - p.startX, p.cilY - p.startY) <= 0.05 ? (
+                <div className="text-xs text-varovani">{t("Posuň cíl chůze (prázdné kolečko v půdorysu).")}</div>
+              ) : null}
               <Volby hodnoty={VYSKY} zvolena={p.vyska} onChange={(vyska) => upravPostavu(i, { vyska })} />
               {f.postavy.length > 1 ? (
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -377,7 +399,7 @@ export function FormularRezieSceny({ ramec, podPolem }: { ramec: (c: CastiFormul
           ) : null}
         </Sekce>
         <Sekce nazev={t("Kamera")}>
-          <Volby hodnoty={ZABERY} zvolena={kamera.zaber} onChange={(zaber) => upravKameru({ zaber })} />
+          <Volby hodnoty={zabery} zvolena={kamera.zaber} onChange={(zaber) => upravKameru(zaber === "PRES_RAMENO" && !f.postavy[kamera.na] ? { zaber, na: 0 } : { zaber })} />
           <Volby hodnoty={VYSKY_KAMERY} zvolena={kamera.vyska} onChange={(vyska) => upravKameru({ vyska })} />
           <div className="flex flex-wrap gap-1.5">
             {OBJEKTIVY.map((o) => (
@@ -389,6 +411,11 @@ export function FormularRezieSceny({ ramec, podPolem }: { ramec: (c: CastiFormul
           {f.postavy.length > 1 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-low">{t("Míří na:")}</span>
+              {presRameno ? null : (
+                <Pilulka aktivni={!f.postavy[kamera.na]} onClick={() => upravKameru({ na: -1 })}>
+                  {t("Všichni")}
+                </Pilulka>
+              )}
               {f.postavy.map((_, j) => (
                 <Pilulka key={j} aktivni={kamera.na === j} onClick={() => upravKameru({ na: j })}>
                   {t("Postava {n}", { n: j + 1 })}
@@ -396,9 +423,17 @@ export function FormularRezieSceny({ ramec, podPolem }: { ramec: (c: CastiFormul
               ))}
             </div>
           ) : null}
-          <Volby hodnoty={POHYBY} zvolena={kamera.pohyb} onChange={(pohyb) => upravKameru({ pohyb })} />
+          <Volby hodnoty={POHYBY} zvolena={kamera.pohyb} onChange={zmenPohyb} />
           {S_MIROU.has(kamera.pohyb) ? (
-            <Posuvnik popisek={t("Míra pohybu")} hodnota={kamera.mira} min={0} max={1} krok={0.05} onChange={(mira) => upravKameru({ mira })} format={(v) => `${Math.round(v * 100)} %`} />
+            <Posuvnik
+              popisek={t("Míra pohybu")}
+              hodnota={kamera.mira}
+              min={jizda ? -1 : 0.1}
+              max={1}
+              krok={0.05}
+              onChange={(mira) => upravKameru({ mira })}
+              format={(v) => (jizda ? `${v < 0 ? "←" : "→"} ${(Math.abs(v) * 3).toFixed(1)} m` : `${Math.round(v * 100)} %`)}
+            />
           ) : null}
         </Sekce>
         <Sekce nazev={t("Délka a tvar")}>

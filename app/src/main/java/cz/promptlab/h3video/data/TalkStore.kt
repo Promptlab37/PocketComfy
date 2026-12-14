@@ -150,15 +150,15 @@ class TalkStore(private val ctx: Context) {
 
     fun ulozVzorek(key: Int, zdroj: File): File? = runCatching {
         val pripona = zdroj.extension.ifBlank { "wav" }
-        val cil = File(dir(), "sample_${key}_${System.currentTimeMillis()}.$pripona")
+        val cil = File(dir(), "sample_${key}_${cz.promptlab.h3video.util.jedinecnyCas()}.$pripona")
         zdroj.copyTo(cil, overwrite = true)
         smazVzorky(key, krome = cil)
         cil
     }.getOrNull()
 
-    fun prostrediFile(): File = File(dir(), "prostredi_${System.currentTimeMillis()}.jpg")
+    fun prostrediFile(): File = File(dir(), "prostredi_${cz.promptlab.h3video.util.jedinecnyCas()}.jpg")
 
-    fun audioTake(lineKey: Int): File = File(dir(), "line_${lineKey}_${System.currentTimeMillis()}.wav")
+    fun audioTake(lineKey: Int): File = File(dir(), "line_${lineKey}_${cz.promptlab.h3video.util.jedinecnyCas()}.wav")
 
     fun forgetLine(key: Int) {
         runCatching { audioFile(key).delete() }

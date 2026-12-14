@@ -639,6 +639,8 @@ object SbFilmBuilder {
         "UNETLoader", "CLIPLoader", "VAELoader", "MiniMaxH3TurboLoRA", "MiniMaxH3SigmaShift",
         "MiniMaxH3EasyModelAdapter_SatoDive", "MiniMaxH3MemoryEfficientSageAttentionPatch",
         "ModelAttentionBackend", ADALN_CLASS -> Stage.MODELS
+
+        "LoadAudio", "EmptyAudio", "AudioConcat", "AudioMerge", "TrimAudioDuration",
         "LoadImage", "MiniMaxH3EasyMediaBridge_SatoDive" -> Stage.REFERENCES
         "MiniMaxH3EasyContextSegments_SatoDive", "BasicScheduler", "ManualSigmas", "KSamplerSelect",
         "MiniMaxH3EasySegmentSampleSetup_SatoDive" -> Stage.ENCODING

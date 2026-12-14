@@ -722,8 +722,10 @@ private fun Prompty(
             val pise = bezi && akce == MainViewModel.SbAkce.NATOCENI
             val namlouvani by vm.sbNamlouvaniPrubeh.collectAsStateWithLifecycle()
             val claudePise by vm.claudePise.collectAsStateWithLifecycle()
+            val pisarMistni by vm.pisarMistni.collectAsStateWithLifecycle()
+            androidx.compose.runtime.LaunchedEffect(lzePsat) { if (lzePsat) vm.overPisare() }
             if (lzePsat) Text(
-                if (claudePise) t("Prompty píše: Claude, nejdřív zkontroluje celý film") else t("Prompty píše: místní model"),
+                if (claudePise && !pisarMistni) t("Prompty píše: Claude, nejdřív zkontroluje celý film") else t("Prompty píše: místní model"),
                 color = TextMid, fontSize = 13.sp,
             )
             if (lzePsat && (!promptyHotove || pise)) {

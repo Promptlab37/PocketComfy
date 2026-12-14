@@ -12,6 +12,7 @@ import { PrepinacVylepseni } from "../ui/VylepsitZadani";
 import { DveLory, VyberPilulek, type VolbaLory } from "../ui/vyber";
 import { loryProMotor, type MotorObrazku } from "../ui/lory";
 import { lokal, t, tk, tn } from "../i18n";
+import { useViditelneVolby } from "../karty/skryte";
 
 type Motor = "QWEN21" | "KLEIN" | "FLUX3" | "H3IMAGE" | "SENSENOVA" | "MING";
 
@@ -134,6 +135,7 @@ function rady(f: Formular, motor: Motor, vylepsuje: boolean): string[] {
 
 export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const [f, uprav] = useFormular<Formular>(KLIC_UPRAVA, VYCHOZI);
+  const jenViditelne = useViditelneVolby("EDIT");
   const seznamLor = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false });
   const motor = MOTORY.find((m) => m.id === f.motor) ?? MOTORY[0];
   const max = 1 + motor.predloh;
@@ -296,7 +298,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
     nastaveni: (
       <>
         <Sekce nazev={t("Model")}>
-          <VyberModelu modely={MOTORY.map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))} zvoleny={motor.id} onChange={(m) => uprav({ motor: m })} />
+          <VyberModelu modely={jenViditelne(MOTORY, motor.id, (m) => m.id).map((m) => ({ id: m.id, title: m.nazev, popis: t(m.popis) }))} zvoleny={motor.id} onChange={(m) => uprav({ motor: m })} />
         </Sekce>
 
         {sLorou ? (

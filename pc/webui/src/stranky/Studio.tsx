@@ -264,7 +264,8 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
   const comfy = useComfyProKartu();
   const bezicich = moje.filter(bezi).length;
   const posledniBezici = moje.find(bezi);
-  const skoncenych = moje.length - bezicich;
+  const jeHotova = (u: Uloha) => s.stav(u.promptId).faze === "hotovo";
+  const hotovych = moje.filter(jeHotova).length;
   const jinde = s.ulohy.filter((u) => !patriSem(u) && bezi(u)).length;
 
   const minipruh = posledniBezici ? (
@@ -312,12 +313,12 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
                 <h2 className="text-[15px] font-semibold text-hi">
                   {t("Moje úlohy")}
                   <span className="ml-2 font-normal text-low">
-                    {bezicich ? t("{bezi} běží · {hotove} hotové", { bezi: bezicich, hotove: skoncenych }) : moje.length}
+                    {bezicich ? t("{bezi} běží · {hotove} hotové", { bezi: bezicich, hotove: hotovych }) : moje.length}
                   </span>
                 </h2>
                 <div className="flex items-center gap-4 text-[13px]">
-                  {skoncenych > 1 ? (
-                    <button type="button" onClick={() => zavriSkoncene(patriSem)} className="font-semibold text-mid hover:text-hi">
+                  {hotovych > 1 ? (
+                    <button type="button" onClick={() => zavriSkoncene((u) => patriSem(u) && jeHotova(u))} className="font-semibold text-mid hover:text-hi">
                       {t("Zavřít hotové")}
                     </button>
                   ) : null}

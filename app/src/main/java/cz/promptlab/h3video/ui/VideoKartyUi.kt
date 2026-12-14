@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -83,7 +82,11 @@ fun UpravaVideaSection(vm: MainViewModel) {
         VideoVyber(s.video, chyba, { vm.pickUpravaVideo(it) }, { vm.clearUpravaVideo() })
     }
     val skryteVolby by vm.skryteVolby.collectAsStateWithLifecycle()
+
+    val rychlostUmi by vm.rychlostDostupna.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.overRychlostPohybu() }
     val rezimyUpravy = cz.promptlab.h3video.data.VolbyKaret.upravaRezimy(skryteVolby)
+        .filter { it != UpravaRezim.RYCHLOST || rychlostUmi == true || s.rezim == UpravaRezim.RYCHLOST }
     if (rezimyUpravy.size > 1) {
         SectionCard(title = t("Co udělat")) {
             PillRow(
@@ -160,6 +163,55 @@ fun UpravaVideaSection(vm: MainViewModel) {
                 onVyber = { v -> vm.setUpravaHlas(v) },
                 onZavrit = { vyberHlasu.value = false },
             )
+        }
+
+        UpravaRezim.RYCHLOST -> {
+            val r = s.rychlostPlatna
+            SectionCard(title = t("Rychlost")) {
+                LabeledSlider(
+                    label = t("Rychlost pohybu"),
+                    value = when {
+                        r > 1.04f -> t("%.1f× rychleji").format(r)
+                        r < 0.96f -> t("%.1f× pomaleji").format(r)
+                        else -> t("beze změny")
+                    },
+                    position = r,
+                    range = cz.promptlab.h3video.data.UpravaScene.RYCHLOST_MIN..cz.promptlab.h3video.data.UpravaScene.RYCHLOST_MAX,
+                    onChange = { vm.setUpravaRychlost(it) },
+                    note = t("Pohyb se zrychlí nebo zpomalí plynule a zvuk se přizpůsobí."),
+                )
+            }
+
+            if (s.videoSekund >= 1f) SectionCard(title = t("Úsek videa")) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillRow(
+                        items = listOf(false, true),
+                        selected = s.rychlostJenCast,
+                        label = { if (it) t("Jen část") else t("Celé video") },
+                        onSelect = { vm.setUpravaRychlostCast(it) },
+                    )
+                    if (s.rychlostJenCast) {
+                        Text(
+                            t("%.1f s – %.1f s").format(s.rychlostZacatek, s.rychlostKonec),
+                            style = MaterialTheme.typography.labelLarge, color = TextHi,
+                        )
+                        androidx.compose.material3.RangeSlider(
+                            value = s.rychlostZacatek..s.rychlostKonec,
+                            onValueChange = { u ->
+                                vm.setUpravaRychlostUsek(Math.round(u.start * 10f) / 10f, Math.round(u.endInclusive * 10f) / 10f)
+                            },
+                            valueRange = 0f..s.videoSekund,
+                            colors = androidx.compose.material3.SliderDefaults.colors(
+                                thumbColor = cz.promptlab.h3video.ui.theme.Violet,
+                                activeTrackColor = cz.promptlab.h3video.ui.theme.Violet,
+                            ),
+                        )
+                    }
+                    s.rychlostVysledekS?.let {
+                        Text(t("Výsledek: %.1f s").format(it), style = MaterialTheme.typography.bodySmall, color = TextMid)
+                    }
+                }
+            }
         }
         UpravaRezim.ZADANI -> {
             val imageOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -401,13 +453,26 @@ fun VylepseniVideaSection(vm: MainViewModel) {
                     )
                     Spacer(Modifier.height(10.dp))
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+
+                PillRow(
+                    items = listOf(false, true),
+                    selected = s.zpomalit,
+                    label = {
+                        if (it) t("Zpomalený pohyb %d× (bez zvuku)").format(s.nasobek)
+                        else t("Plynulejší pohyb (stejná délka)")
+                    },
+                    onSelect = { vm.setVylepseniZpomalit(it) },
+                )
+                s.vysledekZplynuleni()?.let { v ->
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        t("Zpomalit"),
-                        style = MaterialTheme.typography.bodyMedium, color = TextMid,
-                        modifier = Modifier.weight(1f),
+                        when {
+                            s.zpomalit -> t("Výsledek: %.1f s bez zvuku").format(v.sekund)
+                            v.fps > 0f -> t("Výsledek: %.1f s, %.0f snímků/s").format(v.sekund, v.fps)
+                            else -> t("Výsledek: %.1f s").format(v.sekund)
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = TextMid,
                     )
-                    Switch(checked = s.zpomalit, onCheckedChange = { vm.setVylepseniZpomalit(it) })
                 }
             }
         }

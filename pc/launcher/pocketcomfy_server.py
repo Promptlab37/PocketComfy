@@ -29,7 +29,7 @@ import lory_info
 import spoustec_sluzby
 import zabezpeceni
 
-SERVER_VERZE = "0.8"
+SERVER_VERZE = "0.9"
 PORT_SERVER = 8197
 PORT_COMFY = 8188
 PORT_CORE = 8195
@@ -877,7 +877,7 @@ class Server:
         except OSError as e:
             return self._json({"chyba": f"sdílené nastavení nejde zapsat: {e.__class__.__name__}"}, 500)
         if ulozeno:
-            self.log("sdílené nastavení: schovaných karet %d" % len(stav["skryte_karty"]))
+            self.log("sdílené nastavení: schovaných karet %d, oblíbených zadání %d" % (len(stav["skryte_karty"]), len(stav["oblibena"])))
         odpoved = self._json(dict(stav, ulozeno=ulozeno))
         odpoved.headers["Cache-Control"] = "no-store"
         return odpoved

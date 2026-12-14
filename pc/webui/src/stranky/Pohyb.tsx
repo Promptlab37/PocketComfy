@@ -5,6 +5,7 @@ import { Pokrocile, PoleZadani, Sekce, type CastiFormulare } from "../ui/formula
 import { KrokBehu, PoleTextu, SlotSouboru, VolbaVyctu, ZAKLAD, paramsBehu, poleSceny, useKartaBehu, type Siroky, vyctyAZvolena, type Soubor, type ZakladFormulare } from "../ui/beh";
 import { VolbaSeedu } from "../ui/volby";
 import { karta } from "../karty/karty";
+import { useViditelneVolby } from "../karty/skryte";
 import { TlacitkoPrekladu } from "../ui/VylepsitZadani";
 import { t, tk } from "../i18n";
 
@@ -35,6 +36,7 @@ const DELKY = [5, 10, 15, 20, 25, 30];
 
 export function FormularPohyb({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
   const { popis, f, uprav, odeslani, krok } = useKartaBehu<Formular>(KLIC, VYCHOZI);
+  const jenViditelne = useViditelneVolby("POHYB");
   const d = <T,>(jmeno: string, nahradni: T): Siroky<T> => poleSceny<T>(popis.data, "danceScene", f.dance, jmeno, nahradni);
   const upravDance = (z: Record<string, unknown>) => uprav((st) => ({ dance: { ...st.dance, ...z } }));
   const hudba = f.rezim === "HUDBA";
@@ -53,7 +55,10 @@ export function FormularPohyb({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
       ? t("Vyber fotku postavy.")
       : !f.video
         ? t("Vyber video s pohybem.")
-        : null;
+        :
+          !f.video.meta
+          ? t("Video se nepodařilo přečíst. Vyber jiný klip.")
+          : null;
   const duvodCely = duvod ?? (!popis.data ? (popis.isError ? (popis.error as Error).message : t("Načítá se nabídka…")) : null);
 
   const odesli = () => {
@@ -107,7 +112,18 @@ export function FormularPohyb({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
         pod={
           <>
             <KrokBehu krok={krok} />
-            <TlacitkoPrekladu pole={[{ text: hudba ? f.popis : f.pohyb, nastav: (v) => uprav(hudba ? { popis: v } : { pohyb: v }) }]} />
+            {                                                                                         }
+            <TlacitkoPrekladu
+              pole={
+                hudba
+                  ? [{ text: f.popis, nastav: (v) => uprav({ popis: v }) }]
+                  : [
+                      { text: f.pohyb, nastav: (v) => uprav({ pohyb: v }) },
+                      { text: f.postava, nastav: (v) => uprav({ postava: v }) },
+                      { text: f.prostredi, nastav: (v) => uprav({ prostredi: v }) },
+                    ]
+              }
+            />
             {podPolem}
           </>
         }
@@ -118,7 +134,7 @@ export function FormularPohyb({ ramec, podPolem }: { ramec: (c: CastiFormulare) 
         {popis.isError ? <Chyba text={(popis.error as Error).message} /> : null}
         <Sekce nazev={t("Podle čeho se hýbe")}>
           <div className="flex flex-wrap gap-1.5">
-            {(["HUDBA", "VIDEO"] as const).map((r) => (
+            {jenViditelne(["HUDBA", "VIDEO"] as const, f.rezim).map((r) => (
               <Pilulka key={r} aktivni={f.rezim === r} onClick={() => uprav({ rezim: r })}>
                 {t(REZIMY[r])}
               </Pilulka>
