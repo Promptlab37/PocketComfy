@@ -918,6 +918,7 @@ object Slovnik {
         "Kvalitně" to "High quality",
         "Napiš, co má ve videu být." to "Describe what the video should show.",
         "Nová postava" to "New character",
+        "Upravit postavu" to "Edit character",
         "Koho ve videu vyměnit" to "Who to replace in the video",
         "Vyber fotku nové postavy." to "Pick a photo of the new character.",
         "Čím" to "Engine",

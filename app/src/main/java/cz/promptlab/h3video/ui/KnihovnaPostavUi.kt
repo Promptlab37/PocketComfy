@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.People
@@ -183,7 +184,7 @@ fun KnihovnaPostavDialog(
                     }
                 }
                 items(zobrazene, key = { it.id }) { p ->
-                    DlazdicePostavy(vm, p, zvyraznena = p.id in kandidati) {
+                    DlazdicePostavy(vm, p, zvyraznena = p.id in kandidati, onUpravit = if (vyber != null) ({ otevrenaId = p.id }) else null) {
                         if (vyber != null) { vyber(p); onZavrit() } else otevrenaId = p.id
                     }
                 }
@@ -229,7 +230,7 @@ fun KnihovnaPostavDialog(
 }
 
 @Composable
-private fun DlazdicePostavy(vm: MainViewModel, p: PostavaKnihovny, zvyraznena: Boolean, onClick: () -> Unit) {
+private fun DlazdicePostavy(vm: MainViewModel, p: PostavaKnihovny, zvyraznena: Boolean, onUpravit: (() -> Unit)? = null, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             val tvar = RoundedCornerShape(14.dp)
@@ -245,6 +246,16 @@ private fun DlazdicePostavy(vm: MainViewModel, p: PostavaKnihovny, zvyraznena: B
                 Icons.Default.GraphicEq, null, tint = Cyan,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp).size(20.dp).clip(CircleShape).background(Color.Black.copy(alpha = .55f)).padding(2.dp),
             )
+
+            if (onUpravit != null) Box(
+                Modifier.align(Alignment.TopEnd).padding(2.dp).size(44.dp).clickable(onClick = onUpravit),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Default.Edit, t("Upravit postavu"), tint = TextHi,
+                    modifier = Modifier.size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = .6f)).padding(6.dp),
+                )
+            }
         }
         Text(p.jmeno, style = MaterialTheme.typography.bodyMedium, color = TextHi, maxLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))

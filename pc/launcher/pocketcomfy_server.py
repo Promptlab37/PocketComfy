@@ -30,7 +30,7 @@ import lory_info
 import spoustec_sluzby
 import zabezpeceni
 
-SERVER_VERZE = "0.13"
+SERVER_VERZE = "0.14"
 PORT_SERVER = 8197
 PORT_COMFY = 8188
 PORT_CORE = 8195
