@@ -13,6 +13,8 @@ export const EN: Record<string, string> = {
   "Seznam LoRA se nepodařilo načíst.": "Couldn't load the LoRA list.",
   "Zkontrolovat služby": "Check services",
   "Nejdřív si na stránce Modely vyber, co chceš tvořit, potvrď potřebné licence a spusť stahování. Další modely můžeš přidat kdykoli později. Karta tě upozorní, pokud jí něco chybí.": "First choose what you want to create on the Models page, accept the required licences and start downloading. You can add more models later. Each card will tell you if something is missing.",
+  "Upozornění ({n})": "Warnings ({n})",
+  "brání natočení": "blocks filming",
   "Nastavení": "Settings",
   "Modely": "Models",
   "Galerie": "Gallery",

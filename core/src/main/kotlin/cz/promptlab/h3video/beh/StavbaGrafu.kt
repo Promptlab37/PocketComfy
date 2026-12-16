@@ -104,29 +104,8 @@ object StavbaGrafu {
         val h3Vylepsene: String? = if (h3ImageScene == null || h3ImageScene.storyboard || !h3ImageScene.vylepsit ||
             h3ImageScene.prompt.isBlank()) null else vylepsiH3PredBehem(uzly, platforma, h3ImageScene, names)
                 ?.also { vylepseneZadani = it }
-        val ipbV = cz.promptlab.h3video.comfy.ImagePromptBuilder
-        val t2iModelV = cz.promptlab.h3video.comfy.T2iModel.zId(effective.zimageModel)
-        val t2iPrompt: String = if (editScene == null && h3ImageScene == null && t2i && !sbListRun &&
-            effective.obrazekVylepsit && effective.prompt.isNotBlank() &&
-            (t2iModelV == cz.promptlab.h3video.comfy.T2iModel.KLEIN || t2iModelV == cz.promptlab.h3video.comfy.T2iModel.ERNIE ||
-                t2iModelV == cz.promptlab.h3video.comfy.T2iModel.MING)
-        ) {
-            val model = llamaModelProVylepseni(uzly, platforma)
-            if (model == null) effective.prompt
-            else ipbV.ocisti(platforma.navrhAPockej(ipbV.proObrazek(t2iModelV, effective.prompt, model, Random.nextLong(1, 0xFFFFFFFFL)), 0.04f))
-                .takeIf { it.isNotBlank() }?.also { vylepseneZadani = it } ?: effective.prompt
-        } else effective.prompt
 
-        val kleinEdit = if ((editScene?.motor == EditMotor.KLEIN || editScene?.motor == EditMotor.MING) &&
-            editScene.vylepsit && editScene.prompt.isNotBlank()) llamaModelProVylepseni(uzly, platforma)?.let { model ->
-            val vstupy = uzly.objectInfo(ipbV.LOADER_CLASS)?.optJSONObject("input")?.optJSONObject("required")
-            val mmproj = vstupy?.nabidka("mmproj")?.let { ipbV.vyberMmproj(model, it) } ?: "None"
-            val text = ipbV.drzTvar(ipbV.ocisti(platforma.navrhAPockej(ipbV.buildUprava(
-                editScene.prompt.trim(), model, Random.nextLong(1, 0xFFFFFFFFL), pocetPredloh = names.size,
-                mmproj = mmproj, obrazky = if (mmproj == "None") emptyList() else names,
-            ), 0.04f)))
-            if (text.isNotBlank()) { vylepseneZadani = text; editScene.copy(prompt = text) } else editScene
-        } ?: editScene else editScene
+        val t2iPrompt: String = effective.prompt
 
         fun umi(trida: String): Boolean = runCatching { uzly.objectInfo(trida) != null }.getOrDefault(false)
         fun refModyNaServeru() {
@@ -149,7 +128,6 @@ object StavbaGrafu {
             )
 
             editScene != null -> when (editScene.motor) {
-                EditMotor.KLEIN -> cz.promptlab.h3video.comfy.KleinEditBuilder.build(kleinEdit ?: editScene, seed, names)
                 EditMotor.QWEN21 -> cz.promptlab.h3video.comfy.Qwen21EditBuilder.build(editScene, seed, names)
                 EditMotor.FLUX3 -> cz.promptlab.h3video.comfy.Flux3EditBuilder.build(editScene, seed, names,
 
@@ -158,7 +136,6 @@ object StavbaGrafu {
                     pupOdvazany = if (flux3UpravaOdv) qwenVylepsovac else null)
 
                 EditMotor.H3IMAGE -> cz.promptlab.h3video.comfy.H3ImageBuilder.build(editScene.jakoH3Image(), seed, names)
-                EditMotor.MING -> cz.promptlab.h3video.comfy.MingBuilder.edit((kleinEdit ?: editScene).prompt.trim(), names, seed)
                 EditMotor.SENSENOVA -> cz.promptlab.h3video.comfy.SenseNovaBuilder.edit(
                     editScene.prompt.trim(), names, seed,
                     cz.promptlab.h3video.comfy.SenseNovaBuilder.Volby(
@@ -409,7 +386,6 @@ object StavbaGrafu {
             editScene?.motor == EditMotor.QWEN21 -> editScene.qwen21Steps
             editScene?.motor == EditMotor.FLUX3 -> cz.promptlab.h3video.comfy.Flux3EditBuilder.KROKY
             editScene?.motor == EditMotor.SENSENOVA -> cz.promptlab.h3video.comfy.SenseNovaBuilder.kroky(editScene.sensenovaTurbo)
-            editScene?.motor == EditMotor.MING -> cz.promptlab.h3video.comfy.MingBuilder.KROKY
             sbFilmScene != null -> sbFilmScene.kroky * sbFilmScene.useky.size
             talkFilm != null -> talkFilm.scena.kroky * talkFilm.useky.size
             sbHudba != null -> cz.promptlab.h3video.comfy.SbHudbaBuilder.STEPS
@@ -433,11 +409,10 @@ object StavbaGrafu {
         if (z.jedeNaAio) nodeClasses = AioBuilder.nodeClasses(workflow)
         z.editScene?.let { e ->
             nodeClasses = when (e.motor) {
-                EditMotor.KLEIN -> cz.promptlab.h3video.comfy.KleinEditBuilder.nodeClasses(workflow)
                 EditMotor.QWEN21 -> cz.promptlab.h3video.comfy.Qwen21EditBuilder.nodeClasses(workflow)
                 EditMotor.FLUX3 -> cz.promptlab.h3video.comfy.Flux3EditBuilder.nodeClasses(workflow)
                 EditMotor.H3IMAGE -> cz.promptlab.h3video.comfy.H3ImageBuilder.nodeClasses(workflow)
-                EditMotor.SENSENOVA, EditMotor.MING -> ZImageBuilder.nodeClasses(workflow)
+                EditMotor.SENSENOVA -> ZImageBuilder.nodeClasses(workflow)
             }
         }
         if (z.upscaleScene != null) nodeClasses = SeedVr2Builder.nodeClasses(workflow)

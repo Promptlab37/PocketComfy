@@ -282,6 +282,10 @@ data class Ovlada(
     val profil: Boolean = true,
 
     val pomer: Boolean = true,
+
+    val samplerPlanovac: Boolean = true,
+    val krokyJenKvalita: Boolean = false,
+    val turboPevne: Boolean = false,
 ) {
 
     val neco: Boolean get() = rozliseni || kroky || lora || model || shift || profil
@@ -292,7 +296,12 @@ data class Ovlada(
 }
 
 fun singularityJde(mode: Mode, aioRezim: AioMode): Boolean =
-    mode == Mode.TALK || (mode == Mode.ALLINONE && aioRezim == AioMode.REFERENCE)
+    mode == Mode.ALLINONE && aioRezim == AioMode.REFERENCE
+
+private val GRAF_FILMU = Ovlada(
+    model = false, shift = false, profil = false,
+    samplerPlanovac = false, krokyJenKvalita = true, turboPevne = true,
+)
 
 fun jeReferencniCesta(mode: Mode, aioRef: Boolean, upravaRezim: UpravaRezim, postavaMotor: PostavaMotor): Boolean =
     mode == Mode.TALK || mode == Mode.LONG || (mode == Mode.ALLINONE && aioRef) ||
@@ -353,9 +362,9 @@ fun ovladaProKartu(
     Mode.SBFILM -> Ovlada.NIC
     Mode.LONG -> Ovlada(rozliseni = !dlouheNavazuje)
 
-    Mode.TALK -> Ovlada(model = false, shift = false, profil = false)
+    Mode.TALK -> GRAF_FILMU
 
-    Mode.SCENAR -> Ovlada(model = false, shift = false, profil = false)
+    Mode.SCENAR -> GRAF_FILMU
 
     Mode.THREESTEP -> Ovlada(
         rozliseni = false, kroky = false, model = false, shift = false, profil = false,

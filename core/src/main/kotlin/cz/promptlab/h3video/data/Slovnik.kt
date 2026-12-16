@@ -2,7 +2,7 @@ package cz.promptlab.h3video.data
 
 object Slovnik {
 
-    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F + SLOVNIK_G + SLOVNIK_H + SLOVNIK_POCITAC + SLOVNIK_KONCEPTY }
+    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F + SLOVNIK_G + SLOVNIK_H + SLOVNIK_I + SLOVNIK_POCITAC + SLOVNIK_KONCEPTY }
 
     private val ZAKLAD: Map<String, String> = mapOf(
         "Vybrat" to "Select",
@@ -446,7 +446,6 @@ object Slovnik {
             "Two editing models, built differently",
         "rozměry podle předlohy · 4 kroky" to "size from the source · 4 steps",
         "Krea 2" to "Krea 2",
-        "FLUX.2 Klein 9B" to "FLUX.2 Klein 9B",
         "Kromě otisku dostane i podrobnosti z celé plochy fotky a odhadnutý úhel záběru objektivu, takže ví, jak je předmět vůči kameře postavený, ne jen jak vypadá. Náročnější na paměť." to
             "Besides the fingerprint it also gets detail from the whole photo and an estimated lens field of view, so it knows how the object sits relative to the camera, not just what it looks like. Heavier on memory.",
         "TRELLIS.2" to "TRELLIS.2",
@@ -1188,7 +1187,7 @@ object Slovnik {
         "Pošli si seznam do počítače (e-mailem, chatem) a stahuj " to
             "Send the list to your PC (e-mail, chat) and download ",
         "podle odkazů — nemusíš nic přepisovat." to "by the links — nothing to retype.",
-        "Namlouvání replik pro kartu Mluvící scéna" to
+        "Namlouvání replik pro kartu Dialogy" to
             "Voicing lines for the Dialogue card",
         "Prázdné pole = stejný počítač jako ComfyUI, port 7860. " to
             "Empty field = the same PC as ComfyUI, port 7860. ",
@@ -1220,8 +1219,8 @@ object Slovnik {
         "Stáhnout a nainstalovat" to "Download and install",
         "Staženo. Android se teď zeptá na potvrzení instalace." to
             "Downloaded. Android will now ask you to confirm the installation.",
-        "Který MiniMax H3 se použije pro text a snímky" to
-            "Which MiniMax H3 is used for text and frames",
+        "Který MiniMax H3 se použije pro video z textu" to
+            "Which MiniMax H3 is used for video from text",
         "O aplikaci" to "About",
         "Appka naposledy spadla" to "The app crashed last time",
         "Tohle pošli vývojáři, je v tom příčina" to
@@ -1532,10 +1531,6 @@ object Slovnik {
             "Write the prompt in your own language and have it translated — same content, just in English.",
         "Domaluje do masky to, co popíšeš — na tohle je trénovaný" to
             "Paints into the mask whatever you describe — that is what it was trained for",
-        "Rychlejší (4 kroky), ale poslouchá příkazy — „dej mu plnovous“" to
-            "Faster (4 steps) but takes orders — \"give him a full beard\"",
-        "Klein poslouchá příkazy — napiš, co se s tím místem má stát" to
-            "Klein takes orders — write what should happen to that spot",
         "posaď ho na dřevěnou lavičku pod stromem" to "sit him on a wooden bench under a tree",
         "Schovat navigační tlačítka" to "Hide the navigation buttons",
         "Víc místa na obrazovce; vytáhneš je přejetím zespodu" to
@@ -1614,18 +1609,12 @@ object Slovnik {
         "Rekonstrukce na grafické kartě, jde to rychle" to
             "Reconstruction on the graphics card, it goes fast",
 
-        "FLUX.2 Klein 9B" to "FLUX.2 Klein 9B",
-        "ERNIE Image Turbo" to "ERNIE Image Turbo",
         "Nejrychlejší. Fotorealismus za pár sekund, na text v obraze slabší." to
             "The fastest. Photorealism in seconds, weaker at text inside the image.",
         "NSFW Photorealistic v6.1 — nic neodmítá. LoRA s ním není potřeba." to
             "NSFW Photorealistic v6.1 — refuses nothing. No LoRA needed with it.",
         "Nedestilovaný základ. Poslouchá zadání líp než Turbo, ale trvá to násobně dýl." to
             "The undistilled base. Follows the brief better than Turbo, but takes several times longer.",
-        "Nejlíp drží složité zadání a text v obraze. Velký model, načítá se dýl." to
-            "Best at complex briefs and text inside the image. A big model, slower to load.",
-        "Baidu ERNIE na architektuře FLUX.2. Jiný rukopis než Qwen." to
-            "Baidu ERNIE on the FLUX.2 architecture. A different handwriting than Qwen.",
         "%d kroků" to "%d steps",
 
         "Odkud vzít melodii" to "Where the melody comes from",

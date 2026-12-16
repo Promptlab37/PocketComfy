@@ -156,8 +156,8 @@ Thirteen cards grouped into **Video · Image · Audio · 3D · Chat**. The app a
 
 | Card | Options | Models | What it does |
 |---|---|---|---|
-| **Image** | From text · With a photo | Qwen Image 2.1, FLUX 3 Klein, FLUX.2 Klein 9B, ERNIE Image Turbo, SenseNova U1.6, Ming-Image 0.2, MiniMax H3 Image | a new image from text; add a photo to edit it or to base a new image on it |
-| **Retouch** | Inpaint and extend · Swap the face | Flux Fill, FLUX.2 Klein, Qwen Image 2.1, BFS, ACE++ | repaints the area you scribble over, extends the image, swaps a face (only with the consent of the people shown) |
+| **Image** | From text · With a photo | Qwen Image 2.1, FLUX 3 Klein, SenseNova U1.6, MiniMax H3 Image | a new image from text; add a photo to edit it or to base a new image on it |
+| **Retouch** | Inpaint and extend · Swap the face | Flux Fill, Qwen Image 2.1, BFS, ACE++ | repaints the area you scribble over, extends the image, swaps a face (only with the consent of the people shown) |
 | **Camera angle** | | Qwen Image Edit 2511 + Multiple Angles LoRA | the same subject from another viewpoint, no typing |
 | **Enhance photo** | Upscale · Restore an old photo | SeedVR2 · DLSS 5 · Kandinsky ImageSR 2.0 · Qwen Image 2.1 | upscaling and sharpening; repair of an old or damaged photo |
 

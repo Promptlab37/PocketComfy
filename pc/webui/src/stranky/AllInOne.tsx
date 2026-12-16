@@ -65,6 +65,14 @@ function snimku(sekundy: number): number {
   return n + ((((5 - (n % 17)) % 17) + 17) % 17);
 }
 
+function precislujObrazky(text: string, odebrana: number): string {
+  return text.replace(/(\s?)<Picture\s*(\d+)>/g, (cela, mezera: string, cislo: string) => {
+    const n = Number(cislo);
+    if (n === odebrana + 1) return "";
+    return n > odebrana + 1 ? `${mezera}<Picture ${n - 1}>` : cela;
+  });
+}
+
 function ovlada(rezim: string): Ovlada {
   if (rezim === "CHARSHEET") return { profil: true, pomer: true };
   return { profil: true, pomer: true, rozliseni: true, kroky: true, lora: true, shift: true, teaCache: true, shiftZvuku: true, detaily: true, vernost: rezim === "REFERENCE" };
@@ -320,7 +328,8 @@ export function FormularAllInOne({ ramec, podPolem }: { ramec: (c: CastiFormular
                         if (j > i) hlasy[j - 1] = v;
                       });
                       const rep = (st.repliky ?? []).filter((x) => x.ref !== i).map((x) => (x.ref > i ? { ...x, ref: x.ref - 1 } : x));
-                      return { refs: st.refs.filter((_, j) => j !== i), role, hlasyRef: hlasy, repliky: rep };
+                      const prompt = precislujObrazky(st.prompt, i);
+                      return { refs: st.refs.filter((_, j) => j !== i), role, hlasyRef: hlasy, repliky: rep, prompt };
                     })
                   }
                 />

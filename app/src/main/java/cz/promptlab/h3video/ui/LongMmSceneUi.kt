@@ -166,12 +166,13 @@ fun LongMmSection(vm: MainViewModel) {
                         color = if (latentChyba != null) MaterialTheme.colorScheme.error else TextLow,
                     )
                 } else {
-                    Dropdown(
+
+                    Dropdown<String?>(
                         label = t("Scéna"),
                         items = sceny,
-                        selected = sceny.firstOrNull { it == scene.nazev.trim() } ?: sceny.first(),
-                        render = { it },
-                        onSelect = { vm.vyberLongMmScenu(it) },
+                        selected = sceny.firstOrNull { it == scene.nazev.trim() },
+                        render = { it ?: t("Vyber scénu") },
+                        onSelect = { it?.let(vm::vyberLongMmScenu) },
                     )
                 }
 

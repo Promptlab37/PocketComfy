@@ -152,8 +152,8 @@ Třináct karet ve skupinách **Video · Obrázek · Zvuk · 3D · Chat**. Stejn
 
 | Karta | Volby | Modely | Co dělá |
 |---|---|---|---|
-| **Obrázek** | Z textu · S fotkou | Qwen Image 2.1, FLUX 3 Klein, FLUX.2 Klein 9B, ERNIE Image Turbo, SenseNova U1.6, Ming-Image 0.2, MiniMax H3 Image | nový obrázek z textu; s přidanou fotkou ji upraví, nebo podle ní vytvoří nový |
-| **Retuš** | Domalovat a rozšířit · Vyměnit tvář | Flux Fill, FLUX.2 Klein, Qwen Image 2.1, BFS, ACE++ | přemaluje místo, které začmáráš, rozšíří obrázek, vymění tvář (jen se souhlasem zobrazených lidí) |
+| **Obrázek** | Z textu · S fotkou | Qwen Image 2.1, FLUX 3 Klein, SenseNova U1.6, MiniMax H3 Image | nový obrázek z textu; s přidanou fotkou ji upraví, nebo podle ní vytvoří nový |
+| **Retuš** | Domalovat a rozšířit · Vyměnit tvář | Flux Fill, Qwen Image 2.1, BFS, ACE++ | přemaluje místo, které začmáráš, rozšíří obrázek, vymění tvář (jen se souhlasem zobrazených lidí) |
 | **Úhel kamery** | | Qwen Image Edit 2511 + Multiple Angles LoRA | tentýž objekt z jiného místa, bez psaní |
 | **Vylepšit fotku** | Zvětšit · Opravit starou fotku | SeedVR2 · DLSS 5 · Kandinsky ImageSR 2.0 · Qwen Image 2.1 | zvětšení a doostření; oprava staré nebo poškozené fotky |
 

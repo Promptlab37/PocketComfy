@@ -267,7 +267,7 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 
             SectionCard(
                 title = t("Model"),
-                subtitle = t("Který MiniMax H3 se použije pro text a snímky")
+                subtitle = t("Který MiniMax H3 se použije pro video z textu")
             ) {
                 val params by vm.params.collectAsStateWithLifecycle()
                 val modely by vm.availableUnets.collectAsStateWithLifecycle()
@@ -318,7 +318,7 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 
             SectionCard(
                 title = "Higgs Audio",
-                subtitle = t("Namlouvání replik pro kartu Mluvící scéna")
+                subtitle = t("Namlouvání replik pro kartu Dialogy")
             ) {
                 val higgsServer by vm.higgsServer.collectAsStateWithLifecycle()
                 val higgsCode by vm.higgsCode.collectAsStateWithLifecycle()

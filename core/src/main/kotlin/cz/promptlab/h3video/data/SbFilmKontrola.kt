@@ -8,6 +8,8 @@ data class SbNalez(
 
 object SbFilmKontrola {
 
+    fun nalezyBrani(s: SbFilmScene): Boolean = s.nalezy.isNotEmpty() && !sbPripraveno(s)
+
     private val PODIVNE = Regex("""[^\p{L}\p{N}\s.,!?…:;'"„“”‚‘’«»()\-–—/%&+*]""")
 
     fun storyboard(

@@ -13,7 +13,7 @@ export function nastavInfoLor(info: Record<string, InfoLory>) {
   infoLor = info;
 }
 
-const RODINA_MOTOR: Record<string, MotorObrazku> = { QWEN21: "QWEN21", KLEIN9B: "KLEIN", FLUX3: "FLUX3", H3IMAGE: "H3IMAGE", ERNIE: "ERNIE" };
+const RODINA_MOTOR: Record<string, MotorObrazku> = { QWEN21: "QWEN21", FLUX3: "FLUX3", H3IMAGE: "H3IMAGE" };
 
 const normalizuj = (jmeno: string) => jmeno.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -27,7 +27,7 @@ export const loraQwen21 = (jmeno: string) => {
   return jeQwen21(n) && !jeVestavena(n);
 };
 
-export type MotorObrazku = "QWEN21" | "KLEIN" | "FLUX3" | "H3IMAGE" | "SENSENOVA" | "MING" | "ERNIE";
+export type MotorObrazku = "QWEN21" | "FLUX3" | "H3IMAGE" | "SENSENOVA";
 
 const slovaJmena = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
@@ -46,17 +46,15 @@ function hodiSe(motor: MotorObrazku, jmeno: string): boolean | null {
   const zRodina = infoLor[jmeno]?.rodina;
   if (zRodina && !(jeQwen21(normalizuj(jmeno)) && jeVestavena(normalizuj(jmeno)))) return RODINA_MOTOR[zRodina] === motor;
   if (motor === "H3IMAGE") return hodiSeH3Image(jmeno);
-  if (motor === "SENSENOVA" || motor === "MING") return false;
+  if (motor === "SENSENOVA") return false;
   const n = normalizuj(jmeno);
   if (n.includes("krea2identityedit") || (jeQwen21(n) && ["detailer", "outpaint", "objectremover", "bodyswap"].some((z) => n.includes(z)))) return false;
   let rodina: MotorObrazku;
   if (n.includes("krea2")) return false;
   else if (n.includes("flux3")) rodina = "FLUX3";
   else if (jeQwen21(n)) rodina = "QWEN21";
-  else if (n.includes("klein") && n.includes("4b")) return false;
-  else if (n.includes("klein") && n.includes("9b")) rodina = "KLEIN";
   else if (n.includes("qwen")) return false;
-  else if (n.includes("klein") || n.includes("flux2")) return null;
+  else if (n.includes("klein") || n.includes("flux2") || n.includes("f2k")) return false;
   else if (["flux1", "fluxdev", "fluxfill", "fluxkontext", "sdxl", "sd15", "sd3", "zimage", "minimax", "wan2"].some((z) => n.includes(z))) return false;
   else return null;
   return rodina === motor;
@@ -111,17 +109,15 @@ export function citelneNazvyLor(nabidka: string[]): Map<string, string> {
   return mapa;
 }
 
-export type ModelDomalovani = "FILL" | "KLEIN" | "QWEN21";
+export type ModelDomalovani = "FILL" | "QWEN21";
 
 const obsahuje = (jmeno: string, co: string) => jmeno.toLowerCase().includes(co);
 
 export function loryProModel(model: ModelDomalovani, vse: string[]): string[] {
   const flux2 = ["klein", "flux2", "flux.2", "f2k"];
   const vybrane =
-    model === "KLEIN"
-      ? vse.filter((j) => flux2.some((z) => obsahuje(j, z)))
-      : model === "FILL"
-        ? vse.filter((j) => (obsahuje(j, "flux") || obsahuje(j, "-f1")) && !flux2.some((z) => obsahuje(j, z)))
-        : vse.filter(loraQwen21);
+    model === "FILL"
+      ? vse.filter((j) => (obsahuje(j, "flux") || obsahuje(j, "-f1")) && !flux2.some((z) => obsahuje(j, z)))
+      : vse.filter(loraQwen21);
   return vybrane.toSorted();
 }

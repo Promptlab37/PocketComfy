@@ -82,9 +82,10 @@ internal fun SbCodexSekce(
     var starsiOtevrene by rememberSaveable { mutableStateOf(false) }
 
     val refPostavy by vm.refModPostavy.collectAsStateWithLifecycle()
-    var novaPostava by remember { mutableStateOf(false) }
-    var noveId by remember { mutableStateOf("") }
-    var cekamNa by remember { mutableStateOf<String?>(null) }
+
+    var novaPostava by rememberSaveable { mutableStateOf(false) }
+    var noveId by rememberSaveable { mutableStateOf("") }
+    var cekamNa by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(novy) { if (novy) vm.nactiRefModPostavy() }
     LaunchedEffect(knihovna, cekamNa) {
         val id = cekamNa ?: return@LaunchedEffect
@@ -168,6 +169,12 @@ internal fun SbCodexSekce(
                     enabled = !pracuje && zadani.trim().length >= SbCodex.MIN_NAPADU,
                 ) {
                     vm.objednejSbCodex(zadani, vybrane, profil.takeIf { k -> profily.any { it.kod == k } }.orEmpty())
+                    napad = ""
+                    vybrane = emptyList()
+                    novy = false
+                }
+
+                OutlineButton(t("Zrušit"), color = TextMid, modifier = Modifier.fillMaxWidth(), enabled = !pracuje) {
                     napad = ""
                     vybrane = emptyList()
                     novy = false

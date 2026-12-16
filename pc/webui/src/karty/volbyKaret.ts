@@ -11,10 +11,7 @@ export const VOLBY_KARET: Partial<Record<IdKarty, VolbaKarty[]>> = {
   IMAGE: [
     { jmeno: "QWEN21", nazev: "Qwen Image 2.1" },
     { jmeno: "FLUX3", nazev: "FLUX 3 Klein" },
-    { jmeno: "KLEIN", nazev: "FLUX.2 Klein 9B" },
-    { jmeno: "ERNIE", nazev: "ERNIE Image Turbo" },
     { jmeno: "SENSENOVA", nazev: "SenseNova U1.6" },
-    { jmeno: "MING", nazev: "Ming-Image 0.2" },
     { jmeno: "H3IMAGE", nazev: "MiniMax H3 Image" },
   ],
   SBLIST: [
@@ -23,15 +20,12 @@ export const VOLBY_KARET: Partial<Record<IdKarty, VolbaKarty[]>> = {
   ],
   EDIT: [
     { jmeno: "QWEN21", nazev: "Qwen Image 2.1" },
-    { jmeno: "KLEIN", nazev: "FLUX.2 Klein 9B" },
     { jmeno: "FLUX3", nazev: "FLUX 3 Klein" },
     { jmeno: "H3IMAGE", nazev: "MiniMax H3 Image" },
     { jmeno: "SENSENOVA", nazev: "SenseNova U1.6" },
-    { jmeno: "MING", nazev: "Ming-Image 0.2" },
   ],
   INPAINT: [
     { jmeno: "FILL", nazev: "Flux Fill" },
-    { jmeno: "KLEIN", nazev: "FLUX.2 Klein" },
     { jmeno: "QWEN21", nazev: "Qwen Image 2.1" },
   ],
   FACESWAP: [

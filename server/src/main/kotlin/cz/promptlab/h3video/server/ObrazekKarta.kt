@@ -16,6 +16,8 @@ class ChybaZadani(zprava: String, val kod: String? = null) : IllegalArgumentExce
 
 object ObrazekKarta {
 
+    val ODEBRANE_MODELY = setOf("klein", "ernie", "ming")
+
     data class Pozadavek(
         val zadani: String,
         val model: T2iModel,
@@ -55,7 +57,9 @@ object ObrazekKarta {
             fun z(j: JSONObject): Pozadavek {
                 val zadani = j.optString("zadani").trim()
                 if (zadani.isEmpty()) throw ChybaZadani("Chybí „zadani“ (text zadání obrázku).")
+
                 val modelId = j.optString("model", GenParams().zimageModel)
+                    .let { if (it in ODEBRANE_MODELY) GenParams().zimageModel else it }
                 val model = T2iModel.NABIDKA.firstOrNull { it.id == modelId }
                     ?: throw ChybaZadani("Neznámý model „$modelId“; nabídka: ${T2iModel.NABIDKA.joinToString { it.id }}.")
                 val pomerText = j.optString("pomer", Aspect.LANDSCAPE_16_9.label)

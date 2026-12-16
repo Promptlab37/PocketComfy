@@ -342,14 +342,6 @@
      "nutny": false
     },
     {
-     "soubor": "flux-2-klein-9b.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "qwen_3_8b_fp8mixed.safetensors",
-     "nutny": false
-    },
-    {
      "soubor": "flux2-vae.safetensors",
      "nutny": false
     },
@@ -359,26 +351,6 @@
     },
     {
      "soubor": "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "ming_image_0.2_design_int8_convrot.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "ming_image_vae_bf16.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "ernie-image-turbo-Q8_0.gguf",
-     "nutny": false
-    },
-    {
-     "soubor": "ministral-3-3b.safetensors",
      "nutny": false
     },
     {
@@ -514,19 +486,7 @@
      "nutny": false
     },
     {
-     "soubor": "flux-2-klein-9b.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "qwen_3_8b_fp8mixed.safetensors",
-     "nutny": false
-    },
-    {
      "soubor": "flux2-vae.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "full_encoder_small_decoder.safetensors",
      "nutny": false
     },
     {
@@ -535,18 +495,6 @@
     },
     {
      "soubor": "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "ming_image_0.2_design_int8_convrot.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "ming_image_vae_bf16.safetensors",
      "nutny": false
     },
     {
@@ -719,22 +667,6 @@
     },
     {
      "soubor": "ae.sft",
-     "nutny": false
-    },
-    {
-     "soubor": "flux-2-klein-9b.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "qwen_3_8b_fp8mixed.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "flux2-vae.safetensors",
-     "nutny": false
-    },
-    {
-     "soubor": "full_encoder_small_decoder.safetensors",
      "nutny": false
     }
    ],
@@ -2278,27 +2210,6 @@
    "velikost": 79744352,
    "sha256": "c1298f51eb090473f924314475952710a2f0322f1df65c0290f3e14997244f96"
   },
-  "ernie-image-turbo-Q8_0.gguf": {
-   "soubor": "ernie-image-turbo-Q8_0.gguf",
-   "slozka": "diffusion_models",
-   "popis": "Obrázek — ERNIE Image Turbo",
-   "zdroje": [
-    {
-     "typ": "hf",
-     "repo": "unsloth/ERNIE-Image-Turbo-GGUF",
-     "cesta": "ernie-image-turbo-Q8_0.gguf",
-     "rev": "a38270280633a5d318a9f51c18ef95eefb07c423",
-     "gated": false
-    }
-   ],
-   "licence": "neuvedeno",
-   "soukromy": false,
-   "karty": {
-    "image": "volitelny"
-   },
-   "velikost": 8694907584,
-   "sha256": "c90af9c9a2cf6f7d0404c3fb17e84391c59b240362284f702168f8d71cfeba5d"
-  },
   "film_net_fp16.safetensors": {
    "soubor": "film_net_fp16.safetensors",
    "slozka": "frame_interpolation",
@@ -2342,29 +2253,6 @@
    "velikost": 228723776,
    "sha256": "f4feb3e7b0b65f98e15bb709a1ba28dfaada7c06bf7fc0ce4cdbcb58803034e8"
   },
-  "flux-2-klein-9b.safetensors": {
-   "soubor": "flux-2-klein-9b.safetensors",
-   "slozka": "diffusion_models",
-   "popis": "Domalovat a Obrázek (volba FLUX.2 Klein)",
-   "zdroje": [
-    {
-     "typ": "hf",
-     "repo": "black-forest-labs/FLUX.2-klein-9b-fp8",
-     "cesta": "flux-2-klein-9b-fp8.safetensors",
-     "rev": "4d7225e69b516f7dc74779d1f6602abbe6ab4647",
-     "gated": true
-    }
-   ],
-   "licence": "flux-klein",
-   "soukromy": false,
-   "karty": {
-    "image": "volitelny",
-    "edit": "volitelny",
-    "inpaint": "volitelny"
-   },
-   "velikost": 9433061528,
-   "sha256": "865ba09f5b4c3cbd3468a4bd3acb9fcb2f8740c54317482f0bcd4ed1d3655cee"
-  },
   "flux1-Fill-Dev_FP8.safetensors": {
    "soubor": "flux1-Fill-Dev_FP8.safetensors",
    "slozka": "diffusion_models",
@@ -2390,7 +2278,7 @@
   "flux2-vae.safetensors": {
    "soubor": "flux2-vae.safetensors",
    "slozka": "vae",
-   "popis": "Domalovat a Obrázek (FLUX.2 Klein, ERNIE)",
+   "popis": "Obrázek a Úprava — FLUX 3 Klein",
    "zdroje": [
     {
      "typ": "hf",
@@ -2404,8 +2292,7 @@
    "soukromy": false,
    "karty": {
     "image": "volitelny",
-    "edit": "volitelny",
-    "inpaint": "volitelny"
+    "edit": "volitelny"
    },
    "velikost": 336211292,
    "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
@@ -2453,28 +2340,6 @@
    },
    "velikost": 5827874779,
    "sha256": "847d8933548afd93df4af2cac2498e70891bf28d9dae06d695f536992e168fe2"
-  },
-  "full_encoder_small_decoder.safetensors": {
-   "soubor": "full_encoder_small_decoder.safetensors",
-   "slozka": "vae",
-   "popis": "Domalovat — úprava přes FLUX.2 Klein",
-   "zdroje": [
-    {
-     "typ": "hf",
-     "repo": "black-forest-labs/FLUX.2-small-decoder",
-     "cesta": "full_encoder_small_decoder.safetensors",
-     "rev": "a3efc24f613ef42d9428af62fdbd6f5fd8856c4a",
-     "gated": false
-    }
-   ],
-   "licence": "flux-klein",
-   "soukromy": false,
-   "karty": {
-    "edit": "volitelny",
-    "inpaint": "volitelny"
-   },
-   "velikost": 249519092,
-   "sha256": "ea4273f02d1fafbf8e1d1c2cf6018ed8748652eb0bf34f2dd91171f16f15ab62"
   },
   "gemma-4-26B-A4B-it-mmproj-BF16.gguf": {
    "soubor": "gemma-4-26B-A4B-it-mmproj-BF16.gguf",
@@ -2655,72 +2520,6 @@
    "program": "llama",
    "velikost": 266814439,
    "sha256": "119f65b8000dfb37ee7daa578ad68bd47f41fbf4e3984fd0e50576d17a7b4920"
-  },
-  "ming_image_0.2_design_int8_convrot.safetensors": {
-   "soubor": "ming_image_0.2_design_int8_convrot.safetensors",
-   "slozka": "diffusion_models",
-   "popis": "Obrázek a Úprava — Ming-Image 0.2",
-   "zdroje": [
-    {
-     "typ": "hf",
-     "repo": "Comfy-Org/Ming-Image",
-     "cesta": "diffusion_models/ming_image_0.2_design_int8_convrot.safetensors",
-     "rev": "6d403d8d73dcad7de33d60c856ceeb1e6a90e591",
-     "gated": false
-    }
-   ],
-   "licence": "mit",
-   "soukromy": false,
-   "karty": {
-    "image": "volitelny",
-    "edit": "volitelny"
-   },
-   "velikost": 6175239953,
-   "sha256": "40732a86d99e47df8decc99acdee45ee42fd5d7ea6d3c70d5b6d40ec999a55a1"
-  },
-  "ming_image_0.2_ling_mini_2.0_w4a8.safetensors": {
-   "soubor": "ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
-   "slozka": "text_encoders",
-   "popis": "Obrázek a Úprava — Ming-Image 0.2",
-   "zdroje": [
-    {
-     "typ": "hf",
-     "repo": "Comfy-Org/Ming-Image",
-     "cesta": "text_encoders/ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
-     "rev": "6d403d8d73dcad7de33d60c856ceeb1e6a90e591",
-     "gated": false
-    }
-   ],
-   "licence": "mit",
-   "soukromy": false,
-   "karty": {
-    "image": "volitelny",
-    "edit": "volitelny"
-   },
-   "velikost": 12813574339,
-   "sha256": "568f398909e5333877f8eae6167f97550541b6b568cf130da7b6900083c20cb0"
-  },
-  "ming_image_vae_bf16.safetensors": {
-   "soubor": "ming_image_vae_bf16.safetensors",
-   "slozka": "vae",
-   "popis": "Obrázek a Úprava — Ming-Image 0.2",
-   "zdroje": [
-    {
-     "typ": "hf",
-     "repo": "Comfy-Org/Ming-Image",
-     "cesta": "vae/ming_image_vae_bf16.safetensors",
-     "rev": "6d403d8d73dcad7de33d60c856ceeb1e6a90e591",
-     "gated": false
-    }
-   ],
-   "licence": "mit",
-   "soukromy": false,
-   "karty": {
-    "image": "volitelny",
-    "edit": "volitelny"
-   },
-   "velikost": 253816696,
-   "sha256": "7f5bed402dc8c77dc2e0ab1929a85d4df433b7cf7b599dfa8c353da98db0b90a"
   },
   "minimax_h3_audio_vae_fp32.safetensors": {
    "soubor": "minimax_h3_audio_vae_fp32.safetensors",
@@ -3182,27 +2981,6 @@
    "velikost": 2811065184,
    "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e"
   },
-  "ministral-3-3b.safetensors": {
-   "soubor": "ministral-3-3b.safetensors",
-   "slozka": "text_encoders",
-   "popis": "Obrázek — ERNIE Image Turbo",
-   "zdroje": [
-    {
-     "typ": "hf",
-     "repo": "Comfy-Org/ERNIE-Image",
-     "cesta": "text_encoders/ministral-3-3b.safetensors",
-     "rev": "50509a88bc4fb9e89583a98605f4c81dc221eb8c",
-     "gated": false
-    }
-   ],
-   "licence": "neuvedeno",
-   "soukromy": false,
-   "karty": {
-    "image": "volitelny"
-   },
-   "velikost": 7717637511,
-   "sha256": "49a750a128863854eac7d85e1a277a7b44bf6ec3646405b84686dfeeca3708ca"
-  },
   "mmproj-SbReader-v1.gguf": {
    "soubor": "mmproj-SbReader-v1.gguf",
    "slozka": "LLM/sbreader",
@@ -3602,29 +3380,6 @@
    },
    "velikost": 9384670680,
    "sha256": "cb5636d852a0ea6a9075ab1bef496c0db7aef13c02350571e388aea959c5c0b4"
-  },
-  "qwen_3_8b_fp8mixed.safetensors": {
-   "soubor": "qwen_3_8b_fp8mixed.safetensors",
-   "slozka": "text_encoders",
-   "popis": "Domalovat a Obrázek (volba FLUX.2 Klein)",
-   "zdroje": [
-    {
-     "typ": "hf",
-     "repo": "Comfy-Org/vae-text-encorder-for-flux-klein-9b",
-     "cesta": "split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors",
-     "rev": "1138ce884c8e977cdacacbe779784fec4426bb3f",
-     "gated": false
-    }
-   ],
-   "licence": "neuvedeno",
-   "soukromy": false,
-   "karty": {
-    "image": "volitelny",
-    "edit": "volitelny",
-    "inpaint": "volitelny"
-   },
-   "velikost": 8664848742,
-   "sha256": "abad16806e0cbabc54e0325d6565847443fe396d5f0be38bb3cd3fe75a1201d6"
   },
   "qwen_image_2.1_int8_convrot.safetensors": {
    "soubor": "qwen_image_2.1_int8_convrot.safetensors",

@@ -306,21 +306,9 @@
   "url": "https://huggingface.co/Academia-SD/flux1-Fill-Dev-FP8/resolve/main/flux1-Fill-Dev_FP8.safetensors"
  },
  {
-  "soubor": "flux-2-klein-9b.safetensors",
-  "slozka": "models/diffusion_models",
-  "karta": "Domalovat a Obrázek (volba FLUX.2 Klein)",
-  "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8"
- },
- {
-  "soubor": "qwen_3_8b_fp8mixed.safetensors",
-  "slozka": "models/text_encoders",
-  "karta": "Domalovat a Obrázek (volba FLUX.2 Klein)",
-  "url": "https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors"
- },
- {
   "soubor": "flux2-vae.safetensors",
   "slozka": "models/vae",
-  "karta": "Domalovat a Obrázek (FLUX.2 Klein, ERNIE)",
+  "karta": "Obrázek a Úprava — FLUX 3 Klein",
   "url": "https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/vae/flux2-vae.safetensors"
  },
  {
@@ -558,12 +546,6 @@
   "url": null
  },
  {
-  "soubor": "ministral-3-3b.safetensors",
-  "slozka": "models/text_encoders",
-  "karta": "Obrázek — ERNIE Image Turbo",
-  "url": "https://huggingface.co/Comfy-Org/ERNIE-Image/resolve/main/text_encoders/ministral-3-3b.safetensors"
- },
- {
   "soubor": "pixal3d_int8_convrot.safetensors",
   "slozka": "models/diffusion_models",
   "karta": "3D model — motor Pixal3D",
@@ -586,11 +568,5 @@
   "slozka": "models/geometry_estimation",
   "karta": "3D model — Pixal3D odhaduje úhel objektivu",
   "url": "https://huggingface.co/Comfy-Org/MoGe/resolve/main/geometry_estimation/moge_2_vitl_normal_fp16.safetensors"
- },
- {
-  "soubor": "full_encoder_small_decoder.safetensors",
-  "slozka": "models/vae",
-  "karta": "Domalovat — úprava přes FLUX.2 Klein",
-  "url": "https://huggingface.co/black-forest-labs/FLUX.2-small-decoder/resolve/main/full_encoder_small_decoder.safetensors"
  }
 ]

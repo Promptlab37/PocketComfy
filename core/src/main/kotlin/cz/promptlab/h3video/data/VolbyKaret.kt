@@ -43,12 +43,10 @@ object VolbyKaret {
                 else add(Volba(Mode.EDIT, m.name, { m.nazev }, listOf(
                     when (m) {
                         EditMotor.QWEN21 -> "workflow_qwen21_edit"
-                        EditMotor.KLEIN -> "workflow_flux2_klein_edit"
 
                         EditMotor.FLUX3 -> "workflow_flux3_klein_t2i"
                         EditMotor.H3IMAGE -> error("H3 Image nemá šablonu")
                         EditMotor.SENSENOVA -> "workflow_sensenova_edit"
-                        EditMotor.MING -> "workflow_ming_edit"
                     }
                 )))
             }
@@ -56,10 +54,7 @@ object VolbyKaret {
                 val sablona = when (m) {
                     T2iModel.QWEN21 -> "workflow_qwen21_t2i"
                     T2iModel.FLUX3 -> "workflow_flux3_klein_t2i"
-                    T2iModel.KLEIN -> "workflow_flux2_klein_t2i"
-                    T2iModel.ERNIE -> "workflow_ernie_t2i"
                     T2iModel.SENSENOVA -> "workflow_sensenova_t2i"
-                    T2iModel.MING -> "workflow_ming_t2i"
                     T2iModel.H3IMAGE -> error("H3 Image nemá šablonu")
 
                     T2iModel.STORYBOARD -> error("Storyboard není v nabídce karty Obrázek")
@@ -84,7 +79,6 @@ object VolbyKaret {
                 add(Volba(Mode.INPAINT, m.name, { m.title }, listOf(
                     when (m) {
                         InpaintModel.FILL -> "workflow_inpaint_fill"
-                        InpaintModel.KLEIN -> "workflow_inpaint_klein"
                         InpaintModel.QWEN21 -> "workflow_inpaint_qwen21"
                     }
                 )))
@@ -153,6 +147,10 @@ object VolbyKaret {
 
     fun jeSkryta(karta: Mode, jmeno: String, skryteVolby: Set<String>): Boolean =
         klic(karta, jmeno) in skryteVolby
+
+    fun sbListH3(sbListModel: String, skryteVolby: Set<String>): Boolean =
+        sbListModel == cz.promptlab.h3video.comfy.T2iModel.H3IMAGE.id &&
+            !jeSkryta(Mode.SBLIST, cz.promptlab.h3video.comfy.T2iModel.H3IMAGE.name, skryteVolby)
 
     fun <T> viditelne(karta: Mode, vse: List<T>, skryteVolby: Set<String>, jmeno: (T) -> String): List<T> =
         vse.filter { !jeSkryta(karta, jmeno(it), skryteVolby) }

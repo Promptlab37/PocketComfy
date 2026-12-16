@@ -36,7 +36,7 @@ await s.addInitScript(() => {
   if (!sessionStorage.getItem("test-init")) {
     sessionStorage.setItem("test-init", "1");
     localStorage.removeItem("pocketcomfy.ulohy");
-    localStorage.setItem("pocketcomfy.obrazek", JSON.stringify({ model: "klein", pomer: "1:1", zadani: "" }));
+    localStorage.setItem("pocketcomfy.obrazek", JSON.stringify({ model: "flux3", pomer: "1:1", zadani: "" }));
   }
 });
 await s.goto(SERVER + "/obrazek", { waitUntil: "networkidle" });

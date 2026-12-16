@@ -176,4 +176,10 @@ internal val SLOVNIK_F: Map<String, String> = mapOf(
     "Přebírám model" to "Fetching the model",
 
     "zrušeno" to "cancelled",
+
+    "Upozornění (%d)" to "Warnings (%d)",
+    "brání natočení" to "blocks filming",
+
+    "Postava nemá fotku." to "The character has no photo.",
+    "Víc předloh tenhle model nebere." to "This model doesn't take more reference images.",
 )

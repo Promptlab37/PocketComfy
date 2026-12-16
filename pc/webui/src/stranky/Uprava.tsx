@@ -14,7 +14,7 @@ import { loryProMotor, type MotorObrazku } from "../ui/lory";
 import { lokal, t, tk, tn } from "../i18n";
 import { useViditelneVolby } from "../karty/skryte";
 
-type Motor = "QWEN21" | "KLEIN" | "FLUX3" | "H3IMAGE" | "SENSENOVA" | "MING";
+type Motor = "QWEN21" | "FLUX3" | "H3IMAGE" | "SENSENOVA";
 
 interface Formular {
   zadani: string;
@@ -69,12 +69,6 @@ const MOTORY: { id: Motor; nazev: string; popis: string; predloh: number }[] = [
     ),
     predloh: 9,
   },
-  {
-    id: "KLEIN",
-    nazev: "FLUX.2 Klein 9B",
-    popis: tk("Lépe rozumí složitějšímu zadání a na obě předlohy se dá v textu odkázat („Figure 1\", „Figure 2\"). Nemá páčku na věrnost a je pomalejší."),
-    predloh: 1,
-  },
   { id: "FLUX3", nazev: "FLUX 3 Klein", popis: tk("Nejnovější FLUX. Na předlohy se v zadání odkazuje <ref_image_0> a <ref_image_1>."), predloh: 1 },
   {
     id: "H3IMAGE",
@@ -83,12 +77,6 @@ const MOTORY: { id: Motor; nazev: string; popis: string; predloh: number }[] = [
     predloh: 5,
   },
   { id: "SENSENOVA", nazev: "SenseNova U1.6", popis: tk("Ostrý drobný text a samooprava nápisů, výsledek ve 4 Mpx podle tvaru fotky. Až 3 předlohy navíc."), predloh: 3 },
-  {
-    id: "MING",
-    nazev: "Ming-Image 0.2",
-    popis: tk("Nejvýš hodnocený otevřený model, silný v designu a nápisech. Výsledek ve 4 Mpx podle tvaru fotky, až 7 předloh navíc. MIT licence."),
-    predloh: 7,
-  },
 ];
 const ROZLISENI = [
   { id: "ORIGINAL", nazev: tk("Původní velikost") },
@@ -106,11 +94,8 @@ const CACHE_PRESNOST = [
   { id: "INT8", nazev: tk("Úsporná (polovina paměti)") },
   { id: "INT4", nazev: tk("Nejúspornější (čtvrtina paměti)") },
 ];
-const POMERY_UPRAVY = ["SQUARE_1_1", "PORTRAIT_9_16", "LANDSCAPE_16_9", "PORTRAIT_3_4", "LANDSCAPE_4_3"];
 const H3_VELIKOSTI = ["MP4", "MP9", "MP16"];
 const MAZANI = /odeber|smaž|smaz|vymaž|vymaz|remove|delete|erase/;
-
-const stitekPomeru = (a: string) => (/_(\d+)_(\d+)$/.exec(a) ?? ["", "1", "1"]).slice(1, 3).join(":");
 
 function rady(f: Formular, motor: Motor, vylepsuje: boolean): string[] {
   const predlohy = f.fotky.length > 1 && !vylepsuje;
@@ -141,11 +126,10 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
   const max = 1 + motor.predloh;
   const fotky = useFotky(max, (zmena) => uprav((s) => ({ fotky: zmena(s.fotky) })));
   const pouzite = f.fotky.slice(0, max);
-  const sLorou = motor.id !== "SENSENOVA" && motor.id !== "MING";
+  const sLorou = motor.id !== "SENSENOVA";
   const nabidkaLor = useMemo(() => loryProMotor(motor.id as MotorObrazku, seznamLor.data ?? []), [motor.id, seznamLor.data]);
   const lora = f.lory[motor.id];
   const poleVylepseni = motor.id === "QWEN21" ? "qwen21Vylepsit" : motor.id === "FLUX3" ? "flux3Pup" : motor.id === "SENSENOVA" ? "sensenovaVylepsit" : "vylepsit";
-  const sVylepsenim = motor.id !== "MING";
   const mp = f.megapixels.toLocaleString(lokal(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   const odeslani = useMutation({
@@ -177,10 +161,10 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
           },
           popis,
           KLIC_UPRAVA,
-          { ...f },
+          { ...f, motor: motor.id },
         );
       }
-      const vice = motor.id === "QWEN21" || motor.id === "SENSENOVA" || motor.id === "MING";
+      const vice = motor.id === "QWEN21" || motor.id === "SENSENOVA";
       return odesliBeh(
         {
           karta: "EDIT",
@@ -213,7 +197,7 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
         },
         popis,
         KLIC_UPRAVA,
-        { ...f },
+        { ...f, motor: motor.id },
       );
     },
   });
@@ -248,11 +232,9 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
       ? t("Až 5 předloh navíc; v zadání je označ <Picture 2> až <Picture 6>")
       : motor.id === "SENSENOVA"
         ? t("Až 3 předlohy navíc (osoba, oblečení, předmět); v zadání je popiš slovy")
-        : motor.id === "MING"
-          ? t("Až 7 předloh navíc; v zadání je popiš slovy")
-          : motor.id === "QWEN21"
-            ? t("Až 9 referencí navíc; v zadání je označ <image2> až <image10>")
-            : t("Z ní se bere podoba i scéna");
+        : motor.id === "QWEN21"
+          ? t("Až 9 referencí navíc; v zadání je označ <image2> až <image10>")
+          : t("Z ní se bere podoba i scéna");
 
   return ramec({
     souhrn: [motor.nazev, sLorou && lora?.name ? "LoRA" : null].filter(Boolean).join(" · "),
@@ -279,15 +261,13 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
         odesila={odeslani.isPending}
         pod={
           <>
-            {sVylepsenim ? (
-              <PrepinacVylepseni
-                zapnuto={f[poleVylepseni]}
-                onChange={(v) => uprav({ [poleVylepseni]: v } as Partial<Formular>)}
-                text={f.zadani}
-                nastav={(zadani) => uprav({ zadani })}
-              />
-            ) : null}
-            {rady(f, motor.id, sVylepsenim && !!(f as unknown as Record<string, unknown>)[poleVylepseni]).map((r) => (
+            <PrepinacVylepseni
+              zapnuto={f[poleVylepseni]}
+              onChange={(v) => uprav({ [poleVylepseni]: v } as Partial<Formular>)}
+              text={f.zadani}
+              nastav={(zadani) => uprav({ zadani })}
+            />
+            {rady(f, motor.id, !!(f as unknown as Record<string, unknown>)[poleVylepseni]).map((r) => (
               <Varovani key={r} text={r} />
             ))}
             {podPolem}
@@ -337,25 +317,17 @@ export function FormularUprava({ ramec, podPolem }: { ramec: (c: CastiFormulare)
           </Sekce>
         ) : null}
 
-        {motor.id === "QWEN21" || motor.id === "KLEIN" || motor.id === "FLUX3" ? (
+        {motor.id === "QWEN21" || motor.id === "FLUX3" ? (
           <Pokrocile
             souhrn={
               motor.id === "QWEN21"
                 ? tn(f.qwen21Steps, "{n} krok", "{n} kroky", "{n} kroků")
-                : motor.id === "FLUX3"
-                  ? t("rozměry podle předlohy")
-                  : `${stitekPomeru(f.aspect)} · ${mp} MP`
+                : t("rozměry podle předlohy")
             }
           >
             {motor.id !== "QWEN21" ? (
               <Sekce nazev={t("Rozlišení")}>
                 <p className="text-xs text-low">{t("Kolem 1 MP je u tohohle modelu nejjistější")}</p>
-                {motor.id !== "FLUX3" ? (
-                  <>
-                    <span className="text-sm text-mid">{t("Poměr stran")}</span>
-                    <VyberPilulek moznosti={POMERY_UPRAVY.map((a) => ({ id: a, nazev: stitekPomeru(a) }))} zvolena={f.aspect} onChange={(aspect) => uprav({ aspect })} />
-                  </>
-                ) : null}
                 <Posuvnik popisek={t("Velikost")} hodnota={f.megapixels} min={0.4} max={2} krok={0.1} format={() => `${mp} MP`} onChange={(megapixels) => uprav({ megapixels })} />
                 <p className="text-xs text-low">{t("Nad 1 MP se u dvou lidí začíná rozpadat podoba.")}</p>
               </Sekce>

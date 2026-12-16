@@ -64,11 +64,8 @@ const KROKY_MIN = 1;
 const MOTOR: Record<string, MotorObrazku> = {
   qwen21: "QWEN21",
   h3image: "H3IMAGE",
-  ming: "MING",
   flux3: "FLUX3",
   sensenova: "SENSENOVA",
-  klein: "KLEIN",
-  ernie: "ERNIE",
 };
 
 const POLE_VYLEPSENI = (model: string): "flux3Pup" | "qwen21Vylepsit" | "sensenovaVylepsit" | "obrazekVylepsit" =>
@@ -93,19 +90,19 @@ export function FormularObrazek({ ramec, podPolem }: { ramec: (c: CastiFormulare
   const fotky = useFotky(1, (zmena) => {
     const nove = zmena([]);
     if (!nove.length) return;
-    zapis(KLIC_UPRAVA, { fotky: nove, motor: motor === "ERNIE" ? "QWEN21" : motor, zadani: f.zadani.trim() ? f.zadani : "" });
+    zapis(KLIC_UPRAVA, { fotky: nove, motor, zadani: f.zadani.trim() ? f.zadani : "" });
     void navigace("/uprava");
   });
   const poleVylepseni = POLE_VYLEPSENI(model?.id ?? "");
   const vylepsit = f[poleVylepseni];
-  const vzorkovani = model && model.id !== "sensenova" && model.id !== "ming";
-  const sLorou = model && model.id !== "sensenova" && model.id !== "ming";
+  const vzorkovani = model && model.id !== "sensenova";
+  const sLorou = model && model.id !== "sensenova";
   const nabidkaLor = useMemo(() => loryProMotor(motor, seznamLor.data ?? []), [motor, seznamLor.data]);
   const lory = (model ? f.loryModelu[model.id] : undefined) ?? [];
   const h3Rozmer = rozmeryH3(f.h3, false);
   const rozmer = h3
     ? `${h3Rozmer[0]}×${h3Rozmer[1]}`
-    : pomer && model && !(model.id === "qwen21" && f.qwen21Dvak) && model.id !== "sensenova" && model.id !== "ming"
+    : pomer && model && !(model.id === "qwen21" && f.qwen21Dvak) && model.id !== "sensenova"
       ? `${pomer.sirka}×${pomer.vyska}`
       : null;
 

@@ -275,11 +275,13 @@ object TalkFilm {
             detaily = p.detaily,
             detailySila = p.detailySila,
             vernostReferenci = if (p.refImageSize == "max") SbFilmScene.REF_MAX else SbFilmScene.REF_VYVAZENE,
+
+            lory = SbLory.zNastaveni(p.extraLoras),
         )
         return Beh(
             scena = scena,
             useky = plan.mapIndexed { k, u -> SbUsek(listOf(SbPanel(cislo = k + 1, popis = "", sekundy = u.sekundy))) },
-            zadani = plan.indices.map { zadani(s, plan, it) },
+            zadani = plan.indices.map { SbLory.sTriggery(zadani(s, plan, it), scena.lory) },
             stopy = stopy(s, plan),
             idMluvcich = idMluvcich(s),
             obrazky = obrazky(s),

@@ -117,6 +117,9 @@ fun FaceSwapSection(vm: MainViewModel) {
     SectionCard(
         title = if (telo) t("Fotka, kde se mění postava") else t("Fotka, kde se mění tvář"),
         subtitle = if (telo) null
+
+        else if (!scene.chceMasku)
+            if (scene.target == null) t("Vyber fotku, kde se má tvář vyměnit") else t("Ťuknutím na fotku vybereš jinou")
         else if (scene.maskPainted)
             t("Maska je namalovaná — klepnutím na štětec ji předěláš")
         else t("Vyber fotku a pak prstem začmárej obličej, který se má vyměnit")

@@ -259,7 +259,7 @@ když ffmpeg chybí nebo server nemá vidoucí projektor, jede přepis jen z tex
   H3 Image › Storyboard (aktivní LoRA karty) a Storyboard (LoRA modelu listu), jako `makeRunner` appky.
 - `POST /karty/rozmer {"params": {"mode": "IMAGE", "zimageModel": "qwen21", "aspect": "LANDSCAPE_16_9",
   "qwen21Dvak": true}}` → `{sirka, vyska}` (= „Vyjde W×H px.“ appky, `ZImageBuilder.rozmery`: Qwen 2.1 ve 2K,
-  SenseNova, Ming, list Storyboardu). H3 Image a ostatní karty → `null`.
+  SenseNova, list Storyboardu). H3 Image a ostatní karty → `null`.
 - `GET /karty` → u každé karty `ovlada` (`core/…/data/Modes.kt` `ovladaProKartu`): `rozliseni`, `kroky`
   (kroky, sampler, plánovač), `lora`, `model`, `shift`, `profil`, `pomer`, `neco` (= panel Nastavení vůbec ukázat)
   a `varianty` pro režimy, kde se to liší (`aioScene.mode=UPSCALE`, `scailScene.rezim=POSTAVA,motorPostavy=H3`,
@@ -332,8 +332,10 @@ už staví **jen `StavbaGrafu`** z jádra (`server/…/StareCesty.kt`): karta ro
 - **Bez vylepšovače** (ComfyUI neodpovídá, chybí uzly llama.cpp nebo model v `models/LLM`) se graf postaví znovu bez
   vylepšení zadání a důvod je v `poznamky` (u ComfyUI navíc poznámka „ComfyUI neodpovídá…“). FLUX 3 pak jede **bez
   pupu** (dřív oficiální pup s překladem — ten appka nepoužívá).
-- **Předkroky s jazykovým modelem** (vylepšení zadání FLUX.2 Klein / ERNIE / Ming — `obrazekVylepsit`, výchozí false;
-  Klein v Úpravě se nevylepšuje) staré cesty nedělají: když by byl potřeba, chyba 400 s `"kod": "predkrok"` → `/beh`.
+- **Předkroky s jazykovým modelem** staré cesty nedělají: když by byl potřeba, chyba 400 s `"kod": "predkrok"` → `/beh`.
+  Od 8.15 (FLUX.2 Klein 9B, ERNIE a Ming-Image odebrány) se `model`/`motor` `klein`, `ernie`, `ming` tiše čte jako
+  výchozí model karty (Obrázek i Úprava Qwen 2.1), uložená scéna s motorem `KLEIN`/`MING` jako `QWEN21`,
+  Domalovat s `KLEIN` jako `FILL`.
 - Rychlé video: délka v celých sekundách (jako appka) a recept z `GenParams` včetně živého náhledu.
 - Storyboard: krok 2 dosadí text návrhu místo jazykového modelu a celý list (prompt, kroky, cfg — s LoRA cfg 4 jako
   appka) staví jádro; krok 1 vrací graf z `StavbaGrafu.navrhniList` (model ze serveru, `pupModel` se ignoruje).
@@ -347,7 +349,7 @@ Pro nový web používej `/beh`.
   tam a zpět se vzorovými hodnotami v každém poli; `{}` = výchozí hodnoty; srozumitelná chyba výčtu.
 - `server` `BehTest`: graf z `StavbaGrafu` = graf, který appka stavěla přímým voláním stavitele (Obrázek, Rychlé
   video, Úhel, Oprava, Výměna tváře, Zvětšit ve všech metodách, Hudba, 3D, Dance, Wan Animate, Upravit video
-  ×4, Vylepšit video, Úprava Qwen 2.1/Klein/Ming); HTTP `/beh` spuštění → HOTOVO, zrušení, chyby 400/404, `/karty`.
+  ×4, Vylepšit video, Úprava Qwen 2.1); HTTP `/beh` spuštění → HOTOVO, zrušení, chyby 400/404, `/karty`.
 - Živě proti zkušebnímu ComfyUI `--cpu` (0.46.1): `POST /beh` karta ANGLE s nahranou fotkou → ComfyUI graf
   přijal (validace prošla, „got prompt“) a začal ho počítat.
 - `server` `WebKartyBehuTest`: těla z formulářů webu (`pc/webui/testy/karty/`, 6 karet, 20 případů) se dekódují
@@ -409,8 +411,8 @@ Obrázkové a ostatní karty (agent E1; vzory `pc/webui/testy/karty/*.json` s po
     `/karty/lory?model=…` (nebo pole v `/karty`) se seznamem kompatibilních LoRA by kopii odstranila.
 12. **Spouštěcí slova LoRA** (`sbSpoustece`, trigger do zadání): appka je doplní z metadat LoRA; web je nemá a
     Storyboard je neposílá. Ať je doplní jádro samo podle zvolené LoRA.
-13. **Rozměr výsledku obrázku**: „Vyjde W×H px“ web počítá jen tam, kde zná tabulku (Qwen, Flux, Klein, H3 Image).
-    U 2K Qwenu, SenseNovy a Mingu rozměr závisí na kódu jádra — pole `rozmer` v odpovědi `POST /beh/nahled`
+13. **Rozměr výsledku obrázku**: „Vyjde W×H px“ web počítá jen tam, kde zná tabulku (Qwen, Flux, H3 Image).
+    U 2K Qwenu a SenseNovy rozměr závisí na kódu jádra — pole `rozmer` v odpovědi `POST /beh/nahled`
     (nebo cesta `/karty/rozmer`) by ho dalo všem kartám.
 14. **Okamžitý přepis zadání** (tlačítko „🌐 Přeložit“ u Domalovat a Obrázku, „Vylepšit“ u děje Storyboardu):
     appka text v poli přepíše hned. Stejná cesta jako bod 4 (`/predkroky/vylepsit` / `/predkroky/prelozit`);

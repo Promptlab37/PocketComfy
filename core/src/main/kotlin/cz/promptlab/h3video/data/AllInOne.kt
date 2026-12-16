@@ -53,6 +53,26 @@ enum class RoleReference(private val titleCs: String, val otazka: String?, val v
     val title: String get() = t(titleCs)
 }
 
+fun aioOdeberReferenci(s: AioScene, key: Int): AioScene {
+    val poradi = s.refsWithImage.indexOfFirst { it.key == key }
+    val prompt = if (poradi < 0) s.prompt else Regex("""\s?<Picture\s*(\d+)>""").replace(s.prompt) { m ->
+        val n = m.groupValues[1].toInt()
+        val mezera = if (m.value.startsWith("<")) "" else m.value.takeWhile { it.isWhitespace() }
+        when {
+            n == poradi + 1 -> ""
+            n > poradi + 1 -> "$mezera<Picture ${n - 1}>"
+            else -> m.value
+        }
+    }
+    val left = s.refs.filterNot { it.key == key }
+    return s.copy(
+        refs = left.ifEmpty { listOf(AioSlot(key = 1)) },
+        prompt = prompt,
+        roleRef = s.roleRef - key,
+        hlasyRef = s.hlasyRef - key,
+    )
+}
+
 fun aioRolePodlePoradi(s: AioScene): List<RoleReference> =
     s.refsWithImage.map { s.roleRef[it.key] ?: RoleReference.POSTAVA }
 

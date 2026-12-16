@@ -111,7 +111,7 @@ object EditLoras {
 
         if (motor == EditMotor.H3IMAGE) return H3ImageLoras.compatibility(EditLoraFile(name, metadata))
 
-        if (motor == EditMotor.SENSENOVA || motor == EditMotor.MING) return LoraCompatibility.INCOMPATIBLE
+        if (motor == EditMotor.SENSENOVA) return LoraCompatibility.INCOMPATIBLE
         val filename = normalized(name)
         if (filename.contains("krea2identityedit") || Qwen21Lora.jeVestavena(filename)) {
             return LoraCompatibility.BUILT_IN
@@ -133,8 +133,8 @@ object EditLoras {
             "krea2" in value -> return LoraCompatibility.INCOMPATIBLE
             "flux3" in value -> EditMotor.FLUX3
             Qwen21Lora.je(value) -> EditMotor.QWEN21
-            "klein" in value && "4b" in value -> return LoraCompatibility.INCOMPATIBLE
-            "klein" in value && "9b" in value -> EditMotor.KLEIN
+
+            "klein" in value && ("4b" in value || "9b" in value) -> return LoraCompatibility.INCOMPATIBLE
 
             "qwen" in value -> return LoraCompatibility.INCOMPATIBLE
 

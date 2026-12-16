@@ -341,7 +341,6 @@ object GenerationEngine {
 
     @Volatile private var editRun: Boolean = false
 
-    @Volatile private var editKlein: Boolean = false
     @Volatile private var editQwen21: Boolean = false
 
     @Volatile private var upscaleRun: Boolean = false
@@ -457,7 +456,6 @@ object GenerationEngine {
             ?: chytreFaze(node)
             ?: SeedVr2Builder.stageForClass(nodeClasses[node])
         editRun -> when {
-            editKlein -> cz.promptlab.h3video.comfy.KleinEditBuilder.stageForClass(nodeClasses[node])
             editQwen21 -> cz.promptlab.h3video.comfy.Qwen21EditBuilder.stageForClass(nodeClasses[node])
             else -> EditFaze.stageForClass(nodeClasses[node])
         }
@@ -516,7 +514,6 @@ object GenerationEngine {
             ?: (if (chytreBeh()) cz.promptlab.h3video.comfy.SmartUpscaleBuilder.rangeForClass(nodeClasses[node]) else null)
             ?: SeedVr2Builder.rangeForClass(nodeClasses[node])
         editRun -> when {
-            editKlein -> cz.promptlab.h3video.comfy.KleinEditBuilder.rangeForClass(nodeClasses[node])
             editQwen21 -> cz.promptlab.h3video.comfy.Qwen21EditBuilder.rangeForClass(nodeClasses[node])
             else -> EditFaze.rangeForClass(nodeClasses[node])
         }
@@ -552,7 +549,6 @@ object GenerationEngine {
             else DlssBuilder.reportsSteps(nodeClasses[node]) ||
                 SeedVr2Builder.reportsSteps(nodeClasses[node])
         editRun -> when {
-            editKlein -> cz.promptlab.h3video.comfy.KleinEditBuilder.reportsSteps(nodeClasses[node])
             editQwen21 -> cz.promptlab.h3video.comfy.Qwen21EditBuilder.reportsSteps(nodeClasses[node])
             else -> EditFaze.reportsSteps(nodeClasses[node])
         }
@@ -691,7 +687,6 @@ object GenerationEngine {
         nodeClasses = emptyMap()
         plannedSteps = 0
         editRun = editScene != null
-        editKlein = editScene?.motor == cz.promptlab.h3video.data.EditMotor.KLEIN
         editQwen21 = editScene?.motor == cz.promptlab.h3video.data.EditMotor.QWEN21
         upscaleRun = upscaleScene != null
         t2iRun = t2i

@@ -37,9 +37,15 @@ object PuvodVysledku {
         graf.keySet().mapNotNull { k -> graf.optJSONObject(k)?.let { k to it } }
             .sortedWith(compareBy({ it.first.toIntOrNull() ?: Int.MAX_VALUE }, { it.first }))
 
-    private fun zaporne(graf: JSONObject): Set<String> = uzly(graf).mapNotNullTo(HashSet()) { (_, u) ->
-        (u.optJSONObject("inputs")?.opt("negative") as? JSONArray)?.optString(0)?.takeIf { it.isNotEmpty() }
+    private fun zaporne(graf: JSONObject): Set<String> {
+        fun zdroje(klic: String): Set<String> = uzly(graf).mapNotNullTo(HashSet()) { (_, u) ->
+            (u.optJSONObject("inputs")?.opt(klic) as? JSONArray)?.optString(0)?.takeIf { it.isNotEmpty() }
+        }
+        return zdroje("negative") - zdroje("positive")
     }
+
+    internal fun sila(n: Number): String =
+        java.math.BigDecimal(n.toDouble()).setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 
     fun zGrafu(graf: JSONObject, vylepsene: String? = null): Puvod {
         val modely = LinkedHashSet<String>()
@@ -56,8 +62,8 @@ object PuvodVysledku {
                 if (PRIPONA_MODELU.containsMatchIn(v)) modely += v
             }
             (vstupy.opt("lora_name") as? String)?.takeIf { it.isNotBlank() && it != "None" }?.let { l ->
-                val sila = (vstupy.opt("strength_model") ?: vstupy.opt("strength")) as? Number
-                lory += if (sila != null) "$l · ${sila.toDouble()}" else l
+                val s = (vstupy.opt("strength_model") ?: vstupy.opt("strength")) as? Number
+                lory += if (s != null) "$l · ${sila(s)}" else l
             }
             if (seed == null) for (k in KLICE_SEEDU) {
                 val v = vstupy.opt(k) as? Number ?: continue

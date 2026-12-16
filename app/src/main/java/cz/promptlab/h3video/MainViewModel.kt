@@ -988,6 +988,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMode(mode: Mode) {
         if (mode == _params.value.mode) return
+
+        if (pevnySeedPristiBeh?.karta != mode) pevnySeedPristiBeh = null
         prepniKartu(mode)
         synchronizujKoncept()
     }
@@ -1068,7 +1070,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return t("Profil %s nejde použít s referencemi – přepni profil.").format(p.profile.title)
         }
         if (p.profile.jenReference && !cz.promptlab.h3video.data.singularityJde(p.mode, _aio.value.mode)) {
-            return t("Profil %s jde jen v Referenci a Dialozích – přepni profil.").format(p.profile.title)
+            return t("Profil %s jde jen v Referenci All in One – přepni profil.").format(p.profile.title)
         }
         return when (p.mode) {
             Mode.PROJEKT, Mode.CHAT -> null
@@ -1220,7 +1222,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val queue: StateFlow<List<QueuedRun>> get() = RunQueue.queue
 
-    fun removeFromQueue(id: Long) = RunQueue.remove(id)
+    fun removeFromQueue(id: Long) {
+        RunQueue.remove(id)
+        upravyVeFronte.remove(id)?.let { filmId -> uvolniZnackyFilmu(filmId) }
+    }
+
+    private val upravyVeFronte = java.util.concurrent.ConcurrentHashMap<Long, String>()
+
+    private fun zaradUpravuFilmu(filmId: String, run: QueuedRun) {
+        upravyVeFronte[run.id] = filmId
+        RunQueue.add(run.copy(spust = {
+            upravyVeFronte.remove(run.id)
+            run.spust()
+        }))
+    }
+
+    private fun uvolniZnackyFilmu(filmId: String) {
+        _hudbaVeFronte.value = _hudbaVeFronte.value - filmId
+        _ostreniVeFronte.value = _ostreniVeFronte.value - filmId
+        _postVeFronte.value = _postVeFronte.value - filmId
+    }
 
     fun start() {
         val p = _params.value
@@ -1246,14 +1267,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         settings.save(p)
 
-        val cekaVeFronte = GenerationEngine.isRunning || RunQueue.queue.value.isNotEmpty()
-        val karta = if (p.mode == Mode.POHYB) _pohyb.value.karta else p.mode
+        val pevny = cz.promptlab.h3video.data.PevnySeed.proBeh(pevnySeedPristiBeh, p.mode, if (p.mode == Mode.POHYB) _pohyb.value.karta else null)
+        if (pevny != null) pevnySeedPristiBeh = null
+        val pb = cz.promptlab.h3video.data.PevnySeed.params(p, pevny)
 
-        val zadaniKarty = snimekKarty(p.mode)
+        val cekaVeFronte = GenerationEngine.isRunning || RunQueue.queue.value.isNotEmpty()
+        val karta = if (pb.mode == Mode.POHYB) _pohyb.value.karta else pb.mode
+
+        val zadaniKarty = snimekKarty(pb.mode)
         if (cekaVeFronte && karta in KARTY_SE_SOUBORY) {
 
             val zachycene = zachytSceny(karta)
-            val pKarty = if (p.mode == Mode.POHYB) p.copy(mode = karta) else p
+            val pKarty = if (pb.mode == Mode.POHYB) pb.copy(mode = karta) else pb
             viewModelScope.launch {
                 zarazeniDoFronty.withLock {
                     val zmrazene = withContext(Dispatchers.IO) { runCatching { zmrazSoubory(zachycene) }.getOrNull() }
@@ -1265,14 +1290,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         GenerationEngine.reportQueueFailure(karta.title, hlaska)
                         return@withLock
                     }
-                    RunQueue.add(seZadanimKarty(RunQueue.trvale(makeRunner(pKarty, zmrazene), null), zadaniKarty))
+                    RunQueue.add(seZadanimKarty(RunQueue.trvale(makeRunner(pKarty, zmrazene, pevny), null), zadaniKarty))
                 }
             }
             return
         }
         if (cekaVeFronte) {
 
-            val beh = makeRunner(p)
+            val beh = makeRunner(pb, pevnySeed = pevny)
             viewModelScope.launch {
                 zarazeniDoFronty.withLock {
                     val snimek = withContext(Dispatchers.IO) { snimekVstupu() }
@@ -1281,7 +1306,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             return
         }
-        RunQueue.add(seZadanimKarty(makeRunner(p), zadaniKarty))
+        RunQueue.add(seZadanimKarty(makeRunner(pb, pevnySeed = pevny), zadaniKarty))
     }
 
     private fun snimekKarty(m: Mode): String = runCatching {
@@ -1404,7 +1429,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun jeH3Obrazek(p: GenParams): Boolean = when (p.mode) {
         Mode.IMAGE -> cz.promptlab.h3video.comfy.T2iModel.zId(p.zimageModel) == cz.promptlab.h3video.comfy.T2iModel.H3IMAGE
-        Mode.SBLIST -> p.sbListModel == cz.promptlab.h3video.comfy.T2iModel.H3IMAGE.id
+
+        Mode.SBLIST -> cz.promptlab.h3video.data.VolbyKaret.sbListH3(p.sbListModel, _skryteVolby.value)
         else -> false
     }
 
@@ -1416,7 +1442,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun makeRunner(p: GenParams, zmrazene: ZmrazeneSceny? = null): QueuedRun {
+    private fun makeRunner(p: GenParams, zmrazene: ZmrazeneSceny? = null, pevnySeed: Long? = null): QueuedRun {
         val id = System.nanoTime()
         return when (p.mode) {
 
@@ -1447,7 +1473,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
 
-            Mode.POHYB -> makeRunner(p.copy(mode = _pohyb.value.karta), zmrazene)
+            Mode.POHYB -> makeRunner(p.copy(mode = _pohyb.value.karta), zmrazene, pevnySeed)
 
             Mode.UPRAVA_VIDEA -> {
                 val s = zmrazene?.uprava ?: _uprava.value
@@ -1618,7 +1644,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 QueuedRun(id, p.mode.title, s.zadaniKarty) {
                     GenerationEngine.start(
                         p.copy(
-                            prompt = s.zadaniKarty, aspect = s.aspect, randomSeed = s.nahodnySeed, seed = s.seed,
+                            prompt = s.zadaniKarty, aspect = s.aspect,
+
+                            randomSeed = if (pevnySeed != null) false else s.nahodnySeed, seed = pevnySeed ?: s.seed,
                             steps = cz.promptlab.h3video.comfy.H3ImageBuilder.STEPS,
                         ),
                         s.uploadImages,
@@ -1641,7 +1669,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             Mode.IMAGE, Mode.SBLIST -> if (jeH3Obrazek(p)) {
 
                 updateH3Image { h3Scena(p) }
-                makeRunner(p.copy(mode = Mode.H3IMAGE), zmrazene)
+                makeRunner(p.copy(mode = Mode.H3IMAGE), zmrazene, pevnySeed)
             } else if (p.mode == Mode.SBLIST) {
                 val q = p.obrazovyBeh()
                 val spoustece = ImageLoras.selected(q)
@@ -1943,8 +1971,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         s.copy(postavy = s.postavy.map {
             if (it.key != key) it
 
-            else it.copy(refmod = r, image = if (r != null) null else it.image, thumb = if (r != null) null else it.thumb,
-                jmeno = it.jmeno.ifBlank { r?.stitek.orEmpty() })
+            else it.copy(refmod = r, jmeno = it.jmeno.ifBlank { r?.stitek.orEmpty() })
         })
     }
 
@@ -2260,6 +2287,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val (cil, zapis) = when {
             p.mode == Mode.UPRAVA_VIDEA && _uprava.value.rezim == cz.promptlab.h3video.data.UpravaRezim.PREMALOVAT ->
                 _uprava.value.maskTarget to { v: String -> setUpravaMaskTarget(v) }
+
+            p.mode == Mode.UPRAVA_VIDEA && _uprava.value.rezim == cz.promptlab.h3video.data.UpravaRezim.POSTAVA &&
+                _uprava.value.kohoVymenit.isNotBlank() ->
+                _uprava.value.kohoVymenit to { v: String -> setUpravaKoho(v) }
             p.mode == Mode.ALLINONE && _aio.value.mode == cz.promptlab.h3video.data.AioMode.MASK ->
                 _aio.value.maskTarget to { v: String -> setAioMaskTarget(v) }
             else -> return null
@@ -3105,25 +3136,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _smazane.value = emptyList()
         viewModelScope.launch {
             try {
-                val removed = withContext(Dispatchers.IO) {
+                val (removed, jenZaznamu) = withContext(Dispatchers.IO) {
                     previous.forEach { runCatching { kosFile(it).delete() } }
                     val ids = items.map { it.id }.toSet()
                     val candidates = historyStore.all().filter { it.id in ids }
-                    val moved = candidates.filter {
+
+                    val bezSouboru = candidates.filter {
+                        cz.promptlab.h3video.data.HistoryTrash.jenZaznam(it.naServeru(getApplication()), it.file(getApplication()))
+                    }
+                    val moved = (candidates - bezSouboru.toSet()).filter {
                         it.naServeru(getApplication()) ||
                             cz.promptlab.h3video.data.HistoryTrash.move(it.file(getApplication()), kosFile(it))
                     }
-                    historyStore.removeEntries(moved.map { it.id }.toSet())
+                    historyStore.removeEntries((moved + bezSouboru).map { it.id }.toSet())
 
-                    val cesty = (moved.map { it.cestaNaPc } + pcNavic).filter { it.isNotBlank() }.distinct()
+                    val cesty = ((moved + bezSouboru).map { it.cestaNaPc } + pcNavic).filter { it.isNotBlank() }.distinct()
                     posledniPc = if (cesty.isEmpty()) null else galeriePc.smazNaPc(cesty) to cesty
-                    moved
+                    moved to bezSouboru.size
                 }
                 _smazane.value = removed
                 _smazanoPc.value = posledniPc?.second?.size ?: 0
                 if (pcNavic.isNotEmpty()) obnovGaleriiPc()
                 refreshHistory()
-                if (removed.size < items.distinctBy { it.id }.size) {
+                if (removed.size + jenZaznamu < items.distinctBy { it.id }.size) {
                     android.widget.Toast.makeText(getApplication(), t("Některé položky se nepodařilo odstranit."),
                         android.widget.Toast.LENGTH_LONG).show()
                 }
@@ -4035,7 +4070,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     enum class PromptPole {
-        OBRAZEK, STORYBOARD, AIO, UPRAVA, DOMALOVAT, LONGMM, H3IMAGE, H3DEJ,
+        OBRAZEK, STORYBOARD, RYCHLE_VIDEO, AIO, UPRAVA, DOMALOVAT, LONGMM, H3IMAGE, H3DEJ,
         OPRAVA, VIDEO_POPIS, VIDEO_KOHO, DANCE, ANIMATE_POSTAVA, ANIMATE_PROSTREDI, ANIMATE_POHYB, PREVIS, HUDBA_STYL,
         LONG_START, LONG_USEK_1, LONG_USEK_2, LONG_USEK_3, LONG_USEK_4, LONG_USEK_5, LONG_USEK_6;
 
@@ -4046,7 +4081,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun textPole(pole: PromptPole): String = when (pole) {
-        PromptPole.OBRAZEK, PromptPole.STORYBOARD -> _params.value.prompt
+        PromptPole.OBRAZEK, PromptPole.STORYBOARD, PromptPole.RYCHLE_VIDEO -> _params.value.prompt
         PromptPole.AIO -> _aio.value.prompt
         PromptPole.UPRAVA -> _edit.value.prompt
         PromptPole.DOMALOVAT -> _inpaint.value.prompt
@@ -4067,7 +4102,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun zapisPole(pole: PromptPole, text: String) = when (pole) {
-        PromptPole.OBRAZEK, PromptPole.STORYBOARD -> update { it.copy(prompt = text) }
+        PromptPole.OBRAZEK, PromptPole.STORYBOARD, PromptPole.RYCHLE_VIDEO -> update { it.copy(prompt = text) }
         PromptPole.AIO -> setAioPrompt(text)
         PromptPole.UPRAVA -> setEditPrompt(text)
         PromptPole.DOMALOVAT -> setInpaintPrompt(text)
@@ -4129,7 +4164,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
                 var zmeneno = false
                 preklady.forEach { (p, text) ->
-                    val sdilene = p == PromptPole.OBRAZEK || p == PromptPole.STORYBOARD
+                    val sdilene = p == PromptPole.OBRAZEK || p == PromptPole.STORYBOARD || p == PromptPole.RYCHLE_VIDEO
                     val stejne = textPole(p).trim() == zadani.getValue(p) &&
                         (!sdilene || _params.value.mode == kartaPriKlepnuti)
                     if (!stejne) { zmeneno = true; return@forEach }
@@ -4170,6 +4205,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         val obrazovy = cz.promptlab.h3video.comfy.T2iModel.zId(_params.value.obrazovyBeh().zimageModel)
         val pole = if (_params.value.mode == Mode.SBLIST) PromptPole.STORYBOARD else PromptPole.OBRAZEK
+        val kartaPriKlepnuti = _params.value.mode
         _rewriteState.value = RewriteState.Busy(PraceNaPromptu.VYLEPSENI)
         viewModelScope.launch {
             val vysledek = withContext(Dispatchers.IO) {
@@ -4180,6 +4216,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             vysledek.onSuccess { text ->
+
+                if (!cz.promptlab.h3video.data.VysledekDoPole.smi(kartaPriKlepnuti, _params.value.mode, zadani, _params.value.prompt)) {
+                    _rewriteState.value = RewriteState.Fail(cz.promptlab.h3video.data.VysledekDoPole.HLASKA_ZMENA, PraceNaPromptu.VYLEPSENI)
+                    return@onSuccess
+                }
                 ulozPuvodni(pole, zadani)
                 update { it.copy(prompt = ImagePromptBuilder.ocisti(text)) }
                 _rewriteState.value = RewriteState.Idle
@@ -4424,7 +4465,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             vysledek.onSuccess { text ->
-                ulozPuvodni(PromptPole.OBRAZEK, zadani)
+                if (!cz.promptlab.h3video.data.VysledekDoPole.smi(p.mode, _params.value.mode, zadani, _params.value.prompt)) {
+                    _rewriteState.value = RewriteState.Fail(cz.promptlab.h3video.data.VysledekDoPole.HLASKA_ZMENA, PraceNaPromptu.VYLEPSENI)
+                    return@onSuccess
+                }
+                ulozPuvodni(PromptPole.RYCHLE_VIDEO, zadani)
                 val hotovy = cz.promptlab.h3video.beh.VylepseniTlacitkem.doPole(text, _params.value.rewriteHudba)
                 update { it.copy(prompt = hotovy) }
                 _rewriteState.value = RewriteState.Idle
@@ -4576,8 +4621,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeAioRef(key: Int) = updateAio { s ->
         runCatching { aioStore.imageFile("ref", key).delete() }
-        val left = s.refs.filterNot { it.key == key }
-        s.copy(refs = left.ifEmpty { listOf(AioSlot(key = 1)) })
+
+        cz.promptlab.h3video.data.aioOdeberReferenci(s, key)
     }.also { prevezmiPomerJedineReference() }
 
     fun addAioKey() = updateAio { s ->
@@ -4866,7 +4911,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val normalized = AppSettings.normalizeUrl(_server.value)
         settings.serverUrl = normalized
         _server.value = settings.serverUrlRaw
-        _serverConfigured.value = settings.serverConfigured
+        _serverConfigured.value = cz.promptlab.h3video.data.UvodniObrazovka.pustitDal(_serverConfigured.value, settings.serverConfigured, dokonceno = false)
         zjistiTypServeru()
     }
 
@@ -4881,6 +4926,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun finishOnboarding() {
         saveServer()
+
+        _serverConfigured.value = cz.promptlab.h3video.data.UvodniObrazovka.pustitDal(_serverConfigured.value, settings.serverConfigured, dokonceno = true)
     }
 
     fun testServer() {
@@ -4907,7 +4954,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             val (adresa, pocket, popis) = vysledek
             _server.value = adresa
-            _serverConfigured.value = settings.serverConfigured
+            _serverConfigured.value = cz.promptlab.h3video.data.UvodniObrazovka.pustitDal(_serverConfigured.value, settings.serverConfigured, dokonceno = false)
 
             if (pocket) synchronizujKarty(hned = true)
             _check.value = popis.fold(
@@ -4953,8 +5000,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         R.raw.workflow_qwen21_t2i,
                         R.raw.workflow_seedvr2_upscale,
                         R.raw.workflow_h3_3step,
-                        R.raw.workflow_flux2_klein_t2i,
-                        R.raw.workflow_ernie_t2i,
                         R.raw.workflow_dlss_enhance,
                         R.raw.workflow_realfoto,
                         R.raw.workflow_kandinsky_sr,
@@ -4963,7 +5008,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         R.raw.workflow_yue2_music,
                         R.raw.workflow_ace_music_flash,
                         R.raw.workflow_ace_faceswap,
-                        R.raw.workflow_inpaint_klein,
                         R.raw.workflow_inpaint_fill,
 
                         R.raw.workflow_longmm_start,
@@ -4975,12 +5019,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         R.raw.workflow_bernini_edit,
                         R.raw.workflow_qwen21_faceswap,
                         R.raw.workflow_dance_wan,
-                        R.raw.workflow_flux2_klein_edit,
                         R.raw.workflow_flux3_klein_t2i,
                         R.raw.workflow_inpaint_qwen21,
                         R.raw.workflow_outpaint_qwen21,
-                        R.raw.workflow_ming_t2i,
-                        R.raw.workflow_ming_edit,
                         R.raw.workflow_sensenova_t2i,
                         R.raw.workflow_sensenova_edit,
                         R.raw.workflow_qwen_angle,
@@ -5209,17 +5250,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 ImageUtils.importToApp(getApplication(), uri, target)
             } ?: return@launch
             val model = cz.promptlab.h3video.comfy.T2iModel.zId(_params.value.zimageModel)
-            val zadani = if (model == cz.promptlab.h3video.comfy.T2iModel.H3IMAGE) _h3image.value.prompt else _params.value.prompt
+            val jeH3 = model == cz.promptlab.h3video.comfy.T2iModel.H3IMAGE
+            val zadani = if (jeH3) _h3image.value.prompt else _params.value.prompt
+            val stejnyMotor = cz.promptlab.h3video.data.EditMotor.entries.firstOrNull { m -> m.name == model.name }
+
+            val lora = if (stejnyMotor == null) null
+                else if (jeH3) cz.promptlab.h3video.data.H3ImageLoras.aktivni(_h3image.value.loras).firstOrNull()
+                else cz.promptlab.h3video.data.ImageLoras.selected(_params.value).firstOrNull()
             updateEdit {
-                it.references.forEach { r -> runCatching { r.file.delete() } }
-                it.withReferences(emptyList()).copy(
-                    source = target, thumb = thumb,
-                    motor = cz.promptlab.h3video.data.EditMotor.entries.firstOrNull { m -> m.name == model.name }
-                        ?: cz.promptlab.h3video.data.EditMotor.QWEN21,
-                    prompt = zadani.ifBlank { it.prompt },
-                )
+                it.zTextuSFotkou(target, thumb, stejnyMotor ?: cz.promptlab.h3video.data.EditMotor.QWEN21, zadani, lora)
             }
             setMode(Mode.EDIT)
+        }
+    }
+
+    fun pridejPostavuKObrazku(p: cz.promptlab.h3video.data.PostavaKnihovny) {
+        val zdroj = (p.cela() ?: p.hlavniTvar)?.let { souborPostavy(p.id, it.soubor) }?.takeIf { it.isFile }
+        if (zdroj == null) {
+            android.widget.Toast.makeText(getApplication(), t("Postava nemá fotku."), android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        if (_params.value.mode != Mode.EDIT) { pridejFotkuKObrazku(Uri.fromFile(zdroj)); return }
+        viewModelScope.launch {
+            val ted = _edit.value
+            val target = if (ted.source == null) editStore.imageFile("source") else editStore.newReferenceFile()
+            val thumb = withContext(Dispatchers.IO) { ImageUtils.importToApp(getApplication(), Uri.fromFile(zdroj), target) } ?: return@launch
+            var plno = false
+            updateEdit { s -> s.sFotkouPostavy(target, thumb) ?: s.also { plno = true } }
+            if (plno) {
+                runCatching { target.delete() }
+                android.widget.Toast.makeText(getApplication(), t("Víc předloh tenhle model nebere."), android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -5320,13 +5381,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching {
                     val app = getApplication<Application>()
                     val jmeno = nazevSouboru(uri) ?: "hudba.mp3"
-                    val cil = java.io.File(app.filesDir, "dance_hudba_" + bezpecnyNazev(jmeno))
-                    app.filesDir.listFiles()
-                        ?.filter { it.name.startsWith("dance_hudba_") && it != cil }
-                        ?.forEach { it.delete() }
+
+                    val tmp = java.io.File(app.filesDir, "dance_novy" + System.nanoTime() + "_" + bezpecnyNazev(jmeno))
                     app.contentResolver.openInputStream(uri)!!
-                        .use { vstup -> cil.outputStream().use { vstup.copyTo(it) } }
-                    cil.takeIf { it.length() > 0 }
+                        .use { vstup -> tmp.outputStream().use { vstup.copyTo(it) } }
+                    if (tmp.length() > 0) tmp else { tmp.delete(); null }
                 }.getOrNull()
             } ?: run {
                 _danceHudbaChyba.value = t("Hudbu se nepodařilo načíst. Zkus jiný soubor.")
@@ -5339,8 +5398,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     t("Z toho souboru nejde přečíst délka zvuku. Zkus MP3 nebo WAV.")
                 return@launch
             }
+            val hotova = withContext(Dispatchers.IO) {
+                val app = getApplication<Application>()
+                val cil = java.io.File(app.filesDir, "dance_hudba_" + soubor.name.removePrefix("dance_novy").substringAfter('_'))
+                cz.promptlab.h3video.data.NovySoubor.nahrad(soubor, cil, app.filesDir.listFiles().orEmpty().filter { it.name.startsWith("dance_hudba_") })
+            }
+            if (hotova == null) {
+                _danceHudbaChyba.value = t("Hudbu se nepodařilo načíst. Zkus jiný soubor.")
+                return@launch
+            }
             _danceHudbaChyba.value = null
-            updateDance { it.copy(hudba = soubor, hudbaSekund = sekund) }
+            updateDance { it.copy(hudba = hotova, hudbaSekund = sekund) }
         }
     }
 
@@ -5609,21 +5677,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         srovnej(s.copy(postavy = zbyle, kamera = k.copy(na = if (zbyle.isEmpty()) 0 else na.coerceAtMost(zbyle.lastIndex), zaber = zaber)))
     }
 
-    fun pridejPrevisPostavu(p: cz.promptlab.h3video.data.PostavaKnihovny?, i: Int? = null) {
+    fun pridejPrevisPostavu(p: cz.promptlab.h3video.data.PostavaKnihovny?, i: Int? = null, poPridani: (Int) -> Unit = {}) {
         viewModelScope.launch {
             val tvar = p?.hlavniTvar?.let { souborPostavy(p.id, it.soubor) }
-            val cela = p?.cela()?.let { souborPostavy(p.id, it.soubor) } ?: tvar
+            val zdroj = p?.cela()?.let { souborPostavy(p.id, it.soubor) } ?: tvar
+            val cilIndex = i ?: _previs.value.postavy.size
+            val cela = withContext(Dispatchers.IO) {
+                zdroj?.takeIf { it.isFile }?.let { z ->
+                    val c = videoKartyStore.previsFotka(cilIndex)
+                    runCatching { z.copyTo(c, overwrite = true); c }.getOrNull()
+                }
+            }
             val nahled = withContext(Dispatchers.IO) { tvar?.takeIf { it.isFile }?.let { ImageUtils.loadFileThumb(it) } }
             val vzhled = p?.let { k ->
                 val kp = cz.promptlab.h3video.data.KnihovnaPostav
                 kp.anglicky(k, k.vzhled.trim()) ?: ""
             }.orEmpty()
+            var pridana: Int? = null
             updatePrevis { s ->
                 fun podoba(x: cz.promptlab.h3video.data.PrevisPostava) = if (p == null) x else
-                    x.copy(fotka = cela?.takeIf { it.isFile }, nahled = nahled, jmeno = p.jmeno, knihovnaId = p.id, vzhledEn = vzhled)
+                    x.copy(fotka = cela, nahled = nahled, jmeno = p.jmeno, knihovnaId = p.id, vzhledEn = vzhled)
                 if (i != null && i in s.postavy.indices) {
+                    pridana = i
                     s.copy(postavy = s.postavy.mapIndexed { j, x -> if (j == i) podoba(x) else x })
                 } else if (s.canAddPostava) {
+                    pridana = s.postavy.size
                     val c = cz.promptlab.h3video.data.PrevisCas(s).kamera(0f)
                     val dx = c.tx - c.x; val dy = c.ty - c.y
                     val d = kotlin.math.hypot(dx, dy).coerceAtLeast(0.01f)
@@ -5632,6 +5710,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     s.copy(postavy = s.postavy + podoba(cz.promptlab.h3video.data.PrevisPostava(x, y, x, y, cz.promptlab.h3video.data.PrevisAkce.STOJI)))
                 } else s
             }
+            pridana?.let(poPridani)
         }
     }
 
@@ -5640,7 +5719,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val cil = videoKartyStore.previsFotka(i)
             val nahled = withContext(Dispatchers.IO) { ImageUtils.importToApp(getApplication(), uri, cil) } ?: return@launch
-            updatePostavu(i) { it.copy(fotka = cil, nahled = nahled, knihovnaId = "", vzhledEn = "") }
+            updatePostavu(i) { it.zGalerie(cil, nahled) }
         }
     }
 
@@ -5888,7 +5967,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearUpravaVideo() = updateUprava { s ->
         s.video?.takeIf { it.name.startsWith("uprava_video") }?.let { runCatching { it.delete() } }
         _videoKartyChyba.value = null
-        s.copy(video = null)
+        s.bezVidea()
     }
 
     fun pickVylepseniVideo(uri: Uri?) {
@@ -5921,7 +6000,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearVylepseniVideo() = updateVylepseni { s ->
         s.video?.takeIf { it.name.startsWith("vylepseni_video") }?.let { runCatching { it.delete() } }
         _videoKartyChyba.value = null
-        s.copy(video = null, sirka = 0, vyska = 0, snimku = 0)
+        s.bezVidea()
     }
 
     fun pickUpravaRefs(uris: List<Uri>) {
@@ -6321,6 +6400,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 s.copy(
                     postavyKnihovny = s.postavyKnihovny.filter { !it.je(jmeno) && it.postavaId != postavaId } + u,
                     knihovnaOdmitnute = s.knihovnaOdmitnute.filterNot { kp.norm(it) == kp.norm(jmeno) }.toSet(),
+
+                    hlasKnihovnyOdmitnut = s.hlasKnihovnyOdmitnut.filterNot { kp.norm(it) == kp.norm(jmeno) }.toSet(),
                 )
             }
         }
@@ -7171,12 +7252,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         pridejSbPostavuSouborem(p.jmeno) { cil -> knihovnaUl.soubor(p, tvar).copyTo(cil, overwrite = true); true }
     }
 
-    fun addSbPostavaZPocitace(r: cz.promptlab.h3video.data.RefModPostava) =
-        pridejSbPostavuSouborem(r.stitek, refMod = r) { cil ->
-            val b = ComfyClient(settings.serverUrl).refModNahled(r.nazev) ?: return@pridejSbPostavuSouborem false
-            val j = jpegProCodex(b) ?: return@pridejSbPostavuSouborem false
-            cil.writeBytes(j); true
+    fun addSbPostavaZPocitace(r: cz.promptlab.h3video.data.RefModPostava) {
+        viewModelScope.launch {
+            val ok = pridejSbPostavuTed(r.stitek, r) { cil ->
+                val b = ComfyClient(settings.serverUrl).refModNahled(r.nazev) ?: return@pridejSbPostavuTed false
+                val j = jpegProCodex(b) ?: return@pridejSbPostavuTed false
+                cil.writeBytes(j); true
+            }
+
+            if (!ok) hlaska(
+                if (_sbFilm.value.postavy.size >= cz.promptlab.h3video.data.SbFilmScene.MAX_POSTAV)
+                    t("Film už má nejvíc postav, kolik jde.")
+                else t("Postavu z počítače se nepodařilo načíst. Zkontroluj, že počítač běží.")
+            )
         }
+    }
 
     fun removeSbPostava(index: Int) = updateSbFilm {
         val f = it.postavy.getOrNull(index)?.soubor
@@ -7347,7 +7437,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             prompt = item.prompt,
         )
         val p = _params.value.copy(mode = cz.promptlab.h3video.data.FilmVerze.kartaUpravy(item), prompt = item.prompt)
-        RunQueue.add(QueuedRun(System.nanoTime(), t("Podkresová hudba"), item.displayTitle) {
+        zaradUpravuFilmu(item.id, QueuedRun(System.nanoTime(), t("Podkresová hudba"), item.displayTitle) {
             GenerationEngine.start(p, emptyList(), sbHudba = zadani)
         })
     }
@@ -7423,7 +7513,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }.orEmpty(),
         )
         val p = _params.value.copy(mode = cz.promptlab.h3video.data.FilmVerze.kartaUpravy(item), prompt = item.prompt)
-        RunQueue.add(QueuedRun(System.nanoTime(), if (regen) t("Regenerace 2K") else t("Doostření filmu"), item.displayTitle) {
+        zaradUpravuFilmu(item.id, QueuedRun(System.nanoTime(), if (regen) t("Regenerace 2K") else t("Doostření filmu"), item.displayTitle) {
             GenerationEngine.start(p, emptyList(), sbOstreni = zadani)
         })
     }
@@ -7510,7 +7600,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             seed = vstup.seed,
         )
         val p = _params.value.copy(mode = cz.promptlab.h3video.data.FilmVerze.kartaUpravy(vstup), prompt = vstup.prompt)
-        RunQueue.add(QueuedRun(System.nanoTime(), if (titulky) t("Titulky") else t("Akční střih"), vstup.displayTitle) {
+        zaradUpravuFilmu(vstup.id, QueuedRun(System.nanoTime(), if (titulky) t("Titulky") else t("Akční střih"), vstup.displayTitle) {
             GenerationEngine.start(p, emptyList(), sbPost = zadani)
         })
     }
@@ -7529,7 +7619,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             prompt = item.prompt, seed = item.seed,
         )
         val p = _params.value.copy(mode = v.kartaUpravy(item), prompt = item.prompt)
-        RunQueue.add(QueuedRun(System.nanoTime(), t("Ruchy"), item.displayTitle) {
+        zaradUpravuFilmu(item.id, QueuedRun(System.nanoTime(), t("Ruchy"), item.displayTitle) {
             GenerationEngine.start(p, emptyList(), sbPost = zadani)
         })
     }
@@ -8163,15 +8253,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (cz.promptlab.h3video.data.sbFilmProblem(s) != null) return
         val p = _params.value
         settings.save(p)
+        val pevny = cz.promptlab.h3video.data.PevnySeed.proBeh(pevnySeedPristiBeh, p.mode)
+        if (pevny != null) pevnySeedPristiBeh = null
+        val pb = cz.promptlab.h3video.data.PevnySeed.params(p, pevny)
         val zadaniKarty = snimekKarty(p.mode)
         if (GenerationEngine.isRunning || RunQueue.queue.value.isNotEmpty()) {
             viewModelScope.launch {
                 val snimek = withContext(Dispatchers.IO) { snimekVstupu() }
-                RunQueue.add(seZadanimKarty(seSnimkem(RunQueue.trvale(makeRunner(p), snimek), snimek), zadaniKarty))
+                RunQueue.add(seZadanimKarty(seSnimkem(RunQueue.trvale(makeRunner(pb), snimek), snimek), zadaniKarty))
             }
             return
         }
-        RunQueue.add(seZadanimKarty(makeRunner(p), zadaniKarty))
+        RunQueue.add(seZadanimKarty(makeRunner(pb), zadaniKarty))
     }
 
     fun setSbZadaniUseku(index: Int, text: String) = updateSbFilm { s ->
@@ -8287,7 +8380,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun nastavSbHlas(kdo: String, hlas: VoiceSource?) = updateSbFilm { s ->
         val h = s.hlasyMluvcich.filterKeys { !it.equals(kdo, ignoreCase = true) }
 
-        val s2 = zapamatujDelky(s).copy(hlasyMluvcich = if (hlas == null) h else h + (kdo to cz.promptlab.h3video.data.SbDialogy.zakoduj(hlas)))
+        val odmitnut = cz.promptlab.h3video.data.SbKnihovnaFilm.poOdebraniHlasu(s, kdo, hlas == null)
+
+        val s2 = zapamatujDelky(s).copy(
+            hlasyMluvcich = if (hlas == null) h else h + (kdo to cz.promptlab.h3video.data.SbDialogy.zakoduj(hlas)),
+            hlasKnihovnyOdmitnut = odmitnut,
+        )
         prepoctiZadani(s2.copy(panely = cz.promptlab.h3video.data.SbDialogy.upravPanely(s2)))
     }
 
@@ -8336,12 +8434,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         setSbHlasMluvciho(kdo, VoiceSource.Library(v.id, v.name))
     }
 
-    fun setSbVzorekMluvciho(kdo: String, uri: Uri?) {
+    fun setSbVzorekMluvciho(kdo: String, uri: Uri?, poImportu: () -> Unit = {}) {
         if (uri == null) return
         viewModelScope.launch {
-            val soubor = withContext(Dispatchers.IO) { kopirujZvuk(uri, "hlas")?.let(::vzorekProHiggs) } ?: return@launch
+            val soubor = withContext(Dispatchers.IO) { kopirujZvuk(uri, "hlas")?.let(::vzorekProHiggs) }
+                ?: return@launch hlaska(t("Zvuk se nepodařilo načíst. Zkus jiný soubor."))
             setSbHlasMluvciho(kdo, VoiceSource.Sample(soubor, t("vlastní vzorek")))
+            poImportu()
         }
+    }
+
+    private fun hlaska(text: String) {
+        android.widget.Toast.makeText(getApplication(), text, android.widget.Toast.LENGTH_LONG).show()
     }
 
     private fun vzorekProHiggs(f: File): File {
@@ -8430,7 +8534,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (uri == null) return
         viewModelScope.launch {
             val otisk = cz.promptlab.h3video.data.SbPodklady.cteni(_sbFilm.value)
-            val soubor = withContext(Dispatchers.IO) { kopirujZvuk(uri, "replika_${cislo}_$index") } ?: return@launch
+            val soubor = withContext(Dispatchers.IO) { kopirujZvuk(uri, "replika_${cislo}_$index") }
+                ?: return@launch hlaska(t("Zvuk se nepodařilo načíst. Zkus jiný soubor."))
             val s = _sbFilm.value
             if (cz.promptlab.h3video.data.SbPodklady.cteniSeZmenilo(s, otisk)) return@launch
             val p = s.panely.firstOrNull { it.cislo == cislo } ?: return@launch
@@ -9671,6 +9776,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val swapStore = FaceSwapStore(app)
 
+    private fun zapisNovySoubor(cil: File, zapis: (java.io.OutputStream) -> Unit) {
+        val docasny = File(cil.parentFile, cil.name + ".zapis")
+        docasny.outputStream().use(zapis)
+        if (!docasny.renameTo(cil)) { cil.delete(); if (!docasny.renameTo(cil)) { docasny.copyTo(cil, overwrite = true); docasny.delete() } }
+    }
+
     private val _swap = MutableStateFlow(FaceSwapScene())
     val swap: StateFlow<FaceSwapScene> = _swap.asStateFlow()
 
@@ -9703,7 +9814,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val bmp = ImageUtils.loadUpright(getApplication(), uri, 2560)
                         ?: return@runCatching null
                     val f = swapStore.targetFile()
-                    f.outputStream().use {
+                    zapisNovySoubor(f) {
                         bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
                     }
                     f
@@ -9746,7 +9857,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val f = withContext(Dispatchers.IO) {
                 runCatching {
                     val soubor = swapStore.maskFile()
-                    soubor.outputStream().use {
+                    zapisNovySoubor(soubor) {
                         maska.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
                     }
                     soubor.takeIf { it.length() > 0 }
@@ -9889,7 +10000,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val bmp = ImageUtils.loadUpright(getApplication(), uri, 2560)
                         ?: return@runCatching null
                     val f = inpaintStore.sourceFile()
-                    f.outputStream().use {
+                    zapisNovySoubor(f) {
                         bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
                     }
                     f
@@ -9914,7 +10025,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val f = withContext(Dispatchers.IO) {
                 runCatching {
                     val soubor = inpaintStore.maskFile()
-                    soubor.outputStream().use {
+                    zapisNovySoubor(soubor) {
                         maska.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
                     }
                     soubor.takeIf { it.length() > 0 }
@@ -10317,6 +10428,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private var pevnySeedPristiBeh: cz.promptlab.h3video.data.PevnySeed? = null
+
     private val _znovuZprava = MutableStateFlow<String?>(null)
 
     val znovuZprava: StateFlow<String?> = _znovuZprava.asStateFlow()
@@ -10356,15 +10469,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     updateMusic { it.copy(styl = stare.music.styl) }
                 }
 
-                if (item.seed > 0L) {
-                    update { it.copy(seed = item.seed, randomSeed = false) }
-                    if (jeH3Obrazek(_params.value)) updateH3Image { it.copy(seed = item.seed, nahodnySeed = false) }
-                }
+                pevnySeedPristiBeh = if (item.seed > 0L) cz.promptlab.h3video.data.PevnySeed(m, item.seed) else null
             }
 
-            if (spustit) start()
+            if (spustit) {
+                val chyba = validation(_params.value)
+                if (chyba != null) _znovuZprava.value = t("Zadání se nedá rovnou spustit: %s").format(chyba) else start()
+            }
         }
         return true
+    }
+
+    fun znovuStejneJde(item: VideoItem): Boolean {
+        val zs = cz.promptlab.h3video.data.ZnovuSUpravou
+        val m = zs.karta(item) ?: return false
+        return zs.rozeber(item.zadani) != null || zs.textDoStavu(m, item.prompt, stavProKartu(m)) != null
     }
 
     suspend fun puvodVysledku(item: VideoItem, vylepsene: String?): cz.promptlab.h3video.data.PuvodVysledku.Puvod? =

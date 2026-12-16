@@ -505,11 +505,13 @@ object ScenarFilm {
             detaily = p.detaily,
             detailySila = p.detailySila,
             vernostReferenci = if (p.refImageSize == "max") SbFilmScene.REF_MAX else SbFilmScene.REF_VYVAZENE,
+
+            lory = SbLory.zNastaveni(p.extraLoras),
         )
         val beh = TalkFilm.Beh(
             scena = scena,
             useky = sekundy.mapIndexed { k, d -> SbUsek(listOf(SbPanel(cislo = k + 1, popis = "", sekundy = zaokrouhli(d)))) },
-            zadani = s.sceny.indices.map { zadani(s, it) },
+            zadani = s.sceny.indices.map { SbLory.sTriggery(zadani(s, it), scena.lory) },
             stopy = stopy(s, sekundy),
             idMluvcich = idMluvcich(s),
             obrazky = obrazky(s),

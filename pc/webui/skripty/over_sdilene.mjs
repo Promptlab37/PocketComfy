@@ -76,7 +76,7 @@ test("tvar id a rozbor odpovědi serveru", () => {
 const sVolbami = (skryte, volby, zmeneno) => ({ skryte, volby, zmeneno });
 
 test("volby: starší server je nedostane a web si nechá své", () => {
-  const m = { skryte: ["MUSIC"], volby: ["EDIT.KLEIN"], zmeneno: 80, ceka: true };
+  const m = { skryte: ["MUSIC"], volby: ["EDIT.FLUX3"], zmeneno: 80, ceka: true };
   assert.deepEqual(sluc(m, server([], 10), 100), { druh: "zapsat", skryte: ["MUSIC"], zmeneno: 80 });
   assert.deepEqual(sluc({ ...m, skryte: [] }, server([], 10), 100), { druh: "nic" });
   assert.deepEqual(teloZapisu(["MUSIC"], 80), { skryte_karty: ["MUSIC"], zmeneno: 80, zdroj: "uzivatel" });
@@ -84,24 +84,24 @@ test("volby: starší server je nedostane a web si nechá své", () => {
 });
 
 test("volby: se serverem, který je umí, jdou stejnou cestou jako karty", () => {
-  const m = { skryte: ["MUSIC"], volby: ["EDIT.KLEIN", "MUSIC.ACE_FLASH"], cekaVolby: true, zmeneno: 80, ceka: true };
-  assert.deepEqual(sluc(m, sVolbami(["MUSIC"], [], 10), 100), { druh: "zapsat", skryte: ["MUSIC"], volby: ["EDIT.KLEIN", "MUSIC.ACE_FLASH"], zmeneno: 80 });
+  const m = { skryte: ["MUSIC"], volby: ["EDIT.FLUX3", "MUSIC.ACE_FLASH"], cekaVolby: true, zmeneno: 80, ceka: true };
+  assert.deepEqual(sluc(m, sVolbami(["MUSIC"], [], 10), 100), { druh: "zapsat", skryte: ["MUSIC"], volby: ["EDIT.FLUX3", "MUSIC.ACE_FLASH"], zmeneno: 80 });
   assert.deepEqual(sluc({ ...m, skryte: ["CHAT"], cekaVolby: false }, sVolbami(["MUSIC"], ["EDIT.FLUX3"], 10), 100), { druh: "zapsat", skryte: ["CHAT"], zmeneno: 80 });
   assert.deepEqual(sluc(mistni(["CHAT"], 80, true), sVolbami(["MUSIC"], ["EDIT.FLUX3"], 10), 100), { druh: "zapsat", skryte: ["CHAT"], zmeneno: 80 });
-  assert.deepEqual(teloZapisu(["MUSIC"], 80, ["EDIT.KLEIN"]), { skryte_karty: ["MUSIC"], skryte_volby: ["EDIT.KLEIN"], zmeneno: 80, zdroj: "uzivatel" });
-  assert.deepEqual(sluc(m, sVolbami(["MUSIC"], ["MUSIC.ACE_FLASH", "EDIT.KLEIN"], 90), 100), { druh: "nic" });
+  assert.deepEqual(teloZapisu(["MUSIC"], 80, ["EDIT.FLUX3"]), { skryte_karty: ["MUSIC"], skryte_volby: ["EDIT.FLUX3"], zmeneno: 80, zdroj: "uzivatel" });
+  assert.deepEqual(sluc(m, sVolbami(["MUSIC"], ["MUSIC.ACE_FLASH", "EDIT.FLUX3"], 90), 100), { druh: "nic" });
   const krok = sluc({ ...m, ceka: false }, sVolbami(["MUSIC"], ["NOVA_KARTA_9.Volba_1"], 90), 100);
   assert.deepEqual(krok, { druh: "prevzit", skryte: ["MUSIC"], volby: ["NOVA_KARTA_9.Volba_1"], zmeneno: 90 });
-  assert.deepEqual(sluc({ ...m, volby: [] }, sVolbami(["MUSIC"], ["EDIT.KLEIN"], 10), 100), { druh: "zapsat", skryte: ["MUSIC"], volby: [], zmeneno: 80 });
+  assert.deepEqual(sluc({ ...m, volby: [] }, sVolbami(["MUSIC"], ["EDIT.FLUX3"], 10), 100), { druh: "zapsat", skryte: ["MUSIC"], volby: [], zmeneno: 80 });
   assert.deepEqual(sluc({ ...m, ceka: false }, sVolbami([], [], 0), 100), { druh: "nic" });
 });
 
 test("volby: tvar klíče a rozbor odpovědi serveru", () => {
-  for (const k of ["MUSIC.ACE_FLASH", "EDIT.KLEIN", "UPRAVA_VIDEA.POSTAVA_H3", "A1.b_2"]) assert.ok(platnaVolba(k), k);
+  for (const k of ["MUSIC.ACE_FLASH", "EDIT.FLUX3", "UPRAVA_VIDEA.POSTAVA_H3", "A1.b_2"]) assert.ok(platnaVolba(k), k);
   for (const k of ["", "MUSIC", "music.ACE", "MUSIC.", ".ACE", "MUSIC.A B", "MUSIC.A.B", "MUSIC.A-B", 5, null]) assert.ok(!platnaVolba(k), String(k));
-  assert.deepEqual(rozeber({ skryte_karty: ["MUSIC"], skryte_volby: ["EDIT.KLEIN", "x y", 5, "EDIT.KLEIN"], zmeneno: 7 }), { skryte: ["MUSIC"], volby: ["EDIT.KLEIN"], zmeneno: 7 });
+  assert.deepEqual(rozeber({ skryte_karty: ["MUSIC"], skryte_volby: ["EDIT.FLUX3", "x y", 5, "EDIT.FLUX3"], zmeneno: 7 }), { skryte: ["MUSIC"], volby: ["EDIT.FLUX3"], zmeneno: 7 });
   assert.deepEqual(rozeber({ skryte_karty: [], skryte_volby: [] }), { skryte: [], volby: [], zmeneno: 0 });
-  assert.equal("volby" in rozeber({ skryte_karty: [], skryte_volby: "EDIT.KLEIN" }), false);
+  assert.equal("volby" in rozeber({ skryte_karty: [], skryte_volby: "EDIT.FLUX3" }), false);
   assert.equal(teloZapisu([], 1, Array.from({ length: MAX_VOLEB + 5 }, (_, i) => `A.b${i}`)).skryte_volby.length, MAX_VOLEB);
 });
 

@@ -120,8 +120,6 @@ val SLOVNIK_B: Map<String, String> = mapOf(
     "Vylepšit zadání u úprav — Qwen 2.1 PE-I2I (9,5 GB, nepovinné)" to "Enhance prompt for edits — Qwen 2.1 PE-I2I (9.5 GB, optional)",
     "Vylepšit zadání na kartě Obrázek — Qwen 2.1 PE-T2I (9,5 GB, nepovinné)" to "Enhance prompt on the Image card — Qwen 2.1 PE-T2I (9.5 GB, optional)",
     "Výměna tváře a Domalovat (volba Flux Fill)" to "Face swap and Inpaint (Flux Fill option)",
-    "Domalovat a Obrázek (volba FLUX.2 Klein)" to "Inpaint and Image (FLUX.2 Klein option)",
-    "Domalovat a Obrázek (FLUX.2 Klein, ERNIE)" to "Inpaint and Image (FLUX.2 Klein, ERNIE)",
     "video karty" to "video cards",
     "video karty s referencemi a Dialogy" to "video cards with references and Dialogue",
     "Úprava obrázku — Krea 2 (13,5 GB)" to "Image edit — Krea 2 (13.5 GB)",
@@ -136,13 +134,11 @@ val SLOVNIK_B: Map<String, String> = mapOf(
     "Hudba — Předělat nahrávku (1,3 GB)" to "Music — Rework a recording (1.3 GB)",
     "Dlouhé video — rychlý první záběr" to "Long video — fast first shot",
     "3D model (odstranění pozadí)" to "3D model (background removal)",
-    "Obrázek — ERNIE Image Turbo" to "Image — ERNIE Image Turbo",
     "Obrázek a Úprava — FLUX 3 Klein (5,8 GB; v repu se jmenuje flux3-image-klein-int8-convrot, ulož pod tímto názvem)" to
         "Image and Image edit — FLUX 3 Klein (5.8 GB; in the repository it is called flux3-image-klein-int8-convrot, save it under this name)",
     "Obrázek a Úprava — FLUX 3 Klein" to "Image and Image edit — FLUX 3 Klein",
     "Obrázek a Úprava — FLUX 3 Klein (v repu se jmenuje flux2-vae, ulož pod tímto názvem)" to
         "Image and Image edit — FLUX 3 Klein (in the repository it is called flux2-vae, save it under this name)",
-    "Obrázek a Úprava — Ming-Image 0.2" to "Image and Image edit — Ming-Image 0.2",
     "Samooprava textu v obrázku" to "Fix text in the image",
     "Model si obrázek po vygenerování přečte a chybné nápisy opraví. Delší běh." to
         "After generating, the model reads the image and fixes misspelled lettering. Takes longer.",
@@ -157,7 +153,6 @@ val SLOVNIK_B: Map<String, String> = mapOf(
     "Obrázek — přepínač Bez cenzury (z CivitAI)" to "Image — Uncensored switch (from CivitAI)",
     "3D model — motor Pixal3D" to "3D model — Pixal3D engine",
     "3D model — Pixal3D odhaduje úhel objektivu" to "3D model — Pixal3D estimates the lens angle",
-    "Domalovat — úprava přes FLUX.2 Klein" to "Inpaint — edit via FLUX.2 Klein",
 
     "neznámé GPU" to "unknown GPU",
     "Server odmítl obrázek (HTTP %d)." to "The server rejected the image (HTTP %d).",

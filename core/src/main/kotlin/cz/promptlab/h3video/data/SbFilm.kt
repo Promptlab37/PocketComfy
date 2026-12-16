@@ -1594,6 +1594,8 @@ data class SbFilmScene(
 
     val knihovnaOdmitnute: Set<String> = emptySet(),
 
+    val hlasKnihovnyOdmitnut: Set<String> = emptySet(),
+
     val vzhledListu: Map<String, String> = emptyMap(),
 
     val kreslitList: Boolean = false,

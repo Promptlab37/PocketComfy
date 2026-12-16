@@ -64,6 +64,9 @@ object SbLory {
     fun sila(l: SbLora): Double =
         Math.round(l.sila.coerceIn(MIN_SILA, MAX_SILA) * 100.0) / 100.0
 
+    fun zNastaveni(lory: List<LoraEntry>): List<SbLora> =
+        lory.filter { it.enabled && it.name.isNotBlank() && it.strength > 0f }.map { SbLora(it.name, it.strength.coerceIn(MIN_SILA, MAX_SILA)) }
+
     fun doGrafu(lory: List<SbLora>): List<SbLora> =
         lory.filter { it.soubor.isNotBlank() && sila(it) != 0.0 }.distinctBy { it.soubor }.take(MAX)
 

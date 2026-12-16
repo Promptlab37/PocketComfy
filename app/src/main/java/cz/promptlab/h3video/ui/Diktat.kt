@@ -22,6 +22,7 @@ import cz.promptlab.h3video.ui.theme.TextMid
 fun DiktatTlacitko(hodnota: String, naZmenu: (String) -> Unit) {
     val aktualniHodnota by rememberUpdatedState(hodnota)
     val aktualniZmena by rememberUpdatedState(naZmenu)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val hlas = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val text = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (!text.isNullOrBlank()) aktualniZmena(Diktat.spoj(aktualniHodnota, Diktat.pravidla(text)))
@@ -32,7 +33,10 @@ fun DiktatTlacitko(hodnota: String, naZmenu: (String) -> Unit) {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "cs-CZ")
             putExtra(RecognizerIntent.EXTRA_PROMPT, t("Mluv…"))
         }
-        try { hlas.launch(i) } catch (_: Exception) {}
+
+        try { hlas.launch(i) } catch (_: Exception) {
+            android.widget.Toast.makeText(ctx, t("Hlasové zadávání v telefonu není k dispozici."), android.widget.Toast.LENGTH_LONG).show()
+        }
     }) {
         Icon(Icons.Default.Mic, contentDescription = t("Diktovat"), modifier = Modifier.size(20.dp), tint = TextMid)
     }

@@ -14,7 +14,7 @@ Nemusíš mít všechno. Stačí uzly a modely pro karty, které opravdu použí
 ## Základ
 
 - **ComfyUI 0.46.1** (s touto verzí je vše ověřené na čisté instalaci; minimum je 0.45.3 kvůli MiniMax H3 Image).
-  Většina modelů (MiniMax H3, MiniMax H3 Image, Qwen Image 2.1, FLUX 3 Klein, SenseNova U1.6, Ming-Image 0.2, YuE2,
+  Většina modelů (MiniMax H3, MiniMax H3 Image, Qwen Image 2.1, FLUX 3 Klein, SenseNova U1.6, YuE2,
   TRELLIS.2, Depth Anything 3) má uzly přímo v jádře ComfyUI.
 - Bez PC části: ComfyUI spuštěné s `--listen 0.0.0.0` a telefon ve stejné síti nebo ve VPN
   (např. [Tailscale](https://tailscale.com)). Doporučený je [ComfyUI-Manager](https://github.com/Comfy-Org/ComfyUI-Manager).
@@ -54,7 +54,7 @@ Připnutý commit je verze, se kterou je appka vyzkoušená; novější verze ba
 | [ComfyUI-PixelDriftFix](https://github.com/Mozer/ComfyUI-PixelDriftFix) | Úprava obrázku, Oprava fotky | `acc9bbbbd8` | ne |
 | [ComfyUI_essentials](https://github.com/cubiq/ComfyUI_essentials) | Výměna tváře | `9d9f4bedfc` | ne |
 | [ComfyUI-Impact-Pack](https://github.com/ltdrdata/ComfyUI-Impact-Pack) | Výměna tváře | `7185cc86a2` | ne |
-| [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) | Obrázek (ERNIE, modely v GGUF) | `6ea2651e7d` | ne |
+| [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) | Modely v GGUF (vlastní modely) | `6ea2651e7d` | ne |
 | [MiniMax-H3-Prompt-Rewriter-ComfyUI](https://github.com/pytraveler/MiniMax-H3-Prompt-Rewriter-ComfyUI) | Vylepšit zadání u videa | `e7a1a85cd3` | ano |
 | [ComfyUI-llama-cpp_vlm](https://github.com/lihaoyun6/ComfyUI-llama-cpp_vlm) | Vylepšit zadání u obrázků, překlad, návrh záběrů | `f2209cccb7` | ano |
 | ComfyUI-PocketDuckMix (v tomto repozitáři, `server/custom_nodes`) | Film ze storyboardu (hudba, Doostřit) | – | ne |
@@ -105,16 +105,13 @@ součty SHA-256 jsou v `pc/manifest/modely.json`; stránka Modely na PC je ově�
 | `dino_v3_L_naf_fp32.safetensors` | `clip_vision` | 1,2 GB | *3D model* | [Comfy-Org/Pixal3D](https://huggingface.co/Comfy-Org/Pixal3D) | Viz stránka modelu |
 | `dino_v3_vit_l.safetensors` | `clip_vision` | 1,2 GB | 3D model | [Comfy-Org/TRELLIS.2](https://huggingface.co/Comfy-Org/TRELLIS.2) | Viz stránka modelu |
 | `elusarcas-qwen2-1-detailer-v1.safetensors` | `loras` | 0,1 GB | *Obrázek*, *Úprava obrázku*, Oprava fotky | [reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora](https://huggingface.co/reverentelusarca/elusarcas-qwen-2.1-detail-enhancer-lora) | Viz stránka modelu |
-| `ernie-image-turbo-Q8_0.gguf` | `diffusion_models` | 8,7 GB | *Obrázek* | [unsloth/ERNIE-Image-Turbo-GGUF](https://huggingface.co/unsloth/ERNIE-Image-Turbo-GGUF) | Viz stránka modelu |
 | `film_net_fp16.safetensors` | `frame_interpolation` | 0,1 GB | Upravit video, Vylepšit video | [Comfy-Org/frame_interpolation](https://huggingface.co/Comfy-Org/frame_interpolation) | Viz stránka modelu |
 | `flashdecoder.safetensors` | `recavsr` | 0,2 GB | *Vylepšit video* | [kopper/ReCaVSR](https://huggingface.co/kopper/ReCaVSR) | Viz stránka modelu |
-| `flux-2-klein-9b.safetensors` | `diffusion_models` | 9,4 GB | *Obrázek*, *Úprava obrázku*, *Domalovat* | [black-forest-labs/FLUX.2-klein-9b-fp8](https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8) (gated) | FLUX Klein (BFL, licenci je potřeba odklepnout na Hugging Face) |
 | `FLUX.1-Turbo-Alpha.safetensors` | `loras` | 0,7 GB | *Výměna tváře* | [alimama-creative/FLUX.1-Turbo-Alpha](https://huggingface.co/alimama-creative/FLUX.1-Turbo-Alpha) | Viz stránka modelu |
 | `flux1-Fill-Dev_FP8.safetensors` | `diffusion_models` | 11,9 GB | *Výměna tváře*, *Domalovat* | [Academia-SD/flux1-Fill-Dev-FP8](https://huggingface.co/Academia-SD/flux1-Fill-Dev-FP8) | Viz stránka modelu |
-| `flux2-vae.safetensors` | `vae` | 0,3 GB | *Obrázek*, *Úprava obrázku*, *Domalovat* | [Comfy-Org/vae-text-encorder-for-flux-klein-9b](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b) | Viz stránka modelu |
+| `flux2-vae.safetensors` | `vae` | 0,3 GB | *Obrázek*, *Úprava obrázku* | [Comfy-Org/vae-text-encorder-for-flux-klein-9b](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b) | Viz stránka modelu |
 | `flux3-vae.safetensors` | `vae` | 0,3 GB | *Obrázek*, *Úprava obrázku* | [black-forest-labs/flux-3-image-klein-comfy](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy) (gated) | FLUX Klein (BFL, licenci je potřeba odklepnout na Hugging Face) |
 | `flux3_image_klein_sd_int8_convrot.safetensors` | `diffusion_models` | 5,8 GB | *Obrázek*, *Úprava obrázku* | [black-forest-labs/flux-3-image-klein-comfy](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy) (gated) | FLUX Klein (BFL, licenci je potřeba odklepnout na Hugging Face) |
-| `full_encoder_small_decoder.safetensors` | `vae` | 0,2 GB | *Úprava obrázku*, *Domalovat* | [black-forest-labs/FLUX.2-small-decoder](https://huggingface.co/black-forest-labs/FLUX.2-small-decoder) | FLUX Klein (BFL, licenci je potřeba odklepnout na Hugging Face) |
 | `gemma-4-26B-A4B-it-mmproj-BF16.gguf` | `LLM/gemma-4-26B-heretic` | 1,2 GB | *Chat* | [llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic-GGUF](https://huggingface.co/llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic-GGUF) | Viz stránka modelu |
 | `gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf` | `LLM/gemma-4-26B-heretic` | 16,8 GB | *All in One*, *Dialogy*, *Dlouhé video*, *Rychlé video*, *Long MiniMax*, *Film ze storyboardu*, *Obrázkový scénář*, *Režie scény*, *Upravit video*, Chat | [llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic-GGUF](https://huggingface.co/llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic-GGUF) | Viz stránka modelu |
 | `h3-realism-people-t2v-i2v-r2v.safetensors` | `loras` | 0,1 GB | *Long MiniMax*, *Film ze storyboardu*, *Obrázkový scénář* | [fal/MiniMax-H3-Realism-People-LoRA](https://huggingface.co/fal/MiniMax-H3-Realism-People-LoRA) | MiniMax H3 Community License |
@@ -125,9 +122,6 @@ součty SHA-256 jsou v `pc/manifest/modely.json`; stránka Modely na PC je ově�
 | `lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors` | `loras` | 0,7 GB | *Dance*, *Wan Animate*, *Pohyb postavy* | [Kijai/WanVideo_comfy](https://huggingface.co/Kijai/WanVideo_comfy) | Viz stránka modelu |
 | `lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors` | `loras` | 0,6 GB | *Upravit video* | [Kijai/WanVideo_comfy](https://huggingface.co/Kijai/WanVideo_comfy) | Viz stránka modelu |
 | `llama-b11700-bin-win-cuda-12.4-x64.zip` | `pisatel/llama.cpp` | 0,3 GB | Pisatel filmu, Chat | https://github.com/ggml-org/llama.cpp/releases/download/b11700/llama-b11700-bin-win-cuda-12.4-x64.zip | MIT |
-| `ming_image_0.2_design_int8_convrot.safetensors` | `diffusion_models` | 6,2 GB | *Obrázek*, *Úprava obrázku* | [Comfy-Org/Ming-Image](https://huggingface.co/Comfy-Org/Ming-Image) | MIT |
-| `ming_image_0.2_ling_mini_2.0_w4a8.safetensors` | `text_encoders` | 12,8 GB | *Obrázek*, *Úprava obrázku* | [Comfy-Org/Ming-Image](https://huggingface.co/Comfy-Org/Ming-Image) | MIT |
-| `ming_image_vae_bf16.safetensors` | `vae` | 0,3 GB | *Obrázek*, *Úprava obrázku* | [Comfy-Org/Ming-Image](https://huggingface.co/Comfy-Org/Ming-Image) | MIT |
 | `MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf` | `LLM` | 1,4 GB | *All in One*, *Dialogy*, *Dlouhé video*, *Rychlé video*, *Long MiniMax*, *Film ze storyboardu*, *Obrázkový scénář*, *Režie scény*, *Upravit video* | [pytraveler/MiniMax-H3-Prompt-Rewriter-LoRA-8B-GGUF](https://huggingface.co/pytraveler/MiniMax-H3-Prompt-Rewriter-LoRA-8B-GGUF) | Viz stránka modelu |
 | `Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors` | `diffusion_models` | 21,0 GB | *Long MiniMax*, *Film ze storyboardu*, *Obrázkový scénář* | [WarmBloodAban/Minimax-h3_Singularity](https://huggingface.co/WarmBloodAban/Minimax-h3_Singularity) | MiniMax H3 Community License |
 | `minimax_h3_audio_vae_fp32.safetensors` | `vae` | 0,6 GB | All in One, Dialogy, Dlouhé video, Rychlé video, Long MiniMax, Film ze storyboardu, Obrázkový scénář, Režie scény, Upravit video | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) | MiniMax H3 Community License |
@@ -149,7 +143,6 @@ součty SHA-256 jsou v `pc/manifest/modely.json`; stránka Modely na PC je ově�
 | `minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors` | `loras` | 0,6 GB | *Long MiniMax*, *Film ze storyboardu*, *Obrázkový scénář* | [drbaph/MiniMax-H3-Turbo-Lora-ComfyUI](https://huggingface.co/drbaph/MiniMax-H3-Turbo-Lora-ComfyUI) | MiniMax H3 Community License |
 | `minimax_h3_video_vae_fp16.safetensors` | `vae` | 5,2 GB | All in One, Dialogy, Dlouhé video, Rychlé video, Long MiniMax, Film ze storyboardu, Obrázkový scénář, Režie scény, Upravit video | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) | MiniMax H3 Community License |
 | `minimax_h3_video_vae_int8_convrot.safetensors` | `vae` | 2,8 GB | Režie scény, *Upravit video* | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) | MiniMax H3 Community License |
-| `ministral-3-3b.safetensors` | `text_encoders` | 7,7 GB | *Obrázek* | [Comfy-Org/ERNIE-Image](https://huggingface.co/Comfy-Org/ERNIE-Image) | Viz stránka modelu |
 | `mmproj-SbReader-v1.gguf` | `LLM/sbreader` | 1,2 GB | Film ze storyboardu | [Promptlab37/PocketComfy-storyboard-models](https://huggingface.co/Promptlab37/PocketComfy-storyboard-models) | Viz stránka modelu |
 | `moge_2_vitl_normal_fp16.safetensors` | `geometry_estimation` | 0,7 GB | *3D model* | [Comfy-Org/MoGe](https://huggingface.co/Comfy-Org/MoGe) | Viz stránka modelu |
 | `open_h3_regenerate_2k_comfyui_bf16_v1.safetensors` | `loras/h3` | 8,8 GB | *Film ze storyboardu*, *Obrázkový scénář* | [Rkss/Open-H3-Regenerate-2K-lora](https://huggingface.co/Rkss/Open-H3-Regenerate-2K-lora) | MiniMax H3 Community License |
@@ -172,7 +165,6 @@ součty SHA-256 jsou v `pc/manifest/modely.json`; stránka Modely na PC je ově�
 | `qwen3vl_4b_int8_convrot.safetensors` | `text_encoders` | 4,9 GB | *Obrázek*, *Úprava obrázku* | [black-forest-labs/flux-3-image-klein-comfy](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy) (gated) | FLUX Klein (BFL, licenci je potřeba odklepnout na Hugging Face) |
 | `qwen3vl_8b_int8_convrot.safetensors` | `text_encoders` | 9,4 GB | Obrázek, Storyboard, Úprava obrázku, Oprava fotky, Výměna tváře, Domalovat, *Zvětšit fotku* | [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) | Qwen Research License (jen nekomerční výzkum) |
 | `qwen_2.5_vl_7b_fp8_scaled.safetensors` | `text_encoders` | 9,4 GB | Úhel kamery | [Comfy-Org/Qwen-Image_ComfyUI](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI) | Viz stránka modelu |
-| `qwen_3_8b_fp8mixed.safetensors` | `text_encoders` | 8,7 GB | *Obrázek*, *Úprava obrázku*, *Domalovat* | [Comfy-Org/vae-text-encorder-for-flux-klein-9b](https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b) | Viz stránka modelu |
 | `qwen_image_2.1_int8_convrot.safetensors` | `diffusion_models` | 7,3 GB | Obrázek, Storyboard, Úprava obrázku, Oprava fotky, Výměna tváře, Domalovat, *Zvětšit fotku* | [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) | Qwen Research License (jen nekomerční výzkum) |
 | `qwen_image_edit_2511_fp8_e4m3fn.safetensors` | `diffusion_models` | 20,4 GB | Úhel kamery | [drbaph/Qwen-Image-Edit-2511-FP8](https://huggingface.co/drbaph/Qwen-Image-Edit-2511-FP8) | Viz stránka modelu |
 | `qwen_image_vae.safetensors` | `vae` | 0,3 GB | Úhel kamery | [Comfy-Org/Qwen-Image_ComfyUI](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI) | Viz stránka modelu |

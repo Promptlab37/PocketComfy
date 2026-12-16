@@ -133,6 +133,9 @@ data class TalkScene(
 
     val voiced: List<Line> get() = lines.filter { hlasPlati(it) }
 
+    fun lzePrehrat(line: Line): Boolean = hlasPlati(line) && line.audio != null
+    fun lzeNamluvit(line: Line): Boolean = speakerOf(line)?.voice != null
+
     fun hlasPlati(line: Line): Boolean {
         if (!line.voiceCurrent) return false
         if (line.spokenPodani != line.podani) return false

@@ -14,18 +14,18 @@ enum class InpaintModel(
         detailCs = "Domaluje do masky to, co popíšeš — na tohle je trénovaný",
     ),
 
-    KLEIN(
-        titleCs = "FLUX.2 Klein",
-        detailCs = "Rychlejší (4 kroky), ale poslouchá příkazy — „dej mu plnovous“",
-    ),
-
     QWEN21(
         titleCs = "Qwen Image 2.1",
-        detailCs = "Nejlíp drží podobu lidí, ale je nejpomalejší (25 kroků)",
+        detailCs = "Nejlíp drží podobu lidí, ale je pomalejší (25 kroků)",
     );
 
     val title: String get() = t(titleCs)
     val detail: String get() = t(detailCs)
+
+    companion object {
+
+        fun zUlozeneho(jmeno: String?): InpaintModel = entries.firstOrNull { it.name == jmeno } ?: FILL
+    }
 }
 
 enum class InpaintRezim(
@@ -131,9 +131,6 @@ data class InpaintScene(
 fun loryProModel(model: InpaintModel, vse: List<String>): List<String> {
     val flux2Znaky = listOf("klein", "flux2", "flux.2", "f2k")
     return when (model) {
-        InpaintModel.KLEIN -> vse.filter { jmeno ->
-            flux2Znaky.any { jmeno.contains(it, ignoreCase = true) }
-        }
         InpaintModel.FILL -> vse.filter { jmeno ->
             val flux = jmeno.contains("flux", true) || jmeno.contains("-f1", true)
             flux && flux2Znaky.none { jmeno.contains(it, ignoreCase = true) }

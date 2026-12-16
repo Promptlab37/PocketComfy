@@ -31,7 +31,7 @@ LICENCE_PODLE_REPA = [
     ("LBH-123-AI/", "minimax-h3"),
     ("Comfy-Org/Qwen-Image-2.1", "qwen-research"), ("madebyollin/texture-fix-vae-for-qwen-image-2.1", "qwen-research"),
     ("black-forest-labs/", "flux-klein"), ("Mothersuperior/", "cc-by-nc"),
-    ("Comfy-Org/SenseNova", "apache-2.0"), ("Comfy-Org/Ming-Image", "mit"), ("hmdlsk/Kandinsky", "mit"),
+    ("Comfy-Org/SenseNova", "apache-2.0"), ("hmdlsk/Kandinsky", "mit"),
     ("noctrex/Huihui", "apache-2.0"), ("unsloth/Qwen3.8", "apache-2.0"), ("Comfy-Org/ACE-Music-V1-Flash", "ace-music"),
 ]
 
@@ -67,9 +67,7 @@ for _jm, _popis, _lic, _vel, _sha in (
     DOPLNEK[_jm] = {"slozka": "pisatel/llama.cpp", "popis": _popis, "zdroje": [{"typ": "url", "url": LLAMA_GH + _jm}],
                     "navic": {"program": "llama", "velikost": _vel, "sha256": _sha, "licence": _lic}}
 LLAMA = ["+llama-b11700-bin-win-cuda-12.4-x64.zip", "+cudart-llama-bin-win-cuda-12.4-x64.zip"]
-PREPIS_ZDROJE = {
-    "flux-2-klein-9b.safetensors": {"typ": "hf", "repo": "black-forest-labs/FLUX.2-klein-9b-fp8", "cesta": "flux-2-klein-9b-fp8.safetensors"},
-}
+PREPIS_ZDROJE = {}
 VYNECHAT = {"qwen_image_2.1_vae_bf16.safetensors", "seedvr2_ema_7b-Q4_K_M.gguf", "ema_vae_fp16.safetensors",
             "Sakura-TextEncoder-Qwen3VL-4B-Uncensored-bf16.safetensors"}
 
@@ -92,10 +90,8 @@ LLM_VIDEO = LLM + ["?MiniMax-H3-Prompt-Rewriter-LoRA-8B-F16.gguf", "?gemma-4-26B
 H3IMG = ["?minimax_h3_image_pruned_int8_convrot.safetensors", "?minimax_h3_image_vae_fp16.safetensors",
          "?qwen3vl_32b_minimax_h3_int8_convrot.safetensors"]
 F3 = ["?flux3_image_klein_sd_int8_convrot.safetensors", "?qwen3vl_4b_int8_convrot.safetensors", "?flux3-vae.safetensors",
-      "?qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors"]
-F2K = ["?flux-2-klein-9b.safetensors", "?qwen_3_8b_fp8mixed.safetensors", "?flux2-vae.safetensors"]
+      "?qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors", "?flux2-vae.safetensors"]
 SENSE = ["?sensenova_u1.6_8b_mot_int8_convrot.safetensors", "?sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors"]
-MING = ["?ming_image_0.2_design_int8_convrot.safetensors", "?ming_image_0.2_ling_mini_2.0_w4a8.safetensors", "?ming_image_vae_bf16.safetensors"]
 FILL = ["?flux1-Fill-Dev_FP8.safetensors", "?clip_l.safetensors", "?t5xxl_fp16.safetensors", "?ae.sft"]
 TURBO = ["?minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors", "?minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
          "?minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors", "?minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
@@ -125,14 +121,12 @@ KARTY = {
                                                      "+minimax_h3_audio_vae_fp32.safetensors", "+qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
                                                      "+TaoMate-H3-3step-ComfyUI.safetensors", "+minimax_h3_latent_upscaler_3d_fp16.safetensors"] + LLM_VIDEO),
     "image": dict(nazev="Obrázek", vychozi=True, soubory=Q21 + ["?elusarcas-qwen2-1-detailer-v1.safetensors",
-                  "?qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors"] + H3IMG + F3 + F2K + SENSE + MING
-                  + ["?ernie-image-turbo-Q8_0.gguf", "?ministral-3-3b.safetensors"] + LLM),
+                  "?qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors"] + H3IMG + F3 + SENSE + LLM),
     "h3image": dict(nazev="H3 Image", skryta=True, soubory=["+minimax_h3_image_pruned_int8_convrot.safetensors", "+minimax_h3_image_vae_fp16.safetensors",
                                                            "+qwen3vl_32b_minimax_h3_int8_convrot.safetensors"]),
     "sblist": dict(nazev="Storyboard", soubory=Q21 + H3IMG + LLM),
     "edit": dict(nazev="Úprava obrázku", vychozi=True, soubory=Q21 + ["?elusarcas-qwen2-1-detailer-v1.safetensors",
-                 "?qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors"] + H3IMG + F3 + F2K + ["?full_encoder_small_decoder.safetensors"]
-                 + SENSE + MING + LLM),
+                 "?qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors"] + H3IMG + F3 + SENSE + LLM),
     "angle": dict(nazev="Úhel kamery", soubory=["+qwen_image_edit_2511_fp8_e4m3fn.safetensors", "+qwen-image-edit-2511-multiple-angles-lora.safetensors",
                                                 "+qwen_2.5_vl_7b_fp8_scaled.safetensors", "+qwen_image_vae.safetensors",
                                                 "?Qwen-Image-Edit-2511-Lightning-8steps-V1.0-fp32.safetensors"]),
@@ -140,7 +134,7 @@ KARTY = {
     "faceswap": dict(nazev="Výměna tváře", soubory=Q21 + ["+bfs_head_v1.1_qwen_2.1.safetensors", "?p_qwen_image_2.1_8step_v0.1.safetensors",
                      "?bfs_body_swap_v1.0_qwen_2.1.safetensors"] + FILL + ["?comfyui_portrait_lora64.safetensors", "?FLUX.1-Turbo-Alpha.safetensors"]),
     "inpaint": dict(nazev="Domalovat", soubory=Q21 + ["+qwen-image-2.1-outpaint-v2.safetensors", "?Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors"]
-                    + FILL + F2K + ["?full_encoder_small_decoder.safetensors"]),
+                    + FILL),
     "model3d": dict(nazev="3D model", soubory=["+trellis_2_int8_convrot.safetensors", "+trellis_2_shape_vae_bf16.safetensors",
                                                "+trellis_2_texture_vae_bf16.safetensors", "+dino_v3_vit_l.safetensors", "+birefnet.safetensors",
                                                "?pixal3d_int8_convrot.safetensors", "?pixal3d_multiview_int8_convrot.safetensors",

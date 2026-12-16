@@ -98,6 +98,7 @@ object KartyBehu {
     fun ovladaJson(mode: Mode): JSONObject {
         fun o(x: cz.promptlab.h3video.data.Ovlada) = JSONObject().put("rozliseni", x.rozliseni).put("kroky", x.kroky)
             .put("lora", x.lora).put("model", x.model).put("shift", x.shift).put("profil", x.profil).put("pomer", x.pomer)
+            .put("samplerPlanovac", x.samplerPlanovac).put("krokyJenKvalita", x.krokyJenKvalita).put("turboPevne", x.turboPevne)
             .put("neco", x.neco)
         val vychozi = cz.promptlab.h3video.data.ovladaProKartu(mode)
         val varianty = JSONObject()

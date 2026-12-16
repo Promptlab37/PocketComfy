@@ -186,6 +186,9 @@ data class PrevisPostava(
     val divaSe: Int = -1,
 ) {
     val hybeSe: Boolean get() = akce.hybeSe && hypot(cilX - startX, cilY - startY) > 0.05f
+
+    fun zGalerie(soubor: File, nahled: Nahled?): PrevisPostava =
+        copy(fotka = soubor, nahled = nahled, jmeno = if (knihovnaId.isNotBlank()) "" else jmeno, knihovnaId = "", vzhledEn = "")
 }
 
 enum class PrevisZaber(private val titleCs: String, val promptEn: String, val vyskaVyrezu: Float, val vyskaCile: Float) {

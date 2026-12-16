@@ -320,18 +320,6 @@ object Katalog {
             "models/vae", "Obrázek a Úprava — FLUX 3 Klein (v repu se jmenuje flux2-vae, ulož pod tímto názvem)",
             "$HF/black-forest-labs/flux-3-image-klein-comfy/resolve/main/vae/flux2-vae.safetensors"
         ),
-        "ming_image_0.2_design_int8_convrot.safetensors" to Soubor(
-            UNET, "Obrázek a Úprava — Ming-Image 0.2",
-            "$HF/Comfy-Org/Ming-Image/resolve/main/diffusion_models/ming_image_0.2_design_int8_convrot.safetensors"
-        ),
-        "ming_image_0.2_ling_mini_2.0_w4a8.safetensors" to Soubor(
-            "models/text_encoders", "Obrázek a Úprava — Ming-Image 0.2",
-            "$HF/Comfy-Org/Ming-Image/resolve/main/text_encoders/ming_image_0.2_ling_mini_2.0_w4a8.safetensors"
-        ),
-        "ming_image_vae_bf16.safetensors" to Soubor(
-            "models/vae", "Obrázek a Úprava — Ming-Image 0.2",
-            "$HF/Comfy-Org/Ming-Image/resolve/main/vae/ming_image_vae_bf16.safetensors"
-        ),
 
         "ae.sft" to Soubor(
             "models/vae", "Výměna tváře a Domalovat",
@@ -516,16 +504,8 @@ object Katalog {
             "$HF/Academia-SD/flux1-Fill-Dev-FP8/resolve/main/flux1-Fill-Dev_FP8.safetensors"
         ),
 
-        "flux-2-klein-9b.safetensors" to Soubor(
-            "models/diffusion_models", "Domalovat a Obrázek (volba FLUX.2 Klein)",
-            "$HF/black-forest-labs/FLUX.2-klein-9b-fp8"
-        ),
-        "qwen_3_8b_fp8mixed.safetensors" to Soubor(
-            "models/text_encoders", "Domalovat a Obrázek (volba FLUX.2 Klein)",
-            "$HF/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors"
-        ),
         "flux2-vae.safetensors" to Soubor(
-            "models/vae", "Domalovat a Obrázek (FLUX.2 Klein, ERNIE)",
+            "models/vae", "Obrázek a Úprava — FLUX 3 Klein",
             "$HF/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/vae/flux2-vae.safetensors"
         ),
         "clip_l.safetensors" to Soubor(
@@ -685,14 +665,6 @@ object Katalog {
             "models/background_removal", "3D model (odstran\u011bn\u00ed pozad\u00ed)",
             "$HF/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors"
         ),
-        "ernie-image-turbo-Q8_0.gguf" to Soubor(
-            UNET, "Obrázek — ERNIE Image Turbo",
-            "$HF/unsloth/ERNIE-Image-Turbo-GGUF/resolve/main/ernie-image-turbo-Q8_0.gguf"
-        ),
-        "ministral-3-3b.safetensors" to Soubor(
-            "models/text_encoders", "Obrázek — ERNIE Image Turbo",
-            "$HF/Comfy-Org/ERNIE-Image/resolve/main/text_encoders/ministral-3-3b.safetensors"
-        ),
 
         "pixal3d_int8_convrot.safetensors" to Soubor(
             "models/diffusion_models", "3D model — motor Pixal3D",
@@ -737,11 +709,6 @@ object Katalog {
         "ae.safetensors" to Soubor(
             "models/vae", "Zvětšit — Kandinsky ImageSR, VAE FLUX.1 (0,3 GB)",
             "$HF/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors"
-        ),
-
-        "full_encoder_small_decoder.safetensors" to Soubor(
-            "models/vae", "Domalovat — úprava přes FLUX.2 Klein",
-            "$HF/black-forest-labs/FLUX.2-small-decoder/resolve/main/full_encoder_small_decoder.safetensors"
         ),
     )
 

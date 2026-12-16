@@ -399,7 +399,9 @@ private fun SpeakerRow(
                         .offset(x = 4.dp, y = (-4).dp)
                         .size(48.dp)
                         .clickable {
-                            if (speaker.refmod != null) vm.setSpeakerRefMod(speaker.key, null) else vm.clearSpeakerImage(speaker.key)
+
+                            if (speaker.refmod != null) vm.setSpeakerRefMod(speaker.key, null)
+                            vm.clearSpeakerImage(speaker.key)
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -650,7 +652,11 @@ private fun LineCard(
                         .size(40.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (hlasPlati) Ok.copy(alpha = .18f) else Cyan.copy(alpha = .16f))
-                        .clickable(enabled = speaker?.voice != null && line.status != VoiceStatus.RUNNING) {
+
+                        .clickable(
+                            enabled = line.status != VoiceStatus.RUNNING &&
+                                (scene.lzePrehrat(line) || scene.lzeNamluvit(line)),
+                        ) {
                             if (hlasPlati) onTogglePlay() else vm.speakLine(line.key)
                         },
                     contentAlignment = Alignment.Center
@@ -664,7 +670,7 @@ private fun LineCard(
                         else -> Icon(Icons.Default.RecordVoiceOver, t("Namluvit"), Modifier.size(18.dp), Cyan)
                     }
                 }
-                if (hlasPlati && line.status != VoiceStatus.RUNNING) {
+                if (hlasPlati && line.status != VoiceStatus.RUNNING && scene.lzeNamluvit(line)) {
                     Spacer(Modifier.width(8.dp))
                     Box(
                         Modifier

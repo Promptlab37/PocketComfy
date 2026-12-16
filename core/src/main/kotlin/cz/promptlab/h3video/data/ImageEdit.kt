@@ -13,11 +13,6 @@ enum class EditMotor(private val nazevCs: String, private val popisCs: String) {
             "10 obrázků a průhledné RGBA, ale potřebuje nejnovější ComfyUI. " +
             "Výzkumná licence dovoluje bez zvláštního souhlasu jen nekomerční použití.",
     ),
-    KLEIN(
-        "FLUX.2 Klein 9B",
-        "Lépe rozumí složitějšímu zadání a na obě předlohy se dá v textu " +
-            "odkázat („Figure 1\", „Figure 2\"). Nemá páčku na věrnost a je pomalejší.",
-    ),
 
     FLUX3(
         "FLUX 3 Klein",
@@ -33,12 +28,12 @@ enum class EditMotor(private val nazevCs: String, private val popisCs: String) {
     SENSENOVA(
         "SenseNova U1.6",
         "Ostrý drobný text a samooprava nápisů, výsledek ve 4 Mpx podle tvaru fotky. Až 3 předlohy navíc.",
-    ),
-
-    MING(
-        "Ming-Image 0.2",
-        "Nejvýš hodnocený otevřený model, silný v designu a nápisech. Výsledek ve 4 Mpx podle tvaru fotky, až 7 předloh navíc. MIT licence.",
     );
+
+    companion object {
+
+        fun zUlozeneho(jmeno: String?): EditMotor = entries.firstOrNull { it.name == jmeno } ?: QWEN21
+    }
 
     val nazev: String get() = t(nazevCs)
     val popis: String get() = t(popisCs)
@@ -117,15 +112,13 @@ data class ImageEditScene(
 ) {
     val selectedLora: EditLora get() = modelLoras[motor] ?: EditLora()
 
-    val viceReferenci: Boolean get() = motor == EditMotor.QWEN21 || motor == EditMotor.H3IMAGE || motor == EditMotor.SENSENOVA ||
-        motor == EditMotor.MING
+    val viceReferenci: Boolean get() = motor == EditMotor.QWEN21 || motor == EditMotor.H3IMAGE || motor == EditMotor.SENSENOVA
 
     val maxReferenci: Int
         get() = when (motor) {
             EditMotor.QWEN21 -> MAX_QWEN21_REFERENCES
             EditMotor.H3IMAGE -> MAX_H3_REFERENCES
             EditMotor.SENSENOVA -> MAX_SENSENOVA_REFERENCES
-            EditMotor.MING -> cz.promptlab.h3video.comfy.MingBuilder.MAX_PREDLOH
             else -> 1
         }
 
@@ -153,6 +146,18 @@ data class ImageEditScene(
             personThumb = refs.firstOrNull()?.thumb,
             moreReferences = refs.drop(1),
         )
+    }
+
+    fun sFotkouPostavy(f: File, nahled: Nahled?): ImageEditScene? = when {
+        source == null -> copy(source = f, thumb = nahled)
+        references.size < maxReferenci -> withReferences(references + EditReference(f, nahled))
+        else -> null
+    }
+
+    fun zTextuSFotkou(f: File, nahled: Nahled?, novyMotor: EditMotor, zadani: String, lora: EditLora?): ImageEditScene {
+        val s = copy(source = f, thumb = nahled, motor = novyMotor, prompt = zadani.ifBlank { prompt })
+        val l = lora?.takeIf { it.name.isNotBlank() && it.strength.isFinite() && it.strength > 0f } ?: return s
+        return s.withLora(l)
     }
 
     val qwen21Prompt: String

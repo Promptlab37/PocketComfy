@@ -239,9 +239,9 @@ fun PrevisSection(vm: MainViewModel) {
             vm = vm,
             onZavrit = { knihovnaPro = null },
             vyber = if (kdo == -2) null else { p ->
-                vm.pridejPrevisPostavu(p, kdo.takeIf { it >= 0 })
+
+                vm.pridejPrevisPostavu(p, kdo.takeIf { it >= 0 }) { kde -> if (kdo < 0) vyber = Vyber.Postava(kde) }
                 knihovnaPro = null
-                if (kdo < 0) vyber = Vyber.Postava(s.postavy.size)
             },
         )
     }

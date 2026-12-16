@@ -31,18 +31,16 @@ object ImageLoras {
                 .any { it in value } -> "other"
             else -> return LoraCompatibility.UNKNOWN
         }
+
         val expected = when {
-            model == T2iModel.KLEIN -> "klein9"
             model == T2iModel.FLUX3 -> "flux3"
 
             model == T2iModel.SENSENOVA -> "sensenova"
 
-            model == T2iModel.MING -> "ming"
-
             model == T2iModel.H3IMAGE -> "h3image"
 
             model.jeQwen21 -> "qwen21"
-            else -> "ernie"
+            else -> "zadna"
         }
         return if (family == expected) LoraCompatibility.MATCH else LoraCompatibility.INCOMPATIBLE
     }

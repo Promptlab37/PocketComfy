@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { BookOpen, Clapperboard, FileText, Loader2, Trash2, Users, Wand2 } from "lucide-react";
+import { BookOpen, ChevronDown, Clapperboard, FileText, Loader2, Trash2, Users, Wand2 } from "lucide-react";
 import { Chyba, Pilulka, Prepinac } from "../ui/prvky";
 import { Pokrocile, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { useDuvodComfy } from "../ui/dostupnost";
@@ -12,6 +12,32 @@ import { karta } from "../karty/karty";
 import { lokal, t, tk } from "../i18n";
 
 const KLIC = "pocketcomfy.beh.sbfilm";
+
+interface Nalez {
+  cislo: number;
+  text: string;
+}
+
+function Upozorneni({ nalezy, brani }: { nalezy: Nalez[]; brani: boolean }) {
+  if (!nalezy.length) return null;
+  const barva = brani ? "text-chyba" : "text-mid";
+  return (
+    <details className="group/upozorneni text-xs">
+      <summary className={`flex cursor-pointer list-none items-center gap-1.5 py-1 ${barva}`}>
+        <span className="flex-1">
+          {t("Upozornění ({n})", { n: nalezy.length })}
+          {brani ? ` · ${t("brání natočení")}` : ""}
+        </span>
+        <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open/upozorneni:rotate-180" />
+      </summary>
+      <ul className={`grid gap-1 pl-1 ${barva}`}>
+        {nalezy.map((n, i) => (
+          <li key={i}>{n.cislo > 0 ? `${n.cislo} · ${n.text}` : n.text}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 const S = "sbFilmScene";
 const MAX_POSTAV = 3;
 
@@ -73,6 +99,7 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
 
   const panely = (f.scena.panely as Panel[] | undefined) ?? [];
   const zadaniUseku = (f.scena.zadaniUseku as string[] | undefined) ?? [];
+  const nalezy = (f.scena.nalezy as Nalez[] | undefined) ?? [];
   const hlasyMluvcich = (f.scena.hlasyMluvcich as Record<string, string> | undefined) ?? {};
   const modelReplik = (f.scena.modelReplik as Record<string, string> | undefined) ?? {};
   const hlasovyModel = s("hlasovyModel", "higgs");
@@ -152,7 +179,7 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
     uprav((st) => {
       if (JSON.stringify(st.scena) === JSON.stringify(scena)) return { scena: v.sbFilmScene };
       if (JSON.stringify(st.scena.panely) !== JSON.stringify(scena.panely)) return {};
-      return { scena: { ...st.scena, zadaniUseku: v.sbFilmScene.zadaniUseku, otiskZadani: v.sbFilmScene.otiskZadani } };
+      return { scena: { ...st.scena, zadaniUseku: v.sbFilmScene.zadaniUseku, otiskZadani: v.sbFilmScene.otiskZadani, nalezy: v.sbFilmScene.nalezy } };
     });
   };
 
@@ -413,6 +440,7 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
                     />
                   </label>
                 ))}
+                <Upozorneni nalezy={nalezy} brani={nalezy.length > 0 && !zadaniUseku.length} />
               </div>
             ) : null}
             {                  }

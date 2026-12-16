@@ -169,6 +169,7 @@ object JsonKodek {
             cls.isEnum -> {
                 val jmeno = j.toString()
                 cls.enumConstants.firstOrNull { (it as Enum<*>).name == jmeno }
+                    ?: nahradaOdebrane(cls, jmeno)
                     ?: throw KodekChyba("$cesta: neznámá hodnota „$jmeno“ (umím ${cls.enumConstants.joinToString { (it as Enum<*>).name }}).")
             }
             cls == File::class.java -> File(j.toString())
@@ -178,13 +179,27 @@ object JsonKodek {
                 val o = j as? JSONObject ?: throw KodekChyba("$cesta: čekám objekt.")
                 val tk = argument(typ, 0)
                 val tv = argument(typ, 1)
+                val klicVycet = surova(tk).takeIf { it.isEnum }
                 LinkedHashMap<Any?, Any?>().also { m ->
-                    for (k in o.keySet()) m[dekoduj(k, tk, "$cesta.$k")] = dekoduj(o.get(k), tv, "$cesta.$k")
+                    for (k in o.keySet()) {
+
+                        if (klicVycet != null && klicVycet.enumConstants.none { (it as Enum<*>).name == k } &&
+                            nahradaOdebrane(klicVycet, k) != null) continue
+                        m[dekoduj(k, tk, "$cesta.$k")] = dekoduj(o.get(k), tv, "$cesta.$k")
+                    }
                 }
             }
             else -> dekodujObjekt(j as? JSONObject ?: throw KodekChyba("$cesta: čekám objekt."), typ, cesta)
         }
     }
+
+    private val ODEBRANE: Map<Class<*>, Pair<Set<String>, Any>> = mapOf(
+        cz.promptlab.h3video.data.EditMotor::class.java to (setOf("KLEIN", "MING") to cz.promptlab.h3video.data.EditMotor.QWEN21),
+        cz.promptlab.h3video.data.InpaintModel::class.java to (setOf("KLEIN") to cz.promptlab.h3video.data.InpaintModel.FILL),
+    )
+
+    fun nahradaOdebrane(cls: Class<*>, jmeno: String): Any? =
+        ODEBRANE[cls]?.takeIf { jmeno in it.first }?.second
 
     private fun cislo(j: Any, cesta: String): Number = when (j) {
         is Number -> j

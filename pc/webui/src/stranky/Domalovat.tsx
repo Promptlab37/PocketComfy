@@ -54,7 +54,6 @@ const PODIL_VAROVANI = 45;
 
 const MODELY: { id: ModelDomalovani; nazev: string; popis: string }[] = [
   { id: "FILL", nazev: "Flux Fill", popis: tk("Domaluje do masky to, co popíšeš — na tohle je trénovaný") },
-  { id: "KLEIN", nazev: "FLUX.2 Klein", popis: tk("Rychlejší (4 kroky), ale poslouchá příkazy — „dej mu plnovous“") },
   { id: "QWEN21", nazev: "Qwen Image 2.1", popis: tk("Nejlíp drží podobu lidí, ale je nejpomalejší (25 kroků)") },
 ];
 const REZIMY: { id: Rezim; nazev: string }[] = [
@@ -146,7 +145,8 @@ function RameckyOdstraneni({ maska }: { maska: string }) {
 }
 
 export function FormularDomalovat({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
-  const [f, uprav] = useFormular<Formular>(KLIC_DOMALOVAT, VYCHOZI);
+  const [ulozeny, uprav] = useFormular<Formular>(KLIC_DOMALOVAT, VYCHOZI);
+  const f: Formular = MODELY.some((m) => m.id === ulozeny.model) ? ulozeny : { ...ulozeny, model: "FILL" };
   const jenViditelne = useViditelneVolby("INPAINT");
   const fotky = useFotky(1, (zmena) => uprav((s) => ({ fotka: zmena(s.fotka ? [s.fotka] : [])[0] ?? "", maska: "" })));
   const lory = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false });

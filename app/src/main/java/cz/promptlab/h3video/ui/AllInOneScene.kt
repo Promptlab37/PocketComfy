@@ -322,7 +322,7 @@ private fun CharSheetSekce(vm: MainViewModel, scene: AioScene) {
         title = t("Fotky postavy"),
         subtitle = t("První fotka určuje styl, další doplňují podobu")
     ) {
-        RefsMrizka(vm, scene)
+        RefsMrizka(vm, scene, postavy = true)
     }
 
     SectionCard(

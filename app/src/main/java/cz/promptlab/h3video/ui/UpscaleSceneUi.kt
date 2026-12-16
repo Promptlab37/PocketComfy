@@ -92,7 +92,8 @@ fun UpscaleSection(vm: MainViewModel) {
     val metody = nabidkaVoleb(vm, cz.promptlab.h3video.data.Mode.UPSCALE, UpscaleMetoda.entries.toList()) { it.name }
     if (metody.size > 1) SectionCard(
         title = t("Čím zvětšit"),
-        subtitle = t("Dvě různé cesty — jedna dokresluje, druhá rekonstruuje")
+
+        subtitle = t(scene.metoda.popis)
     ) {
         Column {
             PillRow(

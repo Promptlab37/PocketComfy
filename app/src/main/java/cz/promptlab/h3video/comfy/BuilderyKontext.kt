@@ -80,10 +80,6 @@ fun InpaintBuilder.buildRozsireni(ctx: Context, scene: InpaintScene, seed: Long,
 fun InterpolaceBuilder.build(ctx: Context, scene: VylepseniScene, video: String): JSONObject = build(scene, video)
 
 @Suppress("UNUSED_PARAMETER")
-fun KleinEditBuilder.build(ctx: Context, scene: ImageEditScene, seed: Long, images: List<String>): JSONObject =
-    build(scene, seed, images)
-
-@Suppress("UNUSED_PARAMETER")
 fun LongMmBuilder.buildPrvni(ctx: Context, scene: LongMmScene, seed: Long, reference: List<String>): JSONObject =
     buildPrvni(scene, seed, reference)
 

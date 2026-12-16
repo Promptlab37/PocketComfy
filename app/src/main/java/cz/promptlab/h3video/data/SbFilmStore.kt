@@ -133,6 +133,7 @@ class SbFilmStore(private val ctx: Context) {
                 vzhledListu = j.optJSONObject("vzhledListu")?.let { h -> h.keys().asSequence().associateWith { h.optString(it) } }
                     .orEmpty().filterValues { it.isNotBlank() },
                 knihovnaOdmitnute = j.optJSONArray("knihovnaOdmitnute")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }.toSet() }.orEmpty(),
+                hlasKnihovnyOdmitnut = j.optJSONArray("hlasKnihovnyOdmitnut")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }.toSet() }.orEmpty(),
 
                 prostrediDeje = soubor(j.optString("prostrediDeje"))?.let { LongMmRef(it) },
                 rekvizityDeje = (0 until (j.optJSONArray("rekvizityDeje")?.length() ?: 0)).mapNotNull {
@@ -205,6 +206,7 @@ class SbFilmStore(private val ctx: Context) {
 
                 .apply { if (s.postavyKnihovny.isNotEmpty()) put("postavyKnihovny", SbKnihovnaFilm.seznamDoJson(s.postavyKnihovny)) }
                 .apply { if (s.knihovnaOdmitnute.isNotEmpty()) put("knihovnaOdmitnute", org.json.JSONArray(s.knihovnaOdmitnute.toList())) }
+                .apply { if (s.hlasKnihovnyOdmitnut.isNotEmpty()) put("hlasKnihovnyOdmitnut", org.json.JSONArray(s.hlasKnihovnyOdmitnut.toList())) }
                 .apply { if (s.vzhledListu.isNotEmpty()) put("vzhledListu", org.json.JSONObject().also { j -> s.vzhledListu.forEach { (k, v) -> j.put(k, v) } }) }
                 .put("strih", org.json.JSONArray().also { a ->
                     s.strih.forEach { a.put(org.json.JSONObject().put("cislo", it.cislo).put("text", it.text).put("druh", it.druh.name)) }

@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -215,12 +217,7 @@ fun SbFilmSection(vm: MainViewModel) {
             val claudeZprava by vm.claudeZprava.collectAsStateWithLifecycle()
             claudeZprava?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Amber) }
 
-            if (!pripravuje) scene.nalezy.forEach { n ->
-                Text(
-                    if (n.cislo > 0) "${n.cislo} · ${n.text}" else n.text,
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                )
-            }
+            if (!pripravuje && scene.nalezy.isNotEmpty()) UpozorneniNalezu(scene)
 
             val neshoda by vm.sbNeshoda.collectAsStateWithLifecycle()
             if (!pripravuje && neshoda && scene.nalezy.isNotEmpty() && vm.sbLzeCteniModelem()) {
@@ -950,5 +947,34 @@ private fun SbUlozenaZadani(vm: MainViewModel, scene: SbFilmScene, pracuje: Bool
             },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { smazat = null }) { Text(t("Zrušit")) } },
         )
+    }
+}
+
+@Composable
+private fun UpozorneniNalezu(scene: SbFilmScene) {
+    var otevreno by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val brani = cz.promptlab.h3video.data.SbFilmKontrola.nalezyBrani(scene)
+    val barva = if (brani) MaterialTheme.colorScheme.error else TextMid
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { otevreno = !otevreno }.padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                t("Upozornění (%d)").format(scene.nalezy.size) + if (brani) " · " + t("brání natočení") else "",
+                style = MaterialTheme.typography.labelMedium, color = barva, modifier = Modifier.weight(1f),
+            )
+            Icon(
+                if (otevreno) Icons.Filled.KeyboardArrowUp
+                else Icons.Filled.KeyboardArrowDown,
+                contentDescription = if (otevreno) t("Sbalit") else t("Rozbalit"), tint = barva,
+            )
+        }
+        if (otevreno) scene.nalezy.forEach { n ->
+            Text(
+                if (n.cislo > 0) "${n.cislo} · ${n.text}" else n.text,
+                style = MaterialTheme.typography.bodySmall, color = if (brani) MaterialTheme.colorScheme.error else TextMid,
+            )
+        }
     }
 }

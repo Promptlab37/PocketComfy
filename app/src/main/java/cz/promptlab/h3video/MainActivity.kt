@@ -541,7 +541,7 @@ private fun RootObsah(vm: MainViewModel) {
                             { prepsat: Boolean -> vm.znovuSUpravou(vysledek, prepsat).also { ok -> if (ok) GenerationEngine.dismissResult() } }
                         },
 
-                        onSameSeed = cz.promptlab.h3video.data.ZnovuSUpravou.karta(vysledek)?.takeUnless { it in skryteKarty }?.let {
+                        onSameSeed = cz.promptlab.h3video.data.ZnovuSUpravou.karta(vysledek)?.takeUnless { it in skryteKarty || !vm.znovuStejneJde(vysledek) }?.let {
                             { prepsat: Boolean -> vm.znovuSUpravou(vysledek, prepsat, spustit = true).also { ok -> if (ok) GenerationEngine.dismissResult() } }
                         },
                         nactiPuvod = { vm.puvodVysledku(vysledek, s.pouziteZadani?.takeIf { vysledek.id == s.item.id }) },
@@ -559,53 +559,53 @@ private fun RootObsah(vm: MainViewModel) {
                                 vm.selectTab(Tab.CREATE)
                             }
                         } else null,
-                        onSave = { vm.saveResult(s.item) },
-                        saving = s.item.id in savingResults,
-                        onFavorite = { vm.toggleFavorite(s.item) },
-                        onRename = { vm.renameResult(s.item, it) },
+                        onSave = { vm.saveResult(vysledek) },
+                        saving = vysledek.id in savingResults,
+                        onFavorite = { vm.toggleFavorite(vysledek) },
+                        onRename = { vm.renameResult(vysledek, it) },
                         onUpscale = {
                             GenerationEngine.dismissResult()
-                            vm.posliDoZvetseni(s.item)
+                            vm.posliDoZvetseni(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.UPSCALE in skryteKarty },
                         onEdit = {
                             GenerationEngine.dismissResult()
-                            vm.posliDoUpravy(s.item)
+                            vm.posliDoUpravy(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.EDIT in skryteKarty },
                         onExtend = {
                             GenerationEngine.dismissResult()
-                            vm.posliDoRozsireni(s.item)
+                            vm.posliDoRozsireni(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.INPAINT in skryteKarty },
                         onInpaint = {
                             GenerationEngine.dismissResult()
-                            vm.posliDoDomalovani(s.item)
+                            vm.posliDoDomalovani(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.INPAINT in skryteKarty },
                         onAnimate = {
                             GenerationEngine.dismissResult()
-                            vm.posliDoRozhybani(s.item)
+                            vm.posliDoRozhybani(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.ALLINONE in skryteKarty },
                         onStoryboard = {
                             GenerationEngine.dismissResult()
-                            vm.posliDoStoryboardu(s.item)
+                            vm.posliDoStoryboardu(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.SBFILM in skryteKarty },
                         onUpscaleVideo = {
                             GenerationEngine.dismissResult()
-                            vm.posliVideoDoZvetseni(s.item)
+                            vm.posliVideoDoZvetseni(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.VYLEPSENI_VIDEA in skryteKarty || "VYLEPSENI_VIDEA.ZVETSIT" in skryteVolby },
                         onSmoothVideo = {
                             GenerationEngine.dismissResult()
-                            vm.posliVideoDoVylepseni(s.item, cz.promptlab.h3video.data.VylepseniRezim.ZPLYNULIT)
+                            vm.posliVideoDoVylepseni(vysledek, cz.promptlab.h3video.data.VylepseniRezim.ZPLYNULIT)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.VYLEPSENI_VIDEA in skryteKarty || "VYLEPSENI_VIDEA.ZPLYNULIT" in skryteVolby },
                         onEditVideo = {
                             GenerationEngine.dismissResult()
-                            vm.posliVideoDoUpravy(s.item)
+                            vm.posliVideoDoUpravy(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.UPRAVA_VIDEA in skryteKarty },
                         onExtendVideo = {
                             GenerationEngine.dismissResult()
-                            vm.posliVideoDoProdlouzeni(s.item)
+                            vm.posliVideoDoProdlouzeni(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.ALLINONE in skryteKarty },
                         onMusicToDance = {
                             GenerationEngine.dismissResult()
-                            vm.posliHudbuDoTance(s.item)
+                            vm.posliHudbuDoTance(vysledek)
                         }.takeUnless { cz.promptlab.h3video.data.Mode.POHYB in skryteKarty || "POHYB.HUDBA" in skryteVolby },
                     )
                 }
@@ -730,7 +730,7 @@ private fun RootObsah(vm: MainViewModel) {
                     onRedo = cz.promptlab.h3video.data.ZnovuSUpravou.karta(open)?.takeUnless { it in skryteKarty }?.let {
                         { prepsat: Boolean -> vm.znovuSUpravou(open, prepsat).also { ok -> if (ok) opened = null } }
                     },
-                    onSameSeed = cz.promptlab.h3video.data.ZnovuSUpravou.karta(open)?.takeUnless { it in skryteKarty }?.let {
+                    onSameSeed = cz.promptlab.h3video.data.ZnovuSUpravou.karta(open)?.takeUnless { it in skryteKarty || !vm.znovuStejneJde(open) }?.let {
                         { prepsat: Boolean -> vm.znovuSUpravou(open, prepsat, spustit = true).also { ok -> if (ok) opened = null } }
                     },
                     nactiPuvod = { vm.puvodVysledku(open, null) },

@@ -145,6 +145,7 @@ fun KnihovnaPostavDialog(
 
     var otevrenaId by rememberSaveable { mutableStateOf<String?>(null) }
     var nova by rememberSaveable { mutableStateOf(false) }
+    var noveId by rememberSaveable { mutableStateOf(vm.novaPostavaId()) }
     LaunchedEffect(Unit) { if (vyber == null) vm.zjistiServerovePostavy() }
     LaunchedEffect(zprava) { if (zprava != null) { kotlinx.coroutines.delay(4000); vm.zavriKnihovnaZpravu() } }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { vm.exportujKnihovnu(it) }
@@ -170,7 +171,8 @@ fun KnihovnaPostavDialog(
             ) {
 
                 item(key = "nova") {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { nova = true }) {
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { noveId = vm.novaPostavaId(); nova = true }) {
                         Box(
                             Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Surface2)
                                 .border(1.dp, Outline1, RoundedCornerShape(14.dp)),
@@ -213,7 +215,6 @@ fun KnihovnaPostavDialog(
             zprava?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TextMid, modifier = Modifier.padding(bottom = 12.dp)) }
         }
     }
-    val noveId = rememberSaveable { vm.novaPostavaId() }
     var cekamNa by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(postavy, cekamNa) {
@@ -265,6 +266,11 @@ private fun FotkaDlazdice(soubor: File, onRemove: () -> Unit) {
 private val PostavaSaver = androidx.compose.runtime.saveable.Saver<PostavaKnihovny, String>(
     save = { KnihovnaPostav.doJson(it).toString() },
     restore = { KnihovnaPostav.zJson(org.json.JSONObject(it)) },
+)
+
+private val PostavaNullSaver = androidx.compose.runtime.saveable.Saver<PostavaKnihovny?, String>(
+    save = { p -> p?.let { KnihovnaPostav.doJson(it).toString() } ?: "" },
+    restore = { s -> if (s.isEmpty()) null else KnihovnaPostav.zJson(org.json.JSONObject(s)) },
 )
 
 internal object KartaPostavyChybi {
@@ -455,10 +461,10 @@ fun KartaPostavyDialog(vm: MainViewModel, puvodni: PostavaKnihovny, ulozena: Boo
 }
 
 @Composable
-fun KnihovnaPostavTlacitko(vm: MainViewModel) {
+fun KnihovnaPostavTlacitko(vm: MainViewModel, vyber: (PostavaKnihovny) -> Unit = vm::pridejPostavuKObrazku) {
     var otevrena by rememberSaveable { mutableStateOf(false) }
     OutlineButton(t("Knihovna postav"), color = Cyan, modifier = Modifier.fillMaxWidth()) { otevrena = true }
-    if (otevrena) KnihovnaPostavDialog(vm, onZavrit = { otevrena = false })
+    if (otevrena) KnihovnaPostavDialog(vm, onZavrit = { otevrena = false }, vyber = vyber)
 }
 
 @Composable
@@ -523,8 +529,9 @@ private fun UkazkaHlasu(vm: MainViewModel, p: PostavaKnihovny) {
 fun KnihovnaVeFilmu(vm: MainViewModel, scene: SbFilmScene) {
     val knihovna by vm.knihovna.collectAsStateWithLifecycle()
     var knihovnaOtevrena by rememberSaveable { mutableStateOf(false) }
-    var vyberPro by remember { mutableStateOf<String?>(null) }
-    var koncept by remember { mutableStateOf<PostavaKnihovny?>(null) }
+    var vyberPro by rememberSaveable { mutableStateOf<String?>(null) }
+    var pripojit by rememberSaveable { mutableStateOf<String?>(null) }
+    var koncept by rememberSaveable(stateSaver = PostavaNullSaver) { mutableStateOf<PostavaKnihovny?>(null) }
     val scope = rememberCoroutineScope()
     val jmena = remember(scene.panely, scene.vzhled, scene.scenar, scene.zdroj, scene.postavyKnihovny) {
         val zFilmu = cz.promptlab.h3video.data.jmenaPostav(scene).filter { KnihovnaPostav.lzeParovat(it) }
@@ -559,7 +566,38 @@ fun KnihovnaVeFilmu(vm: MainViewModel, scene: SbFilmScene) {
             }
         }
     }
-    if (knihovnaOtevrena) KnihovnaPostavDialog(vm, onZavrit = { knihovnaOtevrena = false })
+
+    val volna = jmena.filter { j -> scene.postavyKnihovny.none { it.je(j) } }
+    if (knihovnaOtevrena) KnihovnaPostavDialog(vm, onZavrit = { knihovnaOtevrena = false }, vyber = { p ->
+        val k = KnihovnaPostav.kamPripojit(p, volna)
+        val jm = k.jednoznacne
+        if (jm != null) vm.sbPripojPostavu(jm, p.id) else pripojit = p.id
+    })
+    pripojit?.let { pid ->
+        val p = knihovna.firstOrNull { it.id == pid }
+        if (p == null) { pripojit = null; return@let }
+        val nabidka = KnihovnaPostav.kamPripojit(p, volna).nabidka
+        AlertDialog(
+            onDismissRequest = { pripojit = null },
+            title = { Text(t("Ke které postavě filmu patří %s?").format(p.jmeno)) },
+            text = {
+
+                if (nabidka.isEmpty()) Text(
+                    if (jmena.isEmpty()) t("Film zatím nemá žádné postavy. Nejdřív nech přečíst storyboard (krok 2).")
+                    else t("Všechny postavy filmu už mají postavu z knihovny. Nejdřív některou odpoj.")
+                )
+                else Column(Modifier.verticalScroll(rememberScrollState())) {
+                    nabidka.forEach { jm ->
+                        TextButton(onClick = { vm.sbPripojPostavu(jm, pid); pripojit = null }, modifier = Modifier.fillMaxWidth()) {
+                            Text(jm, color = TextHi, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { pripojit = null }) { Text(t("Zrušit")) } },
+        )
+    }
     vyberPro?.let { jm ->
         KnihovnaPostavDialog(vm, onZavrit = { vyberPro = null }, vyber = { p -> vm.sbPripojPostavu(jm, p.id) },
             kandidati = KnihovnaPostav.kandidati(jm, knihovna).map { it.id })

@@ -328,6 +328,8 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
         }
 
         if (mode == Mode.EDIT) {
+
+            KnihovnaPostavTlacitko(vm)
             ImageEditSection(vm)
         }
 
@@ -421,19 +423,25 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
             KvalitaVideaRadek(
                 vm, params,
 
-                sTeaCache = mode == Mode.ALLINONE || upAio,
+                sTeaCache = (mode == Mode.ALLINONE && aioScene.mode != cz.promptlab.h3video.data.AioMode.CHARSHEET) || upAio,
 
                 sShiftem = when (mode) {
                     Mode.LONGMM -> lm.dvaPruchody
                     Mode.UPRAVA_VIDEA -> upAio
                     Mode.PREVIS -> false
+                    Mode.ALLINONE -> aioScene.mode != cz.promptlab.h3video.data.AioMode.CHARSHEET
                     else -> true
                 },
+
+                sSage = mode != Mode.THREESTEP,
             )
         }
         if (mode.isVideo && ovlada.neco) SkladaciSekce(
             title = t("Nastavení"),
             souhrn = if (mode == Mode.THREESTEP) params.tkSouhrn()
+
+            else if (!ovlada.profil && ovlada.turboPevne) (if (params.turboLoraOn) Profile.TURBO.title else Profile.FULL.title) +
+                " · " + params.resolution.label
             else if (params.profile == Profile.SINGULARITY)
                 params.profile.title + " · " + cz.promptlab.h3video.comfy.AioBuilder.rozliseniPrvni(params).label + " → ×1,5"
             else params.profile.title + " · " + params.resolution.label,
@@ -534,7 +542,7 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
 
             val qwen21 = params.mode == Mode.IMAGE &&
                 T2iModel.zId(params.zimageModel).jeQwen21
-            if (ovlada.lora && !qwen21) LoraCard(vm, params)
+            if (ovlada.lora && !qwen21) LoraCard(vm, params, turboPevne = ovlada.turboPevne)
 
             val onWorkflowDefaults = remember(params) {
                 if (mode == Mode.THREESTEP) true
@@ -599,18 +607,21 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
                                     vm.update { it.copy(sampler = v) }
                                 }
                             } else if (ovlada.kroky) {
-                                LabeledSlider(
+
+                                if (!ovlada.krokyJenKvalita || !params.turboLoraOn) LabeledSlider(
                                     label = t("Počet kroků"), value = "${params.steps}",
                                     position = params.steps.toFloat(), range = 4f..40f,
                                     onChange = { v -> vm.update { it.copy(steps = v.toInt()) } },
-                                    note = t("Workflow používá 8 s Turbo LoRA.")
+                                    note = if (ovlada.krokyJenKvalita) null else t("Workflow používá 8 s Turbo LoRA.")
                                 )
 
-                                Dropdown("Sampler", SAMPLERS, params.sampler, { it }) { v ->
-                                    vm.update { it.copy(sampler = v) }
-                                }
-                                Dropdown(t("Plánovač (scheduler)"), SCHEDULERS, params.scheduler, { it }) { v ->
-                                    vm.update { it.copy(scheduler = v) }
+                                if (ovlada.samplerPlanovac) {
+                                    Dropdown("Sampler", SAMPLERS, params.sampler, { it }) { v ->
+                                        vm.update { it.copy(sampler = v) }
+                                    }
+                                    Dropdown(t("Plánovač (scheduler)"), SCHEDULERS, params.scheduler, { it }) { v ->
+                                        vm.update { it.copy(scheduler = v) }
+                                    }
                                 }
                             }
 
@@ -872,10 +883,19 @@ private fun ThreeStepSection(vm: MainViewModel, params: cz.promptlab.h3video.dat
             )
 
             ZadaniVylepsovac(
-                vm, MainViewModel.PromptPole.OBRAZEK,
+
+                vm, MainViewModel.PromptPole.RYCHLE_VIDEO,
                 vylepsit = { vm.vylepsi3KrokyPrompt() },
-                vratit = { vm.vratPuvodniPromptObrazku() },
             )
+
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(t("Podkresová hudba"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = params.rewriteHudba,
+                    onCheckedChange = { v -> vm.update { it.copy(rewriteHudba = v) } },
+                    colors = switchColors(),
+                )
+            }
 
             val refy by vm.threeStepRefs.collectAsStateWithLifecycle()
             Column {
@@ -978,8 +998,6 @@ private fun TxtImageSection(vm: MainViewModel, params: cz.promptlab.h3video.data
                 T2iModel.FLUX3 -> params.flux3Pup to { v -> vm.update { it.copy(flux3Pup = v) } }
                 T2iModel.QWEN21 -> params.qwen21Vylepsit to { v -> vm.update { it.copy(qwen21Vylepsit = v) } }
                 T2iModel.SENSENOVA -> params.sensenovaVylepsit to { v -> vm.update { it.copy(sensenovaVylepsit = v) } }
-                T2iModel.KLEIN, T2iModel.ERNIE, T2iModel.MING ->
-                    params.obrazekVylepsit to { v -> vm.update { it.copy(obrazekVylepsit = v) } }
                 else -> null
             }
             ZadaniVylepsovac(
@@ -1033,7 +1051,7 @@ private fun TxtImageSection(vm: MainViewModel, params: cz.promptlab.h3video.data
                     t("8 kroků místo 50 — asi dvakrát rychlejší, méně detailu."),
                     params.sensenovaTurbo,
                 ) { v -> vm.update { it.copy(sensenovaTurbo = v) } }
-                else if (model != T2iModel.MING) VzorkovaniObrazku(vm, params)
+                else VzorkovaniObrazku(vm, params)
 
                 if (model == T2iModel.QWEN21) {
                     Spacer(Modifier.height(10.dp))
@@ -1046,7 +1064,7 @@ private fun TxtImageSection(vm: MainViewModel, params: cz.promptlab.h3video.data
                 }
             }
 
-            if (vybranyModel != T2iModel.SENSENOVA && vybranyModel != T2iModel.MING) ImageLoraSection(vm, params)
+            if (vybranyModel != T2iModel.SENSENOVA) ImageLoraSection(vm, params)
             if (vybranyModel == T2iModel.QWEN21) SectionCard(title = t("LoRA Detailer")) {
                 ToggleRow(
                     t("LoRA Detailer"),
@@ -1115,7 +1133,7 @@ private fun SbListSection(vm: MainViewModel, params: cz.promptlab.h3video.data.G
 }
 
 @Composable
-private fun LoraCard(vm: MainViewModel, params: cz.promptlab.h3video.data.GenParams) {
+private fun LoraCard(vm: MainViewModel, params: cz.promptlab.h3video.data.GenParams, turboPevne: Boolean = false) {
     val available by vm.availableLoras.collectAsStateWithLifecycle()
     val loraError by vm.loraError.collectAsStateWithLifecycle()
 
@@ -1159,7 +1177,9 @@ private fun LoraCard(vm: MainViewModel, params: cz.promptlab.h3video.data.GenPar
                 Column(Modifier.weight(1f)) {
                     Text("Turbo LoRA", style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        if (params.turboLoraOn && params.profile == cz.promptlab.h3video.data.Profile.TURBO &&
+
+                        if (turboPevne) (if (params.turboLoraOn) t("lightx2v 8step v1.0 (768p) — pevně ve filmu") else t("Vypnutá"))
+                        else if (params.turboLoraOn && params.profile == cz.promptlab.h3video.data.Profile.TURBO &&
                             params.turboLora == cz.promptlab.h3video.data.REF2V_TURBO8)
 
                             t("lightx2v 8step v1.0 (768p) — podle karty")
@@ -1178,7 +1198,7 @@ private fun LoraCard(vm: MainViewModel, params: cz.promptlab.h3video.data.GenPar
                     colors = switchColors()
                 )
             }
-            AnimatedVisibility(turbo && params.turboLoraOn) {
+            AnimatedVisibility(turbo && params.turboLoraOn && !turboPevne) {
                 Column {
                     Slider(
                         value = params.turboLoraStrength,

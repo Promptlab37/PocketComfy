@@ -267,7 +267,7 @@
   "commit": "6ea2651e7df66d7585f6ffee804b20e92fb38b8a",
   "pip": "zamek",
   "volitelny": false,
-  "karty": "Obrázek (ERNIE, modely v GGUF)"
+  "karty": "Modely v GGUF (vlastní modely)"
  },
  {
   "nazev": "MiniMax-H3-Prompt-Rewriter-ComfyUI",

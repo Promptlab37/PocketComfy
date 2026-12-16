@@ -104,7 +104,6 @@ fun ImageEditSection(vm: MainViewModel) {
         title = t("Další předlohy"),
         subtitle = if (scene.motor == EditMotor.H3IMAGE) t("Až 5 předloh navíc; v zadání je označ <Picture 2> až <Picture 6>")
             else if (scene.motor == EditMotor.SENSENOVA) t("Až 3 předlohy navíc (osoba, oblečení, předmět); v zadání je popiš slovy")
-            else if (scene.motor == EditMotor.MING) t("Až 7 předloh navíc; v zadání je popiš slovy")
             else t("Až 9 referencí navíc; v zadání je označ <image2> až <image10>")
     ) {
 
@@ -184,7 +183,7 @@ fun ImageEditSection(vm: MainViewModel) {
         }
     }
 
-    if (scene.motor != EditMotor.SENSENOVA && scene.motor != EditMotor.MING) EditLoraSection(vm, scene)
+    if (scene.motor != EditMotor.SENSENOVA) EditLoraSection(vm, scene)
     if (scene.motor == EditMotor.SENSENOVA) SectionCard(
         title = t("Rozlišení"),
         trailing = { Text(t("podle fotky · 4 Mpx"), style = MaterialTheme.typography.titleMedium, color = Cyan) },
@@ -237,9 +236,8 @@ fun ImageEditSection(vm: MainViewModel) {
         }
     }
 
-    if (scene.motor != EditMotor.H3IMAGE && scene.motor != EditMotor.SENSENOVA && scene.motor != EditMotor.MING) SkladaciSekce(
+    if (scene.motor != EditMotor.H3IMAGE && scene.motor != EditMotor.SENSENOVA) SkladaciSekce(
         title = t("Pokročilé"),
-
         souhrn = if (scene.motor == EditMotor.QWEN21) {
             t("%d kroků").format(scene.qwen21Steps)
         } else if (scene.motor == EditMotor.FLUX3) {

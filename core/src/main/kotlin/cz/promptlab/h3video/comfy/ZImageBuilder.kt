@@ -18,22 +18,6 @@ enum class T2iModel(
 
     val podtitul: String = "",
 ) {
-    KLEIN(
-        "klein", "FLUX.2 Klein 9B",
-        "Nejlíp drží složité zadání a text v obraze. Velký model, načítá se dýl.",
-        4,
-        1f,
-        "flux-2-klein-9b.safetensors",
-        "drží složité zadání a text",
-    ),
-    ERNIE(
-        "ernie", "ERNIE Image Turbo",
-        "Baidu ERNIE na architektuře FLUX.2. Jiný rukopis než Qwen.",
-        9,
-        1f,
-        "ernie-image-turbo-Q8_0.gguf",
-        "jiný rukopis",
-    ),
     QWEN21(
         "qwen21", "Qwen Image 2.1",
         "Tentýž model, co upravuje fotky. Zvládá text v obraze a průhledné pozadí.",
@@ -60,15 +44,6 @@ enum class T2iModel(
         4f,
         SenseNovaBuilder.CKPT,
         "drobný text a samooprava",
-    ),
-
-    MING(
-        "ming", "Ming-Image 0.2",
-        "Nejvýš hodnocený otevřený model (listopad 2026), silný v designu, nápisech a neobvyklých zadáních. MIT licence.",
-        MingBuilder.KROKY,
-        1f,
-        MingBuilder.UNET,
-        "design a neobvyklá zadání",
     ),
 
     H3IMAGE(
@@ -100,7 +75,7 @@ enum class T2iModel(
 
     companion object {
 
-        val NABIDKA: List<T2iModel> get() = listOf(QWEN21, H3IMAGE, MING, FLUX3, SENSENOVA, KLEIN, ERNIE)
+        val NABIDKA: List<T2iModel> get() = listOf(QWEN21, H3IMAGE, FLUX3, SENSENOVA)
 
         fun zId(id: String): T2iModel = entries.firstOrNull { it.id == id } ?: QWEN21
     }
@@ -112,18 +87,6 @@ object ZImageBuilder {
     const val KROKY_MAX = 50
     const val CFG_MAX = 10f
 
-    const val N_F2_UNET = "1"
-    const val N_F2_CLIP = "2"
-    const val N_F2_VAE = "3"
-    const val N_F2_LATENT = "10"
-    const val N_F2_TEXT = "30"
-    const val N_F2_ZERO = "32"
-
-    const val N_F2_KROKY = "40"
-    const val N_F2_NOISE = "42"
-    const val N_F2_SAMPLER = "44"
-    const val N_F2_SAVE = "60"
-
     const val N_Q21_UNET = "1"
     const val N_Q21_TEXT = "10"
     const val N_Q21_LATENT = "15"
@@ -133,7 +96,6 @@ object ZImageBuilder {
         val m = T2iModel.zId(p.zimageModel)
 
         if (m == T2iModel.SENSENOVA) return SenseNovaBuilder.kroky(p.sensenovaTurbo) to (if (p.sensenovaTurbo) 1f else 4f)
-        if (m == T2iModel.MING) return MingBuilder.KROKY to 1f
         val kroky = if (p.zimageKroky > 0) p.zimageKroky else m.kroky
         val cfg = when {
             p.zimageCfg > 0f -> p.zimageCfg
@@ -154,12 +116,9 @@ object ZImageBuilder {
     private val cached = HashMap<T2iModel, String>()
 
     private fun rawFor(m: T2iModel): String = when (m) {
-        T2iModel.KLEIN -> "workflow_flux2_klein_t2i"
-        T2iModel.ERNIE -> "workflow_ernie_t2i"
         T2iModel.QWEN21 -> "workflow_qwen21_t2i"
         T2iModel.FLUX3 -> "workflow_flux3_klein_t2i"
         T2iModel.SENSENOVA -> "workflow_sensenova_t2i"
-        T2iModel.MING -> "workflow_ming_t2i"
         T2iModel.H3IMAGE -> error("MiniMax H3 Image staví H3ImageBuilder ze scény H3 Image")
 
         T2iModel.STORYBOARD -> error("Storyboard 3×3 nemá předlohu karty Obrázek, staví ho buildStoryboard")
@@ -223,7 +182,6 @@ object ZImageBuilder {
 
         if (m == T2iModel.STORYBOARD) return buildStoryboard(prompt, aspect, seed, userLoras, kroky, cfg)
         if (m == T2iModel.SENSENOVA) return SenseNovaBuilder.t2i(template, prompt, aspect, seed, sensenova)
-        if (m == T2iModel.MING) return MingBuilder.t2i(template, prompt, aspect, seed)
         val wf = JSONObject(template)
         val (w, h) = sizeFor(aspect)
         if (m == T2iModel.FLUX3) {
@@ -237,8 +195,6 @@ object ZImageBuilder {
             val (qw, qh) = if (qwen2k) size2kFor(aspect) else (w to h)
             buildQwen21(wf, prompt, qw, qh, seed, kroky, cfg)
             if (qwenDetailer) Qwen21EditBuilder.zapojDetailer(wf)
-        } else {
-            buildFlux2(wf, m, prompt, w, h, seed)
         }
         addUserLoras(wf, userLoras)
         return wf
@@ -248,7 +204,6 @@ object ZImageBuilder {
         model == T2iModel.STORYBOARD -> cz.promptlab.h3video.data.SbList.platno(model.pomerProBeh(aspect).label)
         model == T2iModel.QWEN21 && qwen2k -> size2kFor(aspect)
         model == T2iModel.SENSENOVA -> SenseNovaBuilder.rozmery(aspect)
-        model == T2iModel.MING -> MingBuilder.rozmery(aspect)
         else -> sizeFor(aspect)
     }
 
@@ -318,23 +273,6 @@ object ZImageBuilder {
             if (link.optString(0) == loader && link.optInt(1) == 0)
                 inputs.put("model", org.json.JSONArray().put(upstream).put(0))
         }
-    }
-
-    private fun buildFlux2(
-        wf: JSONObject, m: T2iModel, prompt: String, w: Int, h: Int, seed: Long,
-    ): JSONObject {
-        wf.inputs(N_F2_TEXT).put("text", prompt)
-        wf.inputs(N_F2_LATENT).put("width", w)
-        wf.inputs(N_F2_LATENT).put("height", h)
-        if (m == T2iModel.KLEIN) {
-
-            wf.inputs(N_F2_KROKY).put("width", w)
-            wf.inputs(N_F2_KROKY).put("height", h)
-            wf.inputs(N_F2_NOISE).put("noise_seed", seed and 0xFFFF_FFFFL)
-        } else {
-            wf.inputs(N_F2_KROKY).put("seed", seed)
-        }
-        return wf
     }
 
     fun size2kFor(aspect: Aspect): Pair<Int, Int> = when (aspect) {

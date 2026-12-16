@@ -221,4 +221,11 @@ object KnihovnaPostav {
             j.none { it.isDigit() } && jmeno.none { it.isDigit() } && jinyZapis(jmeno, j)
         }.map { it.second }.distinctBy { it.id }
     }
+
+    data class Pripojeni(val jednoznacne: String?, val nabidka: List<String>)
+
+    fun kamPripojit(p: PostavaKnihovny, volnaJmena: List<String>): Pripojeni {
+        val shoda = volnaJmena.filter { j -> kandidati(j, listOf(p)).isNotEmpty() }
+        return Pripojeni(shoda.singleOrNull(), shoda + volnaJmena.filter { it !in shoda })
+    }
 }

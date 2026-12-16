@@ -162,6 +162,11 @@ data class UpravaScene(
 
     val predlohaDelka: Float get() = predlohaSekundy.coerceIn(PREDLOHA_MIN_S, predlohaMax)
 
+    fun bezVidea(): UpravaScene = copy(
+        video = null, videoSekund = 0f, videoSirka = 0, videoVyska = 0, videoSnimku = 0, videoMaZvuk = true,
+        postavaOd = 0f, postavaDo = 0f, rychlostCast = false, rychlostOd = 0f, rychlostDo = 0f,
+    )
+
     fun sUsekyZ(puvodni: UpravaScene): UpravaScene = copy(
         postavaOd = puvodni.postavaOd, postavaDo = puvodni.postavaDo,
         rychlostCast = puvodni.rychlostCast, rychlostOd = puvodni.rychlostOd, rychlostDo = puvodni.rychlostDo,
@@ -244,6 +249,8 @@ data class VylepseniScene(
     val sekund: Float = 0f,
     val maZvuk: Boolean = true,
 ) {
+
+    fun bezVidea(): VylepseniScene = copy(video = null, sirka = 0, vyska = 0, snimku = 0, sekund = 0f, maZvuk = true)
 
     fun pametGb(nasobek: Int): Double {
         if (sirka <= 0 || vyska <= 0 || snimku <= 0) return 0.0

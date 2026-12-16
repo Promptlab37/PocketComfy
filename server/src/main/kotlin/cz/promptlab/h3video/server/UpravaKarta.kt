@@ -4,7 +4,6 @@ import cz.promptlab.h3video.beh.NahraneSoubory
 import cz.promptlab.h3video.beh.UzlyServeru
 import cz.promptlab.h3video.beh.ZadaniBehu
 import cz.promptlab.h3video.comfy.Flux3EditBuilder
-import cz.promptlab.h3video.comfy.KleinEditBuilder
 import cz.promptlab.h3video.comfy.Qwen21EditBuilder
 import cz.promptlab.h3video.data.EditLora
 import cz.promptlab.h3video.data.EditMotor
@@ -16,7 +15,9 @@ import org.json.JSONObject
 
 object UpravaKarta {
 
-    val MOTORY = listOf(EditMotor.QWEN21, EditMotor.FLUX3, EditMotor.KLEIN)
+    val MOTORY = listOf(EditMotor.QWEN21, EditMotor.FLUX3)
+
+    val ODEBRANE_MOTORY = setOf("klein", "ming")
 
     fun id(m: EditMotor): String = m.name.lowercase()
 
@@ -24,8 +25,7 @@ object UpravaKarta {
 
     fun kroky(m: EditMotor, scena: ImageEditScene): Int = when (m) {
         EditMotor.QWEN21 -> scena.qwen21Steps.coerceIn(Qwen21EditBuilder.MIN_STEPS, Qwen21EditBuilder.MAX_STEPS)
-        EditMotor.FLUX3 -> Flux3EditBuilder.KROKY
-        else -> KleinEditBuilder.STEPS
+        else -> Flux3EditBuilder.KROKY
     }
 
     data class Pozadavek(
@@ -60,7 +60,9 @@ object UpravaKarta {
         companion object {
 
             fun z(j: JSONObject): Pozadavek {
+
                 val motorText = j.optString("motor", id(ImageEditScene().motor))
+                    .let { if (it in ODEBRANE_MOTORY) id(ImageEditScene().motor) else it }
                 val motor = MOTORY.firstOrNull { id(it) == motorText }
                     ?: throw ChybaZadani("Neznámý model „$motorText“; nabídka: ${MOTORY.joinToString { id(it) }}.")
                 val fotky = Spolecne.fotky(j, "fotky")

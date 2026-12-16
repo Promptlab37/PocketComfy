@@ -94,10 +94,7 @@ class ImageEditStore(private val ctx: Context) {
                 vylepsit = root.optBoolean("vylepsit", true),
                 modelLoras = EditLoras.decode(root.optJSONObject("modelLoras")),
 
-                motor = if (root.optString("motor") == "QWEN") EditMotor.QWEN21 else
-                    EditMotor.entries.firstOrNull { it.name == root.optString("motor") }
-
-                        ?: EditMotor.QWEN21,
+                motor = EditMotor.zUlozeneho(root.optString("motor")),
                 megapixels = root.optDouble("megapixels", 1.0).toFloat(),
                 aspect = runCatching { Aspect.valueOf(root.optString("aspect")) }
                     .getOrDefault(Aspect.SQUARE_1_1),

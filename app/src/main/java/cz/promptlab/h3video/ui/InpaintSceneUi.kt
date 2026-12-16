@@ -94,7 +94,7 @@ fun InpaintSection(vm: MainViewModel) {
         title = if (odstranit) t("Fotka")
         else if (masku) t("Fotka, do které se maluje") else t("Fotka, která se rozšíří"),
         subtitle = if (!masku)
-            t("Štětec tady není potřeba — nové místo si graf označí sám")
+            t("Štětec tady není potřeba — nové místo si graf označí sám. Ťuknutím na fotku vybereš jinou.")
         else if (scene.maskPainted)
             t("Maska je namalovaná — klepnutím na štětec ji předěláš")
         else if (odstranit) t("Vyber fotku a pak prstem začmárej předmět")
@@ -114,6 +114,8 @@ fun InpaintSection(vm: MainViewModel) {
                 .clickable {
                     if (scene.source == null) pick.launch(imageOnly)
                     else if (masku) maluje = true
+
+                    else pick.launch(imageOnly)
                 }
         ) {
             val thumb = scene.thumb.jakoBitmap()

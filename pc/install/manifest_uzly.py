@@ -35,7 +35,7 @@ BALIKY = [
     ("ComfyUI-PixelDriftFix", "https://github.com/Mozer/ComfyUI-PixelDriftFix", "Úprava obrázku, Oprava fotky", "bez", False),
     ("ComfyUI_essentials", "https://github.com/cubiq/ComfyUI_essentials", "Výměna tváře", "zamek", False),
     ("ComfyUI-Impact-Pack", "https://github.com/ltdrdata/ComfyUI-Impact-Pack", "Výměna tváře", "zamek", False),
-    ("ComfyUI-GGUF", "https://github.com/city96/ComfyUI-GGUF", "Obrázek (ERNIE, modely v GGUF)", "zamek", False),
+    ("ComfyUI-GGUF", "https://github.com/city96/ComfyUI-GGUF", "Modely v GGUF (vlastní modely)", "zamek", False),
     ("MiniMax-H3-Prompt-Rewriter-ComfyUI", "https://github.com/pytraveler/MiniMax-H3-Prompt-Rewriter-ComfyUI", "Vylepšit zadání u videa", "zamek", True),
     ("ComfyUI-llama-cpp_vlm", "https://github.com/lihaoyun6/ComfyUI-llama-cpp_vlm", "Vylepšit zadání u obrázků, překlad, návrh záběrů", "zamek", True),
 ]

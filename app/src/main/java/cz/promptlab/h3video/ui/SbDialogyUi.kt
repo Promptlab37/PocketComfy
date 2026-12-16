@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,21 +81,23 @@ fun SbDialogySekce(vm: MainViewModel, scene: SbFilmScene) {
     DisposableEffect(Unit) { onDispose { player.stop() } }
 
     LaunchedEffect(scene.dialogyHiggs) { if (scene.dialogyHiggs && vm.voices.value.isEmpty()) vm.loadVoices(startIfNeeded = false) }
-    var vzorekPro by remember { mutableStateOf<String?>(null) }
+
+    var vzorekPro by rememberSaveable { mutableStateOf<String?>(null) }
 
     var doKnihovnyPro by remember { mutableStateOf<String?>(null) }
 
-    var vzorekDoKnihovny by remember { mutableStateOf(false) }
+    var vzorekDoKnihovny by rememberSaveable { mutableStateOf(false) }
 
     val vyberVzorek = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         vzorekPro?.let { kdo ->
-            vm.setSbVzorekMluvciho(kdo, uri)
-            if (uri != null && vzorekDoKnihovny) doKnihovnyPro = kdo
+
+            val doKnihovny = vzorekDoKnihovny
+            vm.setSbVzorekMluvciho(kdo, uri) { if (doKnihovny) doKnihovnyPro = kdo }
         }
         vzorekPro = null; vzorekDoKnihovny = false
     }
     val ukladaniHlasu by vm.sbUkladaniHlasu.collectAsStateWithLifecycle()
-    var zvukPro by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var zvukPro by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
     val vyberZvuk = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         zvukPro?.let { (c, i) -> vm.setSbZvukRepliky(c, i, uri) }
         zvukPro = null

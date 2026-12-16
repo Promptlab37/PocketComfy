@@ -9,6 +9,11 @@ enum class Pozornost(val backend: String, private val titleCs: String) {
     PLNA("pytorch attention", "PyTorch");
 
     val title: String get() = t(titleCs)
+
+    companion object {
+
+        fun proKartu(p: Pozornost, sSage: Boolean): Pozornost = if (!sSage && p == SAGE) KITCHEN else p
+    }
 }
 
 data class GenParams(

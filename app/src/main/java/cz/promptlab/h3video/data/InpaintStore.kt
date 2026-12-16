@@ -36,8 +36,8 @@ class InpaintStore(private val ctx: Context) {
             source = source,
             mask = mask,
             prompt = ulozene?.optString("prompt").orEmpty(),
-            model = runCatching { InpaintModel.valueOf(ulozene?.optString("model").orEmpty()) }
-                .getOrDefault(InpaintModel.FILL),
+
+            model = InpaintModel.zUlozeneho(ulozene?.optString("model")),
             lora = ulozene?.optString("lora").orEmpty(),
             loraSila = (ulozene?.optDouble("loraSila", 0.9) ?: 0.9).toFloat(),
             sila = (ulozene?.optDouble("sila", 1.0) ?: 1.0).toFloat(),

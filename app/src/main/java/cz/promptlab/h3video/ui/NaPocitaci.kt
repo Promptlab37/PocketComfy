@@ -481,6 +481,8 @@ fun DetailVystupuPc(
                     }
 
                     v.druh == "3d" -> Model3dPrehlizec(f, Modifier.fillMaxSize())
+
+                    v.druh == "zvuk" -> AudioPrehravac(f, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
                     else -> Icon(ikonaDruhu(v.druh), null, Modifier.size(64.dp), TextLow)
                 }
             }

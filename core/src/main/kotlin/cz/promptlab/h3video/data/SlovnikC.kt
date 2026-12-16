@@ -11,8 +11,6 @@ val SLOVNIK_C: Map<String, String> = mapOf(
 
     "Má páčku na věrnost podoby a je rychlejší. Druhou předlohu bere jako osobu, kterou má do scény vložit." to
         "Has a likeness slider and is faster. Treats the second reference as a person to insert into the scene.",
-    "Lépe rozumí složitějšímu zadání a na obě předlohy se dá v textu odkázat („Figure 1\", „Figure 2\"). Nemá páčku na věrnost a je pomalejší." to
-        "Understands complex instructions better, and you can refer to both references in the text (\"Figure 1\", \"Figure 2\"). No likeness slider and slower.",
     "Poslechnout zadání" to "Follow the prompt",
     "Když chceš převléknout, přebarvit nebo změnit scénu. Podoba se drží volněji, zato se úprava opravdu stane." to
         "For changing clothes, colors or the scene. The likeness is held more loosely, but the edit actually happens.",

@@ -14,15 +14,12 @@ object InpaintBuilder {
     const val N_MASK = "11"
     const val N_TEXT = "30"
 
-    const val N_NOISE = "42"
     const val N_SAMPLER = "45"
 
-    const val KLEIN_STEPS = 4
     const val FILL_STEPS = 8
     const val QWEN21_STEPS = 25
 
     fun stepsFor(model: InpaintModel): Int = when (model) {
-        InpaintModel.KLEIN -> KLEIN_STEPS
         InpaintModel.FILL -> FILL_STEPS
         InpaintModel.QWEN21 -> QWEN21_STEPS
     }
@@ -32,11 +29,6 @@ object InpaintBuilder {
         if (text.isEmpty()) return text
         return when (model) {
             InpaintModel.FILL -> text
-            InpaintModel.KLEIN ->
-                "Repaint the masked region of the image so that it shows: $text. " +
-                    "Actually change that region — do not return it unchanged. " +
-                    "Match the surrounding lighting, perspective and grain, and keep " +
-                    "the rest of the image exactly as it is."
 
             InpaintModel.QWEN21 ->
                 "In <image1>, repaint the masked region so that it shows: $text. " +
@@ -51,7 +43,6 @@ object InpaintBuilder {
 
     private fun template(model: InpaintModel): String = cached.getOrPut(model) {
         val res = when (model) {
-            InpaintModel.KLEIN -> "workflow_inpaint_klein"
             InpaintModel.FILL -> "workflow_inpaint_fill"
             InpaintModel.QWEN21 -> "workflow_inpaint_qwen21"
         }
@@ -62,8 +53,6 @@ object InpaintBuilder {
 
     private fun templateRozsireni(): String = cachedRozsireni
         ?: ZdrojeRegistr.text("workflow_outpaint_qwen21").also { cachedRozsireni = it }
-
-    const val N_LORA_KLEIN = "5"
 
     const val N_POPIS = "23"
     const val N_LORA_ROZSIRENI = "5"
@@ -94,25 +83,6 @@ object InpaintBuilder {
             if (cz.promptlab.h3video.data.Qwen21Lora.soubor(lora)) zapojLoraQwen21(wf, lora, loraSila)
 
             wf.inputs(N_SAMPLER).put("denoise", 1.0)
-        } else if (model == InpaintModel.KLEIN) {
-            wf.inputs(N_NOISE).put("noise_seed", seed)
-
-            if (lora.isNotBlank()) {
-                wf.put(
-                    N_LORA_KLEIN,
-                    JSONObject()
-                        .put("class_type", "LoraLoaderModelOnly")
-                        .put(
-                            "inputs",
-                            JSONObject()
-                                .put("model", JSONArray().put("1").put(0))
-                                .put("lora_name", lora)
-                                .put("strength_model", loraSila.toDouble()),
-                        )
-                        .put("_meta", JSONObject().put("title", "Doplňková LoRA")),
-                )
-                wf.inputs("43").put("model", JSONArray().put(N_LORA_KLEIN).put(0))
-            }
         } else {
             wf.inputs(N_SAMPLER).put("seed", seed)
 

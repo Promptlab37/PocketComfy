@@ -34,8 +34,8 @@ import cz.promptlab.h3video.ui.theme.Surface1
 import cz.promptlab.h3video.ui.theme.TextHi
 import cz.promptlab.h3video.ui.theme.TextLow
 
-fun souhrnKvality(p: GenParams, sTeaCache: Boolean = true, sShiftem: Boolean = true): String = listOfNotNull(
-    p.pozornost.title,
+fun souhrnKvality(p: GenParams, sTeaCache: Boolean = true, sShiftem: Boolean = true, sSage: Boolean = true): String = listOfNotNull(
+    cz.promptlab.h3video.data.Pozornost.proKartu(p.pozornost, sSage).title,
     if (p.teaCache && sTeaCache) t("TeaCache zapnutá") else null,
     if (sShiftem) t("shift zvuku %s").format("%.1f".format(p.shiftAudio)) else null,
 ).joinToString(" · ")
@@ -49,12 +49,12 @@ fun KvalitaVideaNastaveni(vm: MainViewModel) {
 }
 
 @Composable
-private fun KvalitaVideaVolby(vm: MainViewModel, params: GenParams, sTeaCache: Boolean = true, sShiftem: Boolean = true) {
+private fun KvalitaVideaVolby(vm: MainViewModel, params: GenParams, sTeaCache: Boolean = true, sShiftem: Boolean = true, sSage: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Attention", style = MaterialTheme.typography.bodyMedium, color = TextHi)
         PillRow(
-            items = cz.promptlab.h3video.data.Pozornost.entries.toList(),
-            selected = params.pozornost,
+            items = cz.promptlab.h3video.data.Pozornost.entries.filter { sSage || it != cz.promptlab.h3video.data.Pozornost.SAGE },
+            selected = cz.promptlab.h3video.data.Pozornost.proKartu(params.pozornost, sSage),
             label = { it.title },
             onSelect = { v -> vm.update { it.copy(pozornost = v) } },
         )
@@ -78,14 +78,14 @@ private fun Prepinac(nazev: String, zapnuto: Boolean, onZmena: (Boolean) -> Unit
 }
 
 @Composable
-fun KvalitaVideaRadek(vm: MainViewModel, params: GenParams, sTeaCache: Boolean = true, sShiftem: Boolean = true) {
+fun KvalitaVideaRadek(vm: MainViewModel, params: GenParams, sTeaCache: Boolean = true, sShiftem: Boolean = true, sSage: Boolean = true) {
     var otevreno by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     if (otevreno) {
         val aktualni by vm.params.collectAsStateWithLifecycle()
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { otevreno = false },
             title = { Text(t("Zrychlení a vzorkování")) },
-            text = { KvalitaVideaVolby(vm, aktualni, sTeaCache, sShiftem) },
+            text = { KvalitaVideaVolby(vm, aktualni, sTeaCache, sShiftem, sSage) },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = { otevreno = false }) { Text(t("Hotovo"), color = Cyan) }
             },
@@ -108,7 +108,7 @@ fun KvalitaVideaRadek(vm: MainViewModel, params: GenParams, sTeaCache: Boolean =
         Column(Modifier.weight(1f)) {
             Text(t("Zrychlení a vzorkování"), style = MaterialTheme.typography.bodyMedium, color = TextHi)
             Text(
-                souhrnKvality(params, sTeaCache, sShiftem),
+                souhrnKvality(params, sTeaCache, sShiftem, sSage),
                 style = MaterialTheme.typography.bodySmall, color = Cyan,
             )
         }

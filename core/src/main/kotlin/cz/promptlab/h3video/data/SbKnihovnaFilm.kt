@@ -201,6 +201,13 @@ object SbKnihovnaFilm {
         return if (vysledek == s.postavyKnihovny) s else s.copy(postavyKnihovny = vysledek)
     }
 
+    fun poOdebraniHlasu(s: SbFilmScene, kdo: String, odebrano: Boolean): Set<String> {
+        val bez = s.hlasKnihovnyOdmitnut.filterNot { it.equals(kdo.trim(), ignoreCase = true) }.toSet()
+        if (!odebrano) return bez
+        val ted = s.hlasyMluvcich.entries.firstOrNull { it.key.equals(kdo.trim(), ignoreCase = true) }?.value
+        return if (SbDialogy.knihovnaHlasu(ted) != null) bez + kdo.trim() else bez
+    }
+
     fun sHlasy(s: SbFilmScene): SbFilmScene {
         val akt = poradi(s)
         val mluvci = SbDialogy.mluvci(s).map { it.first }
@@ -211,7 +218,10 @@ object SbKnihovnaFilm {
             val u = akt.firstOrNull { it.postavaId == pid && it.je(kdo) }
             if (u?.hlas == null) nove.remove(kdo)
         }
+
+        val odmitnut = s.hlasKnihovnyOdmitnut.map { it.trim().lowercase() }.toSet()
         mluvci.forEach { kdo ->
+            if (kdo.trim().lowercase() in odmitnut) return@forEach
             val u = akt.firstOrNull { it.je(kdo) } ?: return@forEach
             val hlas = u.hlas?.let(SbDialogy::dekoduj) ?: return@forEach
             val klic = nove.keys.firstOrNull { it.equals(kdo, ignoreCase = true) }
@@ -276,6 +286,9 @@ object SbKnihovnaFilm {
                 val sx = id.entries.firstOrNull { it.key.equals(g.jmeno, ignoreCase = true) }?.value ?: return@run null
                 Regex("""<Subject\s*(\d+)>\s*\(${Regex.escape(sx)}\)""").findAll(out).map { it.groupValues[1].toInt() }.distinct().toList().singleOrNull()
                     ?.takeIf { k -> skupiny.none { o -> o !== g && SbDefinicePostav.subjektPostavy(out, o.jmeno) == k } }
+            } ?: run {
+
+                doplnRadek(out, g.jmeno)?.let { (t2, k2) -> out = t2; k2 }
             }
             if (k == null) { chybi += g.jmeno; return@forEach }
 
@@ -312,6 +325,51 @@ object SbKnihovnaFilm {
         return kusy.drop(1).map { it.trim() }.filter { k ->
             k.isNotBlank() && !k.contains("<Picture") && !k.contains(jmeno, ignoreCase = true)
         }.joinToString(", ").removePrefix("with ").trim()
+    }
+
+    private fun zabery(text: String): IntRange? {
+        val i = text.indexOf("detailed_description:")
+        if (i < 0) return null
+        val konec = listOf("overall_soundscape:", "non_diegetic_music:").map { text.indexOf(it, i) }.filter { it > i }.minOrNull() ?: text.length
+        return i until konec
+    }
+
+    private fun jmenoVzor(jmeno: String) =
+        Regex("""(?<![\p{L}\p{N}<])${Regex.escape(jmeno.trim())}(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE)
+
+    private val CITACE = Regex("""<d>.*?</d>|"[^"\n]*"|„[^“\n]*“""")
+
+    fun jmenoVZaberech(text: String, jmeno: String): Boolean {
+        val z = zabery(text) ?: return false
+        return jmenoVzor(jmeno).containsMatchIn(CITACE.replace(text.substring(z.first, z.last + 1), " "))
+    }
+
+    fun doplnRadek(text: String, jmeno: String): Pair<String, Int>? {
+        if (jmeno.isBlank() || !jmenoVZaberech(text, jmeno)) return null
+        val r = pole(text, "subject_definitions") ?: return null
+        val z = zabery(text) ?: return null
+        val k = (ZNACKA.findAll(text).map { it.groupValues[1].toInt() }.maxOrNull() ?: 0) + 1
+
+        val zab = text.substring(z.first, z.last + 1)
+        val vzor = jmenoVzor(jmeno)
+        val sb = StringBuilder()
+        var od = 0
+        CITACE.findAll(zab).forEach { c ->
+            sb.append(vzor.replace(zab.substring(od, c.range.first), "<Subject $k>")).append(c.value)
+            od = c.range.last + 1
+        }
+        sb.append(vzor.replace(zab.substring(od), "<Subject $k>"))
+        var out = text.substring(0, z.first) + sb + text.substring(z.last + 1)
+
+        val r2 = if (z.first > r.first) r else pole(out, "subject_definitions") ?: return null
+        val blok = out.substring(r2.first, r2.last + 1)
+        val posledni = RADEK.findAll(blok).lastOrNull()
+        val odsazeni = posledni?.value?.takeWhile { it == ' ' || it == '\t' }.orEmpty()
+        val novy = "$odsazeni<Subject $k> is ${jmeno.trim()}."
+        val novyBlok = if (posledni != null) blok.substring(0, posledni.range.last + 1) + "\n" + novy + blok.substring(posledni.range.last + 1)
+        else blok.replaceFirst("subject_definitions:", "subject_definitions:\n$novy")
+        out = out.substring(0, r2.first) + novyBlok + out.substring(r2.last + 1)
+        return out to k
     }
 
     fun vZaberech(text: String, k: Int): Boolean {

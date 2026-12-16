@@ -207,7 +207,9 @@ object SbPromptyTok {
             hotovy(s, x, prompt, claude).also { h ->
                 hotove += h
 
-                SbKnihovnaFilm.skupiny(s).filter { !it.jenTvar && SbDefinicePostav.subjektPostavy(h, it.jmeno) == null }.forEach {
+                SbKnihovnaFilm.skupiny(s).filter {
+                    !it.jenTvar && SbDefinicePostav.subjektPostavy(h, it.jmeno) == null && SbKnihovnaFilm.jmenoVZaberech(h, it.jmeno)
+                }.forEach {
                     nalezy += SbNalez(0, t("Úsek %d: postava %s z knihovny nemá v promptu vlastní řádek.").format(k + 1, it.jmeno))
                 }
             }
