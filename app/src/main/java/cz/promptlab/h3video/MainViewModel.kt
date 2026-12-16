@@ -10327,7 +10327,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         else s.copy(params = s.params.copy(mode = m, prompt = settings.promptFor(m), aspect = settings.aspectFor(m) ?: s.params.aspect))
     }
 
-    fun znovuSUpravou(item: VideoItem, prepsat: Boolean = false): Boolean {
+    fun znovuSUpravou(item: VideoItem, prepsat: Boolean = false, spustit: Boolean = false): Boolean {
         val zs = cz.promptlab.h3video.data.ZnovuSUpravou
         val koncepty = cz.promptlab.h3video.data.Koncepty
         val m = zs.karta(item) ?: return true
@@ -10361,8 +10361,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (jeH3Obrazek(_params.value)) updateH3Image { it.copy(seed = item.seed, nahodnySeed = false) }
                 }
             }
+
+            if (spustit) start()
         }
         return true
+    }
+
+    suspend fun puvodVysledku(item: VideoItem, vylepsene: String?): cz.promptlab.h3video.data.PuvodVysledku.Puvod? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                ComfyClient(settings.serverUrl).history(item.id)?.let { cz.promptlab.h3video.data.PuvodVysledku.zHistorie(it, vylepsene) }
+            }.getOrNull()?.takeUnless { it.prazdny }
+        }
+
+    suspend fun kontrolaVidea(item: VideoItem, znovu: Boolean): cz.promptlab.h3video.data.KontrolaVidea.Stav =
+        withContext(Dispatchers.IO) {
+            val cesta = item.cestaNaPc
+            if (cesta.isBlank() || !item.isVideoFile) cz.promptlab.h3video.data.KontrolaVidea.Stav.Neumi
+            else cz.promptlab.h3video.data.KontrolaVidea.zOdpovedi(
+                runCatching { ComfyClient(settings.serverUrl).kontrolaVidea(cesta, znovu) }.getOrNull(),
+            )
+        }
+
+    fun zadaniKarty(m: Mode): String {
+        val s = stavProKartu(m)
+        return when (m) {
+            Mode.H3IMAGE -> s.h3image.prompt
+            Mode.IMAGE -> if (jeH3Obrazek(s.params)) s.h3image.prompt else s.params.prompt
+            Mode.EDIT -> s.edit.prompt
+            Mode.ALLINONE -> s.aio.prompt
+            Mode.INPAINT -> s.inpaint.prompt
+            Mode.MUSIC -> s.music.styl
+            else -> s.params.prompt
+        }
     }
 
     private suspend fun pouzijSnimekKarty(m: Mode, snimek: cz.promptlab.h3video.data.ZnovuSUpravou.Snimek) {

@@ -487,6 +487,8 @@ private fun PanelRadek(
     oznaceni: String = "",
 
     postavy: List<String> = emptyList(),
+
+    odhadReci: cz.promptlab.h3video.data.SbOdhadReci.Odhad? = null,
     onPodani: (String) -> Unit = {},
     onZvuk: (String) -> Unit = {},
     onRepliky: (String) -> Unit,
@@ -536,6 +538,16 @@ private fun PanelRadek(
             onClear = { onRepliky("") },
             rostouci = true,
         )
+        if (odhadReci != null) {
+            val duvod = cz.promptlab.h3video.data.SbOdhadReci.duvod(odhadReci)
+            Text(
+                cz.promptlab.h3video.data.SbOdhadReci.stitek(odhadReci),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (duvod != null) MaterialTheme.colorScheme.error else TextMid,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            if (duvod != null) Text(duvod, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
         if (repliky.isNotBlank()) {
 
             val r = cz.promptlab.h3video.data.SbFilmPrepis.repliky(repliky)
@@ -621,6 +633,10 @@ private fun Zabery(vm: MainViewModel, scene: SbFilmScene) {
                 .filter { cz.promptlab.h3video.data.SbFilmPrepis.jePostava(it) && !cz.promptlab.h3video.data.SbFilmPrepis.jeVypravec(it) }
                 .distinctBy { it.lowercase() }
         }
+
+        val odhady = androidx.compose.runtime.remember(scene.panely, scene.dialogyHiggs, scene.zamcenaStopa, scene.nahravky) {
+            cz.promptlab.h3video.data.SbOdhadReci.panely(scene).associateBy { it.cislo }
+        }
         useky.forEachIndexed { u, usek ->
             if (u > 0) HorizontalDivider(color = Amber.copy(alpha = .5f), modifier = Modifier.padding(vertical = 4.dp))
             usek.panely.forEach { _ ->
@@ -639,6 +655,7 @@ private fun Zabery(vm: MainViewModel, scene: SbFilmScene) {
                     PanelRadek(
                         cislo = p.cislo, popis = p.popis, sekundy = p.sekundy,
                         repliky = p.repliky, podani = p.podani, zvuk = p.zvuk, oznaceni = p.oznaceni, postavy = postavy,
+                        odhadReci = odhady[p.cislo],
                         onPodani = { vm.setSbPanelPodani(i, it) },
                         onZvuk = { vm.setSbPanelZvuk(i, it) },
                         onRepliky = { vm.setSbPanelRepliky(i, it) },

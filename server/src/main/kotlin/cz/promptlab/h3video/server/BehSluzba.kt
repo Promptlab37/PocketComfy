@@ -34,6 +34,8 @@ interface Spoustec {
     fun zrus()
 
     fun most(): cz.promptlab.h3video.beh.RetezUseku.Most? = null
+
+    fun prubeh(): BehKarty.StavPrubehu? = null
 }
 
 class BehSluzba(
@@ -81,6 +83,12 @@ class BehSluzba(
             .put("id", id).put("karta", karta.name).put("vytvoreno", vytvoreno)
             .put("stav", faze.name).put("postup", postup.toDouble())
             .put("poznamka", poznamka ?: JSONObject.NULL)
+
+            .put("prubeh", behKarty?.prubeh()?.takeIf { faze == FazeBehu.BEZI }?.let { p ->
+                JSONObject().put("krok", p.krok).put("celkem", p.celkem)
+                    .put("zbyva_s", p.zbyvaS?.let { Math.round(it) } ?: JSONObject.NULL)
+                    .put("faze", p.faze ?: JSONObject.NULL)
+            } ?: JSONObject.NULL)
             .put("prompt_id", promptId ?: JSONObject.NULL)
             .put("chyba", chyba ?: JSONObject.NULL)
             .put("vysledky", JSONArray(vysledek?.vystupy.orEmpty().map {
@@ -102,9 +110,14 @@ class BehSluzba(
     }
 
     private val behy = ConcurrentHashMap<String, Beh>()
+
+    private val podleKlienta = ConcurrentHashMap<String, String>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun spust(telo: JSONObject): Beh {
+
+        val klientId = klientId(telo)
+        klientId?.let { behKlienta(it) }?.let { return it }
         val mode = telo.optString("karta").let { k ->
             Mode.entries.firstOrNull { it.name == k }
                 ?: throw ChybaZadani("Neznámá karta „$k“ (umím ${Mode.entries.joinToString { it.name }}).", "karta")
@@ -179,12 +192,21 @@ class BehSluzba(
                 override suspend fun spust(z: ZadaniBehu, n: NahraneSoubory, h: HlaseniBehu) = k.spust(z, n, h)
                 override fun zrus() = k.zrus()
                 override fun most(): cz.promptlab.h3video.beh.RetezUseku.Most = k
+                override fun prubeh() = k.prubehBehu
             }
         }
         if (kroky != null && bk.most() == null) throw ChybaZadani("Řetěz úseků tady nejde spustit.", "retez")
         beh.behKarty = bk
         uklid()
         behy[beh.id] = beh
+        if (klientId != null) {
+
+            val drivejsi = podleKlienta.putIfAbsent(klientId, beh.id)
+            if (drivejsi != null && drivejsi != beh.id) {
+                behy.remove(beh.id)
+                behy[drivejsi]?.let { return it }
+            }
+        }
         beh.job = scope.launch {
             try {
                 if (nahrada == null) higgsUrl?.let { uvolniPoHlasech(it, hlaseni) }
@@ -304,6 +326,11 @@ class BehSluzba(
 
     fun beh(id: String): Beh? = behy[id]
 
+    fun behKlienta(klientId: String): Beh? = podleKlienta[klientId]?.let { behy[it] }
+
+    private fun klientId(telo: JSONObject): String? =
+        telo.optString(KLIC_KLIENT_ID).trim().takeIf { KomfyMost.PROMPT_ID.matches(it) }
+
     private fun uvolniPoHlasech(url: String, h: HlaseniBehu) {
         runCatching {
             val l = cz.promptlab.h3video.higgs.HiggsLauncher(url)
@@ -328,9 +355,9 @@ class BehSluzba(
     }
 
     private fun uklid() {
-        if (behy.size < MAX_BEHU) return
-        behy.values.filter { it.faze in setOf(FazeBehu.HOTOVO, FazeBehu.CHYBA, FazeBehu.ZRUSENO) }
+        if (behy.size >= MAX_BEHU) behy.values.filter { it.faze in setOf(FazeBehu.HOTOVO, FazeBehu.CHYBA, FazeBehu.ZRUSENO) }
             .sortedBy { it.vytvoreno }.take(behy.size - MAX_BEHU + 1).forEach { behy.remove(it.id) }
+        podleKlienta.entries.removeIf { !behy.containsKey(it.value) }
     }
 
     private fun bezpecneVstupy(n: NahraneSoubory) {
@@ -364,6 +391,8 @@ class BehSluzba(
 
     companion object {
         const val MAX_BEHU = 200
+
+        const val KLIC_KLIENT_ID = "klient_id"
 
         const val MAX_KROKU = 7
     }

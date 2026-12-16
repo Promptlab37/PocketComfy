@@ -57,8 +57,10 @@ import cz.promptlab.h3video.ui.theme.Violet
 import kotlinx.coroutines.delay
 import java.io.File
 
+class SkokVidea(val ms: Long)
+
 @Composable
-fun VideoPlayer(file: File, modifier: Modifier = Modifier, onPozice: ((Long) -> Unit)? = null) {
+fun VideoPlayer(file: File, modifier: Modifier = Modifier, onPozice: ((Long) -> Unit)? = null, skok: SkokVidea? = null) {
     val ctx = LocalContext.current
     var playing by remember { mutableStateOf(true) }
     var muted by remember { mutableStateOf(false) }
@@ -107,6 +109,10 @@ fun VideoPlayer(file: File, modifier: Modifier = Modifier, onPozice: ((Long) -> 
             player.removeListener(listener)
             player.release()
         }
+    }
+
+    LaunchedEffect(player, skok) {
+        skok?.let { player.seekTo(it.ms); player.pause() }
     }
 
     LaunchedEffect(player) {

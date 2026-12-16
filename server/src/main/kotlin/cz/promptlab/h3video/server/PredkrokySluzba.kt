@@ -476,6 +476,13 @@ class PredkrokySluzba(
             }))
             .put("mluvci", JSONArray(mluvci))
             .put("souhrn", cz.promptlab.h3video.data.SbNamlouvani.souhrn(s, ex))
+
+            .put("odhady", JSONArray(cz.promptlab.h3video.data.SbOdhadReci.panely(s, ex).map { o ->
+                JSONObject().put("panel", o.cislo).put("rec_s", o.recS).put("potreba_s", o.potrebaS)
+                    .put("panel_s", o.panelS).put("max_repliky_s", o.maxReplikyS).put("namluveno", o.namluveno)
+                    .put("problem", o.problem?.name?.lowercase() ?: JSONObject.NULL)
+                    .put("replika", o.replika).put("replika_s", o.replikaS)
+            }))
     }
 
     fun previs(telo: JSONObject): JSONObject {

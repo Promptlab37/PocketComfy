@@ -51,6 +51,9 @@ Starší cesty `/karty/obrazek|video|zvetsit|uprava|storyboard/…` (jen stavba 
 - `vstupy` = `NahraneSoubory`: `obrazky` (pořadí jako ve scéně), `video`, `hudbaPredloha`, `danceHudba`,
   `animateVideo`, `interpVideo`, `hlasVideo`, `hlasUkazka`, `scailVideo`, `cnVideo`, `berniniVideo`, `rychlostVideo`, `talkZvuky`
   (pořadí = `<Audio N>`), `sbNahravky` (objekt: cesta souboru ve scéně → jméno na serveru).
+- `klient_id` (volitelné, 8.13) = id zvolené klientem předem (UUID malými písmeny). Stejný požadavek se stejným
+  `klient_id` vrátí už založený běh a druhý nezaloží; `GET /beh/klient/<klient_id>` → záznam běhu, nebo 404. Web tak
+  po výpadku spojení zjistí, jestli služba běh přijala, a nikdy ho nespustí dvakrát. Totéž `prompt_id` u `POST /komfy/odeslat`.
 
 **Převod JSON ↔ scény** dělá obecný kodek `core/…/beh/JsonKodek.kt` (Java reflexe, bez pluginu překladače):
 klíč = jméno vlastnosti v Kotlinu, chybějící klíč = výchozí hodnota z Kotlinu, výčet = jméno konstanty (text),

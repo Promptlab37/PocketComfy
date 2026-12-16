@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.activity.compose.BackHandler
@@ -63,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cz.promptlab.h3video.data.VideoItem
+import cz.promptlab.h3video.data.KontrolaVidea
 import cz.promptlab.h3video.ui.theme.Cyan
 import cz.promptlab.h3video.ui.theme.Danger
 import cz.promptlab.h3video.ui.theme.Amber
@@ -142,22 +145,35 @@ fun ResultScreen(
     onStahnout: () -> Unit = {},
 
     onRedo: ((prepsat: Boolean) -> Boolean)? = null,
+
+    onSameSeed: ((prepsat: Boolean) -> Boolean)? = null,
+
+    nactiPuvod: (suspend () -> cz.promptlab.h3video.data.PuvodVysledku.Puvod?)? = null,
+
+    zadaniKarty: String? = null,
+
+    nactiKontrolu: (suspend (znovu: Boolean) -> cz.promptlab.h3video.data.KontrolaVidea.Stav)? = null,
 ) {
     val ctx = LocalContext.current
     val saved = item.inGallery
     var rename by remember(item.id) { mutableStateOf(false) }
     var prepsatDotaz by remember(item.id) { mutableStateOf(false) }
-    if (prepsatDotaz && onRedo != null) androidx.compose.material3.AlertDialog(
+
+    var dotazSpusti by remember(item.id) { mutableStateOf(false) }
+    val potvrdit = if (dotazSpusti) onSameSeed else onRedo
+    if (prepsatDotaz && potvrdit != null) androidx.compose.material3.AlertDialog(
         onDismissRequest = { prepsatDotaz = false },
         title = { Text(t("Přepsat rozpracované zadání?")) },
         text = { Text(t("V kartě máš rozepsané jiné zadání. Nahradí ho zadání tohoto výsledku.")) },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = { prepsatDotaz = false; onRedo(true) }) { Text(t("Přepsat")) }
+            androidx.compose.material3.TextButton(onClick = { prepsatDotaz = false; potvrdit(true) }) { Text(t("Přepsat")) }
         },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { prepsatDotaz = false }) { Text(t("Zrušit")) } },
     )
 
     var poziceMs by remember(item.id) { androidx.compose.runtime.mutableLongStateOf(-1L) }
+
+    var skok by remember(item.id) { mutableStateOf<SkokVidea?>(null) }
     val storagePermission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { granted -> if (granted) onSave() }
@@ -288,7 +304,7 @@ fun ResultScreen(
 
             AudioPrehravac(item.file(ctx))
         } else {
-            VideoPlayer(item.file(ctx), Modifier.fillMaxWidth(), onPozice = { poziceMs = it })
+            VideoPlayer(item.file(ctx), Modifier.fillMaxWidth(), onPozice = { poziceMs = it }, skok = skok)
         }
 
         Spacer(Modifier.height(18.dp))
@@ -360,8 +376,16 @@ fun ResultScreen(
             }
         }
 
+        if (nactiKontrolu != null && item.isVideoFile) {
+            Spacer(Modifier.height(16.dp))
+            KontrolaKvality(item, nactiKontrolu, onSkok = if (naServeru) null else { s -> skok = SkokVidea((s * 1000).toLong()) })
+        }
+
         Spacer(Modifier.height(16.dp))
-        SkladaciSekce(t("Zadání a parametry"), "seed ${item.seed}", "result-${item.id}") {
+        SkladaciSekce(t("Jak to vzniklo"), "seed ${item.seed}", "result-${item.id}") {
+            JakToVzniklo(item, pouziteZadani, nactiPuvod, zadaniKarty,
+                onSameSeed?.let { f -> { if (!f(false)) { dotazSpusti = true; prepsatDotaz = true } } })
+            Spacer(Modifier.height(10.dp))
             SectionCard(title = t("Původní zadání")) {
                 if (item.prompt.isNotBlank()) {
                     androidx.compose.foundation.text.selection.SelectionContainer {
@@ -476,7 +500,7 @@ fun ResultScreen(
                 t("Znovu s úpravou"),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 color = Cyan,
-                onClick = { if (!onRedo(false)) prepsatDotaz = true },
+                onClick = { if (!onRedo(false)) { dotazSpusti = false; prepsatDotaz = true } },
             )
         }
         if (onDiscard != null) {
@@ -499,9 +523,10 @@ fun ResultScreen(
 
 fun radaKChybe(message: String): String? {
     val m = message.lowercase()
-    val doslaPamet = "out of memory" in m || "exceed allowed memory" in m ||
-        "cuda out of memory" in m
-    if (!doslaPamet) return null
+
+    val doslaPamet = cz.promptlab.h3video.comfy.ChybyComfy.druh(message) == cz.promptlab.h3video.comfy.ChybyComfy.Druh.PAMET
+    if (!doslaPamet) return cz.promptlab.h3video.comfy.ChybyComfy.radaK(message)
+        ?.takeUnless { message.startsWith(it) || it in message }
     val uTvaru = "vaedecodeshapetrellis" in m || "trellis" in m
 
     val uSite = listOf("remeshmesh", "decimatemesh", "unwrapmesh", "meshsmoothnormals", "bake")
@@ -940,5 +965,152 @@ private fun HudbaNastaveni(styl: String, onStyl: (String) -> Unit, podReci: Int,
                 cz.promptlab.h3video.comfy.SbHudbaBuilder.POD_RECI_MAX.toFloat(),
             onChange = { onPodReci(Math.round(it)) },
         )
+    }
+}
+
+@Composable
+private fun JakToVzniklo(
+    item: cz.promptlab.h3video.data.VideoItem,
+    pouziteZadani: String?,
+    nactiPuvod: (suspend () -> cz.promptlab.h3video.data.PuvodVysledku.Puvod?)?,
+    zadaniKarty: String?,
+    onSameSeed: (() -> Unit)?,
+) {
+    val ctx = LocalContext.current
+    val pv = cz.promptlab.h3video.data.PuvodVysledku
+    var puvod by remember(item.id) { mutableStateOf<cz.promptlab.h3video.data.PuvodVysledku.Puvod?>(null) }
+    var nacteno by remember(item.id) { mutableStateOf(nactiPuvod == null) }
+    LaunchedEffect(item.id) {
+        if (nactiPuvod != null) { puvod = runCatching { nactiPuvod() }.getOrNull(); nacteno = true }
+    }
+
+    val p = puvod ?: cz.promptlab.h3video.data.PuvodVysledku.Puvod(emptyList(), emptyList(), item.seed.takeIf { it > 0L }, listOfNotNull(item.prompt.takeIf { it.isNotBlank() }),
+        pouziteZadani?.takeIf { it.isNotBlank() }, emptyList())
+    SectionCard(title = t("Jak to vzniklo")) {
+        @Composable
+        fun radek(nazev: String, hodnota: String) {
+            Text(nazev, style = MaterialTheme.typography.labelMedium, color = TextLow)
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(hodnota, style = MaterialTheme.typography.bodyMedium, color = TextHi)
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+        if (!nacteno) Text(t("Načítám…"), style = MaterialTheme.typography.bodySmall, color = TextLow)
+        else if (puvod == null && nactiPuvod != null) Text(
+            t("Podrobnosti už počítač nepamatuje (po restartu ComfyUI). Ukazuji, co si pamatuje appka."),
+            style = MaterialTheme.typography.bodySmall, color = TextMid,
+        )
+        if (p.modely.isNotEmpty()) radek(t("Model"), p.modely.joinToString("\n"))
+        if (p.lory.isNotEmpty()) radek("LoRA", p.lory.joinToString("\n"))
+        p.seed?.let { radek("Seed", it.toString()) }
+        p.vysledneZadani?.let { radek(t("Výsledné zadání (po vylepšovači)").takeIf { _ -> p.vylepsene != null } ?: t("Zadání, se kterým se generovalo"), it) }
+        if (p.reference.isNotEmpty()) radek(t("Reference"), p.reference.joinToString("\n"))
+        androidx.compose.material3.TextButton(onClick = { copyResultText(ctx, pv.text(p)) }) {
+            Text(t("Kopírovat"), color = Cyan)
+        }
+        if (onSameSeed != null) {
+            if (zadaniKarty != null && pv.zadaniZmeneno(item.prompt, zadaniKarty)) Text(
+                t("Zadání v kartě se od té doby změnilo. Tlačítko pustí původní zadání tohoto výsledku."),
+                style = MaterialTheme.typography.bodySmall, color = Amber,
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlineButton(
+                t("Znovu se stejným seedem"),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                color = Cyan,
+                onClick = onSameSeed,
+            )
+        }
+    }
+}
+
+@Composable
+private fun KontrolaKvality(
+    item: cz.promptlab.h3video.data.VideoItem,
+    nacti: suspend (znovu: Boolean) -> KontrolaVidea.Stav,
+    onSkok: ((Double) -> Unit)?,
+) {
+    val kv = cz.promptlab.h3video.data.KontrolaVidea
+    var stav by remember(item.id) { mutableStateOf<KontrolaVidea.Stav>(KontrolaVidea.Stav.Meri) }
+    var mereni by remember(item.id) { androidx.compose.runtime.mutableIntStateOf(0) }
+    var rozbaleno by remember(item.id) { mutableStateOf(false) }
+    LaunchedEffect(item.id, mereni) {
+        var znovu = mereni > 0
+
+        repeat(800) {
+            val s = runCatching { nacti(znovu) }.getOrDefault(KontrolaVidea.Stav.Neumi)
+            znovu = false
+            stav = s
+            if (s != KontrolaVidea.Stav.Meri) return@LaunchedEffect
+            kotlinx.coroutines.delay(3000)
+        }
+    }
+    if (stav == KontrolaVidea.Stav.Neumi) return
+    val hotovo = stav as? KontrolaVidea.Stav.Hotovo
+    val barva = when (hotovo?.vysledek?.uroven) {
+        KontrolaVidea.Uroven.CHYBA -> Danger
+        KontrolaVidea.Uroven.UPOZORNENI -> Amber
+        KontrolaVidea.Uroven.OK, KontrolaVidea.Uroven.INFO -> Ok
+        null -> if (stav is KontrolaVidea.Stav.Chyba) Danger else TextLow
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Surface1)
+            .border(1.dp, Outline1, RoundedCornerShape(14.dp)),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = stav != KontrolaVidea.Stav.Meri) { rozbaleno = !rozbaleno }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(barva))
+            Spacer(Modifier.size(10.dp))
+            Text(kv.stitek(stav), style = MaterialTheme.typography.bodyMedium, color = TextHi, modifier = Modifier.weight(1f))
+            if (stav != KontrolaVidea.Stav.Meri) Icon(
+                if (rozbaleno) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                if (rozbaleno) t("Sbalit") else t("Rozbalit"), Modifier.size(22.dp), TextMid,
+            )
+        }
+        if (rozbaleno && stav != KontrolaVidea.Stav.Meri) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
+            (stav as? KontrolaVidea.Stav.Chyba)?.let {
+                Text(it.text, style = MaterialTheme.typography.bodySmall, color = TextMid)
+            }
+            hotovo?.let { h ->
+                val nalezy = kv.serazene(h.vysledek)
+                if (nalezy.none { it.uroven == KontrolaVidea.Uroven.CHYBA || it.uroven == KontrolaVidea.Uroven.UPOZORNENI })
+                    Text(t("Nic podezřelého."), style = MaterialTheme.typography.bodySmall, color = TextMid)
+                nalezy.forEach { n ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                        Box(
+                            Modifier.padding(top = 6.dp).size(8.dp).clip(RoundedCornerShape(50)).background(
+                                when (n.uroven) {
+                                    KontrolaVidea.Uroven.CHYBA -> Danger
+                                    KontrolaVidea.Uroven.UPOZORNENI -> Amber
+                                    else -> TextLow
+                                },
+                            ),
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(n.popis, style = MaterialTheme.typography.bodySmall, color = TextHi, modifier = Modifier.weight(1f))
+                        val cas = n.cas
+                        if (cas != null && onSkok != null) androidx.compose.material3.TextButton(
+                            onClick = { onSkok(cas) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(kv.casText(cas), color = Cyan) }
+                    }
+                }
+                if (onSkok != null && nalezy.any { it.cas != null })
+                    Text(t("Klepnutím na čas video přeskočí na to místo."), style = MaterialTheme.typography.labelSmall, color = TextLow)
+            }
+            Text(t("Video měří počítač na procesoru, generování to nebrzdí."), style = MaterialTheme.typography.labelSmall, color = TextLow)
+            androidx.compose.material3.TextButton(
+                onClick = { stav = KontrolaVidea.Stav.Meri; rozbaleno = false; mereni++ },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(t("Změřit znovu"), color = Cyan) }
+        }
     }
 }

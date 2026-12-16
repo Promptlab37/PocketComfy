@@ -540,6 +540,13 @@ private fun RootObsah(vm: MainViewModel) {
                         onRedo = cz.promptlab.h3video.data.ZnovuSUpravou.karta(vysledek)?.takeUnless { it in skryteKarty }?.let {
                             { prepsat: Boolean -> vm.znovuSUpravou(vysledek, prepsat).also { ok -> if (ok) GenerationEngine.dismissResult() } }
                         },
+
+                        onSameSeed = cz.promptlab.h3video.data.ZnovuSUpravou.karta(vysledek)?.takeUnless { it in skryteKarty }?.let {
+                            { prepsat: Boolean -> vm.znovuSUpravou(vysledek, prepsat, spustit = true).also { ok -> if (ok) GenerationEngine.dismissResult() } }
+                        },
+                        nactiPuvod = { vm.puvodVysledku(vysledek, s.pouziteZadani?.takeIf { vysledek.id == s.item.id }) },
+                        nactiKontrolu = { znovu -> vm.kontrolaVidea(vysledek, znovu) },
+                        zadaniKarty = cz.promptlab.h3video.data.ZnovuSUpravou.karta(vysledek)?.let { vm.zadaniKarty(it) },
                         onAgain = {
                             GenerationEngine.dismissResult()
                             vm.selectTab(Tab.CREATE)
@@ -723,6 +730,12 @@ private fun RootObsah(vm: MainViewModel) {
                     onRedo = cz.promptlab.h3video.data.ZnovuSUpravou.karta(open)?.takeUnless { it in skryteKarty }?.let {
                         { prepsat: Boolean -> vm.znovuSUpravou(open, prepsat).also { ok -> if (ok) opened = null } }
                     },
+                    onSameSeed = cz.promptlab.h3video.data.ZnovuSUpravou.karta(open)?.takeUnless { it in skryteKarty }?.let {
+                        { prepsat: Boolean -> vm.znovuSUpravou(open, prepsat, spustit = true).also { ok -> if (ok) opened = null } }
+                    },
+                    nactiPuvod = { vm.puvodVysledku(open, null) },
+                    nactiKontrolu = { znovu -> vm.kontrolaVidea(open, znovu) },
+                    zadaniKarty = cz.promptlab.h3video.data.ZnovuSUpravou.karta(open)?.let { vm.zadaniKarty(it) },
                     onAgain = { opened = null; vm.selectTab(Tab.CREATE) },
                     onDiscard = if (open.retez.isNotBlank()) {
                         { vm.zahodZaber(open); opened = null; vm.selectTab(Tab.CREATE) }

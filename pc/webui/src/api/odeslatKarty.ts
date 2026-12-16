@@ -17,7 +17,7 @@ import { adresaObrazku, clientId, COMFY, nactiUlohuZHistorie, nahrajObrazek, zru
 import { nastaveniUlohy, odesliObrazek, odesliVideo, zapis, zkontroluj } from "./odeslat";
 import { pridejUlohu, textZVystupu, tridyZGrafu, type Uloha } from "../stav/ulohy";
 import { bezSouboru, prepiseRozpracovane, souboryFormulare } from "../stav/znovu";
-import { odesliBeh, sNovymSeedem, type PozadavekBehu } from "./beh";
+import { odesliBeh, seStejnymSeedem, sNovymSeedem, type PozadavekBehu } from "./beh";
 import { t, tk, tn } from "../i18n";
 import { nazevKarty } from "../karty/karty";
 
@@ -30,7 +30,7 @@ const jenJmeno = (cesta: string) => cesta.slice(cesta.lastIndexOf("/") + 1);
 export async function odesliUpravu(p: PozadavekUpravy, modelTitle: string): Promise<string> {
   const v = await postavGrafUpravy(p);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/uprava"), p.zadani);
+  const { prompt_id, poznamky: poVypadku } = await odesliGraf(v.graf, clientId(), nazevKarty("/uprava"), p.zadani);
   pridejUlohu({
     promptId: prompt_id,
     druh: "uprava",
@@ -41,7 +41,7 @@ export async function odesliUpravu(p: PozadavekUpravy, modelTitle: string): Prom
     pomer: tn(p.fotky.length, "{n} fotka", "{n} fotky", "{n} fotek"),
     kroky: v.kroky,
     seed: v.seed,
-    poznamky: v.poznamky,
+    poznamky: [...v.poznamky, ...poVypadku],
     pozadavek: { ...p, seed: v.seed },
   });
   return prompt_id;
@@ -50,7 +50,7 @@ export async function odesliUpravu(p: PozadavekUpravy, modelTitle: string): Prom
 export async function odesliZvetseni(p: PozadavekZvetseni, modelTitle: string, velikost: string): Promise<string> {
   const v = await postavGrafZvetseni(p);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/zvetsit"), jenJmeno(p.fotka));
+  const { prompt_id, poznamky: poVypadku } = await odesliGraf(v.graf, clientId(), nazevKarty("/zvetsit"), jenJmeno(p.fotka));
   pridejUlohu({
     promptId: prompt_id,
     druh: "zvetsit",
@@ -61,7 +61,7 @@ export async function odesliZvetseni(p: PozadavekZvetseni, modelTitle: string, v
     pomer: velikost,
     kroky: 0,
     seed: v.seed,
-    poznamky: v.poznamky,
+    poznamky: [...v.poznamky, ...poVypadku],
     pozadavek: { ...p, seed: v.seed },
   });
   return prompt_id;
@@ -111,7 +111,7 @@ export async function odesliStoryboard(
   if (!v) throw new Error(t(TEXT_NAVRH_SELHAL));
   naKrok?.(TEXT_KROK_LIST);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/storyboard"), p.dej);
+  const { prompt_id, poznamky: poVypadku } = await odesliGraf(v.graf, clientId(), nazevKarty("/storyboard"), p.dej);
   pridejUlohu({
     promptId: prompt_id,
     druh: "storyboard",
@@ -122,7 +122,7 @@ export async function odesliStoryboard(
     pomer: `${v.sirka}×${v.vyska}`,
     kroky: v.kroky,
     seed: v.seed,
-    poznamky: v.poznamky,
+    poznamky: [...v.poznamky, ...poVypadku],
     pozadavek: { ...p, seed: v.seed },
   });
   return prompt_id;
@@ -149,6 +149,45 @@ export function odesliZnovu(u: Uloha): Promise<string> {
       return odesliStoryboard({ ...(u.pozadavek as Omit<PozadavekStoryboardu, "navrh">), seed: -1 }, u.modelTitle);
     default:
       return odesliObrazek({ ...(u.pozadavek as PozadavekObrazku), seed: -1 }, u.modelTitle, u.pomer);
+  }
+}
+
+export function odesliStejnymSeedem(u: Uloha): Promise<string> {
+  if (u.behId) {
+    const p = u.pozadavek as PozadavekBehu;
+    return odesliBeh(
+      seStejnymSeedem(p.zadost, u.seed),
+      { cesta: u.cesta ?? "/obrazek", stitek: u.stitek, zadani: u.zadani, modelTitle: u.modelTitle, pomer: u.pomer, sekundy: u.sekundy },
+      p.klic,
+      p.formular,
+    );
+  }
+  switch (u.druh) {
+    case "video":
+      return odesliVideo({ ...(u.pozadavek as PozadavekVidea), seed: u.seed }, u.modelTitle);
+    case "uprava":
+      return odesliUpravu({ ...(u.pozadavek as PozadavekUpravy), seed: u.seed }, u.modelTitle);
+    case "zvetsit":
+      return odesliZvetseni({ ...(u.pozadavek as PozadavekZvetseni), seed: u.seed }, u.modelTitle, u.pomer);
+    case "storyboard":
+      return odesliStoryboard({ ...(u.pozadavek as Omit<PozadavekStoryboardu, "navrh">), seed: u.seed }, u.modelTitle);
+    default:
+      return odesliObrazek({ ...(u.pozadavek as PozadavekObrazku), seed: u.seed }, u.modelTitle, u.pomer);
+  }
+}
+
+const normZadani = (s: unknown) => (typeof s === "string" ? s.trim().replace(/\s+/g, " ").toLowerCase() : "");
+
+export function zadaniKartyZmeneno(u: Uloha): boolean {
+  const f = formularUlohy(u);
+  if (!f) return false;
+  try {
+    const ted = JSON.parse(localStorage.getItem(f.klic) ?? "{}") as Record<string, unknown>;
+    const n = normZadani;
+    const klice = ["zadani", "prompt", "dej", "styl"].filter((k) => typeof f.zmena[k] === "string");
+    return klice.some((k) => n(ted[k]) !== "" && n(ted[k]) !== n(f.zmena[k]));
+  } catch {
+    return false;
   }
 }
 

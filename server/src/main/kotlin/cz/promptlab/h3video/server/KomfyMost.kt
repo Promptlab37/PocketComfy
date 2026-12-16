@@ -16,9 +16,22 @@ class KomfyMost(val adresa: String) {
 
     fun zije(): Boolean = klient.isAlive()
 
-    fun odeslat(graf: JSONObject, clientId: String, extraData: JSONObject? = null): String {
-        val promptId = UUID.randomUUID().toString().lowercase()
-        return klient.queuePrompt(graf, clientId, promptId, extraData)
+    fun odeslat(graf: JSONObject, clientId: String, extraData: JSONObject? = null, promptIdKlienta: String? = null): String {
+
+        val promptId = promptIdKlienta?.takeIf { PROMPT_ID.matches(it) } ?: UUID.randomUUID().toString().lowercase()
+        var prijate = promptId
+        kotlinx.coroutines.runBlocking {
+            cz.promptlab.h3video.comfy.BezpecneOdeslani.odesli(
+                posli = { prijate = klient.queuePrompt(graf, clientId, promptId, extraData) },
+                zna = { klient.promptKnown(promptId) },
+            )
+        }
+        return prijate
+    }
+
+    companion object {
+
+        val PROMPT_ID = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
     }
 
     fun get(cesta: String): Pair<Int, String> {

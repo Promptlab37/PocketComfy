@@ -33,6 +33,16 @@ const VZORY: { vzor: RegExp; veta: string; rada: string }[] = [
     veta: tk("Generování bylo přerušeno."),
     rada: tk("Někdo úlohu zastavil (ty, nebo jiné zařízení). Pusť ji znovu tlačítkem Znovu."),
   },
+  {
+    vzor: /prompt_outputs_failed_validation|Required input is missing|failed validation|Value smaller than min|Value bigger than max|Return type mismatch|Exception when validating|invalid prompt|Prompt has no outputs/i,
+    veta: tk("Počítač zadání nepřijal."),
+    rada: tk("Některá hodnota v kartě chybí nebo je mimo povolený rozsah. Zkontroluj nastavení karty. Opakování nepomůže."),
+  },
+  {
+    vzor: /timed out|timeout|Connection reset|Broken pipe|Bad Gateway|Service Unavailable|HTTP 50[234]/i,
+    veta: tk("Spojení s počítačem se přerušilo."),
+    rada: tk("Počítač chvíli neodpovídal. Zkontroluj, že běží, a zkus to znovu."),
+  },
 ];
 
 const CHYBI_UZEL = /node .*does not exist|missing_node_type|node type/i;

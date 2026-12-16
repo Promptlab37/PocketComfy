@@ -1830,27 +1830,18 @@ object GenerationEngine {
     }
 
     private suspend fun submitWithRetry(client: ComfyClient, wf: JSONObject, promptId: String) {
-        var attempt = 0
 
         verzeBehu.edit().putString("beh_klient", clientId).putString("beh_log", logSince.orEmpty())
             .putString("beh_rozliseni", rozliseni).apply()
-        while (true) {
-            try {
+
+        cz.promptlab.h3video.comfy.BezpecneOdeslani.odesli(
+            posli = {
                 client.queuePrompt(wf, clientId, promptId,
                     cz.promptlab.h3video.comfy.UlohyPocitace.doplnExtra(null, popisBehu))
-                return
-            } catch (e: ComfyException) {
-                throw e
-            } catch (e: Exception) {
-
-                if (client.history(promptId) != null || client.queuePosition(promptId) >= 0) return
-                if (++attempt >= MAX_SUBMIT_ATTEMPTS) throw ComfyException(
-                    "submit net", t("Nedaří se spojit se serverem ComfyUI.")
-                )
-                publish(Stage.QUEUED, 0.06f, note = NOTE_WAITING)
-                delay(2000L * attempt.coerceAtMost(5))
-            }
-        }
+            },
+            zna = { client.promptKnown(promptId) },
+            hlas = { publish(Stage.QUEUED, 0.06f, note = it) },
+        )
     }
 
     private suspend fun watch(client: ComfyClient, promptId: String) {
@@ -1927,19 +1918,7 @@ object GenerationEngine {
         }
     }
 
-    private fun extractError(status: JSONObject?): String? {
-        val messages = status?.optJSONArray("messages") ?: return null
-        for (i in 0 until messages.length()) {
-            val m = messages.optJSONArray(i) ?: continue
-            if (m.optString(0) == "execution_error") {
-                val d = m.optJSONObject(1) ?: continue
-                val node = d.optString("node_type")
-                val msg = d.optString("exception_message")
-                return t("Chyba v uzlu %s:").format(node) + "\n" + msg
-            }
-        }
-        return null
-    }
+    private fun extractError(status: JSONObject?): String? = cz.promptlab.h3video.comfy.ChybyComfy.zeStavu(status)
 
     private suspend fun finishFromHistory(
         client: ComfyClient, promptId: String, params: GenParams?,
@@ -2350,9 +2329,7 @@ object GenerationEngine {
             "execution_success" -> if (pid == promptId) serverFinished = true
             "execution_interrupted" -> if (pid == promptId) interrupted = true
             "execution_error" -> if (pid == promptId) {
-                val node = data.optString("node_type")
-                val message = data.optString("exception_message")
-                serverError = t("Chyba v uzlu %s:").format(node) + "\n" + message
+                serverError = cz.promptlab.h3video.comfy.ChybyComfy.zUdalosti(data)
             }
         }
     }

@@ -106,12 +106,24 @@ export interface ReplikaFilmu {
   nahravka: { jmeno: string; sekundy: number; pokus: number; model: string; hlas: string } | null;
 }
 
+export interface OdhadReci {
+  panel: number;
+  rec_s: number;
+  potreba_s: number;
+  panel_s: number;
+  max_repliky_s: number;
+  namluveno: boolean;
+  problem: "panel" | "usek" | null;
+  replika: string;
+  replika_s: number;
+}
+
 export function useReplikyFilmu(scena: Record<string, unknown>, zapnuto: boolean) {
-  const panely = ((scena.panely as Record<string, unknown>[] | undefined) ?? []).map((p) => [p.cislo, p.repliky, p.podani]);
-  const klic = JSON.stringify([panely, scena.hlasyMluvcich, scena.modelReplik, scena.hlasovyModel, scena.nahravky, scena.dialogyHiggs, scena.jazyk]);
+  const panely = ((scena.panely as Record<string, unknown>[] | undefined) ?? []).map((p) => [p.cislo, p.repliky, p.podani, p.sekundy]);
+  const klic = JSON.stringify([panely, scena.hlasyMluvcich, scena.modelReplik, scena.hlasovyModel, scena.nahravky, scena.dialogyHiggs, scena.zamcenaStopa, scena.jazyk]);
   return useQuery({
     queryKey: ["predkroky", "repliky", klic],
-    queryFn: () => posliJson<{ repliky: ReplikaFilmu[]; mluvci: string[]; souhrn: string }>("/predkroky/repliky", { sbFilmScene: scena }),
+    queryFn: () => posliJson<{ repliky: ReplikaFilmu[]; mluvci: string[]; souhrn: string; odhady?: OdhadReci[] }>("/predkroky/repliky", { sbFilmScene: scena }),
     enabled: zapnuto,
     placeholderData: (p) => p,
     staleTime: 30_000,

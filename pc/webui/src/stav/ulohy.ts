@@ -7,6 +7,7 @@ import { sledujComfy } from "../api/wsComfy";
 import { ChybaSluzby } from "../api/jadro";
 import { nactiBeh, zrusBeh, type LicenceBehu, type StavBehu, type ZaznamBehu } from "../api/beh";
 import { t } from "../i18n";
+import { PrubehGrafu } from "./prubeh";
 
 export const KOD_ULOHA_NEZNAMA = "pocketcomfy:uloha-neznama";
 export const KOD_ULOHA_SELHALA = "pocketcomfy:uloha-selhala";
@@ -60,16 +61,17 @@ export interface ZivyStav {
   konec: number | null;
   stahovaniModelu: { stazeno: number; celkem: number } | null;
   licence: LicenceBehu[];
+  zbyvaS: number | null;
+  fazeText: string | null;
 }
 
 const KLIC = "pocketcomfy.ulohy";
 const MAX_ULOH = 30;
-const VZORKOVACE = new Set(["SamplerCustomAdvanced", "SamplerCustom", "KSampler", "KSamplerAdvanced"]);
 
 const PRAZDNY: ZivyStav = {
   faze: "ceka", procenta: 0, krokFaze: null, krok: 0, celkem: 0, poradi: null,
   nahled: null, vylepseneZadani: null, chyba: null, poznamka: null, vystupy: [], konec: null,
-  stahovaniModelu: null, licence: [],
+  stahovaniModelu: null, licence: [], zbyvaS: null, fazeText: null,
 };
 
 let ulohy: Uloha[] = nacti();
@@ -84,7 +86,7 @@ let historieNactena = 0;
 let ciziVeFronte = new Set<string>();
 const HISTORIE_MS = 15_000;
 const HISTORIE_POLOZEK = 40;
-const poradiVzorkovacu = new Map<string, string[]>();
+const prubehy = new Map<string, PrubehGrafu>();
 let aktualneBezi: string | null = null;
 let verze = 0;
 const posluchaci = new Set<() => void>();
@@ -169,12 +171,22 @@ function zmen(id: string, zmena: Partial<ZivyStav>) {
   const novy = { ...pred, ...zmena };
   if (novy.nahled !== pred.nahled && pred.nahled?.startsWith("blob:")) URL.revokeObjectURL(pred.nahled);
   stavy = { ...stavy, [id]: novy };
+  if (skoncila(novy.faze)) prubehy.delete(id);
   if ((novy.faze === "hotovo" || novy.faze === "chyba") && pred.faze !== novy.faze) oznamDokonceni(id, novy.faze);
   oznam();
 }
 
 const jeMoje = (id: string | null | undefined) => !!id && ulohy.some((u) => u.promptId === id);
 const skoncila = (f: Faze) => f === "hotovo" || f === "chyba" || f === "zruseno";
+
+function prubehUlohy(id: string): PrubehGrafu {
+  let p = prubehy.get(id);
+  if (!p) {
+    p = new PrubehGrafu(ulohy.find((u) => u.promptId === id)?.tridyUzlu ?? {});
+    prubehy.set(id, p);
+  }
+  return p;
+}
 
 export function pridejUlohu(u: Uloha) {
   ulohy = [u, ...ulohy.filter((x) => x.promptId !== u.promptId)].slice(0, MAX_ULOH);
@@ -358,6 +370,10 @@ function prevezmiBeh(id: string, z: ZaznamBehu) {
     procenta: faze === "hotovo" ? 100 : Math.min(99, Math.round((z.postup ?? 0) * 100)),
     poradi: null,
     poznamka: skoncila(faze) ? null : z.poznamka,
+    krok: z.prubeh?.krok ?? 0,
+    celkem: z.prubeh?.celkem ?? 0,
+    zbyvaS: z.prubeh?.zbyva_s ?? null,
+    fazeText: z.prubeh?.faze ?? null,
     vylepseneZadani: z.vylepsene_zadani ?? z.texty?.find((x) => x.trim()) ?? stav(id).vylepseneZadani,
     chyba: faze === "chyba" ? (z.chyba ?? KOD_ULOHA_SELHALA) : null,
     vystupy: (z.vysledky ?? [])
@@ -477,30 +493,27 @@ function naUdalost(udalost: import("../api/wsComfy").UdalostComfy) {
       break;
     case "executing":
       if (pid) aktualneBezi = d.node === null ? null : pid;
+      if (jeMoje(pid)) {
+        const p = prubehUlohy(pid!);
+        p.uzel(typeof d.node === "string" ? d.node : null);
+        if (typeof d.node === "string") zmen(pid!, { fazeText: p.faze });
+      }
       break;
     case "progress": {
       const id = pid ?? aktualneBezi;
       if (!jeMoje(id)) break;
-      const u = ulohy.find((x) => x.promptId === id)!;
-      const value = Number(d.value ?? 0);
-      const max = Number(d.max ?? 0);
-      const uzel = typeof d.node === "string" ? d.node : null;
-      const vzorkovace = Object.entries(u.tridyUzlu).filter(([, c]) => VZORKOVACE.has(c)).map(([k]) => k);
-      const poradi = poradiVzorkovacu.get(id!) ?? [];
-      if (uzel && VZORKOVACE.has(u.tridyUzlu[uzel] ?? "") && !poradi.includes(uzel)) {
-        poradi.push(uzel);
-        poradiVzorkovacu.set(id!, poradi);
-      }
-      const pocetFazi = Math.max(1, vzorkovace.length);
-      const faze = uzel && poradi.includes(uzel) ? poradi.indexOf(uzel) : Math.max(0, poradi.length - 1);
-      const podil = max > 0 ? value / max : 0;
+      const p = prubehUlohy(id!);
+      p.krokUzlu(typeof d.node === "string" ? d.node : null, Number(d.value ?? 0), Number(d.max ?? 0));
+      const s = p.stav();
       zmen(id!, {
         faze: "bezi",
         poradi: null,
-        krok: value,
-        celkem: max,
-        procenta: Math.min(99, Math.round(((faze + podil) / pocetFazi) * 100)),
-        krokFaze: pocetFazi > 1 ? `${faze + 1}/${pocetFazi}` : null,
+        krok: s.krok,
+        celkem: s.celkem,
+        procenta: Math.max(stav(id!).procenta, Math.min(99, Math.round((s.podil ?? 0) * 100))),
+        krokFaze: null,
+        zbyvaS: s.zbyvaS,
+        fazeText: s.faze,
       });
       break;
     }

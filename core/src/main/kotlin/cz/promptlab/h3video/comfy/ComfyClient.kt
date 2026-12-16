@@ -15,7 +15,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-class ComfyException(message: String, val userMessage: String = message) : Exception(message)
+open class ComfyException(message: String, val userMessage: String = message) : Exception(message)
 
 class ComfyClient(baseUrl: String) {
 
@@ -549,6 +549,28 @@ class ComfyClient(baseUrl: String) {
     fun galerieSmazane(odSekund: Double): JSONObject? = runCatching {
         http.newCall(Request.Builder().url(pocket("/galerie/smazane?od=$odSekund")).build()).execute().use { r ->
             if (r.isSuccessful) JSONObject(r.body!!.string()) else null
+        }
+    }.getOrNull()
+
+    fun kontrolaVidea(cesta: String, znovu: Boolean = false): JSONObject? = runCatching {
+        val koren = korenPocket ?: return null
+        val pozadavek = if (znovu) {
+            Request.Builder().url("$koren/galerie/kontrola")
+                .post(JSONObject().put("soubor", cesta).toString().toRequestBody(JSON)).build()
+        } else {
+            val url = "$koren/galerie/kontrola".toHttpUrlOrNull()?.newBuilder()?.addQueryParameter("soubor", cesta)?.build()
+                ?: return null
+            Request.Builder().url(url).build()
+        }
+        http.newCall(pozadavek).execute().use { r ->
+            val text = r.body?.string().orEmpty()
+            val j = runCatching { JSONObject(text) }.getOrNull()
+            when {
+                r.isSuccessful -> j
+
+                j != null && j.has("chyba") && r.code != 404 -> JSONObject().put("stav", "chyba").put("chyba", j.optString("chyba"))
+                else -> null
+            }
         }
     }.getOrNull()
 

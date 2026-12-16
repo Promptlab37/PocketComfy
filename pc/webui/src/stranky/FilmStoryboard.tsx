@@ -7,9 +7,9 @@ import { KrokBehu, RadaFotek, SlotSouboru, VolbaVyctu, ZAKLAD, paramsBehu, poleS
 import { VolbaSeedu } from "../ui/volby";
 import { StavPredkroku } from "../ui/StavPredkroku";
 import { RadekRepliky, VyberHlasu, VyberModeluHlasu } from "../ui/repliky";
-import { usePredkrok, useReplikyFilmu, type ReplikaFilmu } from "../api/predkroky";
+import { usePredkrok, useReplikyFilmu, type OdhadReci, type ReplikaFilmu } from "../api/predkroky";
 import { karta } from "../karty/karty";
-import { t, tk } from "../i18n";
+import { lokal, t, tk } from "../i18n";
 
 const KLIC = "pocketcomfy.beh.sbfilm";
 const S = "sbFilmScene";
@@ -84,6 +84,7 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
   const repliky = useReplikyFilmu(f.scena, panely.length > 0);
   const seznamReplik = panely.length ? (repliky.data?.repliky ?? []) : [];
   const mluvci = panely.length ? (repliky.data?.mluvci ?? []) : [];
+  const odhady = new Map((panely.length ? (repliky.data?.odhady ?? []) : []).map((o) => [o.panel, o]));
   const hlasKdo = (kdo: string) => idHlasu(Object.entries(hlasyMluvcich).find(([k]) => k.toLowerCase() === kdo.toLowerCase())?.[1]);
 
   const podklady = (): Record<string, unknown> => ({
@@ -316,6 +317,7 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
                       className="rounded-xl border border-obrys bg-plocha2 px-3 py-2 text-sm text-hi"
                       aria-label={t("Repliky")}
                     />
+                    <OdhadPanelu odhad={odhady.get(p.cislo)} />
                   </div>
                 ))}
               </div>
@@ -465,4 +467,27 @@ export function FormularFilmStoryboard({ ramec, podPolem }: { ramec: (c: CastiFo
       </>
     ),
   });
+}
+
+const sekundy = (s: number) => s.toLocaleString(lokal(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function OdhadPanelu({ odhad: o }: { odhad: OdhadReci | undefined }) {
+  if (!o) return null;
+  const replika = o.replika.length > 30 ? `${o.replika.slice(0, 30).trimEnd()}…` : o.replika;
+  const duvod =
+    o.problem === "usek"
+      ? o.replika_s > o.max_repliky_s + 0.01
+        ? t("Replika „{replika}“ má asi {rec} s řeči, do jednoho úseku se vejde nejvýš {max} s. Zkrať ji, nebo ji rozděl na dvě.", { replika, rec: sekundy(o.replika_s), max: sekundy(o.max_repliky_s) })
+        : t("Řeč panelu má asi {rec} s a do jednoho úseku se nevejde. Rozděl repliky do dvou panelů.", { rec: sekundy(o.rec_s) })
+      : o.problem === "panel"
+        ? t("Řeč zabere asi {rec} s, panel má jen {panel} s. Prodluž panel, nebo repliky zkrať.", { rec: sekundy(o.potreba_s), panel: sekundy(o.panel_s) })
+        : null;
+  return (
+    <div className={`grid gap-0.5 text-xs ${duvod ? "text-chyba" : "text-low"}`}>
+      <span className={duvod ? "font-semibold" : undefined}>
+        {o.namluveno ? t("Řeč {rec} s (namluveno)", { rec: sekundy(o.rec_s) }) : t("Řeč asi {rec} s", { rec: sekundy(o.rec_s) })}
+      </span>
+      {duvod ? <span role="alert">{duvod}</span> : null}
+    </div>
+  );
 }

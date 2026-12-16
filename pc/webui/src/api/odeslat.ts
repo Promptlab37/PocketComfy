@@ -20,7 +20,7 @@ export async function zkontroluj(graf: unknown) {
 export async function odesliObrazek(p: PozadavekObrazku, modelTitle: string, pomer: string): Promise<string> {
   const v = await postavGrafObrazku(p);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/obrazek"), p.zadani);
+  const { prompt_id, poznamky: poVypadku } = await odesliGraf(v.graf, clientId(), nazevKarty("/obrazek"), p.zadani);
   pridejUlohu({
     promptId: prompt_id,
     druh: "obrazek",
@@ -31,7 +31,7 @@ export async function odesliObrazek(p: PozadavekObrazku, modelTitle: string, pom
     pomer,
     kroky: v.kroky,
     seed: v.seed,
-    poznamky: v.poznamky,
+    poznamky: [...v.poznamky, ...poVypadku],
     pozadavek: { ...p, seed: v.seed },
   });
   return prompt_id;
@@ -40,7 +40,7 @@ export async function odesliObrazek(p: PozadavekObrazku, modelTitle: string, pom
 export async function odesliVideo(p: PozadavekVidea, title: string): Promise<string> {
   const v = await postavGrafVidea(p);
   await zkontroluj(v.graf);
-  const { prompt_id } = await odesliGraf(v.graf, clientId(), nazevKarty("/video"), p.zadani);
+  const { prompt_id, poznamky: poVypadku } = await odesliGraf(v.graf, clientId(), nazevKarty("/video"), p.zadani);
   pridejUlohu({
     promptId: prompt_id,
     druh: "video",
@@ -51,7 +51,7 @@ export async function odesliVideo(p: PozadavekVidea, title: string): Promise<str
     pomer: `${v.sirka}×${v.vyska}`,
     kroky: 5,
     seed: v.seed,
-    poznamky: v.poznamky,
+    poznamky: [...v.poznamky, ...poVypadku],
     sekundy: v.sekundy,
     pozadavek: { ...p, seed: v.seed },
   });

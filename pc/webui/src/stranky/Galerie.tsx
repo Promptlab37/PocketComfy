@@ -24,6 +24,8 @@ import { t, tk, tn } from "../i18n";
 import { JE_MODEL_3D, useUlohy } from "../stav/ulohy";
 import { NahledModelu3d, Prohlizec3d } from "../ui/NahledModelu3d";
 import { KartaCiziUlohy } from "../ui/CiziUlohy";
+import { JakToVzniklo } from "../ui/JakToVzniklo";
+import { cestaKontroly, KontrolaVidea } from "../ui/KontrolaVidea";
 import { useLocation } from "react-router";
 
 const TEXT_MAZANI = tk("Smaže se z počítače, z webu i z appky. Kopie uložené do Fotek v telefonu zůstanou.");
@@ -376,11 +378,13 @@ export function Galerie() {
   const [smazano, setSmazano] = useState<{ davka: string; klice: string[] } | null>(null);
   const [chybaMazani, setChybaMazani] = useState<string | null>(null);
   const casovac = useRef<number | undefined>(undefined);
+  const videoDetailu = useRef<HTMLVideoElement>(null);
 
-  const { zadaniPodleSouboru, zHistorie } = useMemo(() => {
+  const { zadaniPodleSouboru, zHistorie, ulohaPodleSouboru } = useMemo(() => {
     const mapa = new Map<string, string>();
+    const ulohy = new Map<string, string>();
     const soubory: ObrazekVystupu[] = [];
-    for (const z of Object.values(historie.data ?? {}).toReversed()) {
+    for (const [promptId, z] of Object.entries(historie.data ?? {}).toReversed()) {
       const zadani = z.prompt?.[2] ? zadaniZGrafu(z.prompt[2]) : null;
       for (const vystup of Object.values(z.outputs ?? {})) {
         for (const [klic, hodnota] of Object.entries(vystup)) {
@@ -389,6 +393,7 @@ export function Galerie() {
             if (!o || typeof o.filename !== "string" || o.type !== "output") continue;
             soubory.push(o);
             if (zadani) mapa.set(`${o.subfolder ?? ""}/${o.filename}`, zadani);
+            ulohy.set(`${o.subfolder ?? ""}/${o.filename}`, promptId);
           }
         }
       }
@@ -397,7 +402,7 @@ export function Galerie() {
       const klic = cesta.includes("/") ? cesta : `/${cesta}`;
       if (!mapa.has(klic)) mapa.set(klic, zadani);
     }
-    return { zadaniPodleSouboru: mapa, zHistorie: soubory };
+    return { zadaniPodleSouboru: mapa, zHistorie: soubory, ulohaPodleSouboru: ulohy };
   }, [historie.data, zadaniPng.data]);
 
   const vsechny: Polozka[] = useMemo(() => {
@@ -898,6 +903,29 @@ ${t(TEXT_MAZANI)}`}
                   {aktualni.zadani}
                 </div>
               ) : null}
+              {ulohaPodleSouboru.get(`${aktualni.soubor.subfolder ?? ""}/${aktualni.soubor.filename}`) ? (
+                <div className="mt-1 max-h-60 overflow-y-auto">
+                  <JakToVzniklo
+                    key={klicSouboru(aktualni.soubor)}
+                    promptId={ulohaPodleSouboru.get(`${aktualni.soubor.subfolder ?? ""}/${aktualni.soubor.filename}`)!}
+                    zaloha={{ zadani: aktualni.zadani }}
+                  />
+                </div>
+              ) : null}
+              {aktualni.video && aktualni.druh !== "zvuk" && aktualni.druh !== "3d" && cestaKontroly(aktualni.soubor) ? (
+                <div className="mt-1">
+                  <KontrolaVidea
+                    key={klicSouboru(aktualni.soubor)}
+                    soubor={cestaKontroly(aktualni.soubor)}
+                    onSkok={(s) => {
+                      const v = videoDetailu.current;
+                      if (!v) return;
+                      v.currentTime = s;
+                      v.pause();
+                    }}
+                  />
+                </div>
+              ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {aktualni.druh === "obrazek" ? <DoKaret key={klicSouboru(aktualni.soubor)} soubor={aktualni.soubor} /> : null}
@@ -966,6 +994,7 @@ ${t(TEXT_MAZANI)}`}
             ) : aktualni.video ? (
               <video
                 key={aktualni.soubor.filename}
+                ref={videoDetailu}
                 src={adresaSouboru(aktualni.soubor, true, false)}
                 controls
                 autoPlay

@@ -22,6 +22,7 @@ except ImportError:
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stahovac import Stahovac, _hf_token as stahovac_hf
 import galerie
+import kontrola_videa
 import mcp_pocketcomfy
 import sdilene
 import koncepty
@@ -29,7 +30,7 @@ import lory_info
 import spoustec_sluzby
 import zabezpeceni
 
-SERVER_VERZE = "0.10"
+SERVER_VERZE = "0.11"
 PORT_SERVER = 8197
 PORT_COMFY = 8188
 PORT_CORE = 8195
@@ -444,6 +445,9 @@ class Server:
         self.nahledy = galerie.Nahledy(
             cfg.get("nahledy_dir") or os.path.join(os.path.dirname(os.path.normpath(logy)), "nahledy_galerie"),
             ffmpeg=cfg.get("ffmpeg") or None, max_mb=int(cfg.get("nahledy_max_mb") or 1024), log=log)
+        self.kontrola = kontrola_videa.Kontrola(
+            cfg.get("kontrola_dir") or os.path.join(os.path.dirname(os.path.normpath(logy)), "kontrola_videa"),
+            ffmpeg=cfg.get("ffmpeg") or None, log=log)
         self.koncepty = koncepty.Uloziste(koncepty.cesta_slozky(cfg, config_cesta, logy))
         self.app = web.Application(client_max_size=MAX_TELO, middlewares=[self._ochrana])
         self._konec = asyncio.Event()
@@ -487,6 +491,8 @@ class Server:
         r.add_get("/galerie/smazane", self.h_galerie_smazane)
         r.add_get("/galerie/nahled", self.h_galerie_nahled)
         r.add_post("/galerie/nahrat", self.h_galerie_nahrat)
+        r.add_get("/galerie/kontrola", self.h_galerie_kontrola)
+        r.add_post("/galerie/kontrola", self.h_galerie_kontrola)
         r.add_post("/galerie/{akce}", self.h_galerie_akce)
         r.add_get("/spoustec/status", self.h_spoustec_status)
         r.add_post("/spoustec/{akce}", self.h_spoustec_akce)
@@ -1141,6 +1147,30 @@ class Server:
                 os.remove(docasny)
         self.log(f"galerie: z mobilu {v['stav']} {v['soubor']}")
         return self._json(v)
+
+    async def h_galerie_kontrola(self, request):
+        slozka = await self._slozka_vystupu()
+        if not slozka or not os.path.isdir(slozka):
+            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+        znovu = request.method == "POST"
+        rel = request.query.get("soubor", "")
+        if znovu:
+            try:
+                rel = (await request.json()).get("soubor") or rel
+            except (ValueError, AttributeError):
+                return self._json({"chyba": "tělo není JSON"}, 400)
+        try:
+            cesta = galerie._uvnitr(slozka, rel)
+            if galerie.druh_souboru(cesta) != "video":
+                return self._json({"chyba": "kontrola je jen pro video"}, 400)
+            if not os.path.isfile(cesta):
+                return self._json({"chyba": "soubor na počítači není"}, 404)
+            v = await asyncio.get_running_loop().run_in_executor(None, lambda: self.kontrola.stav(cesta, znovu))
+        except (ValueError, OSError) as e:
+            return self._json({"chyba": str(e)}, 404)
+        odpoved = self._json(v)
+        odpoved.headers["Cache-Control"] = "no-store"
+        return odpoved
 
     async def h_galerie_akce(self, request):
         slozka = await self._slozka_vystupu()

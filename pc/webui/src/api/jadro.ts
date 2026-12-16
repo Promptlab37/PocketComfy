@@ -1,5 +1,6 @@
 import { aktualniJazyk, t, tk } from "../i18n";
 import { clientId as idKlienta, extraWebu } from "./comfy";
+import { noveId, odesliBezpecne, TEXT_UZ_BEZI, type Dohledani } from "./bezpecneOdeslani";
 
 export const JADRO = "/core";
 
@@ -266,8 +267,29 @@ export const postavGrafUpravy = (p: PozadavekUpravy) => posliJson<VysledekUpravy
 export const nactiNabidkuStoryboardu = () => ctiJson<NabidkaStoryboardu>("/karty/storyboard/nabidka");
 export const postavNavrhStoryboardu = (dej: string) => posliJson<NavrhStoryboardu>("/karty/storyboard/navrh", { dej });
 export const postavGrafStoryboardu = (p: PozadavekStoryboardu) => posliJson<VysledekStoryboardu>("/karty/storyboard/graf", p);
-export const odesliGraf = (graf: Graf, clientId: string, karta = "", zadani = "", pomocny = false) =>
-  posliJson<{ prompt_id: string }>("/komfy/odeslat", { graf, client_id: clientId, extra_data: extraWebu(karta, zadani, pomocny) });
+export async function odesliGraf(graf: Graf, clientId: string, karta = "", zadani = "", pomocny = false): Promise<{ prompt_id: string; poznamky: string[] }> {
+  const promptId = noveId();
+  const { vysledek, poVypadku } = await odesliBezpecne(
+    () => posliJson<{ prompt_id: string }>("/komfy/odeslat", { graf, client_id: clientId, prompt_id: promptId, extra_data: extraWebu(karta, zadani, pomocny) }),
+    () => dohledejUlohu(promptId),
+  );
+  return { prompt_id: vysledek.prompt_id, poznamky: poVypadku ? [t(TEXT_UZ_BEZI)] : [] };
+}
+
+async function dohledejUlohu(promptId: string): Promise<Dohledani<{ prompt_id: string }>> {
+  try {
+    const h = await fetch(`${JADRO}/komfy/historie/${encodeURIComponent(promptId)}`, { cache: "no-store" });
+    if (!h.ok) return null;
+    if (promptId in ((await h.json()) as Record<string, unknown>)) return { prompt_id: promptId };
+    const f = await fetch(`${JADRO}/komfy/fronta`, { cache: "no-store" });
+    if (!f.ok) return null;
+    const q = (await f.json()) as { queue_running?: unknown[][]; queue_pending?: unknown[][] };
+    const ve = [...(q.queue_running ?? []), ...(q.queue_pending ?? [])].some((u) => u[1] === promptId);
+    return ve ? { prompt_id: promptId } : "nezna";
+  } catch {
+    return null;
+  }
+}
 
 export interface HistorieUlohy {
   prompt: [number, string, Graf, Record<string, unknown>, string[]];

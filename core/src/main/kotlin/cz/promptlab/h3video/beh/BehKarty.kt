@@ -2,6 +2,7 @@ package cz.promptlab.h3video.beh
 
 import cz.promptlab.h3video.comfy.ComfyClient
 import cz.promptlab.h3video.comfy.ComfyException
+import cz.promptlab.h3video.comfy.PrubehGrafu
 import cz.promptlab.h3video.data.Mode
 import cz.promptlab.h3video.data.t
 import kotlinx.coroutines.CancellationException
@@ -66,6 +67,11 @@ class BehKarty(
 ) : RetezUseku.Most {
     @Volatile private var promptId: String? = null
 
+    data class StavPrubehu(val krok: Int, val celkem: Int, val zbyvaS: Double?, val faze: String?)
+
+    @Volatile var prubehBehu: StavPrubehu? = null
+        private set
+
     private suspend fun zajistiModely(graf: JSONObject, h: HlaseniBehu) {
         val z = modely ?: return
         val v = try {
@@ -105,7 +111,7 @@ class BehKarty(
             val pid = UUID.randomUUID().toString().lowercase()
             promptId = pid
             hlaseni.stav(FazeBehu.FRONTA, 0.86f)
-            klient.queuePrompt(hotovy.graf, clientId, pid, extraData)
+            odesli(hotovy.graf, pid, hlaseni)
             hlaseni.odeslano(pid, hotovy.graf)
             return vysledek(pid, sleduj(pid, hotovy, hlaseni), hotovy)
         }
@@ -114,7 +120,7 @@ class BehKarty(
         val pid = UUID.randomUUID().toString().lowercase()
         promptId = pid
         hlaseni.stav(FazeBehu.FRONTA, 0.06f)
-        klient.queuePrompt(hotovy.graf, clientId, pid, extraData)
+        odesli(hotovy.graf, pid, hlaseni)
         hlaseni.odeslano(pid, hotovy.graf)
         val history = sleduj(pid, hotovy, hlaseni)
         return vysledek(pid, history, hotovy)
@@ -278,7 +284,7 @@ class BehKarty(
                 zajistiModely(wf, hlaseni)
                 val pid = UUID.randomUUID().toString().lowercase()
                 promptId = pid
-                klient.queuePrompt(wf, clientId, pid, extraData)
+                odesli(wf, pid, hlaseni)
                 val hotovy = HotovyGraf(wf, o.seed, 0, emptyMap(), null)
                 val nazevCasti = poznamka
                 sleduj(pid, hotovy, object : HlaseniBehu {
@@ -305,6 +311,14 @@ class BehKarty(
         return (if (o.regen) VicekrokoveBehy.regen(o, uzly, casti) else VicekrokoveBehy.ostreni(o, uzly, casti)).wf
     }
 
+    private suspend fun odesli(graf: JSONObject, pid: String, h: HlaseniBehu?) {
+        cz.promptlab.h3video.comfy.BezpecneOdeslani.odesli(
+            posli = { klient.queuePrompt(graf, clientId, pid, extraData) },
+            zna = { klient.promptKnown(pid) },
+            hlas = { h?.stav(FazeBehu.FRONTA, 0.06f, it) },
+        )
+    }
+
     fun zrus() {
         val pid = promptId ?: return
         runCatching { klient.deleteFromQueue(pid) }
@@ -317,7 +331,7 @@ class BehKarty(
         wf: JSONObject, uzel: String = cz.promptlab.h3video.comfy.ImagePromptBuilder.N_PREVIEW, hlas: () -> Unit,
     ): String {
         val pid = UUID.randomUUID().toString().lowercase()
-        klient.queuePrompt(wf, clientId, pid, extraData)
+        odesli(wf, pid, null)
         try {
             while (true) {
                 val h = klient.history(pid)
@@ -342,18 +356,19 @@ class BehKarty(
 
     private suspend fun sleduj(pid: String, hotovy: HotovyGraf, hlaseni: HlaseniBehu): JSONObject {
 
-        val krokA = java.util.concurrent.atomic.AtomicInteger(0)
-        val krokuA = java.util.concurrent.atomic.AtomicInteger(0)
-        val uzelA = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        val tridy = PrubehGrafu.tridy(hotovy.graf) + hotovy.tridyUzlu
+        val prubeh = PrubehGrafu(tridy, PrubehGrafu.planovaneKroky(hotovy.graf))
         val ws: WebSocket? = runCatching {
             klient.openWebSocket(clientId, object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
                     val m = runCatching { JSONObject(text) }.getOrNull() ?: return
                     val d = m.optJSONObject("data") ?: return
                     if (d.optString("prompt_id").let { it.isNotEmpty() && it != pid }) return
-                    when (m.optString("type")) {
-                        "progress" -> { krokA.set(d.optInt("value")); krokuA.set(d.optInt("max")) }
-                        "executing" -> uzelA.set(d.optString("node").ifEmpty { null })
+                    synchronized(prubeh) {
+                        when (m.optString("type")) {
+                            "progress" -> prubeh.krok(d.optString("node").ifEmpty { null }, d.optInt("value"), d.optInt("max"))
+                            "executing" -> prubeh.uzel(if (d.isNull("node")) null else d.optString("node").ifEmpty { null })
+                        }
                     }
                 }
             })
@@ -374,12 +389,11 @@ class BehKarty(
                     hlaseni.stav(FazeBehu.FRONTA, 0.06f, t("Ve frontě před tebou: %d").format(pos))
                 } else if (pos == 0 || klient.promptKnown(pid) == true) {
                     neznama = 0
-                    val krok = krokA.get()
-                    val kroku = krokuA.get()
-                    val podil = if (kroku > 0) krok.toFloat() / kroku else 0f
-                    val trida = uzelA.get()?.let { hotovy.tridyUzlu[it] ?: hotovy.graf.optJSONObject(it)?.optString("class_type") }
-                    hlaseni.stav(FazeBehu.BEZI, 0.08f + 0.84f * podil.coerceIn(0f, 1f),
-                        trida?.let { t("Uzel %s").format(it) + if (kroku > 0) " · $krok/$kroku" else "" })
+                    val (podil, popis, stav) = synchronized(prubeh) {
+                        Triple(prubeh.podil ?: 0f, prubeh.popis(), StavPrubehu(prubeh.krok, prubeh.celkem, prubeh.zbyvaS(), prubeh.faze()))
+                    }
+                    prubehBehu = stav
+                    hlaseni.stav(FazeBehu.BEZI, 0.08f + 0.84f * podil.coerceIn(0f, 1f), popis)
                 } else if (h == null && ++neznama >= 20) {
                     throw ComfyException("prompt lost", t("Server ComfyUI se mezitím restartoval a rozdělaná úloha se ztratila."))
                 }
@@ -424,16 +438,6 @@ class BehKarty(
             else -> "jine"
         }
 
-        fun chybaZeStavu(status: JSONObject?): String? {
-            val messages = status?.optJSONArray("messages") ?: return null
-            for (i in 0 until messages.length()) {
-                val m = messages.optJSONArray(i) ?: continue
-                if (m.optString(0) == "execution_error") {
-                    val d = m.optJSONObject(1) ?: continue
-                    return t("Chyba v uzlu %s:").format(d.optString("node_type")) + "\n" + d.optString("exception_message")
-                }
-            }
-            return null
-        }
+        fun chybaZeStavu(status: JSONObject?): String? = cz.promptlab.h3video.comfy.ChybyComfy.zeStavu(status)
     }
 }

@@ -105,6 +105,11 @@ class HttpSluzba(
                     odpovez(ex, 202, predkroky.spust(cesta.removePrefix("/predkroky/"), teloSKlientem(ex)).json())
                 metoda == "GET" && cesta == "/beh" ->
                     odpovez(ex, 200, JSONObject().put("behy", JSONArray(behy.seznam().map { it.json() })))
+
+                metoda == "GET" && cesta.startsWith("/beh/klient/") -> {
+                    val b = behy.behKlienta(cesta.removePrefix("/beh/klient/")) ?: return chyba(ex, 404, "Běh neexistuje.", "neni_beh")
+                    odpovez(ex, 200, b.json())
+                }
                 metoda == "GET" && cesta.startsWith("/beh/") && !cesta.endsWith("/zrusit") -> {
                     val b = behy.beh(cesta.removePrefix("/beh/")) ?: return chyba(ex, 404, "Běh neexistuje.", "neni_beh")
                     odpovez(ex, 200, b.json())
@@ -121,6 +126,13 @@ class HttpSluzba(
                     if (id.isBlank() || id.contains('/')) throw ChybaZadani("Chybí id úlohy.")
                     pruchozi(ex, "/history/" + java.net.URLEncoder.encode(id, "UTF-8"))
                 }
+
+                metoda == "GET" && cesta.startsWith("/komfy/puvod/") -> {
+                    val id = cesta.removePrefix("/komfy/puvod/")
+                    if (id.isBlank() || id.contains('/')) throw ChybaZadani("Chybí id úlohy.")
+                    val p = puvod(id) ?: return chyba(ex, 404, "Úlohu už počítač nepamatuje.", "neni_uloha")
+                    odpovez(ex, 200, cz.promptlab.h3video.data.PuvodVysledku.json(p))
+                }
                 metoda == "GET" && cesta == "/" -> odpovez(ex, 200, status())
                 else -> chyba(ex, 404, "Neznámá cesta $metoda $cesta.")
             }
@@ -135,6 +147,13 @@ class HttpSluzba(
         }
     }
 
+    internal fun puvod(promptId: String): cz.promptlab.h3video.data.PuvodVysledku.Puvod? {
+        val most = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).", "bez_comfy")
+        val h = most.klient.history(promptId) ?: return null
+        val vylepsene = behy.seznam().firstOrNull { it.promptId == promptId }?.vysledek?.vylepseneZadani
+        return cz.promptlab.h3video.data.PuvodVysledku.zHistorie(h, vylepsene)
+    }
+
     private fun status(): JSONObject = JSONObject()
         .put("server", "pocketcomfy-core")
         .put("verze", verze)
@@ -143,8 +162,8 @@ class HttpSluzba(
         .put("api", JSONArray(listOf("/karty/obrazek/modely", "/karty/obrazek/graf", "/karty/video/nabidka", "/karty/video/graf",
             "/karty/zvetsit/nabidka", "/karty/zvetsit/graf", "/karty/uprava/nabidka", "/karty/uprava/graf",
             "/karty/storyboard/nabidka", "/karty/storyboard/navrh", "/karty/storyboard/graf",
-            "/komfy/odeslat", "/komfy/fronta", "/komfy/historie/<id>",
-            "/karty", "/karty/lory", "/karty/rozmer", "/nastaveni", "/beh", "/beh/<id>", "/beh/<id>/zrusit", "/beh/nahled",
+            "/komfy/odeslat", "/komfy/fronta", "/komfy/historie/<id>", "/komfy/puvod/<id>",
+            "/karty", "/karty/lory", "/karty/rozmer", "/nastaveni", "/beh", "/beh/<id>", "/beh/<id>/zrusit", "/beh/nahled", "/beh/klient/<id>",
             "/predkroky", "/predkroky/<nazev>", "/predkroky/ulohy/<id>", "/predkroky/hlasy",
             "/predkroky/repliky", "/predkroky/previs")))
         .put("zdroje", zdroje.slozka.absolutePath)
@@ -161,7 +180,8 @@ class HttpSluzba(
 
         val clientId = telo.optString("client_id").ifBlank { UlohaPocketcomfy.clientIdWebu() }
         val extra = UlohaPocketcomfy.doplnOdeslani(telo.optJSONObject("extra_data"), klient ?: UlohaPocketcomfy.klient(clientId))
-        val id = most.odeslat(graf, clientId, extra)
+
+        val id = most.odeslat(graf, clientId, extra, telo.optString("prompt_id").takeIf { it.isNotBlank() })
         return JSONObject().put("prompt_id", id)
     }
 

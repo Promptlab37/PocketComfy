@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { ctiJson, posliJson } from "./jadro";
+import { ChybaSluzby, ctiJson, posliJson } from "./jadro";
 import { sClaudem } from "../stav/claude";
 import { pridejUlohu } from "../stav/ulohy";
 import { nazevKarty, type IdKarty } from "../karty/karty";
 import { MAX_ZADANI_POPISU } from "./comfy";
+import { noveId, odesliBezpecne, TEXT_UZ_BEZI, type Dohledani } from "./bezpecneOdeslani";
+import { t } from "../i18n";
 
 export type StavBehu = "CEKA" | "PRIPRAVA" | "PREDKROK" | "FRONTA" | "BEZI" | "HOTOVO" | "CHYBA" | "ZRUSENO";
 
@@ -22,6 +24,7 @@ export interface ZaznamBehu {
   stav: StavBehu;
   postup: number;
   poznamka: string | null;
+  prubeh?: { krok: number; celkem: number; zbyva_s: number | null; faze: string | null } | null;
   prompt_id: string | null;
   chyba: string | null;
   vysledky: VysledekBehu[];
@@ -44,6 +47,7 @@ export interface TeloBehu {
   zadani: Record<string, unknown>;
   vstupy: Record<string, unknown>;
   pocketcomfy?: { karta: string; zadani: string };
+  klient_id?: string;
 }
 export type ZadostBehu = TeloBehu;
 
@@ -97,6 +101,14 @@ export const spustBeh = (z: TeloBehu) => posliJson<ZaznamBehu>("/beh", sClaudem(
 export const nactiBeh = (id: string) => ctiJson<ZaznamBehu>(`/beh/${encodeURIComponent(id)}`);
 export const zrusBeh = (id: string) => posliJson<ZaznamBehu>(`/beh/${encodeURIComponent(id)}/zrusit`, {});
 
+async function dohledejBeh(klientId: string): Promise<Dohledani<ZaznamBehu>> {
+  try {
+    return await ctiJson<ZaznamBehu>(`/beh/klient/${encodeURIComponent(klientId)}`);
+  } catch (e) {
+    return e instanceof ChybaSluzby && e.kod === 404 ? "nezna" : null;
+  }
+}
+
 export function usePopisKaret() {
   return useQuery({ queryKey: ["beh", "karty"], queryFn: nactiPopisKaret, staleTime: Infinity, retry: 1 });
 }
@@ -131,7 +143,11 @@ export interface PopisUlohy {
 
 export async function odesliBeh(zadost: TeloBehu, popis: PopisUlohy, klic: string, formular: Record<string, unknown>): Promise<string> {
   const nazev = popis.stitek || nazevKarty(popis.cesta);
-  const z = await spustBeh({ ...zadost, pocketcomfy: { karta: nazev, zadani: popis.zadani.slice(0, MAX_ZADANI_POPISU) } });
+  const klientId = noveId();
+  const { vysledek: z, poVypadku } = await odesliBezpecne(
+    () => spustBeh({ ...zadost, pocketcomfy: { karta: nazev, zadani: popis.zadani.slice(0, MAX_ZADANI_POPISU) }, klient_id: klientId }),
+    () => dohledejBeh(klientId),
+  );
   const pozadavek: PozadavekBehu = { zadost, klic, formular };
   pridejUlohu({
     promptId: `beh:${z.id}`,
@@ -147,10 +163,19 @@ export async function odesliBeh(zadost: TeloBehu, popis: PopisUlohy, klic: strin
     sekundy: popis.sekundy,
     kroky: 0,
     seed: z.seed ?? 0,
-    poznamky: [],
+    poznamky: poVypadku ? [t(TEXT_UZ_BEZI)] : [],
     pozadavek,
   });
   return z.id;
+}
+
+export function seStejnymSeedem(z: TeloBehu, seed: number): TeloBehu {
+  const zadani: Record<string, unknown> = { ...z.zadani };
+  const params = (zadani.params as Record<string, unknown> | undefined) ?? {};
+  zadani.params = { ...params, seed, randomSeed: false };
+  const h3 = zadani.h3ImageScene as Record<string, unknown> | undefined;
+  if (h3) zadani.h3ImageScene = { ...h3, seed, nahodnySeed: false };
+  return { ...z, zadani };
 }
 
 export function sNovymSeedem(z: TeloBehu): TeloBehu {

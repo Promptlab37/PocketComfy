@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Box, Check, Clapperboard, Copy, Download, ImageIcon, Loader2, Maximize2, Music, RotateCcw, Settings2, UserPlus, Wand2, X, XCircle } from "lucide-react";
 import { adresaObrazku, JE_VIDEO } from "../api/comfy";
 import { doVideaJakoPostava } from "../api/odeslat";
-import { doKarty, odesliZnovu, znovuSUpravou } from "../api/odeslatKarty";
+import { doKarty, odesliStejnymSeedem, odesliZnovu, zadaniKartyZmeneno, znovuSUpravou } from "../api/odeslatKarty";
+import { JakToVzniklo } from "./JakToVzniklo";
+import { cestaKontroly, KontrolaVidea } from "./KontrolaVidea";
+import { casZbyva } from "../stav/prubeh";
 import { CESTA_DRUHU, cestaUlohy, JE_MODEL_3D, JE_ZVUK, odeberUlohu, zrusMojiUlohu, type DruhUlohy, type Uloha, type ZivyStav } from "../stav/ulohy";
 import { Lightbox } from "./Lightbox";
 import { Prohlizec3d } from "./NahledModelu3d";
@@ -50,9 +53,10 @@ export function popisStavu(u: Uloha, s: ZivyStav, ted: number): string {
     case "bezi":
       return [
         t("Generuje {procenta} %", { procenta: s.procenta }),
+        s.celkem ? s.fazeText : null,
         s.krokFaze ? t("fáze {faze}", { faze: s.krokFaze }) : null,
-        s.celkem ? t("krok {krok}/{celkem}", { krok: s.krok, celkem: s.celkem }) : s.poznamka,
-        formatCas(ted - u.odeslano),
+        s.celkem ? t("krok {krok}/{celkem}", { krok: s.krok, celkem: s.celkem }) : (s.poznamka ?? s.fazeText),
+        s.zbyvaS !== null ? t("zbývá asi {cas}", { cas: casZbyva(s.zbyvaS) }) : formatCas(ted - u.odeslano),
       ]
         .filter(Boolean)
         .join(" · ");
@@ -89,6 +93,7 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
   const [bezSouboru, setBezSouboru] = useState(0);
   const { vysledek: zkopirovano, zkopiruj } = useKopirovani();
   const vystup = s.vystupy[0];
+  const video = useRef<HTMLVideoElement>(null);
 
   const akce = async (nazev: string, fn: () => Promise<unknown>) => {
     setPrace(nazev);
@@ -103,6 +108,7 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
   };
 
   const znovu = () => akce("znovu", () => odesliZnovu(u));
+  const stejnySeed = () => void akce("stejnySeed", () => odesliStejnymSeedem(u));
   const znovuUpravit = () =>
     void akce("upravit", async () => {
       setBezSouboru(0);
@@ -142,6 +148,7 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
             />
           ) : JE_VIDEO.test(vystup.filename) ? (
             <video
+              ref={video}
               src={adresaObrazku(vystup)}
               muted
               loop
@@ -222,11 +229,30 @@ export function KartaUlohy({ uloha: u, stav: s }: { uloha: Uloha; stav: ZivyStav
         <div className="line-clamp-2 text-sm text-mid" title={u.zadani}>
           {u.zadani}
         </div>
-        {s.vylepseneZadani ? (
+        {s.vylepseneZadani && bezi ? (
           <details className="text-xs">
             <summary className="cursor-pointer text-low hover:text-hi">{t("Vylepšené zadání")}</summary>
             <div className="mt-1.5 whitespace-pre-wrap leading-relaxed text-mid">{s.vylepseneZadani}</div>
           </details>
+        ) : null}
+        {s.faze === "hotovo" ? (
+          <JakToVzniklo
+            promptId={u.comfyId ?? u.promptId}
+            zaloha={{ model: u.modelTitle, seed: u.seed, zadani: u.zadani, vylepsene: s.vylepseneZadani ?? null }}
+            zadaniZmeneno={zadaniKartyZmeneno(u)}
+            onStejnySeed={stejnySeed}
+            disabled={!!prace}
+          />
+        ) : null}
+        {s.faze === "hotovo" && vystup && JE_VIDEO.test(vystup.filename) && cestaKontroly(vystup) ? (
+          <KontrolaVidea
+            soubor={cestaKontroly(vystup)}
+            onSkok={(cas) => {
+              if (!video.current) return;
+              video.current.currentTime = cas;
+              video.current.pause();
+            }}
+          />
         ) : null}
         {u.poznamky.length ? <div className="text-xs text-varovani">{u.poznamky.join(" ")}</div> : null}
         <ChybaUlohy text={s.chyba} mala />
