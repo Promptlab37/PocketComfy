@@ -161,6 +161,67 @@ export type IdKarty = (typeof MODY)[number]["id"];
 
 export const SKUPINY: { id: string; title: string; karty: IdKarty[]; nastroje: { id: string; title: string; karty: IdKarty[]; volby: string[] }[] }[] = [
   {
+    "id": "OBRAZEK",
+    "title": "Obrázek",
+    "karty": [
+      "IMAGE",
+      "EDIT",
+      "INPAINT",
+      "FACESWAP",
+      "ANGLE",
+      "UPSCALE",
+      "RESTORE"
+    ],
+    "nastroje": [
+      {
+        "id": "OBRAZEK",
+        "title": "Obrázek",
+        "karty": [
+          "IMAGE",
+          "EDIT"
+        ],
+        "volby": [
+          "Z textu",
+          "S fotkou"
+        ]
+      },
+      {
+        "id": "RETUS",
+        "title": "Retuš",
+        "karty": [
+          "INPAINT",
+          "FACESWAP"
+        ],
+        "volby": [
+          "Domalovat a rozšířit",
+          "Vyměnit tvář"
+        ]
+      },
+      {
+        "id": "UHEL",
+        "title": "Úhel kamery",
+        "karty": [
+          "ANGLE"
+        ],
+        "volby": [
+          "Úhel kamery"
+        ]
+      },
+      {
+        "id": "VYLEPSIT_FOTKU",
+        "title": "Vylepšit fotku",
+        "karty": [
+          "UPSCALE",
+          "RESTORE"
+        ],
+        "volby": [
+          "Zvětšit",
+          "Opravit starou fotku"
+        ]
+      }
+    ]
+  },
+  {
     "id": "VIDEO",
     "title": "Video",
     "karty": [
@@ -245,67 +306,6 @@ export const SKUPINY: { id: string; title: string; karty: IdKarty[]; nastroje: {
         "volby": [
           "Změnit obsah",
           "Zlepšit kvalitu"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "OBRAZEK",
-    "title": "Obrázek",
-    "karty": [
-      "IMAGE",
-      "EDIT",
-      "INPAINT",
-      "FACESWAP",
-      "ANGLE",
-      "UPSCALE",
-      "RESTORE"
-    ],
-    "nastroje": [
-      {
-        "id": "OBRAZEK",
-        "title": "Obrázek",
-        "karty": [
-          "IMAGE",
-          "EDIT"
-        ],
-        "volby": [
-          "Z textu",
-          "S fotkou"
-        ]
-      },
-      {
-        "id": "RETUS",
-        "title": "Retuš",
-        "karty": [
-          "INPAINT",
-          "FACESWAP"
-        ],
-        "volby": [
-          "Domalovat a rozšířit",
-          "Vyměnit tvář"
-        ]
-      },
-      {
-        "id": "UHEL",
-        "title": "Úhel kamery",
-        "karty": [
-          "ANGLE"
-        ],
-        "volby": [
-          "Úhel kamery"
-        ]
-      },
-      {
-        "id": "VYLEPSIT_FOTKU",
-        "title": "Vylepšit fotku",
-        "karty": [
-          "UPSCALE",
-          "RESTORE"
-        ],
-        "volby": [
-          "Zvětšit",
-          "Opravit starou fotku"
         ]
       }
     ]

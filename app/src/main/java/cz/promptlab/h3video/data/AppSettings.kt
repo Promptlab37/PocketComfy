@@ -319,7 +319,7 @@ class AppSettings(ctx: Context) {
         migrateFullProfile()
         migrateTurbo643()
 
-        val mode = runCatching { Mode.valueOf(sp.getString("mode", Mode.ALLINONE.name)!!) }
+        val mode = runCatching { Mode.valueOf(sp.getString("mode", Mode.IMAGE.name)!!) }
 
             .map { if (it == Mode.H3IMAGE) Mode.IMAGE else it }
             .getOrDefault(Mode.ALLINONE)
