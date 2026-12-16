@@ -744,6 +744,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectTab(t: Tab) { _tab.value = t }
 
+    private val _nastaveniOblast = MutableStateFlow<String?>(null)
+    val nastaveniOblast: StateFlow<String?> = _nastaveniOblast.asStateFlow()
+    fun otevriNastaveni(oblast: String) { _nastaveniOblast.value = oblast; _tab.value = Tab.SETTINGS }
+    fun nastaveniOblastPrevzata() { _nastaveniOblast.value = null }
+
     fun toggleAdvanced() { _advancedOpen.value = !_advancedOpen.value }
 
     private val _availableLoras = MutableStateFlow<List<String>>(emptyList())
@@ -3326,39 +3331,108 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _pisarMistni = MutableStateFlow(settings.pisarMistni)
     val pisarMistni: StateFlow<Boolean> = _pisarMistni.asStateFlow()
+
+    private val _claudeZapnuty = MutableStateFlow(settings.claudeZapnuty)
+    val claudeZapnuty: StateFlow<Boolean> = _claudeZapnuty.asStateFlow()
+
+    private val _pisarStav = MutableStateFlow<cz.promptlab.h3video.data.ClaudePisar.PisarStav?>(null)
+    val pisarStav: StateFlow<cz.promptlab.h3video.data.ClaudePisar.PisarStav?> = _pisarStav.asStateFlow()
+
+    private val _pisarPracuje = MutableStateFlow(false)
+    val pisarPracuje: StateFlow<Boolean> = _pisarPracuje.asStateFlow()
+
+    val pisatel: StateFlow<cz.promptlab.h3video.data.ClaudePisar.Pisatel> =
+        combine(_pisarStav, _claudeZapnuty, _pisarMistni) { st, zap, mistni ->
+            cz.promptlab.h3video.data.ClaudePisar.pisatelVAppce(st, zap, mistni)
+        }.stateIn(
+            viewModelScope, SharingStarted.Eagerly,
+            cz.promptlab.h3video.data.ClaudePisar.pisatelVAppce(null, settings.claudeZapnuty, settings.pisarMistni),
+        )
+
+    private fun pouzijPisare(st: cz.promptlab.h3video.data.ClaudePisar.PisarStav) {
+        _pisarStav.value = st
+        if (!st.podporovano || st.neovereno) return
+        settings.pisarMistni = st.pise == cz.promptlab.h3video.data.ClaudePisar.MISTNI
+        _pisarMistni.value = settings.pisarMistni
+        when (st.volba) {
+            cz.promptlab.h3video.data.ClaudePisar.CLAUDE -> settings.claudeZapnuty = true
+            cz.promptlab.h3video.data.ClaudePisar.MISTNI -> settings.claudeZapnuty = false
+        }
+        _claudeZapnuty.value = settings.claudeZapnuty
+        _claudePise.value = settings.claudePise
+    }
+
+    private val poradiPisare = cz.promptlab.h3video.data.ClaudePisar.Poradi()
+
     fun overPisare() {
         viewModelScope.launch {
-            val mistni = withContext(Dispatchers.IO) { higgsLauncher().pisarMistni() } ?: return@launch
-            settings.pisarMistni = mistni
-            _pisarMistni.value = mistni
-            _claudePise.value = settings.claudePise
+            val cteni = poradiPisare.cteni()
+            val st = withContext(Dispatchers.IO) { higgsLauncher().pisarVolba() }
+
+            if (!poradiPisare.platiCteni(cteni)) return@launch
+            if (!st.podporovano) {
+
+                _pisarStav.value = st
+                val mistni = withContext(Dispatchers.IO) { higgsLauncher().pisarMistni() } ?: return@launch
+                if (!poradiPisare.platiCteni(cteni)) return@launch
+                settings.pisarMistni = mistni
+                _pisarMistni.value = mistni
+                _claudePise.value = settings.claudePise
+                return@launch
+            }
+            pouzijPisare(st)
         }
     }
 
-    private val _claudeOveruje = MutableStateFlow(false)
-    val claudeOveruje: StateFlow<Boolean> = _claudeOveruje.asStateFlow()
-
-    fun setClaudePise(v: Boolean) {
-        if (!v) { settings.claudeZapnuty = false; _claudePise.value = settings.claudePise; return }
-        if (_claudeOveruje.value) return
-        _claudeOveruje.value = true
+    fun vyberPisatele(volba: String) {
+        if (_pisarPracuje.value) return
+        _pisarPracuje.value = true
+        poradiPisare.zapis()
         viewModelScope.launch {
             try {
-                val stav = withContext(Dispatchers.IO) { higgsLauncher().claudeStav() }
-                if (stav.lzeZapnout) {
-                    settings.claudeZapnuty = true
-                    _claudePise.value = true
-                    if (stav.neovereno) android.widget.Toast.makeText(getApplication(),
-                        t(cz.promptlab.h3video.data.ClaudePisar.ZAPNUTO_NEOVERENO), android.widget.Toast.LENGTH_LONG).show()
+                val l = higgsLauncher()
+                val claude = volba == cz.promptlab.h3video.data.ClaudePisar.CLAUDE
+                val pred = withContext(Dispatchers.IO) { l.pisarVolba(znovu = claude) }
+                if (pred.neovereno) {
+                    _pisarStav.value = pred
+                    toast(t(cz.promptlab.h3video.data.ClaudePisar.NEDOSTUPNY_POCITAC))
+                    return@launch
+                }
+                val novy = pred.podporovano
+                if (novy) _pisarStav.value = pred
+                if (claude) {
+                    val c = if (novy) pred.claude else withContext(Dispatchers.IO) { l.claudeStav() }
+                    if (!c.lzeZapnout || c.neovereno) {
+                        toast(t(cz.promptlab.h3video.data.ClaudePisar.NEJDE_ZAPNOUT))
+                        return@launch
+                    }
                 } else {
-                    val text = t(cz.promptlab.h3video.data.ClaudePisar.NEJDE_ZAPNOUT)
-                    android.widget.Toast.makeText(getApplication(), text, android.widget.Toast.LENGTH_LONG).show()
+                    cz.promptlab.h3video.data.ClaudePisar.mistniNedostupny(if (novy) pred else _pisarStav.value, settings.pisarMistni)
+                        ?.let { toast(cz.promptlab.h3video.data.ClaudePisar.prelozDuvod(it) { d -> t(d) }); return@launch }
+                }
+                if (novy) {
+                    val po = withContext(Dispatchers.IO) { l.nastavPisare(volba) }
+                    if (!po.podporovano || po.neovereno) {
+                        toast(t(cz.promptlab.h3video.data.ClaudePisar.VOLBU_NEULOZIL))
+                        return@launch
+                    }
+                    pouzijPisare(po)
+                    if (po.ulozeno == false) toast(t(cz.promptlab.h3video.data.ClaudePisar.JEN_DO_RESTARTU))
+                } else {
+
+                    settings.claudeZapnuty = claude
+                    _claudeZapnuty.value = claude
+                    _claudePise.value = settings.claudePise
                 }
             } finally {
-                _claudeOveruje.value = false
+                poradiPisare.zapisHotov()
+                _pisarPracuje.value = false
             }
         }
     }
+
+    private fun toast(text: String) =
+        android.widget.Toast.makeText(getApplication(), text, android.widget.Toast.LENGTH_LONG).show()
 
     private val _modelyOtevreno = MutableStateFlow<String?>(null)
     val modelyOtevreno: StateFlow<String?> = _modelyOtevreno.asStateFlow()

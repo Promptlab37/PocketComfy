@@ -56,6 +56,7 @@ export function App() {
           {                                                                     }
           <Route path="/sprava-modelu" element={<Modely />} />
           <Route path="/nastaveni" element={<Nastaveni />} />
+          <Route path="/nastaveni/:oblast" element={<Nastaveni />} />
           <Route path="*" element={<Nenalezeno />} />
         </Routes>
       </main>

@@ -2,7 +2,7 @@ package cz.promptlab.h3video.data
 
 object Slovnik {
 
-    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F + SLOVNIK_G + SLOVNIK_H + SLOVNIK_I + SLOVNIK_POCITAC + SLOVNIK_KONCEPTY }
+    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F + SLOVNIK_G + SLOVNIK_H + SLOVNIK_I + SLOVNIK_POCITAC + SLOVNIK_KONCEPTY + SLOVNIK_NASTAVENI }
 
     private val ZAKLAD: Map<String, String> = mapOf(
         "Vybrat" to "Select",

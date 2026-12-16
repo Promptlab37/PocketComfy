@@ -38,8 +38,9 @@ def higgs_app(cfg):
 
 
 class SpoustecSluzby:
-    def __init__(self, cfg, log, comfy_url, studio=None, spust_sluzbu=None):
+    def __init__(self, cfg, log, comfy_url, studio=None, spust_sluzbu=None, config_cesta=None):
         self.cfg = cfg
+        self.config_cesta = config_cesta
         self.log = log
         self.comfy_url = comfy_url.rstrip("/")
         self.studio = studio
@@ -179,7 +180,7 @@ class SpoustecSluzby:
             "drama_api": 1,
             "chat_api": 1,
             "diktat_api": 2 if self.cistic is not None else 1,
-            "claude_api": 1,
+            "claude_api": 2,
         }
         if self.vlastnik is not None:
             data.update(self.vlastnik.info())
@@ -216,6 +217,8 @@ class SpoustecSluzby:
         pridej("GET", "/claude/stav", self.h_claude_stav)
         pridej("POST", "/claude/stav", self.h_claude_stav)
         pridej("POST", "/claude/pis", self.h_claude_pis)
+        pridej("GET", "/claude/pisar", self.h_claude_pisar)
+        pridej("POST", "/claude/pisar", self.h_claude_pisar_nastav)
         if self.cistic is not None:
             pridej("POST", "/diktat/vycistit", self.h_diktat_vycistit)
         if self.vlastnik is not None:
@@ -392,6 +395,37 @@ class SpoustecSluzby:
         if chyba is not None:
             return chyba
         return self.json(await self.vlakno(lambda: claude_pis.pis(telo, self.cfg, self.comfy_url)))
+
+    async def h_claude_pisar(self, request):
+        return self.json(await self.vlakno(lambda: claude_pis.stav_pisare(self.cfg, cerstvy=request.query.get("znovu") == "1")))
+
+    async def h_claude_pisar_nastav(self, request):
+        telo, chyba = await self.telo_json(request, 4096)
+        if chyba is not None:
+            return chyba
+        volba = telo.get("volba") if isinstance(telo, dict) else None
+        if volba not in claude_pis.VOLBY_PISARE + ("auto",):
+            return self.chyba("volba musí být claude, mistni nebo auto", 400)
+        hodnota = None if volba == "auto" else volba
+
+        def nastav():
+            if hodnota is None:
+                self.cfg.pop("pisar", None)
+            else:
+                self.cfg["pisar"] = hodnota
+            ulozeno = False
+            if self.config_cesta:
+                try:
+                    import zabezpeceni
+                    zabezpeceni.uloz_do_configu(self.config_cesta, {"pisar": hodnota})
+                    ulozeno = True
+                except (OSError, ValueError) as e:
+                    self.log(f"claude/pisar: volbu se nepodařilo uložit do configu: {e!r}")
+            self.log(f"claude/pisar: kdo píše = {volba}" + ("" if ulozeno else " (jen do restartu serveru)"))
+            v = claude_pis.stav_pisare(self.cfg)
+            v["ulozeno"] = ulozeno
+            return v
+        return self.json(await self.vlakno(nastav))
 
     async def h_diktat_priprav(self, request):
         def priprav():

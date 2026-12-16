@@ -30,7 +30,7 @@ import lory_info
 import spoustec_sluzby
 import zabezpeceni
 
-SERVER_VERZE = "0.14"
+SERVER_VERZE = "0.15"
 PORT_SERVER = 8197
 PORT_COMFY = 8188
 PORT_CORE = 8195
@@ -440,7 +440,8 @@ class Server:
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manifest", "modely.json")
         higgs = cfg.get("higgs") if isinstance(cfg.get("higgs"), dict) else {}
         self.higgs_proxy = (higgs.get("proxy_url") or "").rstrip("/") or None
-        self.spoustec = spoustec_sluzby.SpoustecSluzby(cfg, log, self.comfy_url, self.sluzby.get("higgs"), self.spust_sluzbu)
+        self.spoustec = spoustec_sluzby.SpoustecSluzby(cfg, log, self.comfy_url, self.sluzby.get("higgs"), self.spust_sluzbu,
+                                                       config_cesta=config_cesta)
         self.sdilene = sdilene.Uloziste(sdilene.cesta_souboru(cfg, config_cesta, logy))
         self.nahledy = galerie.Nahledy(
             cfg.get("nahledy_dir") or os.path.join(os.path.dirname(os.path.normpath(logy)), "nahledy_galerie"),

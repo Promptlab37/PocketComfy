@@ -77,13 +77,31 @@ def _pamet_karty():
 def zapnuty(cfg):
     if (cfg or {}).get("pisar") == "claude":
         return False
+    return dostupnost(cfg)[0]
+
+
+def stazeny(cfg):
     n = nastaveni(cfg)
-    if not all(os.path.isfile(str(n.get(k) or "")) for k in ("llama_server", "model", "mmproj")):
-        return False
-    if (cfg or {}).get("pisar") == "mistni":
-        return True
+    return all(os.path.isfile(str(n.get(k) or "")) for k in ("llama_server", "model", "mmproj"))
+
+
+def dostupnost(cfg):
+    n = nastaveni(cfg)
+    if not all(os.path.isfile(str(n.get(k) or "")) for k in ("model", "mmproj")):
+        return False, "Místní model není stažený. Stáhni ho na stránce Modely (Pisatel filmu)."
+    if not os.path.isfile(str(n.get("llama_server") or "")):
+        return False, "Chybí program llama-server. Stáhni Pisatele filmu znovu na stránce Modely."
     mib = _pamet_karty()
-    return mib is not None and mib >= int(n.get("volno_mib") or VOLNO_MIB)
+    potreba = int(n.get("volno_mib") or VOLNO_MIB)
+    if mib is None:
+        return False, DUVOD_PAMET_NEZNAMA
+    if mib < potreba:
+        return False, DUVOD_PAMET % (mib // 1024, round(potreba / 1024))
+    return True, ""
+
+
+DUVOD_PAMET = "Grafická karta má málo paměti (%d GB, model potřebuje asi %d GB)."
+DUVOD_PAMET_NEZNAMA = "Paměť grafické karty nejde zjistit (chybí nvidia-smi), místní model se nezapne."
 
 
 def stav(cfg):

@@ -19,6 +19,7 @@ except ImportError:
 LOG = print
 CASOVAC_S = 420
 CASOVAC_STAVU_S = 30
+PAMET_PISARE_S = 30
 PAMET_STAVU_S = 20
 MAX_OBRAZKU = 24
 MAX_OBRAZEK = 40 * 1024 * 1024
@@ -27,8 +28,9 @@ PRUVODCE_REF = ("minimax_h3_rewriter", "guides", "VIDEO_PROMPT_WRITING_GUIDE_ref
 NAVOD = "Návod je v INSTALACE.md (oddíl Claude)."
 
 _semafor = threading.BoundedSemaphore(MAX_SOUBEZNE)
-_pamet_stavu = {"cas": 0.0, "klic": None, "stav": None}
+_pamet_stavu = {"cas": 0.0, "klic": None, "stav": None, "cislo": 0}
 _zamek_stavu = threading.Lock()
+_zamek_overeni = threading.Lock()
 
 
 def kandidati(cfg=None):
@@ -66,7 +68,12 @@ def kandidati(cfg=None):
     return vysledek
 
 
+_CONFIG_DIR = None
+
+
 def najdi(cfg=None):
+    global _CONFIG_DIR
+    _CONFIG_DIR = str((cfg or {}).get("claude_config_dir") or "").strip() or None
     for c in kandidati(cfg):
         if c and os.path.isfile(c):
             return c
@@ -102,6 +109,8 @@ def spust(argumenty, vstup=None, cwd=None, casovac=None):
         kw["creationflags"] = _bez_okna()
     else:
         kw["start_new_session"] = True
+    if _CONFIG_DIR:
+        kw["env"] = dict(os.environ, CLAUDE_CONFIG_DIR=_CONFIG_DIR)
     proc = subprocess.Popen(argumenty, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             cwd=cwd, **kw)
     try:
@@ -125,14 +134,65 @@ def je_mistni(cfg=None):
     return bool(mistni_pis) and mistni_pis.zapnuty(cfg)
 
 
+VOLBY_PISARE = ("claude", "mistni")
+
+
+def volba_pisare(cfg=None):
+    v = (cfg or {}).get("pisar")
+    return v if v in VOLBY_PISARE else "auto"
+
+
+def stav_pisare(cfg=None, cerstvy=False):
+    if mistni_pis:
+        k_dispozici, duvod = mistni_pis.dostupnost(cfg)
+    else:
+        k_dispozici, duvod = False, "Místní model tahle verze serveru neumí."
+    claude = stav_clauda(cfg, cerstvy=cerstvy, pamet_s=PAMET_PISARE_S)
+    if je_mistni(cfg):
+        pise = "mistni"
+    elif volba_pisare(cfg) == "mistni":
+        pise = "nikdo"
+    elif claude.get("ok"):
+        pise = "claude"
+    else:
+        pise = "nikdo"
+    return {"volba": volba_pisare(cfg), "pise": pise, "mistni_k_dispozici": bool(k_dispozici),
+            "mistni_duvod": duvod or "", "mistni_stazeny": bool(mistni_pis and mistni_pis.stazeny(cfg)),
+            "claude": claude}
+
+
 def stav(cfg=None, cerstvy=False):
     if je_mistni(cfg):
         return mistni_pis.stav(cfg)
+    return stav_clauda(cfg, cerstvy=cerstvy)
+
+
+def stav_clauda(cfg=None, cerstvy=False, pamet_s=PAMET_STAVU_S):
     claude = najdi(cfg)
+    klic = (claude, _CONFIG_DIR)
     with _zamek_stavu:
-        p = _pamet_stavu
-        if not cerstvy and p["stav"] is not None and p["klic"] == claude and time.time() - p["cas"] < PAMET_STAVU_S:
-            return dict(p["stav"])
+        pozadano = _pamet_stavu["cislo"]
+
+    def z_pameti(po_cekani=False):
+        with _zamek_stavu:
+            p = _pamet_stavu
+            if p["stav"] is None or p["klic"] != klic:
+                return None
+            if (po_cekani and p["cislo"] != pozadano) or (not cerstvy and p["stav"].get("ok") and time.time() - p["cas"] < pamet_s):
+                return dict(p["stav"])
+        return None
+
+    v = z_pameti()
+    if v is not None:
+        return v
+    with _zamek_overeni:
+        v = z_pameti(po_cekani=True)
+        if v is not None:
+            return v
+        return _over_clauda(claude, klic)
+
+
+def _over_clauda(claude, klic):
     if not claude:
         vysledek = {"nainstalovany": False, "prihlaseny": False, "verze": "",
                     "hlaska": "Claude Code na tomto počítači není nainstalovaný. " + NAVOD}
@@ -162,7 +222,7 @@ def stav(cfg=None, cerstvy=False):
         vysledek = {"nainstalovany": True, "prihlaseny": bool(prihlaseny), "verze": verze, "hlaska": hlaska}
     vysledek["ok"] = vysledek["nainstalovany"] and vysledek["prihlaseny"]
     with _zamek_stavu:
-        _pamet_stavu.update(cas=time.time(), klic=claude, stav=dict(vysledek))
+        _pamet_stavu.update(cas=time.time(), klic=klic, stav=dict(vysledek), cislo=_pamet_stavu["cislo"] + 1)
     return vysledek
 
 
@@ -270,6 +330,11 @@ def pis(telo, cfg=None, comfy_url=None):
     jen_mistni = bool(telo.get("jen_mistni"))
     if jen_mistni and not mistni:
         return {"ok": False, "chyba": "místní pisatel na počítači není"}
+    if volba_pisare(cfg) == "mistni":
+        if not mistni:
+            return {"ok": False, "chyba": "V Nastavení je vybraný místní model, ale teď nejde použít "
+                                          "(stáhni ho na stránce Modely, nebo vyber Clauda). Claude se nevolá."}
+        jen_mistni = True
     claude = None if jen_mistni else najdi(cfg)
     if not claude and not mistni:
         return {"ok": False, "chyba": "Claude Code na tomto počítači není nainstalovaný"}

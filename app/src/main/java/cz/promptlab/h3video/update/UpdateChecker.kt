@@ -74,7 +74,7 @@ object UpdateChecker {
     internal fun najdiVydani(token: String, verejna: Boolean = VEREJNA_VERZE, dotaz: (Request) -> Odpoved): Vydani {
         val repos = repozitare(token, verejna)
         if (repos.isEmpty()) throw IllegalStateException(
-            t("Aktualizace soukromé verze potřebují GitHub token. Zadej ho v Nastavení → Soukromá vydání.")
+            t("Aktualizace soukromé verze potřebují GitHub token. Zadej ho níž v „Soukromá vydání“.")
         )
         val nalezena = mutableListOf<Vydani>()
         var posledniChyba: Int? = null

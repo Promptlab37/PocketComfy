@@ -328,7 +328,7 @@ export function Modely() {
           <Popisek className="mb-1.5 flex items-center gap-2">
             <KeyRound size={14} className="text-low" aria-hidden /> {t("Tokeny Hugging Face a Civitai")}
           </Popisek>
-          <Link to="/nastaveni#tokeny" className="dotyk group/odkaz inline-flex items-center gap-1 text-sm font-semibold text-akcent hover:text-hi">
+          <Link to="/nastaveni/modely#tokeny" className="dotyk group/odkaz inline-flex items-center gap-1 text-sm font-semibold text-akcent hover:text-hi">
             {t("Zadat v Nastavení")}
             <ArrowRight size={14} className="transition-transform group-hover/odkaz:translate-x-0.5" aria-hidden />
           </Link>

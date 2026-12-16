@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import { nactiNastaveni, ulozTokeny, type Nastaveni } from "../api/server";
 import { Chyba, Tlacitko } from "./prvky";
+import { Sekce } from "./nastaveniRozvrzeni";
 import { TEXT_NEZKOPIROVANO, TEXT_ZKOPIROVANO, useKopirovani } from "./kopirovani";
 import { t, tk, tx } from "../i18n";
 
@@ -13,13 +14,12 @@ export function PripojeniAppky() {
   const dosazitelne = d?.adresy.filter((a) => a.dosazitelna) ?? [];
 
   return (
-    <section className="grid gap-3 border-t border-obrys pt-6">
-      <h2 className="text-[15px] font-semibold text-hi">{t("Připojení appky v telefonu")}</h2>
-      <p className="text-sm leading-relaxed text-mid">
-        {t(
-          "V appce PocketComfy otevři Nastavení → „Server ComfyUI“, vlož adresu a klepni na „Uložit a otestovat“. Mimo domov funguje jen adresa přes Tailscale — telefon i tento počítač musí mít Tailscale zapnutý a být přihlášené stejným účtem.",
-        )}
-      </p>
+    <Sekce
+      nadpis={t("Připojení appky v telefonu")}
+      popis={t(
+        "V appce PocketComfy otevři Nastavení → „Server ComfyUI“, vlož adresu a klepni na „Uložit a otestovat“. Mimo domov funguje jen adresa přes Tailscale — telefon i tento počítač musí mít Tailscale zapnutý a být přihlášené stejným účtem.",
+      )}
+    >
       {n.isError ? <Chyba text={(n.error as Error).message} /> : null}
       {n.isPending ? <div className="pulz text-sm text-low">{t("Zjišťuji adresy…")}</div> : null}
       {d && d.adresy.length ? (
@@ -50,7 +50,7 @@ export function PripojeniAppky() {
         </ul>
       ) : null}
       {d && !dosazitelne.length ? <NavodNaZpristupneni d={d} /> : null}
-    </section>
+    </Sekce>
   );
 }
 
@@ -119,19 +119,16 @@ export function Tokeny() {
     onError: () => setHlaseni(null),
   });
   const d = n.data;
-  const sekce = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (window.location.hash === "#tokeny") sekce.current?.scrollIntoView({ block: "start" });
+    if (window.location.hash === "#tokeny") document.getElementById("tokeny")?.scrollIntoView({ block: "start" });
   }, []);
 
   return (
-    <section id="tokeny" ref={sekce} className="grid scroll-mt-24 gap-4 border-t border-obrys pt-6">
-      <div>
-        <h2 className="text-[15px] font-semibold text-hi">{t("Tokeny pro stahování modelů")}</h2>
-        <p className="mt-1 text-sm leading-relaxed text-mid">
-          {t("Uloží se do nastavení serveru na tomto počítači. Zpátky je server nikdy neukáže, jen řekne, jestli je token nastavený.")}
-        </p>
-      </div>
+    <Sekce
+      id="tokeny"
+      nadpis={t("Tokeny pro stahování modelů")}
+      popis={t("Uloží se do nastavení serveru na tomto počítači. Zpátky je server nikdy neukáže, jen řekne, jestli je token nastavený.")}
+    >
       {d && !d.zapis ? (
         <p className="break-words text-sm text-low">
           {t("Tokeny jde měnit jen přímo na počítači se serverem (otevři tam {adresa}).", { adresa: `http://127.0.0.1:${d.port}/nastaveni` })}
@@ -145,7 +142,7 @@ export function Tokeny() {
           const zCli = tok.id === "hf" && !!d?.tokeny.hf_odkud && d.tokeny.hf_odkud !== "config";
           const hodnota = hodnoty[tok.id] ?? "";
           return (
-            <div key={tok.id} className="grid gap-2.5 rounded-xl border border-obrys px-4 py-3.5">
+            <div key={tok.id} className="grid min-w-0 grid-cols-1 gap-2.5 rounded-xl border border-obrys px-4 py-3.5">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-sm font-semibold text-hi">{tok.nazev}</span>
                 <span className={`text-[13px] ${nastaven ? "text-ok" : "text-low"}`}>
@@ -172,7 +169,7 @@ export function Tokeny() {
                     onChange={(e) => setHodnoty({ ...hodnoty, [tok.id]: e.target.value })}
                     placeholder={nastaven ? t("Vložit nový token") : t("Vložit token")}
                     aria-label={t("Token {nazev}", { nazev: tok.nazev })}
-                    className="min-w-0 flex-1 basis-56 rounded-lg border border-obrys bg-pozadi/60 px-3 py-2 font-kod text-sm text-hi outline-none focus:border-primarni"
+                    className="min-w-0 flex-1 basis-[min(14rem,100%)] rounded-lg border border-obrys bg-pozadi/60 px-3 py-2 font-kod text-sm text-hi outline-none focus:border-primarni"
                   />
                   <Tlacitko mala type="submit" disabled={!hodnota.trim() || ulozeni.isPending}>
                     {t("Uložit")}
@@ -188,6 +185,6 @@ export function Tokeny() {
           );
         })}
       </div>
-    </section>
+    </Sekce>
   );
 }

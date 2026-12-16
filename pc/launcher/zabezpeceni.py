@@ -33,20 +33,24 @@ def nacti_config(cesta=None):
         return {}
 
 
+_ZAMEK_CONFIGU = threading.Lock()
+
+
 def uloz_do_configu(cesta, zmeny):
-    with open(cesta, encoding="utf-8") as f:
-        soubor = json.load(f)
-    if not isinstance(soubor, dict):
-        raise ValueError("config není objekt")
-    for klic, hodnota in zmeny.items():
-        if hodnota is None:
-            soubor.pop(klic, None)
-        else:
-            soubor[klic] = hodnota
-    docasny = cesta + ".novy"
-    with open(docasny, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(soubor, f, ensure_ascii=False, indent=2)
-    os.replace(docasny, cesta)
+    with _ZAMEK_CONFIGU:
+        with open(cesta, encoding="utf-8") as f:
+            soubor = json.load(f)
+        if not isinstance(soubor, dict):
+            raise ValueError("config není objekt")
+        for klic, hodnota in zmeny.items():
+            if hodnota is None:
+                soubor.pop(klic, None)
+            else:
+                soubor[klic] = hodnota
+        docasny = cesta + ".novy"
+        with open(docasny, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(soubor, f, ensure_ascii=False, indent=2)
+        os.replace(docasny, cesta)
 
 
 def pravda(hodnota):

@@ -457,6 +457,26 @@ class HiggsLauncher(
         cz.promptlab.h3video.data.ClaudePisar.stavZOdpovedi(null, null)
     }
 
+    fun pisarVolba(znovu: Boolean = false): cz.promptlab.h3video.data.ClaudePisar.PisarStav = try {
+        val klient = HiggsClient.CLAUDE.newBuilder().readTimeout(75, TimeUnit.SECONDS).build()
+        val url = "$base/claude/pisar" + if (znovu) "?znovu=1" else ""
+        klient.newCall(Request.Builder().url(url).build()).execute().use { r ->
+            cz.promptlab.h3video.data.ClaudePisar.pisarZOdpovedi(r.code, r.body?.string())
+        }
+    } catch (e: Exception) {
+        cz.promptlab.h3video.data.ClaudePisar.pisarZOdpovedi(null, null)
+    }
+
+    fun nastavPisare(volba: String): cz.promptlab.h3video.data.ClaudePisar.PisarStav = try {
+        val klient = HiggsClient.CLAUDE.newBuilder().readTimeout(75, TimeUnit.SECONDS).build()
+        val telo = JSONObject().put("volba", volba).toString().toRequestBody("application/json".toMediaType())
+        klient.newCall(Request.Builder().url("$base/claude/pisar").post(telo).build()).execute().use { r ->
+            cz.promptlab.h3video.data.ClaudePisar.pisarZOdpovedi(r.code, r.body?.string())
+        }
+    } catch (e: Exception) {
+        cz.promptlab.h3video.data.ClaudePisar.pisarZOdpovedi(null, null)
+    }
+
     fun diktatPriprav(): Boolean = post("/diktat/priprav")
 
     data class Diktat(val text: String, val jazyk: String?, val sekundy: Double, val model: String, val zarizeni: String, val trvaniS: Double)

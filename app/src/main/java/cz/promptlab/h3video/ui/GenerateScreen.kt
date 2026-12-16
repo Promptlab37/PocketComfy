@@ -744,11 +744,11 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
 
         val dveAkce = sbPripravit && !blocked && (sbKrok == cz.promptlab.h3video.data.SbKrok.NAPSAT ||
             sbKrok == cz.promptlab.h3video.data.SbKrok.POKRACOVAT)
-        val pisatelClaude by vm.claudePise.collectAsStateWithLifecycle()
-        val pisarMistni by vm.pisarMistni.collectAsStateWithLifecycle()
+
+        val pisatel by vm.pisatel.collectAsStateWithLifecycle()
         LaunchedEffect(dveAkce) { if (dveAkce) vm.overPisare() }
         if (dveAkce) Text(
-            if (pisatelClaude && !pisarMistni) t("Prompty píše: Claude, nejdřív zkontroluje celý film") else t("Prompty píše: místní model"),
+            t(cz.promptlab.h3video.data.ClaudePisar.radekPise(pisatel)),
             style = MaterialTheme.typography.labelMedium, color = cz.promptlab.h3video.ui.theme.TextMid,
             modifier = Modifier.padding(bottom = 6.dp),
         )

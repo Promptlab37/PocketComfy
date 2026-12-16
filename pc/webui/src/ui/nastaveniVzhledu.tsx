@@ -7,6 +7,7 @@ import {
 } from "../karty/skryte";
 import { klicVolby, VOLBY_KARET } from "../karty/volbyKaret";
 import { t } from "../i18n";
+import { Sekce } from "./nastaveniRozvrzeni";
 
 const prechod = (m: MotivAppky) => (m.cta.length > 1 ? `linear-gradient(to bottom right, ${m.cta.join(", ")})` : m.cta[0]);
 
@@ -14,12 +15,8 @@ export function VolbaVzhledu() {
   const ted = useVzhled();
   const zvoleny = MOTIVY.find((m) => m.id === ted) ?? MOTIVY[0];
   return (
-    <section className="grid gap-3 border-t border-obrys pt-6">
-      <div className="flex items-baseline gap-3">
-        <h2 className="text-[15px] font-semibold text-hi">{t("Vzhled")}</h2>
-        <span className="text-sm text-mid">{t(zvoleny.nazev)}</span>
-      </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7" role="radiogroup" aria-label={t("Vzhled")}>
+    <Sekce nadpis={t("Vzhled")} popis={t("Barvy a písmo webu. Platí hned a pamatuje si ho tenhle prohlížeč.")} doplnek={<span className="text-sm font-semibold text-mid">{t(zvoleny.nazev)}</span>}>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7" role="radiogroup" aria-label={t("Vzhled")}>
         {MOTIVY.map((m) => {
           const vybrany = m.id === ted;
           return (
@@ -44,7 +41,7 @@ export function VolbaVzhledu() {
           );
         })}
       </div>
-    </section>
+    </Sekce>
   );
 }
 
@@ -52,21 +49,28 @@ export function KartyVAplikaci() {
   const skryte = useSkryteKarty();
   const zobrazeno = NASTROJE.filter((n) => viditelneVolby(n, skryte).length).length;
   return (
-    <section className="grid gap-4 border-t border-obrys pt-6">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-[15px] font-semibold text-hi">{t("Karty v aplikaci")}</h2>
-        <span className="text-sm text-mid">{t("Zobrazeno {n} z {celkem}", { n: zobrazeno, celkem: NASTROJE.length })}</span>
-        {skryte.size ? (
-          <button type="button" onClick={zobrazitVsechny} className="ml-auto text-[13px] font-semibold text-akcent hover:text-hi">
-            {t("Zobrazit všechny")}
-          </button>
-        ) : null}
-        <p className="basis-full text-xs text-low">{t("Zaškrtnuté karty se ukazují v nabídce Tvořit. Odškrtnutí kartu jen schová — modely zůstanou na disku (stahují a mažou se na stránce Modely).")}</p>
-        <p className="basis-full text-xs text-low">{t("Výběr karet je společný pro appku i web na tomto počítači.")}</p>
-      </div>
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <Sekce
+      nadpis={t("Karty v aplikaci")}
+      popis={
+        <>
+          {t("Zaškrtnuté karty se ukazují v nabídce Tvořit. Odškrtnutí kartu jen schová — modely zůstanou na disku (stahují a mažou se na stránce Modely).")}{" "}
+          {t("Výběr karet je společný pro appku i web na tomto počítači.")}
+        </>
+      }
+      doplnek={
+        <>
+          <span className="text-sm text-mid">{t("Zobrazeno {n} z {celkem}", { n: zobrazeno, celkem: NASTROJE.length })}</span>
+          {skryte.size ? (
+            <button type="button" onClick={zobrazitVsechny} className="dotyk text-sm font-semibold text-akcent hover:text-hi">
+              {t("Zobrazit všechny")}
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {SKUPINY.map((s) => (
-          <div key={s.id} className="karta grid content-start gap-1 px-3.5 py-3">
+          <div key={s.id} className="grid min-w-0 content-start gap-1 rounded-vyber border border-linka px-3.5 py-3">
             <div className="nadpis-sekce px-1 pb-1">{t(s.title)}</div>
             {s.nastroje.map((n) => {
               const skryta = !viditelneVolby(n, skryte).length;
@@ -76,7 +80,7 @@ export function KartyVAplikaci() {
                   {n.karty.length === 1 && !skryta ? <VolbyKarty karta={n.karty[0]} /> : null}
                   {                                                                         }
                   {n.karty.length > 1 && !skryta ? (
-                    <div className="pl-8">
+                    <div className="min-w-0 pl-[min(2rem,8%)]">
                       {n.karty.map((id, i) => (
                         <div key={id}>
                           <RadekKarty
@@ -97,7 +101,7 @@ export function KartyVAplikaci() {
           </div>
         ))}
       </div>
-    </section>
+    </Sekce>
   );
 }
 
@@ -108,7 +112,7 @@ function VolbyKarty({ karta }: { karta: IdKarty }) {
   const klice = volby.map((v) => klicVolby(karta, v.jmeno));
   const videt = klice.filter((k) => !skryte.has(k)).length;
   return (
-    <details className="pl-8">
+    <details className="min-w-0 pl-[min(2rem,8%)]">
       <summary className="cursor-pointer px-1 py-1 text-xs text-low hover:text-mid">
         {t("Volby")} · {t("Zobrazeno {n} z {celkem}", { n: videt, celkem: volby.length })}
       </summary>
@@ -140,7 +144,7 @@ function RadekKarty({ nazev, skryta, jdeZmenit, onZmena, mensi, duvod }: { nazev
       disabled={!jdeZmenit}
       title={jdeZmenit ? undefined : (duvod ?? t("Poslední kartu skrýt nejde"))}
       onClick={onZmena}
-      className="flex items-center gap-3 rounded-[10px] px-1 py-1.5 text-left transition-colors hover:bg-plocha3/60 disabled:cursor-not-allowed"
+      className="flex w-full min-w-0 items-center gap-3 rounded-[10px] px-1 py-1.5 text-left transition-colors hover:bg-plocha3/60 disabled:cursor-not-allowed"
     >
       <span
         className={
@@ -152,7 +156,7 @@ function RadekKarty({ nazev, skryta, jdeZmenit, onZmena, mensi, duvod }: { nazev
       >
         {skryta ? null : <Check size={14} strokeWidth={3} />}
       </span>
-      <span className={`${mensi ? "text-[13px]" : "text-[15px]"} ${skryta ? "text-mid" : "text-hi"}`}>{nazev}</span>
+      <span className={`min-w-0 break-words ${mensi ? "text-[13px]" : "text-[15px]"} ${skryta ? "text-mid" : "text-hi"}`}>{nazev}</span>
     </button>
   );
 }

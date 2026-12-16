@@ -269,8 +269,10 @@ private fun RootObsah(vm: MainViewModel) {
     }
 
     val modelyOtevreno by vm.modelyOtevreno.collectAsStateWithLifecycle()
-    val backUsable = modelyOtevreno != null || opened != null || state is GenState.Done || state is GenState.Failed ||
-        (running != null && progressExpanded) || tab != Tab.CREATE
+
+    val vrstvaNahore = modelyOtevreno != null || opened != null || state is GenState.Done || state is GenState.Failed ||
+        (running != null && progressExpanded)
+    val backUsable = vrstvaNahore || tab != Tab.CREATE
     BackHandler(enabled = backUsable) {
         when {
             modelyOtevreno != null -> vm.zavriModely()
@@ -353,7 +355,7 @@ private fun RootObsah(vm: MainViewModel) {
 
             (updateState as? UpdateState.Available)?.let { av ->
                 if (tab != Tab.SETTINGS) {
-                    UpdateBanner(av.info.versionName) { vm.selectTab(Tab.SETTINGS) }
+                    UpdateBanner(av.info.versionName) { vm.otevriNastaveni(cz.promptlab.h3video.ui.OblastNastaveni.AKTUALIZACE.name) }
                 }
             }
             Box(Modifier.weight(1f)) {
@@ -404,7 +406,7 @@ private fun RootObsah(vm: MainViewModel) {
                         }
                     }
 
-                    Tab.SETTINGS -> SettingsScreen(vm)
+                    Tab.SETTINGS -> SettingsScreen(vm, zpetNaMrizku = !vrstvaNahore)
                 }
             }
 

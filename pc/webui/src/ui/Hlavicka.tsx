@@ -202,7 +202,7 @@ export function Hlavicka() {
             {
                                                                    }
             <Link
-              to="/nastaveni#sluzby"
+              to="/nastaveni/pocitac"
               className="inline-flex min-w-0 items-center gap-2 rounded-full border border-obrys px-3 py-1 text-xs font-semibold text-mid hover:text-hi"
               title={[titulek, t("Podrobnosti v Nastavení")].join("\n")}
             >

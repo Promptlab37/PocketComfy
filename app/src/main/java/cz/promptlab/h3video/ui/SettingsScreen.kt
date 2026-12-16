@@ -38,6 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,560 +69,636 @@ import cz.promptlab.h3video.ui.theme.Violet
 import androidx.compose.ui.graphics.Color
 
 @Composable
-fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    vm: MainViewModel,
+    modifier: Modifier = Modifier,
+
+    zpetNaMrizku: Boolean = true,
+) {
+    var otevrena by rememberSaveable { mutableStateOf<String?>(null) }
+    val oblast = otevrena?.let { k -> OblastNastaveni.entries.firstOrNull { it.name == k } }
+    BackHandler(enabled = oblast != null && zpetNaMrizku) { otevrena = null }
+    val pozadavek by vm.nastaveniOblast.collectAsStateWithLifecycle()
+    LaunchedEffect(pozadavek) { pozadavek?.let { otevrena = it; vm.nastaveniOblastPrevzata() } }
+
+    val server by vm.server.collectAsStateWithLifecycle()
+
+    LaunchedEffect(server) { vm.overPisare() }
+    if (cz.promptlab.h3video.data.DoplnkovyPrepisovac.volba != null) {
+        LaunchedEffect(server) { vm.overDoplnkovyPrepisovac() }
+    }
+
+    androidx.compose.animation.AnimatedContent(
+        targetState = oblast,
+        transitionSpec = {
+            val dopredu = targetState != null
+            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) +
+                androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(220)) { w -> if (dopredu) w / 10 else -w / 10 }) togetherWith
+                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+        },
+        label = "nastaveni",
+        modifier = modifier.fillMaxSize(),
+    ) { o ->
+        if (o == null) {
+            val souhrn = souhrnyNastaveni(vm)
+            MrizkaNastaveni(
+                souhrn = souhrn,
+                onOpen = { otevrena = it.name },
+                paticka = {
+                    Spacer(Modifier.height(8.dp))
+                    PodpisPromptLab()
+                },
+            )
+        } else PodstrankaNastaveni(o, onBack = { otevrena = null }) {
+            when (o) {
+                OblastNastaveni.PRIPOJENI -> OblastPripojeni(vm)
+                OblastNastaveni.PSANI -> OblastPsani(vm)
+                OblastNastaveni.MODELY -> OblastModely(vm)
+                OblastNastaveni.POCITAC -> OblastPocitac(vm)
+                OblastNastaveni.KVALITA -> KvalitaVideaNastaveni(vm)
+                OblastNastaveni.APLIKACE -> OblastAplikace(vm)
+                OblastNastaveni.DATA -> OblastData(vm)
+                OblastNastaveni.AKTUALIZACE -> OblastAktualizace(vm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun souhrnyNastaveni(vm: MainViewModel): (OblastNastaveni) -> NastaveniSouhrn.Souhrn {
+    val server by vm.server.collectAsStateWithLifecycle()
+    val serverStav by vm.serverStatus.collectAsStateWithLifecycle()
+    val pisatel by vm.pisatel.collectAsStateWithLifecycle()
+    val pisarStav by vm.pisarStav.collectAsStateWithLifecycle()
+    val params by vm.params.collectAsStateWithLifecycle()
+    val audit by vm.audit.collectAsStateWithLifecycle()
+    val vram by vm.vramStav.collectAsStateWithLifecycle()
+    val autoSave by vm.autoSave.collectAsStateWithLifecycle()
+    val velke by vm.velkeNaDatech.collectAsStateWithLifecycle()
+    val update by vm.update.collectAsStateWithLifecycle()
+    val crash by vm.crash.collectAsStateWithLifecycle()
+    val jazyk = when (cz.promptlab.h3video.data.Jazyk.volba) {
+        cz.promptlab.h3video.data.Jazyk.Volba.SYSTEM -> t("Jazyk podle telefonu")
+        cz.promptlab.h3video.data.Jazyk.Volba.CS -> t("Čeština")
+        cz.promptlab.h3video.data.Jazyk.Volba.EN -> t("Angličtina")
+    }
+    val tr: (String) -> String = { t(it) }
+    return { o ->
+        when (o) {
+            OblastNastaveni.PRIPOJENI -> NastaveniSouhrn.pripojeni(serverStav.state, server, tr)
+            OblastNastaveni.PSANI -> cz.promptlab.h3video.data.ClaudePisar.souhrnPise(pisatel, pisarStav).let { (text, pozor) ->
+
+                NastaveniSouhrn.Souhrn(t(text), if (pozor) NastaveniSouhrn.Uroven.POZOR else NastaveniSouhrn.Uroven.NORMAL)
+            }
+            OblastNastaveni.MODELY -> NastaveniSouhrn.modely(
+                params.unetFl2va, (audit as? AuditState.Done)?.report?.ok?.not(), tr,
+            )
+            OblastNastaveni.POCITAC -> NastaveniSouhrn.pocitac(vram, tr)
+            OblastNastaveni.KVALITA -> NastaveniSouhrn.Souhrn(souhrnKvality(params))
+            OblastNastaveni.APLIKACE -> NastaveniSouhrn.aplikace(jazyk, cz.promptlab.h3video.ui.theme.Vzhled.motiv.nazev)
+            OblastNastaveni.DATA -> NastaveniSouhrn.data(velke, autoSave, tr)
+            OblastNastaveni.AKTUALIZACE -> NastaveniSouhrn.aktualizace(
+                verze = vm.versionName,
+                nova = (update as? UpdateState.Available)?.info?.versionName
+                    ?: (update as? UpdateState.Ready)?.info?.versionName,
+                stahuje = update is UpdateState.Downloading,
+                aktualni = update is UpdateState.UpToDate,
+                spadla = crash != null,
+                tr = tr,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OblastPripojeni(vm: MainViewModel) {
     val server by vm.server.collectAsStateWithLifecycle()
     val check by vm.check.collectAsStateWithLifecycle()
-
-    Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+    SectionCard(
+        title = t("Server ComfyUI"),
+        subtitle = t("Adresa počítače, na kterém běží generování")
     ) {
+        Column {
+            DarkTextField(
+                value = server,
+                onValueChange = { vm.setServer(it) },
+                placeholder = AppSettings.DEFAULT_SERVER
+                    .ifBlank { "http://100.x.y.z:8197" },
+                minHeight = 58.dp,
+                singleLine = true,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                t("Adresu pro appku najdeš na počítači ve webu PocketComfy (http://127.0.0.1:8197) v Nastavení."),
+                style = MaterialTheme.typography.bodySmall, color = TextLow
+            )
 
-        SectionCard(
-            title = t("Server ComfyUI"),
-            subtitle = t("Adresa počítače, na kterém běží generování")
-        ) {
-            Column {
-                DarkTextField(
-                    value = server,
-                    onValueChange = { vm.setServer(it) },
-                    placeholder = AppSettings.DEFAULT_SERVER
-                        .ifBlank { "http://100.x.y.z:8197" },
-                    minHeight = 58.dp,
-                    singleLine = true,
+            if (AppSettings.SUGGESTED.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(t("Rychlá volba"), style = MaterialTheme.typography.labelMedium, color = TextLow)
+                Spacer(Modifier.height(8.dp))
+                PillRow(
+                    items = AppSettings.SUGGESTED,
+                    selected = AppSettings.SUGGESTED.firstOrNull { it.first == server }
+                        ?: (server to ""),
+                    label = { it.second.ifEmpty { t("vlastní") } },
+                    onSelect = { vm.setServer(it.first) }
                 )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    t("Adresu pro appku najdeš na počítači ve webu PocketComfy (http://127.0.0.1:8197) v Nastavení."),
-                    style = MaterialTheme.typography.bodySmall, color = TextLow
-                )
+            }
+            Spacer(Modifier.height(14.dp))
+            GradientButton(
+                if (check.checking) t("Zkouším spojení…") else t("Uložit a otestovat"),
+                enabled = !check.checking,
+                onClick = { vm.testServer() }
+            )
 
-                if (AppSettings.SUGGESTED.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(t("Rychlá volba"), style = MaterialTheme.typography.labelMedium, color = TextLow)
-                    Spacer(Modifier.height(8.dp))
-                    PillRow(
-                        items = AppSettings.SUGGESTED,
-                        selected = AppSettings.SUGGESTED.firstOrNull { it.first == server }
-                            ?: (server to ""),
-                        label = { it.second.ifEmpty { t("vlastní") } },
-                        onSelect = { vm.setServer(it.first) }
-                    )
-                }
+            if (check.checking) {
                 Spacer(Modifier.height(14.dp))
-                GradientButton(
-                    if (check.checking) t("Zkouším spojení…") else t("Uložit a otestovat"),
-                    enabled = !check.checking,
-                    onClick = { vm.testServer() }
-                )
-
-                if (check.checking) {
-                    Spacer(Modifier.height(14.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(18.dp), color = Cyan, strokeWidth = 2.dp)
-                        Spacer(Modifier.height(0.dp))
-                        Text(
-                            t("  Připojuji se…"),
-                            style = MaterialTheme.typography.bodySmall, color = TextMid
-                        )
-                    }
-                }
-
-                check.ok?.let { ok ->
-                    Spacer(Modifier.height(14.dp))
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background((if (ok) Ok else Danger).copy(alpha = .08f))
-                            .border(
-                                1.dp, (if (ok) Ok else Danger).copy(alpha = .25f),
-                                RoundedCornerShape(14.dp)
-                            )
-                            .padding(13.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            if (ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
-                            null, Modifier.size(18.dp), if (ok) Ok else Danger
-                        )
-                        Text(
-                            check.message,
-                            style = MaterialTheme.typography.bodySmall, color = TextMid
-                        )
-                    }
-                }
-            }
-        }
-
-        val crash by vm.crash.collectAsStateWithLifecycle()
-        crash?.let { text ->
-            SectionCard(
-                title = t("Appka naposledy spadla"),
-                subtitle = t("Tohle pošli vývojáři, je v tom příčina")
-            ) {
-                Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), color = Cyan, strokeWidth = 2.dp)
+                    Spacer(Modifier.height(0.dp))
                     Text(
-                        text.take(1500),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextMid,
-                        modifier = Modifier
-                            .heightIn(max = 260.dp)
-                            .verticalScroll(rememberScrollState())
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlineButton(t("Zahodit výpis"), modifier = Modifier.fillMaxWidth()) {
-                        vm.clearCrash()
-                    }
-                }
-            }
-        }
-
-        UpdateCard(vm)
-
-        VolbaVzhledu(vm)
-
-        run {
-            val parametry by vm.params.collectAsStateWithLifecycle()
-            SkladaciSekce(
-                title = t("Rozšířené nastavení"),
-                souhrn = souhrnKvality(parametry),
-                klic = "nastaveni-rozsirene",
-            ) {
-                KvalitaVideaNastaveni(vm)
-            }
-        }
-
-        SkladaciSekce(
-            title = t("Server a modely"),
-            souhrn = t("Kontrola serveru, model, Higgs, grafická karta"),
-            klic = "nastaveni-server",
-        ) {
-            SectionCard(
-                title = t("Co serveru chybí"),
-                subtitle = t("Nody a modely, které karty appky potřebují")
-            ) {
-                val audit by vm.audit.collectAsStateWithLifecycle()
-                Column {
-                    OutlineButton(
-                        if (audit is AuditState.Running) t("Porovnávám…") else t("Zkontrolovat server"),
-                        modifier = Modifier.fillMaxWidth(),
-                        color = Cyan,
-                        enabled = audit !is AuditState.Running,
-                        onClick = { vm.runServerAudit() }
-                    )
-                    when (val a = audit) {
-                        AuditState.Idle -> {}
-                        AuditState.Running -> {
-                            Spacer(Modifier.height(12.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(Modifier.size(18.dp), color = Cyan, strokeWidth = 2.dp)
-                                Text(
-                                    t("  Čtu definice uzlů ze serveru…"),
-                                    style = MaterialTheme.typography.bodySmall, color = TextMid
-                                )
-                            }
-                        }
-                        is AuditState.Failed -> {
-                            Spacer(Modifier.height(12.dp))
-                            VysledekRamecek(ok = false, text = a.message)
-                        }
-                        is AuditState.Done -> {
-                            Spacer(Modifier.height(12.dp))
-                            val r = a.report
-
-                            val zprava = remember(r) { cz.promptlab.h3video.comfy.ServerAudit.zprava(r) }
-                            VysledekRamecek(ok = r.ok, text = zprava)
-                            if (!r.ok) {
-                                Spacer(Modifier.height(10.dp))
-                                val ctx = LocalContext.current
-                                OutlineButton(
-                                    t("Zkopírovat seznam"),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = Cyan,
-                                ) {
-                                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-                                    cm.setPrimaryClip(
-                                        android.content.ClipData.newPlainText("PocketComfy", zprava)
-                                    )
-
-                                    if (android.os.Build.VERSION.SDK_INT < 33) {
-                                        Toast.makeText(ctx, t("Zkopírováno"), Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-
-                                if (r.missingModels.isNotEmpty()) {
-                                    Spacer(Modifier.height(10.dp))
-                                    OutlineButton(
-                                        t(cz.promptlab.h3video.comfy.ModelyServeru.NABIDKA_CHYBI),
-                                        modifier = Modifier.fillMaxWidth(),
-                                        color = Cyan,
-                                    ) { vm.otevriModely() }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            SectionCard(
-                title = t("Model"),
-                subtitle = t("Který MiniMax H3 se použije pro video z textu")
-            ) {
-                val params by vm.params.collectAsStateWithLifecycle()
-                val modely by vm.availableUnets.collectAsStateWithLifecycle()
-                var otevreno by remember { mutableStateOf(false) }
-
-                Column {
-                    OutlineButton(
-                        params.unetFl2va.ifBlank { t("Z workflow (výchozí)") },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { otevreno = !otevreno; if (otevreno) vm.loadUnets() }
-
-                    if (otevreno) {
-                        Spacer(Modifier.height(8.dp))
-                        if (modely.isEmpty()) {
-                            Text(
-                                t("Seznam se načítá ze serveru… když se neobjeví, ") +
-                                    t("ComfyUI neodpovídá."),
-                                style = MaterialTheme.typography.bodySmall, color = TextLow
-                            )
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-
-                            val nabidka = listOf("") + modely.filter {
-                                it.contains("h3", ignoreCase = true) &&
-                                    cz.promptlab.h3video.data.unetJenFl2va(it).isNotEmpty()
-                            }
-                            nabidka.forEach { jmeno ->
-                                val vybrano = params.unetFl2va == jmeno
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (vybrano) Violet.copy(alpha = .16f) else Surface2)
-                                        .clickable { vm.setUnet(jmeno); otevreno = false }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                                ) {
-                                    Text(
-                                        jmeno.ifBlank { t("Z workflow (výchozí)") },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (vybrano) Cyan else TextMid,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            SectionCard(
-                title = "Higgs Audio",
-                subtitle = t("Namlouvání replik pro kartu Dialogy")
-            ) {
-                val higgsServer by vm.higgsServer.collectAsStateWithLifecycle()
-                val higgsCode by vm.higgsCode.collectAsStateWithLifecycle()
-                Column {
-                    DarkTextField(
-                        value = higgsServer,
-                        onValueChange = { vm.setHiggsServer(it) },
-                        placeholder = "http://192.168.1.23:7860",
-                        minHeight = 58.dp,
-                        singleLine = true,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    DarkTextField(
-                        value = higgsCode,
-                        onValueChange = { vm.setHiggsCode(it) },
-                        placeholder = t("Přístupový kód (jen když si ho Higgs vyžádá)"),
-                        minHeight = 58.dp,
-                        singleLine = true,
-                        secret = true,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlineButton(t("Uložit"), modifier = Modifier.fillMaxWidth(), color = Cyan, onClick = { vm.saveHiggs() })
-                }
-            }
-
-            SectionCard(
-                title = t("Grafická karta"),
-                subtitle = t("ComfyUI se zapíná samo při generování")
-            ) {
-                val ctx = LocalContext.current
-                Column {
-                    OutlineButton(
-                        t("Vypnout ComfyUI a uvolnit grafiku"),
-                        modifier = Modifier.fillMaxWidth(),
-                        color = Amber,
-                    ) {
-                        vm.stopServer { msg ->
-                            Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    OutlineButton(
-                        t("Vypnout Higgs Audio"),
-                        modifier = Modifier.fillMaxWidth(),
-                        color = Amber,
-                    ) {
-                        vm.stopHiggs { msg ->
-                            Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            }
-
-            val vramStav by vm.vramStav.collectAsStateWithLifecycle()
-            val vramPracuje by vm.vramPracuje.collectAsStateWithLifecycle()
-            SectionCard(
-                title = t("Paměť grafiky"),
-                subtitle = t("Když je plná, generování se táhne")
-            ) {
-                Column {
-                    Text(
-                        if (vramStav.isBlank())
-                            ""
-                        else vramStav,
+                        t("  Připojuji se…"),
                         style = MaterialTheme.typography.bodySmall, color = TextMid
                     )
-                    Spacer(Modifier.height(10.dp))
-                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                    androidx.compose.foundation.layout.FlowRow(
-                        Modifier.fillMaxWidth(), maxItemsInEachRow = 2,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlineButton(
-                            if (vramPracuje) t("Zjišťuji…") else t("Zjistit stav"),
-                            modifier = Modifier.weight(1f),
-                        ) { if (!vramPracuje) vm.zjistiVram(uvolnit = false) }
-                        OutlineButton(
-                            t("Uvolnit paměť"),
-                            modifier = Modifier.weight(1f),
-                        ) { if (!vramPracuje) vm.zjistiVram(uvolnit = true) }
-                    }
                 }
             }
-        }
 
-        KartyVAplikaci(vm)
-
-        SectionCard(
-            title = t(cz.promptlab.h3video.comfy.ModelyServeru.NAZEV),
-            stav = t(cz.promptlab.h3video.comfy.ModelyServeru.POPIS_NASTAVENI),
-        ) {
-            OutlineButton(t("Otevřít"), modifier = Modifier.fillMaxWidth(), color = Cyan) { vm.otevriModely() }
-        }
-
-        SkladaciSekce(
-            title = t("Aplikace"),
-            souhrn = t("Jazyk, výběr fotek, ukládání, navigace"),
-            klic = "nastaveni-aplikace",
-        ) {
-            val autoSave by vm.autoSave.collectAsStateWithLifecycle()
-
-            SectionCard(
-                title = t("Jazyk"),
-                subtitle = t("Jazyk rozhraní; nepřeložené části zůstanou česky.")
-            ) {
-                PillRow(
-                    items = cz.promptlab.h3video.data.Jazyk.Volba.entries.toList(),
-                    selected = cz.promptlab.h3video.data.Jazyk.volba,
-                    label = {
-                        when (it) {
-                            cz.promptlab.h3video.data.Jazyk.Volba.SYSTEM -> t("Podle telefonu")
-                            cz.promptlab.h3video.data.Jazyk.Volba.CS -> t("Čeština")
-                            cz.promptlab.h3video.data.Jazyk.Volba.EN -> t("Angličtina")
-                        }
-                    },
-                    onSelect = { vm.setJazyk(it) },
-                )
-            }
-
-            val zeSouboru by vm.vyberZeSouboru.collectAsStateWithLifecycle()
-            SectionCard(
-                title = t("Výběr fotek"),
-                subtitle = if (zeSouboru) t("Ze souborů — naposledy upravené jsou nahoře")
-                else t("Systémový výběr — řazení podle data pořízení"),
-            ) {
-                PillRow(
-                    items = listOf(false, true),
-                    selected = zeSouboru,
-                    label = { if (it) t("Soubory") else t("Galerie") },
-                    onSelect = { vm.setVyberZeSouboru(it) },
-                )
-            }
-
-            val hledat by vm.hledatNaInternetu.collectAsStateWithLifecycle()
-            SectionCard(
-                title = t("Hledat obrázky na internetu"),
-                trailing = {
-                    Switch(
-                        checked = hledat,
-                        onCheckedChange = { vm.setHledatNaInternetu(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Violet,
-                            uncheckedTrackColor = Surface2,
-                            uncheckedBorderColor = Outline1,
+            check.ok?.let { ok ->
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background((if (ok) Ok else Danger).copy(alpha = .08f))
+                        .border(
+                            1.dp, (if (ok) Ok else Danger).copy(alpha = .25f),
+                            RoundedCornerShape(14.dp)
                         )
+                        .padding(13.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        if (ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
+                        null, Modifier.size(18.dp), if (ok) Ok else Danger
                     )
-                }
-            ) {}
-
-            if (cz.promptlab.h3video.data.DoplnkovyPrepisovac.volba != null) {
-                LaunchedEffect(server) { vm.overDoplnkovyPrepisovac() }
-            }
-
-            val claudePise by vm.claudePise.collectAsStateWithLifecycle()
-            val claudeOveruje by vm.claudeOveruje.collectAsStateWithLifecycle()
-            val pisarMistni by vm.pisarMistni.collectAsStateWithLifecycle()
-            LaunchedEffect(server) { vm.overPisare() }
-            SectionCard(
-                title = t(if (pisarMistni) cz.promptlab.h3video.data.ClaudePisar.NAZEV_MISTNI else "Storyboard a prompty píše Claude"),
-                stav = if (claudeOveruje) t("Ověřuji Claude Code na počítači…") else t(if (pisarMistni) cz.promptlab.h3video.data.ClaudePisar.POPIS_MISTNI else cz.promptlab.h3video.data.ClaudePisar.POPIS),
-                trailing = {
-
-                    if (!pisarMistni) Switch(
-                        checked = claudePise,
-                        enabled = !claudeOveruje,
-                        onCheckedChange = { vm.setClaudePise(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Violet,
-                            uncheckedTrackColor = Surface2,
-                            uncheckedBorderColor = Outline1,
-                        )
-                    )
-                }
-            ) {}
-
-            val claudePokyny by vm.claudePokyny.collectAsStateWithLifecycle()
-            SectionCard(
-                title = t(cz.promptlab.h3video.data.ClaudePisar.POKYNY_NAZEV),
-                stav = t(cz.promptlab.h3video.data.ClaudePisar.POKYNY_POPIS),
-            ) {
-                DarkTextField(
-                    value = claudePokyny,
-                    onValueChange = { vm.setClaudePokyny(it) },
-                    placeholder = t(cz.promptlab.h3video.data.ClaudePisar.POKYNY_NAZEV),
-                    minHeight = 96.dp,
-                    rostouci = true,
-                    maxHeight = 220.dp,
-                    onClear = { vm.setClaudePokyny("") },
-                    diktat = false,
-                )
-            }
-
-            val doplnekNaServeru by vm.doplnkovyPrepisovacNaServeru.collectAsStateWithLifecycle()
-            if (doplnekNaServeru) {
-                val doplnekZapnuto by vm.doplnkovyPrepisovac.collectAsStateWithLifecycle()
-                SectionCard(
-                    title = t("Přepisovač LoRA"),
-                    trailing = {
-                        Switch(
-                            checked = doplnekZapnuto,
-                            onCheckedChange = { vm.setDoplnkovyPrepisovac(it) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = Violet,
-                                uncheckedTrackColor = Surface2,
-                                uncheckedBorderColor = Outline1,
-                            )
-                        )
-                    }
-                ) {}
-            }
-
-            val velkeNaDatech by vm.velkeNaDatech.collectAsStateWithLifecycle()
-            SectionCard(
-                title = t("Velké výsledky přes mobilní data"),
-                trailing = {
-                    Switch(
-                        checked = velkeNaDatech,
-                        onCheckedChange = { vm.setVelkeNaDatech(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Violet,
-                            uncheckedTrackColor = Surface2,
-                            uncheckedBorderColor = Outline1,
-                        )
-                    )
-                }
-            ) {}
-
-            SectionCard(
-                title = t("Ukládat vše do telefonu"),
-                subtitle = t("Normálně vypnuté – stahuješ si jen to, co chceš"),
-                trailing = {
-                    Switch(
-                        checked = autoSave,
-                        onCheckedChange = { vm.autoSaveToGallery = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Violet,
-                            uncheckedTrackColor = Surface2,
-                            uncheckedBorderColor = Outline1,
-                        )
-                    )
-                }
-            ) {
-                Spacer(Modifier.height(10.dp))
-
-                var dohrano by remember { mutableStateOf<Int?>(null) }
-                OutlineButton(t("Doplnit chybějící výstupy do telefonu")) {
-                    vm.saveAllToGallery { dohrano = it }
-                }
-                dohrano?.let {
-                    Spacer(Modifier.height(6.dp))
                     Text(
-                        if (it == 0) t("Nic nechybělo.")
-                        else t("Uloženo: %d").format(it),
-                        style = MaterialTheme.typography.bodySmall, color = Ok
+                        check.message,
+                        style = MaterialTheme.typography.bodySmall, color = TextMid
                     )
                 }
-            }
-
-            val kontext = androidx.compose.ui.platform.LocalContext.current
-            var skryvat by remember {
-                mutableStateOf(cz.promptlab.h3video.data.AppSettings(kontext).skryvatNavigaci)
-            }
-            SectionCard(
-                title = t("Schovat navigační tlačítka"),
-                subtitle = t("Víc místa na obrazovce; vytáhneš je přejetím zespodu"),
-                trailing = {
-                    Switch(
-                        checked = skryvat,
-                        onCheckedChange = { zapnuto ->
-                            skryvat = zapnuto
-                            cz.promptlab.h3video.data.AppSettings(kontext).skryvatNavigaci = zapnuto
-
-                            (kontext as? android.app.Activity)?.let { a ->
-                                val rizeni = androidx.core.view.WindowCompat
-                                    .getInsetsController(a.window, a.window.decorView)
-                                rizeni.systemBarsBehavior = androidx.core.view
-                                    .WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                                val lista = androidx.core.view.WindowInsetsCompat.Type.navigationBars()
-                                if (zapnuto) rizeni.hide(lista) else rizeni.show(lista)
-                            }
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Violet,
-                            uncheckedTrackColor = Surface2,
-                            uncheckedBorderColor = Outline1,
-                        )
-                    )
-                }
-            ) {
             }
         }
-
-        PodpisPromptLab()
-        Spacer(Modifier.height(12.dp))
     }
+    SectionCard(
+        title = "Higgs Audio",
+        subtitle = t("Namlouvání replik pro kartu Dialogy")
+    ) {
+        val higgsServer by vm.higgsServer.collectAsStateWithLifecycle()
+        val higgsCode by vm.higgsCode.collectAsStateWithLifecycle()
+        Column {
+            DarkTextField(
+                value = higgsServer,
+                onValueChange = { vm.setHiggsServer(it) },
+                placeholder = "http://192.168.1.23:7860",
+                minHeight = 58.dp,
+                singleLine = true,
+            )
+            Spacer(Modifier.height(10.dp))
+            DarkTextField(
+                value = higgsCode,
+                onValueChange = { vm.setHiggsCode(it) },
+                placeholder = t("Přístupový kód (jen když si ho Higgs vyžádá)"),
+                minHeight = 58.dp,
+                singleLine = true,
+                secret = true,
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlineButton(t("Uložit"), modifier = Modifier.fillMaxWidth(), color = Cyan, onClick = { vm.saveHiggs() })
+        }
+    }
+}
+
+@Composable
+private fun OblastPsani(vm: MainViewModel) {
+
+    val stav by vm.pisarStav.collectAsStateWithLifecycle()
+    val pisatel by vm.pisatel.collectAsStateWithLifecycle()
+    val pracuje by vm.pisarPracuje.collectAsStateWithLifecycle()
+    val claudeZapnuty by vm.claudeZapnuty.collectAsStateWithLifecycle()
+    val pisarMistni by vm.pisarMistni.collectAsStateWithLifecycle()
+    val vybrana = cz.promptlab.h3video.data.ClaudePisar.vybranaVolba(stav, claudeZapnuty, pisarMistni)
+    VolbaPisatele(
+        stav = stav,
+        vybrana = vybrana,
+        pisatel = pisatel,
+        pracuje = pracuje,
+        pisarMistniZnamy = pisarMistni,
+        onVyber = { vm.vyberPisatele(it) },
+        onStahnout = { vm.otevriModely("pisatel") },
+    )
+
+    if (vybrana == cz.promptlab.h3video.data.ClaudePisar.CLAUDE) {
+        val claudePokyny by vm.claudePokyny.collectAsStateWithLifecycle()
+        SectionCard(
+            title = t(cz.promptlab.h3video.data.ClaudePisar.POKYNY_NAZEV),
+            stav = t(cz.promptlab.h3video.data.ClaudePisar.POKYNY_POPIS),
+        ) {
+            DarkTextField(
+                value = claudePokyny,
+                onValueChange = { vm.setClaudePokyny(it) },
+                placeholder = t(cz.promptlab.h3video.data.ClaudePisar.POKYNY_NAZEV),
+                minHeight = 96.dp,
+                rostouci = true,
+                maxHeight = 220.dp,
+                onClear = { vm.setClaudePokyny("") },
+                diktat = false,
+            )
+        }
+    }
+
+    val doplnekNaServeru by vm.doplnkovyPrepisovacNaServeru.collectAsStateWithLifecycle()
+    if (doplnekNaServeru) {
+        val doplnekZapnuto by vm.doplnkovyPrepisovac.collectAsStateWithLifecycle()
+        SectionCard(
+            title = t("Přepisovač LoRA"),
+            trailing = {
+                Switch(
+                    checked = doplnekZapnuto,
+                    onCheckedChange = { vm.setDoplnkovyPrepisovac(it) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = Violet,
+                        uncheckedTrackColor = Surface2,
+                        uncheckedBorderColor = Outline1,
+                    )
+                )
+            }
+        ) {}
+    }
+}
+
+@Composable
+private fun OblastModely(vm: MainViewModel) {
+    SectionCard(
+        title = t("Co serveru chybí"),
+        subtitle = t("Nody a modely, které karty appky potřebují")
+    ) {
+        val audit by vm.audit.collectAsStateWithLifecycle()
+        Column {
+            OutlineButton(
+                if (audit is AuditState.Running) t("Porovnávám…") else t("Zkontrolovat server"),
+                modifier = Modifier.fillMaxWidth(),
+                color = Cyan,
+                enabled = audit !is AuditState.Running,
+                onClick = { vm.runServerAudit() }
+            )
+            when (val a = audit) {
+                AuditState.Idle -> {}
+                AuditState.Running -> {
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(18.dp), color = Cyan, strokeWidth = 2.dp)
+                        Text(
+                            t("  Čtu definice uzlů ze serveru…"),
+                            style = MaterialTheme.typography.bodySmall, color = TextMid
+                        )
+                    }
+                }
+                is AuditState.Failed -> {
+                    Spacer(Modifier.height(12.dp))
+                    VysledekRamecek(ok = false, text = a.message)
+                }
+                is AuditState.Done -> {
+                    Spacer(Modifier.height(12.dp))
+                    val r = a.report
+
+                    val zprava = remember(r) { cz.promptlab.h3video.comfy.ServerAudit.zprava(r) }
+                    VysledekRamecek(ok = r.ok, text = zprava)
+                    if (!r.ok) {
+                        Spacer(Modifier.height(10.dp))
+                        val ctx = LocalContext.current
+                        OutlineButton(
+                            t("Zkopírovat seznam"),
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Cyan,
+                        ) {
+                            val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                            cm.setPrimaryClip(
+                                android.content.ClipData.newPlainText("PocketComfy", zprava)
+                            )
+
+                            if (android.os.Build.VERSION.SDK_INT < 33) {
+                                Toast.makeText(ctx, t("Zkopírováno"), Toast.LENGTH_SHORT).show()
+                            }
+                        }
+
+                        if (r.missingModels.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            OutlineButton(
+                                t(cz.promptlab.h3video.comfy.ModelyServeru.NABIDKA_CHYBI),
+                                modifier = Modifier.fillMaxWidth(),
+                                color = Cyan,
+                            ) { vm.otevriModely() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    SectionCard(
+        title = t("Model"),
+        subtitle = t("Který MiniMax H3 se použije pro video z textu")
+    ) {
+        val params by vm.params.collectAsStateWithLifecycle()
+        val modely by vm.availableUnets.collectAsStateWithLifecycle()
+        var otevreno by remember { mutableStateOf(false) }
+
+        Column {
+            OutlineButton(
+                params.unetFl2va.ifBlank { t("Z workflow (výchozí)") },
+                modifier = Modifier.fillMaxWidth(),
+            ) { otevreno = !otevreno; if (otevreno) vm.loadUnets() }
+
+            if (otevreno) {
+                Spacer(Modifier.height(8.dp))
+                if (modely.isEmpty()) {
+                    Text(
+                        t("Seznam se načítá ze serveru… když se neobjeví, ") +
+                            t("ComfyUI neodpovídá."),
+                        style = MaterialTheme.typography.bodySmall, color = TextLow
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+
+                    val nabidka = listOf("") + modely.filter {
+                        it.contains("h3", ignoreCase = true) &&
+                            cz.promptlab.h3video.data.unetJenFl2va(it).isNotEmpty()
+                    }
+                    nabidka.forEach { jmeno ->
+                        val vybrano = params.unetFl2va == jmeno
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (vybrano) Violet.copy(alpha = .16f) else Surface2)
+                                .clickable { vm.setUnet(jmeno); otevreno = false }
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                jmeno.ifBlank { t("Z workflow (výchozí)") },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (vybrano) Cyan else TextMid,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    SectionCard(
+        title = t(cz.promptlab.h3video.comfy.ModelyServeru.NAZEV),
+        stav = t(cz.promptlab.h3video.comfy.ModelyServeru.POPIS_NASTAVENI),
+    ) {
+        OutlineButton(t("Otevřít"), modifier = Modifier.fillMaxWidth(), color = Cyan) { vm.otevriModely() }
+    }
+}
+
+@Composable
+private fun OblastPocitac(vm: MainViewModel) {
+    SectionCard(
+        title = t("Grafická karta"),
+        subtitle = t("ComfyUI se zapíná samo při generování")
+    ) {
+        val ctx = LocalContext.current
+        Column {
+            OutlineButton(
+                t("Vypnout ComfyUI a uvolnit grafiku"),
+                modifier = Modifier.fillMaxWidth(),
+                color = Amber,
+            ) {
+                vm.stopServer { msg ->
+                    Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlineButton(
+                t("Vypnout Higgs Audio"),
+                modifier = Modifier.fillMaxWidth(),
+                color = Amber,
+            ) {
+                vm.stopHiggs { msg ->
+                    Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    val vramStav by vm.vramStav.collectAsStateWithLifecycle()
+    val vramPracuje by vm.vramPracuje.collectAsStateWithLifecycle()
+    SectionCard(
+        title = t("Paměť grafiky"),
+        subtitle = t("Když je plná, generování se táhne")
+    ) {
+        Column {
+            Text(
+                if (vramStav.isBlank())
+                    ""
+                else vramStav,
+                style = MaterialTheme.typography.bodySmall, color = TextMid
+            )
+            Spacer(Modifier.height(10.dp))
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth(), maxItemsInEachRow = 2,
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlineButton(
+                    if (vramPracuje) t("Zjišťuji…") else t("Zjistit stav"),
+                    modifier = Modifier.weight(1f),
+                ) { if (!vramPracuje) vm.zjistiVram(uvolnit = false) }
+                OutlineButton(
+                    t("Uvolnit paměť"),
+                    modifier = Modifier.weight(1f),
+                ) { if (!vramPracuje) vm.zjistiVram(uvolnit = true) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OblastAplikace(vm: MainViewModel) {
+
+    SectionCard(
+        title = t("Jazyk"),
+        subtitle = t("Jazyk rozhraní; nepřeložené části zůstanou česky.")
+    ) {
+        PillRow(
+            items = cz.promptlab.h3video.data.Jazyk.Volba.entries.toList(),
+            selected = cz.promptlab.h3video.data.Jazyk.volba,
+            label = {
+                when (it) {
+                    cz.promptlab.h3video.data.Jazyk.Volba.SYSTEM -> t("Podle telefonu")
+                    cz.promptlab.h3video.data.Jazyk.Volba.CS -> t("Čeština")
+                    cz.promptlab.h3video.data.Jazyk.Volba.EN -> t("Angličtina")
+                }
+            },
+            onSelect = { vm.setJazyk(it) },
+        )
+    }
+
+    VolbaVzhledu(vm)
+
+    KartyVAplikaci(vm)
+
+    val zeSouboru by vm.vyberZeSouboru.collectAsStateWithLifecycle()
+    SectionCard(
+        title = t("Výběr fotek"),
+        subtitle = if (zeSouboru) t("Ze souborů — naposledy upravené jsou nahoře")
+        else t("Systémový výběr — řazení podle data pořízení"),
+    ) {
+        PillRow(
+            items = listOf(false, true),
+            selected = zeSouboru,
+            label = { if (it) t("Soubory") else t("Galerie") },
+            onSelect = { vm.setVyberZeSouboru(it) },
+        )
+    }
+
+    val hledat by vm.hledatNaInternetu.collectAsStateWithLifecycle()
+    SectionCard(
+        title = t("Hledat obrázky na internetu"),
+        trailing = {
+            Switch(
+                checked = hledat,
+                onCheckedChange = { vm.setHledatNaInternetu(it) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = Violet,
+                    uncheckedTrackColor = Surface2,
+                    uncheckedBorderColor = Outline1,
+                )
+            )
+        }
+    ) {}
+
+    val kontext = androidx.compose.ui.platform.LocalContext.current
+    var skryvat by remember {
+        mutableStateOf(cz.promptlab.h3video.data.AppSettings(kontext).skryvatNavigaci)
+    }
+    SectionCard(
+        title = t("Schovat navigační tlačítka"),
+        subtitle = t("Víc místa na obrazovce; vytáhneš je přejetím zespodu"),
+        trailing = {
+            Switch(
+                checked = skryvat,
+                onCheckedChange = { zapnuto ->
+                    skryvat = zapnuto
+                    cz.promptlab.h3video.data.AppSettings(kontext).skryvatNavigaci = zapnuto
+
+                    (kontext as? android.app.Activity)?.let { a ->
+                        val rizeni = androidx.core.view.WindowCompat
+                            .getInsetsController(a.window, a.window.decorView)
+                        rizeni.systemBarsBehavior = androidx.core.view
+                            .WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        val lista = androidx.core.view.WindowInsetsCompat.Type.navigationBars()
+                        if (zapnuto) rizeni.hide(lista) else rizeni.show(lista)
+                    }
+                },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = Violet,
+                    uncheckedTrackColor = Surface2,
+                    uncheckedBorderColor = Outline1,
+                )
+            )
+        }
+    ) {
+    }
+}
+
+@Composable
+private fun OblastData(vm: MainViewModel) {
+    val autoSave by vm.autoSave.collectAsStateWithLifecycle()
+    val velkeNaDatech by vm.velkeNaDatech.collectAsStateWithLifecycle()
+    SectionCard(
+        title = t("Velké výsledky přes mobilní data"),
+        trailing = {
+            Switch(
+                checked = velkeNaDatech,
+                onCheckedChange = { vm.setVelkeNaDatech(it) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = Violet,
+                    uncheckedTrackColor = Surface2,
+                    uncheckedBorderColor = Outline1,
+                )
+            )
+        }
+    ) {}
+
+    SectionCard(
+        title = t("Ukládat vše do telefonu"),
+        subtitle = t("Normálně vypnuté – stahuješ si jen to, co chceš"),
+        trailing = {
+            Switch(
+                checked = autoSave,
+                onCheckedChange = { vm.autoSaveToGallery = it },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = Violet,
+                    uncheckedTrackColor = Surface2,
+                    uncheckedBorderColor = Outline1,
+                )
+            )
+        }
+    ) {
+        Spacer(Modifier.height(10.dp))
+
+        var dohrano by remember { mutableStateOf<Int?>(null) }
+        OutlineButton(t("Doplnit chybějící výstupy do telefonu")) {
+            vm.saveAllToGallery { dohrano = it }
+        }
+        dohrano?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (it == 0) t("Nic nechybělo.")
+                else t("Uloženo: %d").format(it),
+                style = MaterialTheme.typography.bodySmall, color = Ok
+            )
+        }
+    }
+}
+
+@Composable
+private fun OblastAktualizace(vm: MainViewModel) {
+
+    val crash by vm.crash.collectAsStateWithLifecycle()
+    crash?.let { text ->
+        SectionCard(
+            title = t("Appka naposledy spadla"),
+            subtitle = t("Tohle pošli vývojáři, je v tom příčina")
+        ) {
+            Column {
+                Text(
+                    text.take(1500),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMid,
+                    modifier = Modifier
+                        .heightIn(max = 260.dp)
+                        .verticalScroll(rememberScrollState())
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlineButton(t("Zahodit výpis"), modifier = Modifier.fillMaxWidth()) {
+                    vm.clearCrash()
+                }
+            }
+        }
+    }
+
+    UpdateCard(vm)
 }
 
 @Composable

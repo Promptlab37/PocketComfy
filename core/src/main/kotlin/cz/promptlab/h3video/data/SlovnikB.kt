@@ -186,8 +186,8 @@ val SLOVNIK_B: Map<String, String> = mapOf(
     "GitHub odmítl anonymní dotaz (%d). Zkus to za chvíli znovu." to "GitHub rejected the anonymous request (%d). Try again in a moment.",
     "GitHub token odmítl přístup (%d). Zkontroluj, že je platný a má právo na repozitář." to "The GitHub token was denied access (%d). Check that it's valid and has access to the repository.",
     "Veřejné vydání se zatím nenašlo. Zkus to později." to "No public release found yet. Try again later.",
-    "Aktualizace soukromé verze potřebují GitHub token. Zadej ho v Nastavení → Soukromá vydání." to
-        "Updates for the private build need a GitHub token. Enter it in Settings → Private releases.",
+    "Aktualizace soukromé verze potřebují GitHub token. Zadej ho níž v „Soukromá vydání“." to
+        "Updates for the private build need a GitHub token. Enter it below in “Private releases”.",
     "Repozitář %s nebo jeho vydání se nenašlo." to "Repository %s or its release wasn't found.",
     "GitHub odpověděl %d" to "GitHub responded %d",
     "Vydání neobsahuje soubor APK" to "The release contains no APK file",

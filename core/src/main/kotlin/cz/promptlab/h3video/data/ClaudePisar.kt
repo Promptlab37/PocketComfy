@@ -123,5 +123,152 @@ object ClaudePisar {
         )
     }
 
+    const val CLAUDE = "claude"
+    const val MISTNI = "mistni"
+    const val AUTO = "auto"
+    const val NIKDO = "nikdo"
+
+    data class PisarStav(
+        val volba: String = AUTO,
+        val pise: String = NIKDO,
+        val mistniKDispozici: Boolean = false,
+        val mistniDuvod: String = "",
+
+        val mistniStazeny: Boolean = false,
+        val claude: Stav = Stav(false, false, neovereno = true),
+        val neovereno: Boolean = false,
+        val podporovano: Boolean = true,
+
+        val ulozeno: Boolean? = null,
+    ) {
+
+        val auto: Boolean get() = podporovano && !neovereno && volba == AUTO
+    }
+
+    fun pisarZOdpovedi(kod: Int?, telo: String?): PisarStav {
+        if (kod == null) return PisarStav(neovereno = true)
+        if (kod == 404 || kod == 405) return PisarStav(podporovano = false)
+        if (kod !in 200..299) return PisarStav(neovereno = true)
+        val j = runCatching { JSONObject(telo.orEmpty()) }.getOrNull() ?: return PisarStav(podporovano = false)
+        if (!j.has("pise")) return PisarStav(podporovano = false)
+        val c = j.optJSONObject("claude")
+        return PisarStav(
+            volba = j.optString("volba").takeIf { it == CLAUDE || it == MISTNI } ?: AUTO,
+            pise = j.optString("pise").takeIf { it == CLAUDE || it == MISTNI } ?: NIKDO,
+            mistniKDispozici = j.optBoolean("mistni_k_dispozici"),
+            mistniDuvod = j.optString("mistni_duvod"),
+            mistniStazeny = j.optBoolean("mistni_stazeny"),
+            claude = stavZOdpovedi(if (c != null) 200 else null, c?.toString()),
+            ulozeno = if (j.has("ulozeno")) j.optBoolean("ulozeno") else null,
+        )
+    }
+
+    class Poradi {
+        private var zapisu = 0
+        private var bezi = 0
+
+        @Synchronized fun cteni(): Int = if (bezi > 0) -1 else zapisu
+
+        @Synchronized fun zapis() { zapisu++; bezi++ }
+
+        @Synchronized fun zapisHotov() { if (bezi > 0) bezi-- }
+
+        @Synchronized fun platiCteni(cislo: Int): Boolean = bezi == 0 && cislo == zapisu
+    }
+
+    enum class Pisatel { CLAUDE, MISTNI, ZALOZNI }
+
+    fun pisatelVAppce(stav: PisarStav?, claudeZapnuty: Boolean, pisarMistniZnamy: Boolean): Pisatel {
+        val znamy = stav != null && stav.podporovano && !stav.neovereno
+        val mistni = if (znamy) stav!!.pise == MISTNI else pisarMistniZnamy
+        return when {
+            mistni -> Pisatel.MISTNI
+            !claudeZapnuty -> Pisatel.ZALOZNI
+            !znamy -> Pisatel.CLAUDE
+            stav!!.pise == CLAUDE -> Pisatel.CLAUDE
+            else -> Pisatel.ZALOZNI
+        }
+    }
+
+    fun radekPise(p: Pisatel): String = when (p) {
+        Pisatel.CLAUDE -> "Prompty píše: Claude, nejdřív zkontroluje celý film"
+        Pisatel.MISTNI -> "Prompty píše: místní model"
+        Pisatel.ZALOZNI -> "Prompty píše: záložní model v ComfyUI"
+    }
+
+    fun vybranaVolba(stav: PisarStav?, claudeZapnuty: Boolean, pisarMistniZnamy: Boolean): String? {
+        if (stav != null && stav.podporovano && !stav.neovereno && stav.volba != AUTO) return stav.volba
+        return when (pisatelVAppce(stav, claudeZapnuty, pisarMistniZnamy)) {
+            Pisatel.MISTNI -> MISTNI
+            Pisatel.CLAUDE -> CLAUDE
+            Pisatel.ZALOZNI -> if (claudeZapnuty) CLAUDE else null
+        }
+    }
+
+    fun claudeNedostupny(stav: PisarStav?): String? {
+        if (stav == null || !stav.podporovano) return null
+        if (stav.neovereno) return NEDOSTUPNY_POCITAC
+        val c = stav.claude
+        return when {
+            c.neovereno || c.lzeZapnout -> null
+            !c.nainstalovany -> NEDOSTUPNY_CLAUDE_CHYBI
+            else -> NEDOSTUPNY_CLAUDE_PRIHLASIT
+        }
+    }
+
+    fun mistniNedostupny(stav: PisarStav?, pisarMistniZnamy: Boolean): String? = when {
+        stav == null -> if (pisarMistniZnamy) null else NEDOSTUPNY_NEZNAMO
+        stav.neovereno -> NEDOSTUPNY_POCITAC
+        !stav.podporovano -> if (pisarMistniZnamy) null else NEDOSTUPNY_STARY_SERVER
+        stav.mistniKDispozici -> null
+        else -> stav.mistniDuvod.ifBlank { NEDOSTUPNY_MISTNI }
+    }
+
+    fun nabidnoutStazeni(stav: PisarStav?): Boolean =
+        stav != null && stav.podporovano && !stav.neovereno && !stav.mistniKDispozici && !stav.mistniStazeny
+
+    fun tedPise(p: Pisatel, stav: PisarStav?): String = if (stav != null && stav.neovereno) TED_NEOVERENO else when (p) {
+        Pisatel.CLAUDE -> TED_CLAUDE
+        Pisatel.MISTNI -> TED_MISTNI
+        Pisatel.ZALOZNI -> if (stav != null && stav.neovereno) TED_NEOVERENO else TED_ZALOZNI
+    }
+
+    fun souhrnPise(p: Pisatel, stav: PisarStav?): Pair<String, Boolean> = when {
+        stav != null && stav.neovereno -> NEDOSTUPNY_POCITAC to true
+        p == Pisatel.CLAUDE -> "Píše Claude" to false
+        p == Pisatel.MISTNI -> "Píše místní model" to false
+        else -> "Píše záložní model" to true
+    }
+
+    private val DUVOD_PAMETI = Regex("""^Grafická karta má málo paměti \((\d+) GB, model potřebuje asi (\d+) GB\)\.$""")
+
+    fun prelozDuvod(duvod: String, tr: (String) -> String): String =
+        DUVOD_PAMETI.find(duvod)?.let { m -> tr(DUVOD_PAMETI_SABLONA).format(m.groupValues[1].toInt(), m.groupValues[2].toInt()) }
+            ?: tr(duvod)
+
+    const val DUVOD_PAMETI_SABLONA = "Grafická karta má málo paměti (%d GB, model potřebuje asi %d GB)."
+    const val AUTO_POPIS = "Vybráno automaticky podle počítače. Ťuknutím na kartu volbu uložíš."
+    const val JEN_DO_RESTARTU = "Volba platí jen do restartu serveru, na počítači se nepodařilo zapsat nastavení."
+
+    const val VOLBA_NAZEV = "Kdo píše storyboard a prompty"
+    const val VOLBA_CLAUDE = "Claude"
+    const val VOLBA_CLAUDE_POPIS = "Nejlepší výsledek. Čerpá tvé předplatné Claude."
+    const val VOLBA_MISTNI = "Místní model"
+    const val VOLBA_MISTNI_POPIS = "Zdarma, běží na tvém počítači."
+    const val STITEK_PLACENY = "Placený"
+    const val STITEK_ZDARMA = "Zdarma"
+    const val STAHNOUT_V_MODELY = "Stáhnout v Modely"
+    const val NEDOSTUPNY_CLAUDE_CHYBI = "Claude Code na počítači není. Návod je v INSTALACE.md."
+    const val NEDOSTUPNY_CLAUDE_PRIHLASIT = "Claude Code není přihlášený. Na počítači spusť „claude“ a přihlas se."
+    const val NEDOSTUPNY_MISTNI = "Místní model teď nejde použít."
+    const val NEDOSTUPNY_POCITAC = "Počítač neodpovídá."
+    const val NEDOSTUPNY_NEZNAMO = "Zjišťuji na počítači…"
+    const val NEDOSTUPNY_STARY_SERVER = "Na počítači je starší PocketComfy. Aktualizuj ho, pak půjde vybrat."
+    const val TED_CLAUDE = "Teď píše: Claude"
+    const val TED_MISTNI = "Teď píše: místní model"
+    const val TED_ZALOZNI = "Teď píše: nikdo z nich, prompty napíše jednodušší záložní model v ComfyUI."
+    const val TED_NEOVERENO = "Počítač neodpovídá, kdo píše, se ukáže po připojení."
+    const val VOLBU_NEULOZIL = "Volbu se nepodařilo uložit na počítači. Zkus to znovu."
+
     fun nepouzitelne(text: String?): Boolean = text.isNullOrBlank() || ODMITNUTI.containsMatchIn(text.trim().take(120))
 }
