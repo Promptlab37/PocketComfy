@@ -96,6 +96,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.promptlab.h3video.comfy.T2iModel
 import cz.promptlab.h3video.MainViewModel
+import cz.promptlab.h3video.doplnek.DoplnekKaret
 import cz.promptlab.h3video.ServerState
 import cz.promptlab.h3video.ServerStatus
 import cz.promptlab.h3video.data.AioMode
@@ -692,6 +693,11 @@ fun GenerateScreen(vm: MainViewModel, busy: Boolean = false, modifier: Modifier 
 
         Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
 
+        if (mode == Mode.SBLIST && DoplnekKaret.prevzal(vm)) {
+            DoplnekKaret.Akce(vm)
+            return@Column
+        }
+
         val fronta by vm.queue.collectAsStateWithLifecycle()
 
         val sbScena by vm.sbFilm.collectAsStateWithLifecycle()
@@ -1079,6 +1085,12 @@ private fun TxtImageSection(vm: MainViewModel, params: cz.promptlab.h3video.data
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SbListSection(vm: MainViewModel, params: cz.promptlab.h3video.data.GenParams) {
+
+    DoplnekKaret.Volba(vm)
+    if (DoplnekKaret.prevzal(vm)) {
+        DoplnekKaret.Karta(vm)
+        return
+    }
 
     val modely = nabidkaVoleb(vm, Mode.SBLIST, listOf(T2iModel.STORYBOARD, T2iModel.H3IMAGE)) { it.name }
     val h3 = params.sbListModel == T2iModel.H3IMAGE.id && T2iModel.H3IMAGE in modely

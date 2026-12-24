@@ -16,6 +16,14 @@ kotlin {
     }
 }
 
+sourceSets {
+    named("main") { java.srcDir("src/soukrome/main/kotlin") }
+    named("test") {
+        java.srcDir("src/soukrome/test/kotlin")
+        resources.srcDir("src/soukrome/test/resources")
+    }
+}
+
 dependencies {
 
     api("org.json:json:20240303")

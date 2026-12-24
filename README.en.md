@@ -101,6 +101,19 @@ writes the prompts. Free and without any account. Download the best one, Qwen3.8
 up. It needs an NVIDIA card with 24 GB and hands the card over to ComfyUI automatically. On smaller cards the smaller
 models in ComfyUI do the writing.
 
+### Storyboard from a story, drawn on the PC (experimental)
+
+Under **Film → Draw storyboard** a switch lets you choose how the storyboard is drawn. The default is **The usual
+way**, and nothing changes about it. When you switch to **Locally on the PC**, you just write a story and the PC turns
+it into a whole storyboard: the local language model writes the script and the panel plan (4, 6 or 9 panels), MiniMax
+H3 Image draws the characters and the whole sheet, and single panels can then be fixed with one sentence. The finished
+sheet goes straight into Film from storyboard. It is a trial feature: some panels may come out with a mistake. On the
+**Models** page download the **Storyboard on the PC (experimental)** card for it: the local language model Qwen3.8 27B
+(the same as Film writer), MiniMax H3 Image and its storyboard LoRA, and optionally Qwen Image 2.1 for fixing panels.
+The required files are about 69 GB; whatever you already have from other cards is not downloaded again. It needs an
+NVIDIA card with 24 GB; the language model and the drawing take turns on it by themselves. When something is missing,
+the app says what and offers **Download what is missing**.
+
 ### Claude (optional)
 
 Instead of the local language model, Claude can write the storyboards and film prompts through your own

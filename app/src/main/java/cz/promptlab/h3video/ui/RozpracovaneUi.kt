@@ -45,7 +45,8 @@ fun RozpracovaneKarty(vm: MainViewModel) {
     val naposledy by vm.konceptyNaposledy.collectAsStateWithLifecycle()
     val params by vm.params.collectAsStateWithLifecycle()
 
-    nabidka?.takeIf { it.karta == params.mode.name }?.let { k -> PruhKonceptu(k, vm) }
+    val prevzata = params.mode == cz.promptlab.h3video.data.Mode.SBLIST && cz.promptlab.h3video.doplnek.DoplnekKaret.prevzal(vm)
+    nabidka?.takeIf { it.karta == params.mode.name && !prevzata }?.let { k -> PruhKonceptu(k, vm) }
 
     val chyba by vm.konceptChyba.collectAsStateWithLifecycle()
 

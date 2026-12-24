@@ -69,10 +69,16 @@ class SpoustecSluzby:
             self.cistic = diktat_cistic
         except ImportError:
             self.cistic = None
+        self.sb_mistne = None
+        try:
+            import storyboard_mistne_cesty
+            self.sb_mistne = storyboard_mistne_cesty.Cesty(cfg, log, self)
+        except ImportError as e:
+            log(f"storyboard na počítači se nenačetl ({e})")
         self.vlastnik = None
         try:
             import vlastnik
-            if vlastnik.moduly(cfg):
+            if vlastnik.aktivni(cfg):
                 self.vlastnik = vlastnik.Vlastnik(cfg, log, self.koren, self)
         except ImportError:
             pass
@@ -82,12 +88,28 @@ class SpoustecSluzby:
             self.chat.spust_hlidace()
         except Exception as e:
             self.log(f"chat: hlídač se nespustil: {e!r}")
+        pisatel = getattr(claude_pis, "mistni_pis", None)
+        if pisatel is not None and self.config_cesta:
+            pisatel.STAV_DIR = os.path.dirname(os.path.abspath(self.config_cesta))
+            threading.Thread(target=self._uklid_pisatele, args=(pisatel,), daemon=True).start()
         if self.vlastnik is not None:
             self.vlastnik.spust()
+
+    def _uklid_pisatele(self, pisatel):
+        try:
+            pisatel.uklid_po_padu()
+        except Exception as e:
+            self.log(f"místní pisatel: úklid po minulém běhu selhal: {e!r}")
 
     def zavri(self):
         try:
             self.chat.zastav("server končí")
+        except Exception:
+            pass
+        try:
+            pisatel = getattr(claude_pis, "mistni_pis", None)
+            if pisatel is not None:
+                pisatel.vypni()
         except Exception:
             pass
         self._vlakna.shutdown(wait=False, cancel_futures=True)
@@ -182,6 +204,8 @@ class SpoustecSluzby:
             "diktat_api": 2 if self.cistic is not None else 1,
             "claude_api": 2,
         }
+        if getattr(self, "sb_mistne", None) is not None:
+            data.update(self.sb_mistne.info())
         if self.vlastnik is not None:
             data.update(self.vlastnik.info())
         data.update(extra)
@@ -221,6 +245,8 @@ class SpoustecSluzby:
         pridej("POST", "/claude/pisar", self.h_claude_pisar_nastav)
         if self.cistic is not None:
             pridej("POST", "/diktat/vycistit", self.h_diktat_vycistit)
+        if getattr(self, "sb_mistne", None) is not None:
+            self.sb_mistne.routy(pridej)
         if self.vlastnik is not None:
             self.vlastnik.routy(pridej)
         pridej("*", "/{tail:.*}", self.h_nezname)

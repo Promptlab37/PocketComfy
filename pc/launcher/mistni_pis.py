@@ -5,9 +5,15 @@ import re
 import subprocess
 import threading
 import time
+import urllib.error
 import urllib.request
 
 import llama_program
+
+try:
+    import psutil
+except ImportError:
+    psutil = None
 
 LOG = print
 NECINNOST_S = 12
@@ -19,9 +25,17 @@ SLOZKA = "pisatel"
 MODEL = "Qwen3.8-27B-UD-Q4_K_XL.gguf"
 MMPROJ = "Qwen3.8-27B-mmproj-F16.gguf"
 _karta = {}
+POKUSU_JSON = 4
+REZERVA_ADAPTERU_MIB = 256
+PAMET_KRATCE_S = 60
+HRA_PROCESY = ()
+HRA_HLASKA = "na počítači běží hra, místní model se teď nespustí (grafiku má hra)"
+STAV_DIR = None
+SOUBOR_PID = "mistni_pisar.json"
+SOUBOR_LOGU = "mistni_pisar.log"
 
 _zamek = threading.Lock()
-_beh = {"proc": None, "naposledy": 0.0, "pracuje": False, "comfy": None}
+_beh = {"proc": None, "naposledy": 0.0, "pracuje": False, "comfy": None, "adapter": False, "log": None, "zrus": None}
 
 SYSTEM_ROZBOR = "You turn a film screenplay"
 POCET_OKEN = ('{\n  "panels_on_sheet": how many numbered panels the storyboard sheet has - count them first,\n  "title":')
@@ -63,15 +77,24 @@ def nastaveni(cfg):
             p = os.path.join(d, SLOZKA, jmeno)
             if not n.get(klic) and os.path.isfile(p):
                 n[klic] = p
+    if n.get("adapter_storyboard_pouzit") is not True and str(n.get("adapter_storyboard_pouzit")).strip().lower() not in ("1", "true", "ano"):
+        n["adapter_storyboard"] = ""
     if not n.get("llama_server"):
         n["llama_server"] = llama_program.stazeny(cfg) or llama_program.najdi(cfg)
     return n
 
 
-def _pamet_karty():
-    if "mib" not in _karta:
-        _karta["mib"] = _nvidia("memory.total")
-    return _karta["mib"]
+def _pamet_karty(potreba=VOLNO_MIB):
+    kdy = _karta.get("kdy")
+    if "mib" in _karta and (kdy is None or time.time() - kdy < PAMET_KRATCE_S):
+        return _karta["mib"]
+    mib = _nvidia("memory.total")
+    _karta["mib"] = mib
+    if mib is None or mib < potreba:
+        _karta["kdy"] = time.time()
+    else:
+        _karta.pop("kdy", None)
+    return mib
 
 
 def zapnuty(cfg):
@@ -91,8 +114,8 @@ def dostupnost(cfg):
         return False, "Místní model není stažený. Stáhni ho na stránce Modely (Pisatel filmu)."
     if not os.path.isfile(str(n.get("llama_server") or "")):
         return False, "Chybí program llama-server. Stáhni Pisatele filmu znovu na stránce Modely."
-    mib = _pamet_karty()
     potreba = int(n.get("volno_mib") or VOLNO_MIB)
+    mib = _pamet_karty(potreba)
     if mib is None:
         return False, DUVOD_PAMET_NEZNAMA
     if mib < potreba:
@@ -142,6 +165,83 @@ def _uvolni_comfy(url):
         pass
 
 
+def _stav_dir():
+    return STAV_DIR or os.environ.get("POCKETCOMFY_STAV_DIR") or os.path.join(os.path.expanduser("~"), ".pocketcomfy")
+
+
+def _zapis_pid(proc, prikaz):
+    pid = getattr(proc, "pid", None)
+    if not isinstance(pid, int):
+        return
+    try:
+        od = psutil.Process(pid).create_time() if psutil else 0
+        os.makedirs(_stav_dir(), exist_ok=True)
+        with open(os.path.join(_stav_dir(), SOUBOR_PID), "w", encoding="utf-8") as f:
+            json.dump({"pid": pid, "prikaz": [str(x) for x in prikaz], "od": od}, f)
+    except Exception as e:
+        LOG(f"místní pisatel: číslo procesu se nepodařilo zapsat ({e!r})")
+
+
+def _smaz_pid():
+    try:
+        os.remove(os.path.join(_stav_dir(), SOUBOR_PID))
+    except OSError:
+        pass
+
+
+def uklid_po_padu():
+    cesta = os.path.join(_stav_dir(), SOUBOR_PID)
+    try:
+        with open(cesta, encoding="utf-8") as f:
+            z = json.load(f)
+    except (OSError, ValueError):
+        return False
+    vlastni = _beh["proc"]
+    if vlastni is not None and getattr(vlastni, "pid", None) == z.get("pid"):
+        return False
+    ukonceno = False
+    try:
+        if psutil and isinstance(z.get("pid"), int) and isinstance(z.get("prikaz"), list) and z["prikaz"]:
+            p = psutil.Process(z["pid"])
+            if p.cmdline() == z["prikaz"] and abs(p.create_time() - float(z.get("od") or 0)) < 2:
+                p.kill()
+                p.wait(timeout=15)
+                ukonceno = True
+                LOG(f"místní pisatel: po minulém běhu serveru zůstal model (PID {z['pid']}), ukončen, grafika volná")
+            else:
+                LOG(f"místní pisatel: PID {z['pid']} ze záznamu už patří jinému procesu, nechávám ho být")
+    except Exception as e:
+        if psutil is None or not isinstance(e, psutil.NoSuchProcess):
+            LOG(f"místní pisatel: osiřelý proces nejde ověřit ({e!r}), nechávám ho být")
+    _smaz_pid()
+    return ukonceno
+
+
+def _hra_bezi(n):
+    soubor = str(n.get("hra_soubor") or os.environ.get("POCKETCOMFY_HRA_SOUBOR") or "")
+    if soubor and os.path.exists(soubor):
+        return True
+    procesy = n.get("hra_procesy") if isinstance(n.get("hra_procesy"), list) else HRA_PROCESY
+    jmena = {str(x).lower() for x in procesy if x}
+    if not jmena or psutil is None:
+        return False
+    try:
+        return any((p.info.get("name") or "").lower() in jmena for p in psutil.process_iter(["name"]))
+    except Exception:
+        return False
+
+
+def _konec_logu(radku=12):
+    try:
+        with open(os.path.join(_stav_dir(), SOUBOR_LOGU), "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 6000))
+            text = f.read().decode("utf-8", "replace")
+        return " | ".join(x.strip() for x in text.splitlines()[-radku:] if x.strip())
+    except OSError:
+        return ""
+
+
 def vypni():
     p = _beh["proc"]
     _beh["proc"] = None
@@ -152,6 +252,33 @@ def vypni():
         except Exception:
             pass
         LOG("místní pisatel: model vypnutý, grafika volná")
+    if p is not None:
+        _smaz_pid()
+    log, _beh["log"] = _beh.get("log"), None
+    if log is not None:
+        try:
+            log.close()
+        except Exception:
+            pass
+
+
+def uvolni(cekat_s=20):
+    if not _zamek.acquire(timeout=cekat_s):
+        return False
+    try:
+        vypni()
+    finally:
+        _zamek.release()
+    return True
+
+
+def prerus(zruseno):
+    p = _beh["proc"]
+    if _beh.get("zrus") is zruseno and _beh["pracuje"] and p is not None and p.poll() is None:
+        p.kill()
+        LOG("místní model: dotaz zrušen, model vypnutý")
+        return True
+    return False
 
 
 def _hlidka(proc):
@@ -172,14 +299,31 @@ def _zivy(port):
         return False
 
 
-def _nahod(n, comfy_url):
+def adapter(cfg):
+    p = str(nastaveni(cfg).get("adapter_storyboard") or "")
+    return p if p and os.path.isfile(p) else ""
+
+
+def _prikaz(n, port, s_adapterem=False):
+    p = [n["llama_server"], "-m", n["model"], "--mmproj", n["mmproj"], "-ngl", "999", "-c", str(int(n.get("kontext") or 32768)),
+         "-np", "1", "--jinja", "-fa", "on", "--host", "127.0.0.1", "--port", str(port)]
+    if s_adapterem:
+        p += ["--lora", str(n["adapter_storyboard"]), "--lora-init-without-apply"]
+    return p
+
+
+def _nahod(n, comfy_url, adapter=False):
     port = int(n.get("port") or 8415)
-    if _beh["proc"] is not None and _beh["proc"].poll() is None and _zivy(port):
+    if adapter and not os.path.isfile(str(n.get("adapter_storyboard") or "")):
+        return "na počítači chybí adaptér místního modelu"
+    if _beh["proc"] is not None and _beh["proc"].poll() is None and _zivy(port) and (_beh.get("adapter") or not adapter):
         return None
     vypni()
+    if _hra_bezi(n):
+        return HRA_HLASKA
     if _comfy_pracuje(comfy_url):
         return "grafika teď generuje v ComfyUI"
-    potreba = int(n.get("volno_mib") or VOLNO_MIB)
+    potreba = _potreba(n, adapter)
     volno = _volna_grafika()
     if volno is not None and volno < potreba and comfy_url:
         _uvolni_comfy(comfy_url)
@@ -190,22 +334,45 @@ def _nahod(n, comfy_url):
                 break
     if volno is not None and volno < potreba:
         return f"na grafice je volných jen {volno / 1024:.1f} GB, model potřebuje {potreba / 1024:.1f} GB"
+    prikaz = _prikaz(n, port, adapter)
+    log = _otevri_log()
     proc = subprocess.Popen(
-        [n["llama_server"], "-m", n["model"], "--mmproj", n["mmproj"], "-ngl", "999", "-c", str(int(n.get("kontext") or 32768)),
-         "-np", "1", "--jinja", "-fa", "on", "--host", "127.0.0.1", "--port", str(port)],
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    _beh.update(proc=proc, naposledy=time.time())
+        prikaz, stdin=subprocess.DEVNULL, stdout=log or subprocess.DEVNULL, stderr=subprocess.STDOUT if log else subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    _beh.update(proc=proc, naposledy=time.time(), adapter=bool(adapter), log=log)
+    _zapis_pid(proc, prikaz)
     konec = time.time() + NABEH_S
     while time.time() < konec:
         if proc.poll() is not None:
-            _beh["proc"] = None
+            vypni()
+            LOG("místní pisatel: model se nenačetl" + (" s adaptérem" if adapter else "") + "; konec výpisu llama-serveru: "
+                + (_konec_logu() or "(prázdný)"))
             return "místní model se nepodařilo načíst"
         if _zivy(port):
             threading.Thread(target=_hlidka, args=(proc,), daemon=True).start()
             return None
         time.sleep(0.5)
     vypni()
+    LOG("místní pisatel: model nenaběhl včas; konec výpisu llama-serveru: " + (_konec_logu() or "(prázdný)"))
     return "místní model nenaběhl včas"
+
+
+def _potreba(n, adapter=False):
+    potreba = int(n.get("volno_mib") or VOLNO_MIB)
+    if adapter:
+        try:
+            potreba += -(-os.path.getsize(str(n.get("adapter_storyboard") or "")) // (1024 * 1024)) + REZERVA_ADAPTERU_MIB
+        except OSError:
+            pass
+    return potreba
+
+
+def _otevri_log():
+    try:
+        os.makedirs(_stav_dir(), exist_ok=True)
+        return open(os.path.join(_stav_dir(), SOUBOR_LOGU), "wb")
+    except OSError:
+        return None
 
 
 def uprav_system(system):
@@ -309,6 +476,104 @@ def _zeptej(port, zpravy):
     with urllib.request.urlopen(req, timeout=ODPOVED_S) as r:
         o = json.load(r)["choices"][0]
     return re.sub(r"<think>.*?</think>", "", o["message"].get("content") or "", flags=re.S).strip(), o.get("finish_reason")
+
+
+def _zeptej_json(port, telo, limit_s=ODPOVED_S):
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", json.dumps(telo).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=limit_s) as r:
+        o = json.load(r)["choices"][0]
+    return o["message"].get("content") or "", o.get("finish_reason")
+
+
+class KonecnaVyhrada(str):
+    pass
+
+
+def _neuspech(duvod, chyba, **dalsi):
+    return dict({"ok": False, "duvod": duvod, "chyba": chyba}, **dalsi)
+
+
+def json_dotaz(system, obsah, schema, cfg, comfy_url, adapter=False, max_tokenu=6000, kontrola=None, nacti_adapter=False,
+               zruseno=None, konec=None, pri_startu=None):
+    n = nastaveni(cfg)
+    zrus = zruseno or (lambda: False)
+
+    def zbyva():
+        return None if konec is None else konec - time.time()
+
+    while not _zamek.acquire(timeout=0.5):
+        if zrus():
+            return _neuspech("zruseno", "zrušeno")
+        if konec is not None and zbyva() <= 0:
+            return _neuspech("cas", "místní model je zaneprázdněný jinou prací déle, než je časový strop kroku")
+    try:
+        _beh.update(pracuje=True, comfy=comfy_url, zrus=zruseno)
+        try:
+            if zrus():
+                return _neuspech("zruseno", "zrušeno")
+            if pri_startu:
+                pri_startu()
+            ma_adapter = os.path.isfile(str(n.get("adapter_storyboard") or ""))
+            chyba = _nahod(n, comfy_url, adapter=adapter or (nacti_adapter and ma_adapter))
+            if chyba:
+                return _neuspech("grafika", chyba)
+            t0 = time.time()
+            port = int(n.get("port") or 8415)
+            vyhrada = "odpověď není platný JSON"
+            for k in range(POKUSU_JSON):
+                if zrus():
+                    return _neuspech("zruseno", "zrušeno")
+                limit = ODPOVED_S
+                if konec is not None:
+                    if zbyva() < 5:
+                        LOG(f"místní model: časový strop kroku vypršel před pokusem {k + 1} (poslední výhrada: {vyhrada})")
+                        return _neuspech("cas", "místní model nestihl odpovědět v časovém stropu kroku")
+                    limit = min(ODPOVED_S, zbyva())
+                telo = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": obsah}],
+                        "temperature": 0.25 * k, "seed": 7 + k, "max_tokens": int(max_tokenu),
+                        "chat_template_kwargs": {"enable_thinking": False},
+                        "response_format": {"type": "json_schema", "json_schema": {"name": "o", "strict": True, "schema": schema}}}
+                if _beh.get("adapter"):
+                    telo["lora"] = [{"id": 0, "scale": 1.0 if adapter else 0.0}]
+                text, _ = _zeptej_json(port, telo, limit)
+                try:
+                    data = json.loads(text)
+                except (ValueError, TypeError):
+                    vyhrada = "odpověď není platný JSON"
+                    LOG(f"místní model: neúplný JSON, pokus {k + 1}")
+                    continue
+                vyhrada = kontrola(data) if kontrola else None
+                if not vyhrada:
+                    s = round(time.time() - t0, 1)
+                    LOG(f"místní model: JSON ({len(text)} znaků) za {s} s, pokus {k + 1}")
+                    return {"ok": True, "data": data, "s": s}
+                LOG(f"místní model: {vyhrada}, pokus {k + 1}")
+                if isinstance(vyhrada, KonecnaVyhrada):
+                    break
+            return _neuspech("kontrola", f"místní model nedal použitelnou odpověď ({vyhrada})", vyhrada=vyhrada)
+        except urllib.error.HTTPError as e:
+            if zrus():
+                vypni()
+                return _neuspech("zruseno", "zrušeno")
+            try:
+                odpoved = e.read()[:2000].decode("utf-8", "replace")
+            except Exception:
+                odpoved = ""
+            LOG(f"místní model: llama-server odmítl požadavek, HTTP {e.code}: {' '.join(odpoved.split())}; konec výpisu: {_konec_logu(6)}")
+            return _neuspech("model", f"místní model požadavek odmítl (HTTP {e.code})")
+        except Exception as e:
+            if zrus():
+                vypni()
+                return _neuspech("zruseno", "zrušeno")
+            if konec is not None and zbyva() <= 1:
+                LOG(f"místní model: časový strop kroku vypršel uprostřed odpovědi ({e!r})")
+                return _neuspech("cas", "místní model nestihl odpovědět v časovém stropu kroku")
+            LOG(f"místní model: {e!r}; konec výpisu llama-serveru: {_konec_logu(6)}")
+            return _neuspech("model", f"místní model neodpověděl ({e.__class__.__name__})")
+        finally:
+            _beh.update(pracuje=False, naposledy=time.time(), zrus=None)
+    finally:
+        _zamek.release()
 
 
 def pis(system, zadani, obrazky, psani_promptu, cfg, comfy_url):

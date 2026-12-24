@@ -1461,6 +1461,58 @@
     }
    ],
    "sluzby": []
+  },
+  "sbmistne": {
+   "nazev": "Storyboard na počítači (experimentální)",
+   "vychozi": false,
+   "skryta": false,
+   "soubory": [
+    {
+     "soubor": "PromptLab_H3Image_Storyboard_v1.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_image_pruned_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "minimax_h3_image_vae_fp16.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+     "nutny": true
+    },
+    {
+     "soubor": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+     "nutny": true
+    },
+    {
+     "soubor": "Qwen3.8-27B-mmproj-F16.gguf",
+     "nutny": true
+    },
+    {
+     "soubor": "llama-b11700-bin-win-cuda-12.4-x64.zip",
+     "nutny": true
+    },
+    {
+     "soubor": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+     "nutny": true
+    },
+    {
+     "soubor": "qwen_image_2.1_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "qwen3vl_8b_int8_convrot.safetensors",
+     "nutny": false
+    },
+    {
+     "soubor": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+     "nutny": false
+    }
+   ],
+   "sluzby": []
   }
  },
  "modely": {
@@ -1664,6 +1716,27 @@
    "velikost": 20967647456,
    "sha256": "d7637c2c35cd30facd9e93778c491f6d82f91c4a441aecbdb4c384a62a5f3d9f"
   },
+  "PromptLab_H3Image_Storyboard_v1.safetensors": {
+   "soubor": "PromptLab_H3Image_Storyboard_v1.safetensors",
+   "slozka": "loras/h3image",
+   "popis": "Film — storyboard nakreslený na počítači (experimentální)",
+   "zdroje": [
+    {
+     "typ": "hf",
+     "repo": "Promptlab37/PocketComfy-storyboard-models",
+     "cesta": "h3image_storyboard/PromptLab_H3Image_Storyboard_v1.safetensors",
+     "rev": "e79ad8b8cc63a1051cc11669872e48e27092fc87",
+     "gated": false
+    }
+   ],
+   "licence": "minimax-h3",
+   "soukromy": false,
+   "karty": {
+    "sbmistne": "nutny"
+   },
+   "velikost": 310168112,
+   "sha256": "e6abab5028c8bd91612b34889af1caabe4b9941dbebd9887a4cd7df9dc7da815"
+  },
   "Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors": {
    "soubor": "Qwen-Image-2.1-Object-Remover-Bbox-turbo-4000.safetensors",
    "slozka": "loras",
@@ -1722,7 +1795,8 @@
    "licence": "apache-2.0",
    "soukromy": false,
    "karty": {
-    "pisatel": "nutny"
+    "pisatel": "nutny",
+    "sbmistne": "nutny"
    },
    "velikost": 17659407264,
    "sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
@@ -1743,7 +1817,8 @@
    "licence": "apache-2.0",
    "soukromy": false,
    "karty": {
-    "pisatel": "nutny"
+    "pisatel": "nutny",
+    "sbmistne": "nutny"
    },
    "jinak": "mmproj-F16.gguf",
    "velikost": 927607488,
@@ -2118,7 +2193,8 @@
    "soukromy": false,
    "karty": {
     "pisatel": "nutny",
-    "chat": "nutny"
+    "chat": "nutny",
+    "sbmistne": "nutny"
    },
    "program": "llama",
    "velikost": 391443627,
@@ -2515,7 +2591,8 @@
    "soukromy": false,
    "karty": {
     "pisatel": "nutny",
-    "chat": "nutny"
+    "chat": "nutny",
+    "sbmistne": "nutny"
    },
    "program": "llama",
    "velikost": 266814439,
@@ -2758,7 +2835,8 @@
     "image": "volitelny",
     "h3image": "nutny",
     "sblist": "volitelny",
-    "edit": "volitelny"
+    "edit": "volitelny",
+    "sbmistne": "nutny"
    },
    "velikost": 20979314802,
    "sha256": "83eb140f1ff95c068f8a6886e6d3f3d0d4ab2e07bb2fe6d2ef992a51146ee622"
@@ -2782,7 +2860,8 @@
     "image": "volitelny",
     "h3image": "nutny",
     "sblist": "volitelny",
-    "edit": "volitelny"
+    "edit": "volitelny",
+    "sbmistne": "nutny"
    },
    "velikost": 1168505312,
    "sha256": "d80e9c2e5cfc9844869961ff5a58c9a9e52182df6bfb30b26018dd7f348721af"
@@ -3257,7 +3336,8 @@
     "sblist": "volitelny",
     "edit": "volitelny",
     "previs": "nutny",
-    "uprava_videa": "volitelny"
+    "uprava_videa": "volitelny",
+    "sbmistne": "nutny"
    },
    "velikost": 27141342152,
    "sha256": "bc2ced0fbea64757fa9acddccfc0b3f4819d1dcf1da6c124d690d368be283923"
@@ -3355,7 +3435,8 @@
     "restore": "nutny",
     "faceswap": "nutny",
     "inpaint": "nutny",
-    "upscale": "volitelny"
+    "upscale": "volitelny",
+    "sbmistne": "volitelny"
    },
    "velikost": 9350798360,
    "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f"
@@ -3403,7 +3484,8 @@
     "restore": "nutny",
     "faceswap": "nutny",
     "inpaint": "nutny",
-    "upscale": "volitelny"
+    "upscale": "volitelny",
+    "sbmistne": "volitelny"
    },
    "velikost": 7256783064,
    "sha256": "cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d"
@@ -3651,7 +3733,8 @@
     "restore": "nutny",
     "faceswap": "nutny",
     "inpaint": "nutny",
-    "upscale": "volitelny"
+    "upscale": "volitelny",
+    "sbmistne": "volitelny"
    },
    "velikost": 675509688,
    "sha256": "36f56608b02077a50a08ea3dbcdb88351298ceba49948f41f9f87186378e6908"

@@ -98,6 +98,18 @@ a bez účtu. Ten nejlepší, Qwen3.8 27B, stáhneš na stránce **Modely** jako
 llama.cpp). Po stažení se zapne sám a nic se nenastavuje. Potřebuje grafiku NVIDIA s 24 GB; grafiku si s ComfyUI
 předává automaticky. Na menší grafice píšou menší modely v ComfyUI.
 
+### Storyboard z příběhu na počítači (experimentální)
+
+V kartě **Film → Nakreslit storyboard** si způsob kreslení vybíráš přepínačem. Výchozí je **Dosavadní způsob**
+a nic se na něm nemění. Když přepneš na **Místně na počítači**, stačí napsat příběh a počítač z něj sám udělá celý
+storyboard: místní jazykový model napíše scénář a plán políček (4, 6 nebo 9), MiniMax H3 Image nakreslí postavy
+a celý list a jednotlivá políčka pak jdou opravit jednou větou. Hotový list pošleš rovnou do Filmu ze storyboardu.
+Je to zkušební funkce: některá políčka můžou vyjít s chybou. Na stránce **Modely** k tomu stáhni kartu **Storyboard
+na počítači (experimentální)**: místní jazykový model Qwen3.8 27B (stejný jako Pisatel filmu), MiniMax H3 Image
+a jeho LoRA storyboardu, volitelně Qwen Image 2.1 na opravy políček. Nutné soubory mají asi 69 GB; co už máš z jiných
+karet, se nestahuje znovu. Potřebuje grafiku NVIDIA s 24 GB, jazykový model a kreslení se na ní střídají samy. Když
+něco chybí, appka řekne co a nabídne **Stáhnout, co chybí**.
+
 ### Claude (volitelné)
 
 Storyboard a prompty filmů může místo místního jazykového modelu psát Claude přes tvůj vlastní

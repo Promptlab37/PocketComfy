@@ -3086,7 +3086,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val k = ComfyClient(settings.serverUrl)
 
             if (settings.serverPocket) skryteUlohyPc = k.skryteUlohy() + skryteUlohyPc
-            val moje = setOfNotNull(settings.activePromptId) + skryteUlohyPc
+
+            val moje = setOfNotNull(settings.activePromptId) + skryteUlohyPc + cz.promptlab.h3video.doplnek.SbMistniBeh.ulohyKresleni()
             k.frontaJson()?.let { _ciziFronta.value = cz.promptlab.h3video.comfy.UlohyPocitace.zFronty(it, moje) }
             if (sHistorii) k.historieJson(64)?.let {
                 _ciziHistorie.value = cz.promptlab.h3video.comfy.UlohyPocitace.zHistorie(it, mojePromptId = moje)
@@ -6839,6 +6840,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (!nastavSbStoryboard(Uri.fromFile(zdroj))) return@launch
             setMode(Mode.SBFILM)
             selectTab(Tab.CREATE)
+        }
+    }
+
+    fun posliListDoStoryboardu(
+        soubor: java.io.File, pomer: cz.promptlab.h3video.data.LongMmPomer? = null,
+
+        vysledek: (Boolean) -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            if (!soubor.exists()) { vysledek(false); return@launch }
+            updateSbFilm {
+                prepniSbZdroj(it, cz.promptlab.h3video.data.sbPrepniZdroj(it, cz.promptlab.h3video.data.SbZdroj.STORYBOARD))
+                    .copy(scenar = "")
+            }
+            if (!nastavSbStoryboard(Uri.fromFile(soubor))) { vysledek(false); return@launch }
+            if (pomer != null) setSbPomer(pomer)
+            setMode(Mode.SBFILM)
+            selectTab(Tab.CREATE)
+            vysledek(true)
         }
     }
 

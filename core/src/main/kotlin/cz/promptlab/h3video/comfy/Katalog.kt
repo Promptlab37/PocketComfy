@@ -584,6 +584,11 @@ object Katalog {
             "$HF/Jacob121294/h3-restore-enhance-improve-lora/resolve/main/Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors"
         ),
 
+        "PromptLab_H3Image_Storyboard_v1.safetensors" to Soubor(
+            "models/loras/h3image", "Film — storyboard nakreslený na počítači (0,3 GB)",
+            "$HF/Promptlab37/PocketComfy-storyboard-models/resolve/main/h3image_storyboard/PromptLab_H3Image_Storyboard_v1.safetensors"
+        ),
+
         "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors" to Soubor(
             "models/loras", "Turbo LoRA 4step v1.2",
             "$HF/lightx2v/Minimax-h3-Turbo/resolve/main/minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors"

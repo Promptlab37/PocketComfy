@@ -55,6 +55,9 @@ DOPLNEK = {
     "SbWriter-v6-Q6_K.gguf": hf("Promptlab37/PocketComfy-storyboard-models", "sbwriter/SbWriter-v6-Q6_K.gguf", "LLM/sbwriter", "Film ze storyboardu — prompty záběrů"),
     "qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors": hf("black-forest-labs/flux-3-image-klein-comfy", "text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors", "text_encoders", "✨ Vylepšit u FLUX 3"),
 }
+DOPLNEK["PromptLab_H3Image_Storyboard_v1.safetensors"] = dict(
+    hf("Promptlab37/PocketComfy-storyboard-models", "h3image_storyboard/PromptLab_H3Image_Storyboard_v1.safetensors", "loras/h3image", "Film — storyboard nakreslený na počítači (experimentální)"),
+    navic={"licence": "minimax-h3"})
 QWEN38 = "unsloth/Qwen3.8-27B-GGUF"
 DOPLNEK["Qwen3.8-27B-UD-Q4_K_XL.gguf"] = hf(QWEN38, "Qwen3.8-27B-UD-Q4_K_XL.gguf", "pisatel", "Film — čtení scénáře a storyboardu, záběry a prompty")
 DOPLNEK["Qwen3.8-27B-mmproj-F16.gguf"] = dict(hf(QWEN38, "mmproj-F16.gguf", "pisatel", "Film — vidění storyboardu"), navic={"jinak": "mmproj-F16.gguf"})
@@ -168,6 +171,9 @@ KARTY = {
                             "?prompt.safetensors", "?flashdecoder.safetensors"]),
     "chat": dict(nazev="Chat", soubory=["+gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf", "?gemma-4-26B-A4B-it-mmproj-BF16.gguf"] + LLAMA),
     "pisatel": dict(nazev="Pisatel filmu", soubory=["+Qwen3.8-27B-UD-Q4_K_XL.gguf", "+Qwen3.8-27B-mmproj-F16.gguf"] + LLAMA),
+    "sbmistne": dict(nazev="Storyboard na počítači (experimentální)", soubory=["+PromptLab_H3Image_Storyboard_v1.safetensors"]
+                     + ["+" + s[1:] for s in H3IMG] + ["+Qwen3.8-27B-UD-Q4_K_XL.gguf", "+Qwen3.8-27B-mmproj-F16.gguf"] + LLAMA
+                     + ["?" + s[1:] for s in Q21]),
 }
 
 
