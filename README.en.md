@@ -122,6 +122,32 @@ terminal and sign in with your account; then turn on **Settings → Claude write
 app. Claude runs under your account and uses the limit of your subscription (or API credit). The switch is off by default and can only be turned on when the server reports Claude Code as installed and
 signed in. Without it the app writes with the local model in ComfyUI.
 
+### Assistant: say what you want and the PC makes it
+
+The **Assistant** button is in the app header and in the web menu. Type or dictate in your own words what you want
+to create, and attach photos, video or audio if you like (each attachment can be given a role: character,
+background, motion reference). Claude on your PC turns it into a plan and the computer carries it out on the
+PocketComfy cards. The Assistant drives every card: image, photo edit and retouch, video, talking character, voice
+and dialogue, music, storyboard and film including finishing, upscaling, another camera angle, 3D model and work
+with files from the gallery, also several steps in a row. A list with examples is on the request screen under
+**Everything I can do**.
+
+What Claude chose for you is shown with the plan before you run it; **Change the plan** lets you write what should
+be different. When it is not sure, it asks. The phone reads the questions aloud with the voice set in your phone,
+listens by itself after reading and asks one question at a time, like a conversation. What cannot be said in words
+you do by hand: mark the place in a photo, choose a storyboard panel or a video frame (by tapping or by saying it,
+such as "the third one"). The finished result is at the top; change it with a follow-up request or fine-tune it by
+hand with **Open in the card**. The order runs on the computer: you can close the app, and the same order shows up
+on the phone and in the web UI.
+
+The Assistant needs [Claude Code](https://claude.com/claude-code) installed and signed in on the PC. When it is
+missing, the Assistant screen shows the steps for your computer and checks the connection by itself. Claude only
+plans and checks the result at the end; everything is still generated on your own graphics card. Your request, the
+attached photos and the names from your library of characters and voices go to Claude in the cloud. It runs under
+your account and uses the limit of your subscription; one order may call Claude at most eight times, and one or two
+calls are usually enough. Dictation uses the speech recognition installed on the phone and the browser's
+recognition in the web UI (Chrome, Edge).
+
 ## Android app
 
 **[Latest signed APK](https://github.com/Promptlab37/PocketComfy/releases/latest)**. Updates are offered right in

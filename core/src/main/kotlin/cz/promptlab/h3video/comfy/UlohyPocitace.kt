@@ -39,7 +39,7 @@ object UlohyPocitace {
         return kopie
     }
 
-    enum class Odkud { WEB, MOBIL, JINE }
+    enum class Odkud { WEB, MOBIL, JINE, ASISTENT }
     enum class Stav { FRONTA, BEZI, HOTOVO, CHYBA }
 
     data class Vystup(val soubor: String, val podslozka: String, val typ: String, val druh: String) {
@@ -73,6 +73,7 @@ object UlohyPocitace {
         when (extra?.optJSONObject(KLIC)?.optString("zdroj")) {
             "web" -> return Odkud.WEB
             "appka" -> return Odkud.MOBIL
+            "asistent" -> return Odkud.ASISTENT
         }
         val cid = extra?.optString("client_id").orEmpty()
         return when {

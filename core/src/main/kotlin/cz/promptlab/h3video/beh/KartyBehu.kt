@@ -21,10 +21,12 @@ object KartyBehu {
         val predkroky: List<String> = emptyList(),
     )
 
+    val DOKONCENI = listOf("sbHudba", "sbOstreni", "sbPost")
+
     val karty: List<Karta> = listOf(
         Karta(Mode.PROJEKT, emptyList(), generuje = false),
         Karta(Mode.ALLINONE, listOf("aioScene")),
-        Karta(Mode.TALK, listOf("talkFilm", "talkScene"), predkroky = listOf("namluveni replik (predkrok namluvit)")),
+        Karta(Mode.TALK, listOf("talkFilm", "talkScene") + DOKONCENI, predkroky = listOf("namluveni replik (predkrok namluvit)")),
         Karta(Mode.LONG, listOf("longScene")),
         Karta(Mode.THREESTEP, emptyList()),
         Karta(Mode.IMAGE, emptyList(), t2i = true),
@@ -41,9 +43,9 @@ object KartyBehu {
         Karta(Mode.DANCE, listOf("danceScene")),
         Karta(Mode.ANIMATE, listOf("animateScene")),
         Karta(Mode.LONGMM, listOf("longMmScene")),
-        Karta(Mode.SBFILM, listOf("sbFilmScene", "sbHudba"),
-            predkroky = listOf("cteni storyboardu", "namluveni replik", "zadani useku (prepisovac/Claude)", "doostreni a postprodukce (sbOstreni, sbPost)")),
-        Karta(Mode.SCENAR, listOf("talkFilm", "obrazkovyScenar"), predkroky = listOf("namluveni replik (predkrok namluvit)")),
+        Karta(Mode.SBFILM, listOf("sbFilmScene") + DOKONCENI,
+            predkroky = listOf("cteni storyboardu", "namluveni replik", "zadani useku (prepisovac/Claude)")),
+        Karta(Mode.SCENAR, listOf("talkFilm", "obrazkovyScenar") + DOKONCENI, predkroky = listOf("namluveni replik (predkrok namluvit)")),
         Karta(Mode.PREVIS, listOf("previsScene"), predkroky = listOf("hloubka z Blenderu (previs.json)")),
         Karta(Mode.POHYB, listOf("danceScene", "animateScene")),
         Karta(Mode.UPRAVA_VIDEA, listOf("scailScene", "cnScene", "berniniScene", "hlasScene", "rychlostScene")),
@@ -93,6 +95,8 @@ object KartyBehu {
             .put("vstupy", JsonKodek.popisTridy(NahraneSoubory::class.java))
             .put("sceny", sceny)
             .put("nabidky", nabidky())
+
+            .put("recepty", ReceptyKaret.json())
     }
 
     fun ovladaJson(mode: Mode): JSONObject {

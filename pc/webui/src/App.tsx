@@ -2,6 +2,7 @@ import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { Hlavicka } from "./ui/Hlavicka";
 import { Studio } from "./stranky/Studio";
 import { Galerie } from "./stranky/Galerie";
+import { Asistent } from "./stranky/Asistent";
 import { Nastaveni } from "./stranky/Nastaveni";
 import { Modely } from "./stranky/Modely";
 import { t, useJazyk } from "./i18n";
@@ -53,6 +54,8 @@ export function App() {
           {                                                                       }
           <Route path="/prubeh" element={<NaKartu />} />
           <Route path="/galerie" element={<Galerie />} />
+          {                                                                                                 }
+          <Route path="/asistent" element={<Asistent />} />
           {                                                                     }
           <Route path="/sprava-modelu" element={<Modely />} />
           <Route path="/nastaveni" element={<Nastaveni />} />

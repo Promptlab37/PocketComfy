@@ -45,7 +45,9 @@ object RetezUseku {
         return videa.lastOrNull { !it.soubor.contains("preview", ignoreCase = true) } ?: videa.lastOrNull()
     }
 
-    fun navaz(z: ZadaniBehu, n: NahraneSoubory, video: String, latenty: List<String>): Pair<ZadaniBehu, NahraneSoubory> {
+    fun navaz(
+        z: ZadaniBehu, n: NahraneSoubory, video: String, latenty: List<String>, predchozi: LongMmScene? = null,
+    ): Pair<ZadaniBehu, NahraneSoubory> {
         z.aioScene?.let { s ->
             if (s.mode != AioMode.EXTEND) throw ComfyException("retez", t("Navazovat jde jen All in One v režimu Prodloužit."))
             return z to n.copy(video = video)
@@ -54,8 +56,9 @@ object RetezUseku {
             return z.copy(longScene = s.copy(zacatek = LongStart.EXISTING_VIDEO)) to n.copy(video = video)
         }
         z.longMmScene?.let { s ->
-            val latent = vyberLatent(latenty, s, jenScena = true) ?: throw ComfyException(
-                "retez latent", t("Předchozí záběr neuložil latent scény „%s“ — navázat nejde.").format(LongMmBuilder.nazevLatentu(s)),
+            val zdroj = predchozi ?: s
+            val latent = vyberLatent(latenty, zdroj, jenScena = true) ?: throw ComfyException(
+                "retez latent", t("Předchozí záběr neuložil latent scény „%s“ — navázat nejde.").format(LongMmBuilder.nazevLatentu(zdroj)),
             )
             return z.copy(longMmScene = s.copy(rezim = LongMmRezim.NAVAZANI, latent = latent)) to n.copy(video = video)
         }
@@ -78,7 +81,8 @@ object RetezUseku {
                 override fun odeslano(promptId: String, graf: org.json.JSONObject) = hlaseni.odeslano(promptId, graf)
             }
             var (z, n) = if (i == 0) krok.zadani to krok.vstupy
-            else navaz(krok.zadani, krok.vstupy, video!!, if (krok.zadani.longMmScene != null) most.latenty() else emptyList())
+            else navaz(krok.zadani, krok.vstupy, video!!, if (krok.zadani.longMmScene != null) most.latenty() else emptyList(),
+                kroky[i - 1].zadani.longMmScene)
             if (krok.vylepsit) z = most.vylepsi(z, n, dil)
             val v = most.spust(z, n, dil)
             hotove += v

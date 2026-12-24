@@ -1,7 +1,7 @@
 import type { ExtraData, PolozkaFronty } from "../api/comfy";
 import type { HistorieUlohy, ObrazekVystupu } from "../api/jadro";
 
-export type OdkudUlohy = "appka" | "web" | "jine";
+export type OdkudUlohy = "appka" | "web" | "jine" | "asistent";
 export type FazeCizi = "ceka" | "bezi" | "hotovo" | "chyba" | "zruseno";
 
 export interface CiziUloha {
@@ -35,6 +35,7 @@ export function jeMoje(promptId: string, extra: ExtraData | undefined, m: Moje):
 
 export function odkud(extra: ExtraData | undefined): OdkudUlohy {
   const z = extra?.pocketcomfy?.zdroj;
+  if (z === "asistent") return "asistent";
   if (z === "appka") return "appka";
   if (z === "web") return "web";
   const c = extra?.client_id ?? "";

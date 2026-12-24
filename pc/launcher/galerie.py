@@ -443,6 +443,94 @@ class Nahledy:
         except Exception:
             return None
 
+    def _delka_videa(self, zdroj):
+        import re
+        import subprocess
+        ff = self.ffmpeg_cesta()
+        if ff:
+            try:
+                v = subprocess.run([ff, "-hide_banner", "-i", zdroj], capture_output=True, timeout=30,
+                                   creationflags=_bez_okna())
+                m = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", v.stderr.decode("utf-8", "replace"))
+                if m:
+                    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        try:
+            import cv2
+            cap = cv2.VideoCapture(zdroj)
+            try:
+                fps = cap.get(cv2.CAP_PROP_FPS) or 0
+                snimku = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+            finally:
+                cap.release()
+            if fps > 0 and snimku > 0:
+                return snimku / fps
+        except Exception:
+            pass
+        return None
+
+    def delka(self, slozka_vystupu, rel):
+        zdroj = _uvnitr(slozka_vystupu, rel)
+        if not os.path.isfile(zdroj) or druh_souboru(zdroj) not in ("video", "zvuk"):
+            raise ValueError("délku mají jen videa a nahrávky")
+        d = self._delka_videa(zdroj)
+        return round(d, 2) if d and d > 0 else None
+
+    def snimek_v_miste(self, slozka_vystupu, rel, cast, sirka=768):
+        from PIL import Image
+        import io
+        import subprocess
+        zdroj = _uvnitr(slozka_vystupu, rel)
+        if not os.path.isfile(zdroj) or druh_souboru(zdroj) != "video":
+            raise ValueError("snímek umí jen videa")
+        cast = min(1.0, max(0.0, float(cast)))
+        sirka = min(1536, max(128, int(sirka)))
+        delka = self._delka_videa(zdroj)
+        if not delka or delka <= 0:
+            return None
+        casy = [max(0.0, min(delka * cast, delka - 0.15))]
+        if cast > 0:
+            casy += [max(0.0, delka * cast * 0.9), max(0.0, delka * cast * 0.75)]
+        im = None
+        ff = self.ffmpeg_cesta()
+        if ff:
+            with self._soubeh:
+                for cas in casy:
+                    try:
+                        v = subprocess.run([ff, "-v", "error", "-ss", f"{cas:.3f}", "-i", zdroj, "-frames:v", "1",
+                                            "-vf", f"scale='min({sirka},iw)':-2", "-f", "image2pipe", "-vcodec", "png", "-"],
+                                           capture_output=True, timeout=30, creationflags=_bez_okna())
+                    except (OSError, subprocess.TimeoutExpired):
+                        break
+                    if v.returncode == 0 and v.stdout:
+                        try:
+                            im = Image.open(io.BytesIO(v.stdout)).convert("RGB")
+                            break
+                        except Exception:
+                            pass
+        if im is None:
+            try:
+                import cv2
+                cap = cv2.VideoCapture(zdroj)
+                try:
+                    for cas in casy:
+                        cap.set(cv2.CAP_PROP_POS_MSEC, cas * 1000)
+                        ok, snimek = cap.read()
+                        if ok and snimek is not None:
+                            im = Image.fromarray(cv2.cvtColor(snimek, cv2.COLOR_BGR2RGB))
+                            break
+                finally:
+                    cap.release()
+            except Exception:
+                im = None
+        if im is None:
+            return None
+        im.thumbnail((sirka, sirka), Image.LANCZOS)
+        ven = io.BytesIO()
+        im.save(ven, "JPEG", quality=85)
+        return ven.getvalue()
+
     def _vyrob(self, zdroj, druh, rel, st, sirky):
         try:
             from PIL import Image, ImageOps

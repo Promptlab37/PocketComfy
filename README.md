@@ -118,6 +118,29 @@ Storyboard a prompty filmů může místo místního jazykového modelu psát Cl
 tvým účtem a čerpá limit tvého předplatného (nebo kredit API). Přepínač je ve výchozím stavu vypnutý a jde zapnout, jen když server hlásí nainstalovaný a přihlášený Claude Code. Bez něj appka píše
 místním modelem v ComfyUI.
 
+### Asistent: řekni, co chceš, a počítač to udělá
+
+Tlačítko **Asistent** najdeš v záhlaví appky a v menu webu. Napiš nebo nadiktuj vlastními slovy, co chceš vytvořit,
+a klidně přilož fotky, video nebo zvuk (u každé přílohy jde říct, k čemu je: postava, pozadí, předloha pohybu).
+Claude na tvém PC z toho sestaví plán a počítač ho provede na kartách PocketComfy. Asistent ovládá všechny karty:
+obrázek, úpravu a retuš fotky, video, mluvící postavu, hlas a dialog, hudbu, storyboard a film včetně dokončení,
+zvětšení, jiný úhel kamery, 3D model i práci se soubory z galerie, a to i víc kroků za sebou. Seznam s příklady je
+na obrazovce zadání pod **Co všechno umím**.
+
+Co Claude zvolil za tebe, vidíš u plánu dřív, než ho spustíš; tlačítkem **Změnit plán** napíšeš, co má být jinak.
+Když si není jistý, zeptá se. Otázky přečte telefon nahlas hlasem, který máš v telefonu nastavený, po přečtení sám
+poslouchá a ptá se postupně jako v rozhovoru. Co se slovy zadat nedá, uděláš rukou: označíš místo na fotce, vybereš
+políčko storyboardu nebo snímek videa (klepnutím nebo slovem, třeba „to třetí“). Hotový výsledek je nahoře, jde
+upravit dalším zadáním nebo tlačítkem **Otevřít v kartě** doladit ručně. Zakázka běží na počítači: appku můžeš
+zavřít a stejnou zakázku uvidíš v telefonu i ve webu.
+
+Asistent potřebuje na PC nainstalovaný a přihlášený [Claude Code](https://claude.com/claude-code). Když chybí,
+obrazovka Asistenta ukáže kroky pro tvůj počítač a připojení sama zkontroluje. Claude jen plánuje a nakonec
+zkontroluje výsledek, generuje se dál na tvé grafice. Ke Claudovi do cloudu jde tvoje zadání, přiložené fotky
+a jména z tvé knihovny postav a hlasů. Běží pod tvým účtem a čerpá limit tvého předplatného; jedna zakázka smí
+Clauda zavolat nejvýš osmkrát, obvykle stačí jedno až dvě volání. Diktování v telefonu používá rozpoznávání řeči
+nainstalované v telefonu, ve webu rozpoznávání prohlížeče (Chrome, Edge).
+
 ## Appka pro Android
 
 **[Nejnovější podepsané APK](https://github.com/Promptlab37/PocketComfy/releases/latest)**. Aktualizace nabízí

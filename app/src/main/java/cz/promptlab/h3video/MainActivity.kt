@@ -81,6 +81,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -123,11 +124,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         cz.promptlab.h3video.engine.GenerationService.prevezmiVysledek(intent)
+        cz.promptlab.h3video.engine.GenerationService.prevezmiAsistenta(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) cz.promptlab.h3video.engine.GenerationService.prevezmiVysledek(intent)
+        if (savedInstanceState == null) cz.promptlab.h3video.engine.GenerationService.prevezmiAsistenta(intent)
 
         runCatching {
             val s = cz.promptlab.h3video.data.AppSettings(this)
@@ -270,13 +273,31 @@ private fun RootObsah(vm: MainViewModel) {
 
     val modelyOtevreno by vm.modelyOtevreno.collectAsStateWithLifecycle()
 
+    val asistentVm: cz.promptlab.h3video.asistent.AsistentViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val asistentPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("h3video", 0)
+    var asistentOtevren by rememberSaveable { mutableStateOf(asistentPrefs.getBoolean("asistent_otevren", false)) }
+    fun nastavAsistenta(otevren: Boolean) {
+        asistentOtevren = otevren
+        asistentPrefs.edit().putBoolean("asistent_otevren", otevren).apply()
+    }
+    val asistentZakazka by asistentVm.zakazka.collectAsStateWithLifecycle()
+
+    val asistentZOznameni by cz.promptlab.h3video.engine.GenerationService.otevritAsistenta.collectAsStateWithLifecycle()
+    LaunchedEffect(asistentZOznameni) {
+        val id = asistentZOznameni ?: return@LaunchedEffect
+        cz.promptlab.h3video.engine.GenerationService.otevritAsistenta.value = null
+        nastavAsistenta(true)
+        asistentVm.otevri(id)
+    }
     val vrstvaNahore = modelyOtevreno != null || opened != null || state is GenState.Done || state is GenState.Failed ||
-        (running != null && progressExpanded)
+        (running != null && progressExpanded) || asistentOtevren
     val backUsable = vrstvaNahore || tab != Tab.CREATE
     BackHandler(enabled = backUsable) {
         when {
             modelyOtevreno != null -> vm.zavriModely()
             opened != null -> opened = null
+
+            asistentOtevren -> if (asistentZakazka != null) asistentVm.zpetNaZadani() else nastavAsistenta(false)
             (state is GenState.Done && !mezikrok) || state is GenState.Failed -> GenerationEngine.dismissResult()
             running != null && progressExpanded -> progressExpanded = false
             else -> vm.selectTab(Tab.CREATE)
@@ -350,8 +371,14 @@ private fun RootObsah(vm: MainViewModel) {
                 }
             }
     ) {
-        Column(Modifier.fillMaxSize()) {
-            Header(tab, vm.versionName, vm.serverStatus.collectAsStateWithLifecycle().value.state)
+
+        Column(
+            Modifier.fillMaxSize().then(
+                if (asistentOtevren) Modifier.clearAndSetSemantics { } else Modifier
+            )
+        ) {
+            Header(tab, vm.versionName, vm.serverStatus.collectAsStateWithLifecycle().value.state,
+                asistentBezi = asistentZakazka?.bezi == true, onAsistent = { nastavAsistenta(true) })
 
             (updateState as? UpdateState.Available)?.let { av ->
                 if (tab != Tab.SETTINGS) {
@@ -637,6 +664,18 @@ private fun RootObsah(vm: MainViewModel) {
             }
         }
 
+        if (asistentOtevren) {
+            val fokus = LocalFocusManager.current
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Ink)
+                    .pointerInput(Unit) { detectTapGestures(onTap = { fokus.clearFocus(force = true) }) }
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) { cz.promptlab.h3video.asistent.AsistentScreen(vm, asistentVm, onClose = { nastavAsistenta(false) }) }
+        }
+
         if (modelyOtevreno != null) {
             Box(
                 Modifier
@@ -797,7 +836,7 @@ private fun RootObsah(vm: MainViewModel) {
 }
 
 @Composable
-private fun Header(tab: Tab, version: String, server: ServerState) {
+private fun Header(tab: Tab, version: String, server: ServerState, asistentBezi: Boolean = false, onAsistent: () -> Unit = {}) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -844,6 +883,24 @@ private fun Header(tab: Tab, version: String, server: ServerState) {
                 color = TextLow,
                 fontSize = 12.sp
             )
+            Spacer(Modifier.size(10.dp))
+
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(cz.promptlab.h3video.ui.theme.AccentBrush)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onAsistent)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(androidx.compose.material.icons.Icons.Default.AutoAwesome, null, Modifier.size(16.dp), tint = cz.promptlab.h3video.ui.theme.NaAkcentu)
+                Spacer(Modifier.size(6.dp))
+                Text(t("Asistent"), style = MaterialTheme.typography.labelLarge, color = cz.promptlab.h3video.ui.theme.NaAkcentu, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                if (asistentBezi) {
+                    Spacer(Modifier.size(6.dp))
+                    Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(cz.promptlab.h3video.ui.theme.Ok))
+                }
+            }
         }
     }
 }

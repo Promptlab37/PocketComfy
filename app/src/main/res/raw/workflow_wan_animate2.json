@@ -577,11 +577,24 @@
    ]
   }
  },
+ "672": {
+  "class_type": "GetItemFromList",
+  "inputs": {
+   "list": [
+    "661",
+    0
+   ],
+   "index": 0
+  },
+  "_meta": {
+   "title": "Jen prvni davka snimku"
+  }
+ },
  "670": {
   "class_type": "ImageFromBatch",
   "inputs": {
    "image": [
-    "661",
+    "672",
     0
    ],
    "batch_index": 0,
@@ -603,7 +616,7 @@
     0
    ],
    "on_true": [
-    "661",
+    "672",
     0
    ]
   }

@@ -51,6 +51,11 @@ Generating uses the user's GPU. Do not start jobs the user did not ask for, and 
 you did not create unless the user asks. Field names and enum values are the PocketComfy core's own (often Czech):
 copy them exactly from describe_card."""
 
+INSTRUKCE_CTENI = """PocketComfy runs image, video, music and voice generation on the user's own PC. Every feature is a "card".
+This connection is READ-ONLY: list_cards, describe_card(card), list_options(kind) and get_status. Nothing can be
+started, changed or deleted from here. Field names and enum values are the PocketComfy core's own (often Czech):
+copy them exactly from describe_card."""
+
 PRUVODCE = """# PocketComfy — workflows for AI assistants
 
 All names of cards, scene fields and enum values come from `describe_card` / `list_cards`; copy them exactly.
@@ -416,10 +421,11 @@ def nahled_obrazku(data, max_px=NAHLED_PX):
 
 class PocketComfy:
 
-    def __init__(self, api, koncepty, smi_cist_disk=True, verejna_adresa=None):
+    def __init__(self, api, koncepty, smi_cist_disk=True, verejna_adresa=None, spoustec="/higgs"):
         self.api = api
         self.koncepty = koncepty
         self.smi_cist_disk = smi_cist_disk
+        self.spoustec = spoustec
         self.verejna = (verejna_adresa or api.zaklad).rstrip("/")
         self._druhy_id = {}
         self._karty = None
@@ -501,6 +507,14 @@ class PocketComfy:
                     "controls": c.get("ovlada"), "scenes": sceny,
                     "task_shape": {"params": "{…GenParams fields…}", "<one scene field>": "{…}"} if c.get("sceny") else {"params": "{…}"},
                     "inputs": [p.get("jmeno") for p in (d.get("vstupy") or {}).get("pole", [])]}
+        recept = next((r for r in d.get("recepty") or [] if r.get("id") == c.get("id")), None)
+        if recept:
+            vysledek["recipe"] = {
+                "does": recept.get("co"), "app_card": recept.get("kartaAppky"), "prompt_field": recept.get("zadani"),
+                "required_inputs": [{"field": "inputs." + str(v.get("pole")), "kind": v.get("druh"), "min": v.get("min"),
+                                     "order": v.get("popis")} for v in recept.get("vstupy") or []],
+                "produces": recept.get("vyrabi"), "needs_user_hand": recept.get("ruka"),
+                "pre_steps_in_order": recept.get("predkroky") or [], "rules": recept.get("poznamka") or None}
         if detail in (None, "params"):
             vysledek["params"] = pole(params)
         else:
@@ -513,14 +527,47 @@ class PocketComfy:
     def moznosti(self, druh, karta_lory=None, model=None):
         druh = (druh or "").strip().lower()
         if druh == "voices":
+            poznamka = None
             try:
                 hlasy = self.api.get("/core/predkroky/hlasy", timeout=30).get("hlasy", [])
             except ChybaApi as e:
-                raise ChybaApi(f"{e} — The voice library comes from the voice service (Higgs) on the PC, which "
-                               "does not answer now. Ask the user to start it in the PocketComfy web on the PC "
-                               "(Settings → services).") from None
-            return {"voices": [{"id": h.get("id"), "name": h.get("name"),
-                                **{k: v for k, v in h.items() if k in ("jazyk", "pohlavi", "vek", "popis", "tags")}} for h in hlasy]}
+                try:
+                    hlasy = self.api.get(self.spoustec + "/voices", timeout=30).get("voices", [])
+                    poznamka = "Listed from disk; the voice service starts by itself when a line is recorded."
+                except ChybaApi:
+                    raise ChybaApi(f"{e} — The voice library comes from the voice service (Higgs) on the PC, which "
+                                   "does not answer now. Ask the user to start it in the PocketComfy web on the PC "
+                                   "(Settings → services).") from None
+            pole = ("jazyk", "pohlavi", "vek", "popis", "tags", "language", "gender", "age", "description", "is_preset")
+            vysledek = {"voices": [{"id": h.get("id"), "name": h.get("name"),
+                                    **{k: v for k, v in h.items() if k in pole and v not in (None, "")}} for h in hlasy
+                                   if isinstance(h, dict)]}
+            if poznamka:
+                vysledek["note"] = poznamka
+            return vysledek
+        if druh == "library":
+            try:
+                k = self.api.get(self.spoustec + "/asistent/knihovna", timeout=20)
+            except ChybaApi:
+                return {"characters": [], "hint": "The character library is not available on this server."}
+            postavy = []
+            for p in k.get("postavy") or []:
+                if not isinstance(p, dict):
+                    continue
+                postavy.append({"name": p.get("jmeno"), "aliases": p.get("prezdivky") or [],
+                                "appearance": zkrat(p.get("vzhled") or "", 400),
+                                "photos": [{"file": f.get("soubor"), "role": f.get("role")} for f in p.get("fotky") or []
+                                           if isinstance(f, dict) and f.get("soubor")],
+                                **({"voice": p["hlas"]} if p.get("hlas") else {})})
+            return {"characters": postavy,
+                    "hint": "photos[].file are names in the ComfyUI input folder (use them in inputs / scene fields); "
+                            "voice is 'lib:<voice id>' of list_options('voices'). Role face = identity photo.",
+                    "updated": k.get("zmeneno")}
+        if druh == "assistant":
+            try:
+                return self.api.get(self.spoustec + "/asistent/navod", timeout=20)
+            except ChybaApi:
+                return {"guide": "", "hint": "This server has no Assistant."}
         if druh == "characters":
             status, data, _ = self.api.pozadavek("GET", "/comfy/minimax_h3/refmods", timeout=30)
             if status != 200:
@@ -544,7 +591,8 @@ class PocketComfy:
             return self.api.get("/core/nastaveni", timeout=20)
         if druh == "steps":
             return self.api.get("/core/predkroky", timeout=20)
-        raise ChybaApi("Unknown kind. Use one of: voices, characters, loras, samplers, profiles, schedulers, turbo, previs, settings, steps.")
+        raise ChybaApi("Unknown kind. Use one of: voices, library, characters, loras, samplers, profiles, schedulers, turbo, "
+                       "previs, settings, steps, assistant.")
 
     def nahraj(self, filename=None, path=None, data_base64=None):
         if path:
@@ -668,7 +716,7 @@ class PocketComfy:
                 vstupy["obrazky"] = obrazky
         return vstupy
 
-    def spust(self, karta=None, task=None, inputs=None, draft_id=None, chain=None, enhance=None, use_claude=None):
+    def spust(self, karta=None, task=None, inputs=None, draft_id=None, chain=None, enhance=None, use_claude=None, extra=None):
         if draft_id:
             d = self.koncepty.nacti(draft_id)
             karta = karta or d["card"]
@@ -710,6 +758,9 @@ class PocketComfy:
                     krok["vylepsit"] = bool(k["enhance"])
                 retez.append(krok)
             telo["retez"] = retez
+        for k, v in (extra or {}).items():
+            if k in ("pocketcomfy", "klient_id") and v:
+                telo[k] = v
         b = self.api.post("/core/beh", telo, timeout=120)
         self._druhy_id[b.get("id")] = "job"
         return self._souhrn_behu(b)
@@ -740,7 +791,7 @@ class PocketComfy:
                 obrazky.append(n)
         return obrazky
 
-    def krok(self, nazev, vstup=None, draft_id=None, use_claude=None):
+    def krok(self, nazev, vstup=None, draft_id=None, use_claude=None, plny=False):
         nazev = (nazev or "").strip()
         if not re.fullmatch(r"[a-z][a-z-]{1,30}", nazev):
             raise ChybaApi("Unknown step name. list_options('steps') lists them (cteni, navrh-zaberu, obsadit-hlasy, namluvit, plan, napsat-prompty, vylepsit, …).")
@@ -753,14 +804,14 @@ class PocketComfy:
             telo["claude"] = bool(use_claude)
         if nazev in SYNC_KROKY:
             vysledek = self.api.post(SYNC_KROKY[nazev], telo, timeout=120)
-            return self._po_kroku(nazev, {"stav": "HOTOVO", "vysledek": vysledek, "id": None}, d)
+            return self._po_kroku(nazev, {"stav": "HOTOVO", "vysledek": vysledek, "id": None}, d, plny=plny)
         u = self.api.post("/core/predkroky/" + nazev, telo, timeout=120)
         self._druhy_id[u.get("id")] = "step"
         if d is not None:
             self._cekajici_koncept[u.get("id")] = (d["id"], nazev)
         return self._po_kroku(nazev, u, d)
 
-    def _po_kroku(self, nazev, u, d=None):
+    def _po_kroku(self, nazev, u, d=None, plny=False):
         out = {"step_id": u.get("id"), "step": nazev or u.get("druh"), "status": STAVY.get(u.get("stav"), u.get("stav")),
                "progress": round(float(u.get("postup") or 0), 3), "note": u.get("poznamka"), "error": u.get("chyba")}
         if u.get("claudeZprava"):
@@ -781,15 +832,15 @@ class PocketComfy:
                 d.setdefault("steps", []).append(nazev)
                 self.koncepty.uloz(d)
                 ostatni = {k: v for k, v in vysledek.items() if k != pole}
-                out["result"] = zkrat(ostatni, 800, 40, 5)
+                out["result"] = ostatni if plny else zkrat(ostatni, 800, 40, 5)
                 out["draft"] = self.souhrn_konceptu(d)
                 return out
-        out["result"] = zkrat(vysledek, 4000, 60, 7)
+        out["result"] = vysledek if plny else zkrat(vysledek, 4000, 60, 7)
         return out
 
-    def stav_kroku(self, step_id):
+    def stav_kroku(self, step_id, plny=False):
         u = self.api.get("/core/predkroky/ulohy/" + urllib.parse.quote(step_id, safe=""), timeout=20)
-        return self._po_kroku(u.get("druh"), u)
+        return self._po_kroku(u.get("druh"), u, plny=plny)
 
     def druh_id(self, jid):
         if jid in self._druhy_id:
@@ -852,6 +903,12 @@ class PocketComfy:
         info = {"file": soubor, "kind": druh_souboru(jmeno), "url": url}
         if info["kind"] != "image":
             info["hint"] = "MCP has no video content type; open the URL (or the PocketComfy web gallery) to play it."
+            if info["kind"] == "video":
+                status, data, _ = self.api.pozadavek(
+                    "GET", "/galerie/nahled?" + urllib.parse.urlencode({"soubor": soubor, "w": "768"}), timeout=60)
+                if status == 200 and data:
+                    info["hint"] = "One still frame of the video is attached; open the URL to play it."
+                    return info, [(data, "image/webp")]
             return info, []
         data, _ = self.api.bajty("/comfy/view?" + urllib.parse.urlencode({"filename": jmeno, "subfolder": podslozka, "type": "output"}))
         info["bytes"] = len(data)
@@ -906,7 +963,10 @@ class PocketComfy:
 
 
 
-def vytvor_mcp(logika, nazev="pocketcomfy"):
+CTECI_NASTROJE = ("get_status", "list_cards", "describe_card", "list_options")
+
+
+def vytvor_mcp(logika, nazev="pocketcomfy", jen_cteni=False):
     from typing import Annotated, Any, Literal
 
     import anyio
@@ -916,7 +976,15 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
     from mcp.server.mcpserver.exceptions import ToolError
     from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
-    mcp = MCPServer(nazev, title="PocketComfy", version=VERZE_MCP, instructions=INSTRUKCE)
+    mcp = MCPServer(nazev, title="PocketComfy", version=VERZE_MCP,
+                    instructions=INSTRUKCE_CTENI if jen_cteni else INSTRUKCE)
+
+    def nastroj(**kw):
+        def obal(fn):
+            if jen_cteni and fn.__name__ not in CTECI_NASTROJE:
+                return fn
+            return mcp.tool(**kw)(fn)
+        return obal
 
     CTENI = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     ZAPIS = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
@@ -951,31 +1019,31 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
     Card = Annotated[str, Field(description="Card id from list_cards, e.g. IMAGE, EDIT, ALLINONE, SBFILM, MUSIC, UPSCALE.")]
     Wait = Annotated[int, Field(description="Seconds to wait for completion inside this call (0–55). Waiting less than the job takes is fine: the job keeps running; call get_job again.", ge=0, le=MAX_CEKANI_S)]
 
-    @mcp.tool(title="PocketComfy status", annotations=CTENI)
+    @nastroj(title="PocketComfy status", annotations=CTENI)
     async def get_status() -> CallToolResult:
         return vysledek(await vlakno(logika.stav))
 
-    @mcp.tool(title="List cards", annotations=CTENI)
+    @nastroj(title="List cards", annotations=CTENI)
     async def list_cards() -> CallToolResult:
         return vysledek(await vlakno(logika.seznam_karet))
 
-    @mcp.tool(title="Describe a card", annotations=CTENI)
+    @nastroj(title="Describe a card", annotations=CTENI)
     async def describe_card(
         card: Card,
         detail: Annotated[str | None, Field(description="Omit for an overview; a scene field name (e.g. 'editScene') or 'params' for all its fields.")] = None,
     ) -> CallToolResult:
         return vysledek(await vlakno(logika.popis_karty, card, detail), rada="ask describe_card with detail=<one scene>")
 
-    @mcp.tool(title="List options", annotations=CTENI)
+    @nastroj(title="List options", annotations=CTENI)
     async def list_options(
-        kind: Annotated[Literal["voices", "characters", "loras", "samplers", "profiles", "schedulers", "turbo", "previs", "settings", "steps"],
-                        Field(description="voices = voice library for speech; characters = saved RefMod characters; loras = LoRAs for a model; previs = sets/templates of Scene direction; settings = the user's saved default params; steps = all pre-steps and their inputs.")],
+        kind: Annotated[Literal["voices", "library", "characters", "loras", "samplers", "profiles", "schedulers", "turbo", "previs", "settings", "steps", "assistant"],
+                        Field(description="voices = voice library for speech; library = the user's character library from the phone app (name, photos uploaded on the PC, voice); characters = saved RefMod characters; loras = LoRAs for a model; previs = sets/templates of Scene direction; settings = the user's saved default params; steps = all pre-steps and their inputs; assistant = the recipe format of the PocketComfy Assistant.")],
         lora_kind: Annotated[Literal["obrazek", "uprava", "h3image"] | None, Field(description="Only for kind='loras'.")] = None,
         model: Annotated[str | None, Field(description="Only for kind='loras': zimageModel id (obrazek) or EditMotor (uprava, e.g. QWEN21).")] = None,
     ) -> CallToolResult:
         return vysledek(await vlakno(logika.moznosti, kind, lora_kind, model))
 
-    @mcp.tool(title="Upload a file", annotations=ZAPIS)
+    @nastroj(title="Upload a file", annotations=ZAPIS)
     async def upload_file(
         path: Annotated[str | None, Field(description="Local file path (only when this MCP server runs on your machine via stdio).")] = None,
         data_base64: Annotated[str | None, Field(description="File content in base64 (any transport).")] = None,
@@ -983,7 +1051,7 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
     ) -> CallToolResult:
         return vysledek(await vlakno(logika.nahraj, filename, path, data_base64))
 
-    @mcp.tool(title="Create a draft", annotations=ZAPIS)
+    @nastroj(title="Create a draft", annotations=ZAPIS)
     async def create_draft(
         card: Card,
         scene_field: Annotated[str, Field(description="Scene field of the card, e.g. sbFilmScene (SBFILM), talkScene (TALK), obrazkovyScenar (SCENAR), previsScene (PREVIS).")],
@@ -993,7 +1061,7 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
     ) -> CallToolResult:
         return vysledek(await vlakno(logika.zaloz_koncept, card, scene_field, scene, params, inputs))
 
-    @mcp.tool(title="Show a draft", annotations=CTENI)
+    @nastroj(title="Show a draft", annotations=CTENI)
     async def get_draft(
         draft_id: Annotated[str | None, Field(description="Draft id; omit to list drafts.")] = None,
         view: Annotated[Literal["summary", "full"], Field(description="summary = panels/lines/prompts shortened; full = the whole scene JSON.")] = "summary",
@@ -1003,7 +1071,7 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
         d = await vlakno(logika.koncepty.nacti, draft_id)
         return vysledek(logika.souhrn_konceptu(d, view), rada="use view='summary' or update fields by path")
 
-    @mcp.tool(title="Edit a draft", annotations=ZAPIS_I)
+    @nastroj(title="Edit a draft", annotations=ZAPIS_I)
     async def update_draft(
         draft_id: Annotated[str, Field(description="Draft id from create_draft.")],
         set: Annotated[list[dict[str, Any]] | None, Field(description="Changes [{'path': 'panely[2].popis', 'value': '…'}]; [n] past the end appends.")] = None,
@@ -1014,7 +1082,7 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
     ) -> CallToolResult:
         return vysledek(await vlakno(logika.uprav_koncept, draft_id, set, remove, replace_scene, params, inputs))
 
-    @mcp.tool(title="Run a pre-step", annotations=ZAPIS)
+    @nastroj(title="Run a pre-step", annotations=ZAPIS)
     async def run_step(
         ctx: Context,
         step: Annotated[str, Field(description="Pre-step name: cteni, navrh-zaberu, obsadit-hlasy, repliky, namluvit, plan, napsat-prompty, vylepsit, nahled, bubliny, odstraneni, nahravky, video-info, hlas-vzorek, obsadit-hlasy, previs. list_options('steps') shows inputs.")],
@@ -1031,7 +1099,7 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
             u = await vlakno(logika._po_kroku, step, stav)
         return vysledek(u)
 
-    @mcp.tool(title="Start a job", annotations=ZAPIS)
+    @nastroj(title="Start a job", annotations=ZAPIS)
     async def start_job(
         ctx: Context,
         card: Annotated[str | None, Field(description="Card id (omit with draft_id).")] = None,
@@ -1053,7 +1121,7 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
                 obrazky = await vlakno(logika.nahledy, surovy)
         return vysledek(b, obrazky)
 
-    @mcp.tool(title="Job / step / chat status", annotations=CTENI)
+    @nastroj(title="Job / step / chat status", annotations=CTENI)
     async def get_job(
         ctx: Context,
         job_id: Annotated[str, Field(description="job_id from start_job, step_id from run_step or chat_id from chat.")],
@@ -1071,15 +1139,15 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
         obrazky = await vlakno(logika.nahledy, surovy) if previews and surovy.get("stav") == "HOTOVO" else []
         return vysledek(logika._souhrn_behu(surovy), obrazky)
 
-    @mcp.tool(title="Recent jobs", annotations=CTENI)
+    @nastroj(title="Recent jobs", annotations=CTENI)
     async def list_jobs(limit: Annotated[int, Field(ge=1, le=50, description="How many recent jobs.")] = 10) -> CallToolResult:
         return vysledek(await vlakno(logika.behy, limit))
 
-    @mcp.tool(title="Cancel a job", annotations=NICIVE)
+    @nastroj(title="Cancel a job", annotations=NICIVE)
     async def cancel_job(job_id: Annotated[str, Field(description="job_id, step_id or chat_id.")]) -> CallToolResult:
         return vysledek(await vlakno(logika.zrus, job_id))
 
-    @mcp.tool(title="Search outputs", annotations=CTENI)
+    @nastroj(title="Search outputs", annotations=CTENI)
     async def list_outputs(
         search: Annotated[str | None, Field(description="Words in the file name or in the prompt saved in the image.")] = None,
         kind: Annotated[Literal["image", "video", "audio", "3d"] | None, Field(description="Only this kind.")] = None,
@@ -1089,7 +1157,7 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
     ) -> CallToolResult:
         return vysledek(await vlakno(logika.galerie, search, kind, since_hours, limit, offset), rada="narrow with search/kind/since_hours")
 
-    @mcp.tool(title="Show an output", annotations=CTENI)
+    @nastroj(title="Show an output", annotations=CTENI)
     async def get_output(
         file: Annotated[str, Field(description="Path as in list_outputs/get_job, e.g. 'video/x_00001_.mp4' or 'ComfyUI_00012_.png'.")],
         max_px: Annotated[int, Field(ge=128, le=2048, description="Longest side of the image preview.")] = NAHLED_PX,
@@ -1097,15 +1165,15 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
         info, obrazky = await vlakno(logika.vystup, file, max_px)
         return vysledek(info, obrazky)
 
-    @mcp.tool(title="Move outputs to trash", annotations=NICIVE)
+    @nastroj(title="Move outputs to trash", annotations=NICIVE)
     async def delete_outputs(files: Annotated[list[str], Field(description="Paths as in list_outputs.", min_length=1)]) -> CallToolResult:
         return vysledek(await vlakno(logika.smaz, files))
 
-    @mcp.tool(title="Restore outputs", annotations=ZAPIS_I)
+    @nastroj(title="Restore outputs", annotations=ZAPIS_I)
     async def restore_outputs(batch: Annotated[str, Field(description="batch from delete_outputs.")]) -> CallToolResult:
         return vysledek(await vlakno(logika.obnov, batch))
 
-    @mcp.tool(title="Chat with the PC's language model", annotations=ZAPIS)
+    @nastroj(title="Chat with the PC's language model", annotations=ZAPIS)
     async def chat(
         message: Annotated[str, Field(description="The user message.")],
         history: Annotated[list[dict[str, str]] | None, Field(description="Earlier turns [{'role': 'user'|'assistant', 'content': '…'}].")] = None,
@@ -1114,6 +1182,9 @@ def vytvor_mcp(logika, nazev="pocketcomfy"):
         wait_seconds: Wait = MAX_CEKANI_S,
     ) -> CallToolResult:
         return vysledek(await vlakno(logika.chat, message, history, model, system, wait_seconds))
+
+    if jen_cteni:
+        return mcp
 
     @mcp.resource("pocketcomfy://guide", name="guide", title="PocketComfy workflows", mime_type="text/markdown",
                   description="Step order for every card, including multi-step cards (storyboard film, dialogues, screenplay).")
@@ -1232,7 +1303,7 @@ def _pridej_oddelene_mcp():
 
 
 def zapoj(server):
-    stav = {"most": None, "chyba": None}
+    stav = {"most": None, "cteni": None, "chyba": None}
     listen = getattr(server, "listen", "127.0.0.1")
     host = "127.0.0.1" if listen in ("0.0.0.0", "::", "", "127.0.0.1", "localhost") else listen
     host = f"[{host}]" if ":" in host else host
@@ -1249,7 +1320,12 @@ def zapoj(server):
                                            transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
             stav["most"] = AsgiMost(asgi)
             await stav["most"].start()
-            server.log("MCP: /mcp připraveno (Streamable HTTP, launcher/mcp_pocketcomfy.py)")
+            cteni = vytvor_mcp(logika, jen_cteni=True)
+            stav["cteni"] = AsgiMost(cteni.streamable_http_app(
+                streamable_http_path="/mcp-cteni", stateless_http=True,
+                transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False)))
+            await stav["cteni"].start()
+            server.log("MCP: /mcp a /mcp-cteni připraveno (Streamable HTTP, launcher/mcp_pocketcomfy.py)")
         except ImportError as e:
             stav["chyba"] = (f"MCP is not available: Python package 'mcp' is missing in the server environment ({e}). "
                              "Install it with: <server python> -m pip install \"mcp==2.3.0\"  — or use the stdio server "
@@ -1260,10 +1336,14 @@ def zapoj(server):
             server.log(f"MCP: start selhal: {e!r}")
 
     async def pri_konci(app):
-        if stav["most"]:
-            await stav["most"].stop()
+        for klic in ("most", "cteni"):
+            if stav[klic]:
+                await stav[klic].stop()
 
-    async def h_mcp(request):
+    async def h_mcp_cteni(request):
+        return await h_mcp(request, "cteni")
+
+    async def h_mcp(request, ktery="most"):
         from aiohttp import web
         from multidict import CIMultiDict
         hlavicky = CIMultiDict(request.headers)
@@ -1276,12 +1356,14 @@ def zapoj(server):
             return web.json_response({"jsonrpc": "2.0", "id": None, "error": {
                 "code": -32001, "message": f"PocketComfy MCP needs the access token (header {HLAVICKA_TOKENU} or "
                                            f"Authorization: Bearer). {TOKEN_RADA}"}}, status=401, headers={"WWW-Authenticate": "Bearer"})
-        if stav["most"] is None:
+        if stav[ktery] is None:
             return web.json_response({"jsonrpc": "2.0", "id": None, "error": {
                 "code": -32603, "message": stav["chyba"] or "MCP is starting."}}, status=503)
-        return await stav["most"].obsluz(request)
+        return await stav[ktery].obsluz(request)
 
+    server.mcp_stav = stav
     server.app.router.add_route("*", "/mcp", h_mcp)
+    server.app.router.add_route("*", "/mcp-cteni", h_mcp_cteni)
     server.app.on_startup.append(pri_startu)
     server.app.on_cleanup.append(pri_konci)
 

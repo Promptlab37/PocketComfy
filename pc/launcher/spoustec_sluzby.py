@@ -51,6 +51,7 @@ class SpoustecSluzby:
         self.koren = higgs_koren(cfg)
         self._zamek = threading.Lock()
         self._vlakna = ThreadPoolExecutor(max_workers=16, thread_name_prefix="spoustec")
+        self._proudy = set()
         hlasy.nastav(self.koren, os.environ.get("POCKETCOMFY_FFMPEG") or cfg.get("ffmpeg") or "", log)
         self.ffmpeg = hlasy.find_ffmpeg()
         drama.COMFY = self.comfy_url
@@ -75,6 +76,7 @@ class SpoustecSluzby:
             self.sb_mistne = storyboard_mistne_cesty.Cesty(cfg, log, self)
         except ImportError as e:
             log(f"storyboard na počítači se nenačetl ({e})")
+        self.asistent = None
         self.vlastnik = None
         try:
             import vlastnik
@@ -100,6 +102,13 @@ class SpoustecSluzby:
             pisatel.uklid_po_padu()
         except Exception as e:
             self.log(f"místní pisatel: úklid po minulém běhu selhal: {e!r}")
+
+    def ukonci_proudy(self):
+        asistent = getattr(getattr(self, "asistent", None), "a", None)
+        if asistent is not None:
+            asistent.zavri()
+        for fronta in list(self._proudy):
+            fronta.put_nowait(_KONEC)
 
     def zavri(self):
         try:
@@ -206,6 +215,8 @@ class SpoustecSluzby:
         }
         if getattr(self, "sb_mistne", None) is not None:
             data.update(self.sb_mistne.info())
+        if getattr(self, "asistent", None) is not None:
+            data.update(self.asistent.info())
         if self.vlastnik is not None:
             data.update(self.vlastnik.info())
         data.update(extra)
@@ -247,6 +258,8 @@ class SpoustecSluzby:
             pridej("POST", "/diktat/vycistit", self.h_diktat_vycistit)
         if getattr(self, "sb_mistne", None) is not None:
             self.sb_mistne.routy(pridej)
+        if getattr(self, "asistent", None) is not None:
+            self.asistent.routy(pridej)
         if self.vlastnik is not None:
             self.vlastnik.routy(pridej)
         pridej("*", "/{tail:.*}", self.h_nezname)
@@ -387,6 +400,7 @@ class SpoustecSluzby:
                     pass
 
         smycka.run_in_executor(self._vlakna, beh)
+        self._proudy.add(fronta)
         try:
             while True:
                 radek = await fronta.get()
@@ -399,6 +413,7 @@ class SpoustecSluzby:
             raise
         finally:
             odpojeno.set()
+            self._proudy.discard(fronta)
         return odpoved
 
     def _cache_whisperu(self):

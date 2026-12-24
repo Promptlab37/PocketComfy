@@ -9,7 +9,9 @@ import cz.promptlab.h3video.beh.NahraneSoubory
 import cz.promptlab.h3video.beh.VysledekBehu
 import cz.promptlab.h3video.beh.ZadaniBehu
 import cz.promptlab.h3video.comfy.ComfyException
+import cz.promptlab.h3video.data.Jazyk
 import cz.promptlab.h3video.data.Mode
+import cz.promptlab.h3video.data.obrazovyBeh
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +56,8 @@ class BehSluzba(
     private val modelyUrl: String? = null,
 
     private val intervalSouhlasu: Long = 1_000,
+
+    private val uzlyOvereni: cz.promptlab.h3video.beh.UzlyServeru? = null,
 ) {
     class Beh(val id: String, val karta: Mode, val vytvoreno: Long) {
         @Volatile var faze: FazeBehu = FazeBehu.CEKA
@@ -83,6 +87,9 @@ class BehSluzba(
             .put("id", id).put("karta", karta.name).put("vytvoreno", vytvoreno)
             .put("stav", faze.name).put("postup", postup.toDouble())
             .put("poznamka", poznamka ?: JSONObject.NULL)
+
+            .put("poznamka_en", Jazyk.anglickaVerze(poznamka) ?: JSONObject.NULL)
+            .put("chyba_en", Jazyk.anglickaVerze(chyba) ?: JSONObject.NULL)
 
             .put("prubeh", behKarty?.prubeh()?.takeIf { faze == FazeBehu.BEZI }?.let { p ->
                 JSONObject().put("krok", p.krok).put("celkem", p.celkem)
@@ -186,6 +193,7 @@ class BehSluzba(
                     zadani = popis?.optString("zadani"),
                     klient = UlohaPocketcomfy.klient(telo.optString(UlohaPocketcomfy.KLIC_KLIENTA)),
                     beh = beh.id,
+                    zdroj = UlohaPocketcomfy.zdroj(popis),
                 ),
             )
             object : Spoustec {
@@ -255,7 +263,7 @@ class BehSluzba(
                 throw ChybaZadani("${pred}Zadání: $jmeno: ${e.message}", "zadani")
             }
         }
-        val zadani = try {
+        val zadaniPrectene = try {
             val params = zadaniJson.optJSONObject("params") ?: JSONObject()
 
             params.put("mode", mode.name)
@@ -271,7 +279,9 @@ class BehSluzba(
         } catch (e: JsonKodek.KodekChyba) {
             throw ChybaZadani("${pred}Vstupy: ${e.message}", "vstupy")
         }
-        KartyBehu.chybaZadani(karta, zadani)?.let { throw ChybaZadani(pred + it, "karta") }
+        KartyBehu.chybaZadani(karta, zadaniPrectene)?.let { throw ChybaZadani(pred + it, "karta") }
+
+        val zadani = if (mode == Mode.SBLIST) zadaniPrectene.copy(params = zadaniPrectene.params.obrazovyBeh()) else zadaniPrectene
         if (scenaKarty != null && zadani.talkFilm != null) throw ChybaZadani("${pred}Pošli buď hotový „talkFilm“, nebo scénu „${scenaKarty.first}“.", "karta")
 
         zadani.interpScene?.let { s ->
@@ -287,6 +297,100 @@ class BehSluzba(
         bezpecneVstupy(sNahravkami)
 
         return Triple(cz.promptlab.h3video.beh.PrevodZadani.jakoAppka(zadani), sNahravkami, film)
+    }
+
+    private class PredkrokPriOvereni : RuntimeException()
+
+    fun over(telo: JSONObject): JSONObject {
+        val chyby = mutableListOf<String>()
+        val varovani = mutableListOf<String>()
+        fun odpoved(mode: Mode?, uzlu: Int? = null) = JSONObject().put("ok", chyby.isEmpty()).put("chyby", JSONArray(chyby))
+            .put("varovani", JSONArray(varovani))
+            .put("vyrabi", mode?.let { cz.promptlab.h3video.beh.ReceptyKaret.recept(it)?.vyrabi } ?: JSONObject.NULL)
+            .put("uzlu", uzlu ?: JSONObject.NULL)
+        val mode = Mode.entries.firstOrNull { it.name == telo.optString("karta") }
+        if (mode == null) {
+            chyby += "Neznámá karta „${telo.optString("karta")}“."
+            return odpoved(null)
+        }
+        val karta = KartyBehu.karta(mode)
+        val zadaniJson = telo.optJSONObject("zadani") ?: JSONObject()
+        val vstupyJson = telo.optJSONObject("vstupy")
+        val prevedene = try {
+            krok(mode, karta, zadaniJson, vstupyJson, "")
+        } catch (e: ChybaZadani) {
+            chyby += e.message.orEmpty()
+            null
+        }
+        val retez = telo.optJSONArray("retez")
+        if (retez != null) for (i in 0 until retez.length()) {
+            val o = retez.optJSONObject(i)
+            val zj = o?.optJSONObject("zadani")
+            if (zj == null) { chyby += "retez[$i]: chybí „zadani“."; continue }
+            try { krok(mode, karta, zj, o.optJSONObject("vstupy"), "retez[$i]: ") } catch (e: ChybaZadani) { chyby += e.message.orEmpty() }
+        }
+        val n = runCatching { JsonKodek.zJson(vstupyJson ?: JSONObject(), NahraneSoubory::class.java) }.getOrNull()
+        if (n != null) chyby += cz.promptlab.h3video.beh.ReceptyKaret.chyby(mode, zadaniJson, n).filter { it !in chyby }
+        if (prevedene == null || n == null || chyby.isNotEmpty()) return odpoved(mode)
+        val (z, vstupy, film) = prevedene
+        prevedene.first.inpaintScene?.let { s ->
+
+            val sMaskou = if (s.mask == null && vstupy.obrazky.size >= 2) s.copy(mask = File(vstupy.obrazky[1])) else s
+            val sFotkou = if (sMaskou.source == null && vstupy.obrazky.isNotEmpty()) sMaskou.copy(source = File(vstupy.obrazky[0])) else sMaskou
+            runCatching { cz.promptlab.h3video.data.inpaintProblem(sFotkou) }.getOrNull()?.let { chyby += "inpaintScene: $it" }
+        }
+        val zastupne = telo.optBoolean("zastupne", false)
+        val jmena = (vstupy.obrazky + vstupy.talkZvuky + listOfNotNull(vstupy.video) + listOf(
+            vstupy.hudbaPredloha, vstupy.danceHudba, vstupy.animateVideo, vstupy.interpVideo, vstupy.hlasVideo, vstupy.hlasUkazka,
+            vstupy.scailVideo, vstupy.cnVideo, vstupy.berniniVideo, vstupy.rychlostVideo)).filter { it.isNotBlank() }
+        val maZastupne = jmena.any { ZASTUPNY in it }
+        val uzly = uzlyOvereni ?: komfy?.takeIf { runCatching { it.zije() }.getOrDefault(false) }?.uzly
+        if (uzly == null) {
+            varovani += "ComfyUI neběží — uzly, modely a vstupní soubory se ověří až při spuštění."
+            return odpoved(mode)
+        }
+
+        for (j in jmena.filter { ZASTUPNY !in it }.distinct()) {
+            val url = uzly.viewUrl(j.substringAfterLast('/'), j.substringBeforeLast('/', ""), "input")
+            if (runCatching { uzly.existuje(url) }.getOrNull() == false) chyby += "Soubor „$j“ ve vstupní složce ComfyUI není."
+        }
+        if (chyby.isNotEmpty()) return odpoved(mode)
+        if (film != null || z.sbFilmScene != null || z.talkFilm != null || z.sbOstreni != null || z.sbPost != null) {
+            varovani += "Film se skládá až při běhu (nahrávky replik, zadání úseků, kroky dokončení) — graf se nanečisto nestaví."
+            return odpoved(mode)
+        }
+        val obal = object : cz.promptlab.h3video.beh.UzlyServeru by uzly {
+            override fun existuje(url: String): Boolean? = if (ZASTUPNY in url) true else uzly.existuje(url)
+        }
+        val platforma = object : cz.promptlab.h3video.beh.PlatformaBehu {
+            override suspend fun navrhAPockej(wf: JSONObject, postup: Float): String = throw PredkrokPriOvereni()
+            override fun faze(poznamka: String?, postup: Float?) {}
+            override fun rozmeryObrazku(f: File): Pair<Int, Int>? =
+                if (ZASTUPNY in f.path) 1024 to 1024 else komfy?.let { m -> rozmeryVstupu(m, f) } ?: (1024 to 1024)
+        }
+        var uzlu: Int? = null
+        try {
+            val sablona = z.sablonaBalicku?.let { jmeno ->
+                komfy?.let { m -> runCatching { m.klient.workflowTemplate(jmeno) }.getOrNull() }
+                    ?: run { varovani += "Šablona „$jmeno“ se načte až při běhu — graf se nanečisto nestaví."; return odpoved(mode) }
+            }
+            val graf = kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withTimeout(30_000) {
+                    cz.promptlab.h3video.beh.StavbaGrafu.sestav(z, z.params.copy(seed = 1L), vstupy, obal, platforma, sablona)
+                }
+            }
+            uzlu = graf.graf.length()
+        } catch (e: PredkrokPriOvereni) {
+            varovani += "Zadání si před během upraví jazykový model na počítači (vylepšení / návrh záběrů) — graf vznikne až potom."
+        } catch (e: ComfyException) {
+
+            if (maZastupne && zastupne) varovani += e.userMessage else chyby += e.userMessage
+        } catch (e: ChybaZadani) {
+            chyby += e.message.orEmpty()
+        } catch (e: Exception) {
+            varovani += "Graf se nanečisto nepodařilo sestavit (${e.javaClass.simpleName}); ověří se při spuštění."
+        }
+        return odpoved(mode, uzlu)
     }
 
     private fun vstupy(): VstupySluzby = vstupySluzby ?: run {
@@ -395,5 +499,7 @@ class BehSluzba(
         const val KLIC_KLIENT_ID = "klient_id"
 
         const val MAX_KROKU = 7
+
+        const val ZASTUPNY = "__zastupny__"
     }
 }

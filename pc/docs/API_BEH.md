@@ -29,6 +29,7 @@ služba odmítne (400).
 | GET | `/beh` | `{ "behy": [záznam…] }`, nejnovější první (služba drží posledních 200) |
 | GET | `/beh/<id>` | záznam běhu |
 | POST | `/beh/<id>/zrusit` | zruší běh (úloha pryč z fronty ComfyUI, běžící se přeruší) → záznam |
+| POST | `/beh/overit` | tělo jako `POST /beh`, nic nespustí → `{ok, chyby[], varovani[], vyrabi, uzlu}` (viz níž) |
 
 Starší cesty `/karty/obrazek|video|zvetsit|uprava|storyboard/…` (jen stavba grafu) a `/komfy/…` zůstávají.
 
@@ -61,6 +62,14 @@ klíč = jméno vlastnosti v Kotlinu, chybějící klíč = výchozí hodnota z 
 `object` nese `"@typ": "cz.promptlab.h3video.…"`. Neznámá hodnota výčtu nebo chybějící povinné pole = 400
 s cestou k poli (`Zadání: $.params.mode: neznámá hodnota …`). Pole bez výchozí hodnoty poznáš v `/karty`
 podle `"vychozi": null` u třídy.
+
+### `POST /beh/overit` (ověření bez spuštění)
+
+Stejné tělo jako `POST /beh`. Zadání se převede jako při běhu, zkontroluje proti katalogu 21 režimů
+(`core/…/beh/ReceptyKaret.kt`: povinné soubory, jejich druh a pořadí, zadání), ověří se, že vstupní soubory na
+serveru leží, a graf se sestaví nanečisto (chybějící uzel nebo model ohlásí stavba). Do ComfyUI se nic neodešle
+a předkrok s jazykovým modelem se nespustí. `zastupne: true` dovolí jména `__zastupny__.<přípona>` místo výsledků
+dřívějších kroků, které ještě neexistují. Používá to Asistent před potvrzením plánu, viz [ASISTENT.md](ASISTENT.md).
 
 ### Záznam běhu (odpověď `POST /beh`, `GET /beh/<id>`)
 

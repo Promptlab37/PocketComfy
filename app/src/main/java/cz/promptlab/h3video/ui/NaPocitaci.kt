@@ -68,6 +68,7 @@ fun odkudText(o: Odkud): String = when (o) {
     Odkud.WEB -> t("Z webu na počítači")
     Odkud.MOBIL -> t("Z mobilu")
     Odkud.JINE -> t("Z jiného zařízení")
+    Odkud.ASISTENT -> t("Od Asistenta")
 }
 
 fun stavText(u: Uloha): String = when (u.stav) {
@@ -163,7 +164,7 @@ private fun nactiNahled(ctx: android.content.Context, k: ComfyClient, v: Vystup,
 }.getOrNull()
 
 @Composable
-fun NahledPc(vm: MainViewModel, v: Vystup, modifier: Modifier = Modifier, maxStrana: Int = 360, verze: String? = null) {
+fun NahledPc(vm: MainViewModel, v: Vystup, modifier: Modifier = Modifier, maxStrana: Int = 360, verze: String? = null, cely: Boolean = false) {
     val ctx = LocalContext.current
     val klic = klicVystupu(v) + "|" + maxStrana + "|" + verze.orEmpty()
     val obr by produceState(NahledyPc.pamet.get(klic), klic) {
@@ -174,7 +175,7 @@ fun NahledPc(vm: MainViewModel, v: Vystup, modifier: Modifier = Modifier, maxStr
     }
     Box(modifier.background(Surface2), contentAlignment = Alignment.Center) {
         val b = obr
-        if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = if (cely) ContentScale.Fit else ContentScale.Crop)
         else Icon(ikonaDruhu(v.druh), null, Modifier.size(32.dp), TextLow)
         if (v.druh == "video" && b != null) Icon(Icons.Default.PlayCircle, null, Modifier.size(30.dp), TextHi)
     }

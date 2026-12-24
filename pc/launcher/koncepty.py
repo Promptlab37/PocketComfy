@@ -13,7 +13,7 @@ MAX_POPIS = 200
 MAX_ZARIZENI = 80
 _ID = re.compile("^[A-Z0-9_]{1,64}$")
 _ZARIZENI = re.compile("^[A-Za-z0-9_.:-]{1,%d}$" % MAX_ZARIZENI)
-ZDROJE = ("web", "appka")
+ZDROJE = ("web", "appka", "asistent")
 
 
 class ChybaTvaru(ValueError):
@@ -48,7 +48,7 @@ def over(telo, karta, ted=None):
         raise ChybaTvaru("zmeneno musí být nezáporné celé číslo (milisekundy).")
     zdroj = telo.get("zdroj")
     if zdroj not in ZDROJE:
-        raise ChybaTvaru("zdroj smí být jen „web“ nebo „appka“.")
+        raise ChybaTvaru("zdroj smí být jen „web“, „appka“ nebo „asistent“.")
     zarizeni = telo.get("zarizeni", "")
     if not isinstance(zarizeni, str) or (zarizeni and not _ZARIZENI.match(zarizeni)):
         raise ChybaTvaru("zarizeni smí mít jen písmena bez diakritiky, číslice a _.:- (nejvýš %d znaků)." % MAX_ZARIZENI)

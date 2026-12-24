@@ -10417,12 +10417,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         synchronizujKoncept()
     }
 
-    fun otevriRozpracovane(s: cz.promptlab.h3video.data.Koncepty.Shrnuti) {
+    fun otevriRozpracovane(s: cz.promptlab.h3video.data.Koncepty.Shrnuti, prevzit: Boolean = true) {
         val m = Mode.entries.firstOrNull { it.name == s.karta } ?: return
 
         if (_params.value.mode != m) prepniKartu(m)
         selectTab(Tab.CREATE)
-        synchronizujKoncept(prevzit = true)
+        synchronizujKoncept(prevzit = prevzit)
     }
 
     private suspend fun pouzijKoncept(m: Mode, k: cz.promptlab.h3video.data.Koncepty.Koncept) {

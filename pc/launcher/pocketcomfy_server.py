@@ -8,6 +8,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 from collections import deque
@@ -30,7 +31,7 @@ import lory_info
 import spoustec_sluzby
 import zabezpeceni
 
-SERVER_VERZE = "0.16"
+SERVER_VERZE = "0.17"
 PORT_SERVER = 8197
 PORT_COMFY = 8188
 PORT_CORE = 8195
@@ -45,6 +46,8 @@ HLAVICKY_ODPOVEDI_NEPOSILAT = {"connection", "keep-alive", "transfer-encoding", 
 BLOK = 256 * 1024
 MAX_TELO = 512 * 1024 * 1024
 HOP_INTERVAL = 10
+DOBEH_SPOJENI_S = 2.0
+DOBEH_VLAKEN_S = 3.0
 MAX_RESTARTU = 5
 
 
@@ -383,7 +386,7 @@ def sestav_sluzby(cfg, logy, adresa_serveru=None):
         if zdroje:
             prikaz += ["--zdroje", zdroje]
         if adresa_serveru:
-            prikaz += ["--modely", adresa_serveru]
+            prikaz += ["--modely", adresa_serveru, "--higgs", adresa_serveru + "/studio"]
         env = os.environ.copy()
         sluzby["core"] = Sluzba("core", prikaz, os.path.dirname(core_jar) or None, env,
                                 os.path.join(logy, "core.log"), f"http://127.0.0.1:{port_core}/status",
@@ -442,6 +445,11 @@ class Server:
         self.higgs_proxy = (higgs.get("proxy_url") or "").rstrip("/") or None
         self.spoustec = spoustec_sluzby.SpoustecSluzby(cfg, log, self.comfy_url, self.sluzby.get("higgs"), self.spust_sluzbu,
                                                        config_cesta=config_cesta)
+        try:
+            import asistent
+            self.spoustec.asistent = asistent.zapoj(self.spoustec, cfg, log, f"http://{_host}:{port}", self.token, config_cesta)
+        except Exception as e:
+            log(f"asistent se nenačetl ({e!r})")
         self.sdilene = sdilene.Uloziste(sdilene.cesta_souboru(cfg, config_cesta, logy))
         self.nahledy = galerie.Nahledy(
             cfg.get("nahledy_dir") or os.path.join(os.path.dirname(os.path.normpath(logy)), "nahledy_galerie"),
@@ -491,6 +499,8 @@ class Server:
         r.add_get("/galerie/zadani", self.h_galerie_zadani)
         r.add_get("/galerie/smazane", self.h_galerie_smazane)
         r.add_get("/galerie/nahled", self.h_galerie_nahled)
+        r.add_get("/galerie/snimek", self.h_galerie_snimek)
+        r.add_get("/galerie/delka", self.h_galerie_delka)
         r.add_post("/galerie/nahrat", self.h_galerie_nahrat)
         r.add_get("/galerie/kontrola", self.h_galerie_kontrola)
         r.add_post("/galerie/kontrola", self.h_galerie_kontrola)
@@ -997,6 +1007,14 @@ class Server:
             self.log(f"galerie: složka výstupů ComfyUI {self._vystupy_z_comfy}")
         return self._vystupy_z_comfy
 
+    async def _slozka_medii(self, request):
+        vystupy = await self._slozka_vystupu()
+        if request.query.get("typ") != "input":
+            return vystupy
+        if self.cfg.get("vstupy_dir"):
+            return self.cfg["vstupy_dir"]
+        return os.path.join(os.path.dirname(os.path.abspath(vystupy)), "input") if vystupy else None
+
     async def h_galerie_soubory(self, request):
         slozka = await self._slozka_vystupu()
         if not slozka or not os.path.isdir(slozka):
@@ -1078,6 +1096,35 @@ class Server:
         return web.FileResponse(v[0], headers={
             "Content-Type": "image/webp",
             "Cache-Control": "public, max-age=31536000, immutable" if request.query.get("v") else "no-cache"})
+
+    async def h_galerie_snimek(self, request):
+        slozka = await self._slozka_medii(request)
+        if not slozka or not os.path.isdir(slozka):
+            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+        try:
+            cast = float(request.query.get("cast", "0.5"))
+            sirka = int(request.query.get("w", "768"))
+        except ValueError:
+            return self._json({"chyba": "cast je číslo 0–1, w šířka v pixelech"}, 400)
+        try:
+            data = await asyncio.get_running_loop().run_in_executor(
+                None, self.nahledy.snimek_v_miste, slozka, request.query.get("soubor", ""), cast, sirka)
+        except (ValueError, OSError) as e:
+            return self._json({"chyba": str(e)}, 404)
+        if not data:
+            return self._json({"chyba": "snímek nejde vytvořit"}, 404)
+        return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    async def h_galerie_delka(self, request):
+        slozka = await self._slozka_medii(request)
+        if not slozka or not os.path.isdir(slozka):
+            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+        try:
+            delka = await asyncio.get_running_loop().run_in_executor(
+                None, self.nahledy.delka, slozka, request.query.get("soubor", ""))
+        except (ValueError, OSError) as e:
+            return self._json({"chyba": str(e)}, 404)
+        return self._json({"delka_s": delka})
 
     def _spust_cteni_zadani(self, slozka):
         uloha = getattr(self, "_zadani_uloha", None)
@@ -1421,7 +1468,7 @@ class Server:
         return web.FileResponse(os.path.join(koren, "index.html"), headers={"Cache-Control": "no-cache"})
 
     async def spust(self):
-        runner = web.AppRunner(self.app, access_log=None)
+        runner = web.AppRunner(self.app, access_log=None, shutdown_timeout=DOBEH_SPOJENI_S)
         await runner.setup()
         site = web.TCPSite(runner, self.listen, self.port, reuse_address=False)
         await site.start()
@@ -1431,6 +1478,10 @@ class Server:
         try:
             await self._konec.wait()
         finally:
+            try:
+                self.spoustec.ukonci_proudy()
+            except Exception as e:
+                self.log(f"proudy se nepodařilo zavřít: {e!r}")
             for r in self._kompat_runnery:
                 await r.cleanup()
             await runner.cleanup()
@@ -1440,7 +1491,7 @@ class Server:
         for nazev, port, app in self.kompat:
             if port == self.port:
                 continue
-            runner = web.AppRunner(app, access_log=None)
+            runner = web.AppRunner(app, access_log=None, shutdown_timeout=DOBEH_SPOJENI_S)
             await runner.setup()
             try:
                 await web.TCPSite(runner, self.listen_kompat, port, reuse_address=False).start()
@@ -1488,6 +1539,14 @@ def main():
         asyncio.run(server.spust())
     except KeyboardInterrupt:
         pass
+    pojistka_konce()
+
+
+def pojistka_konce(po_s=None):
+    casovac = threading.Timer(DOBEH_VLAKEN_S if po_s is None else po_s, os._exit, args=(0,))
+    casovac.daemon = True
+    casovac.start()
+    return casovac
 
 
 if __name__ == "__main__":

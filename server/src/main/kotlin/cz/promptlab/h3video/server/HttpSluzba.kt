@@ -86,6 +86,7 @@ class HttpSluzba(
                     odpovez(ex, 200, JSONObject().put("params", nastaveni.uloz(zmena)))
                 }
                 metoda == "POST" && cesta == "/beh" -> odpovez(ex, 202, behy.spust(teloSKlientem(ex)).json())
+                metoda == "POST" && cesta == "/beh/overit" -> odpovez(ex, 200, overBeh(telo(ex)))
                 metoda == "POST" && cesta == "/beh/nahled" -> odpovez(ex, 202, predkroky.spust("nahled", teloSKlientem(ex)).json())
                 metoda == "GET" && cesta == "/predkroky" -> odpovez(ex, 200, predkroky.popis())
                 metoda == "GET" && cesta == "/predkroky/hlasy" -> odpovez(ex, 200, predkroky.hlasy())
@@ -154,6 +155,32 @@ class HttpSluzba(
         return cz.promptlab.h3video.data.PuvodVysledku.zHistorie(h, vylepsene)
     }
 
+    private fun overBeh(telo: JSONObject): JSONObject {
+        val v = behy.over(telo)
+        val hlasy = mutableSetOf<String>()
+        fun projdi(x: Any?) {
+            when (x) {
+                is JSONObject -> x.keys().forEach { k -> if (k == "voiceId") x.optString(k).takeIf { it.isNotBlank() }?.let { hlasy += it } else projdi(x.opt(k)) }
+                is JSONArray -> for (i in 0 until x.length()) projdi(x.opt(i))
+            }
+        }
+        projdi(telo.optJSONObject("zadani"))
+        if (hlasy.isEmpty()) return v
+        val znam = hlasyKnihovny() ?: run {
+            v.getJSONArray("varovani").put("Knihovna hlasů neodpovídá — hlasy se ověří až při namlouvání.")
+            return v
+        }
+        (hlasy - znam).forEach { v.getJSONArray("chyby").put("Hlas „$it“ v knihovně hlasů není (seznam: list_options voices).") }
+        return v.put("ok", v.getJSONArray("chyby").length() == 0)
+    }
+
+    var hlasyKnihovny: () -> Set<String>? = {
+        runCatching {
+            val a = predkroky.hlasy().getJSONArray("hlasy")
+            (0 until a.length()).map { a.getJSONObject(it).optString("id") }.filter { it.isNotBlank() }.toSet()
+        }.getOrNull()?.takeIf { it.isNotEmpty() }
+    }
+
     private fun status(): JSONObject = JSONObject()
         .put("server", "pocketcomfy-core")
         .put("verze", verze)
@@ -163,7 +190,7 @@ class HttpSluzba(
             "/karty/zvetsit/nabidka", "/karty/zvetsit/graf", "/karty/uprava/nabidka", "/karty/uprava/graf",
             "/karty/storyboard/nabidka", "/karty/storyboard/navrh", "/karty/storyboard/graf",
             "/komfy/odeslat", "/komfy/fronta", "/komfy/historie/<id>", "/komfy/puvod/<id>",
-            "/karty", "/karty/lory", "/karty/rozmer", "/nastaveni", "/beh", "/beh/<id>", "/beh/<id>/zrusit", "/beh/nahled", "/beh/klient/<id>",
+            "/karty", "/karty/lory", "/karty/rozmer", "/nastaveni", "/beh", "/beh/<id>", "/beh/<id>/zrusit", "/beh/nahled", "/beh/overit", "/beh/klient/<id>",
             "/predkroky", "/predkroky/<nazev>", "/predkroky/ulohy/<id>", "/predkroky/hlasy",
             "/predkroky/repliky", "/predkroky/previs")))
         .put("zdroje", zdroje.slozka.absolutePath)

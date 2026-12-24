@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
-import { Boxes, LayoutGrid, Loader2, Settings, Smartphone, Sparkles } from "lucide-react";
+import { Boxes, LayoutGrid, Loader2, Settings, Smartphone, Sparkles, Wand2 } from "lucide-react";
 import { nactiStavServeru, type StavServeru } from "../api/server";
 import { cestaUlohy, pocetBezicich, useUlohy } from "../stav/ulohy";
 import { SpustitComfy } from "./Sluzby";
@@ -12,6 +12,7 @@ import { kartaKOtevreni, usePosledniKarty, useSkryteKarty } from "../karty/skryt
 
 const STRANKY = [
   { cesta: "/tvorit", nazev: tk("Tvořit"), ikona: Sparkles },
+  { cesta: "/asistent", nazev: tk("Asistent"), ikona: Wand2 },
   { cesta: "/galerie", nazev: tk("Galerie"), ikona: LayoutGrid },
   { cesta: "/sprava-modelu", nazev: tk("Modely"), ikona: Boxes },
   { cesta: "/nastaveni", nazev: tk("Nastavení"), ikona: Settings },
@@ -214,7 +215,7 @@ export function Hlavicka() {
       </header>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-obrys bg-plocha1/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-obrys bg-plocha1/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
         aria-label={t("Stránky")}
       >
         {STRANKY.map((s) => (

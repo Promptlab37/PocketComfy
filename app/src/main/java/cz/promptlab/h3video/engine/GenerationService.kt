@@ -288,6 +288,42 @@ class GenerationService : Service() {
             notifyIfAllowed(ctx, NOTIF_DONE, n)
         }
 
+        private const val NOTIF_ASISTENT = 1004
+
+        const val EXTRA_ASISTENT = "asistent_zakazka"
+
+        val otevritAsistenta = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+        fun prevezmiAsistenta(intent: Intent?) {
+            val id = intent?.getStringExtra(EXTRA_ASISTENT)?.takeIf { it.isNotBlank() } ?: return
+            intent.removeExtra(EXTRA_ASISTENT)
+            otevritAsistenta.value = id
+        }
+
+        fun notifyAsistent(ctx: Context, zakazkaId: String, titulek: String, text: String) {
+            ensureChannels(ctx)
+            val n = NotificationCompat.Builder(ctx, CH_DONE)
+                .setSmallIcon(R.drawable.ic_stat_h3)
+                .setContentTitle(titulek)
+                .setContentText(text.lineSequence().firstOrNull().orEmpty())
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(
+                    PendingIntent.getActivity(
+
+                        ctx, 2, GenerationEngine.openIntent(ctx).putExtra(EXTRA_ASISTENT, zakazkaId),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
+                )
+                .build()
+            notifyIfAllowed(ctx, NOTIF_ASISTENT, n)
+        }
+
+        fun zrusOznameniAsistenta(ctx: Context) {
+            runCatching { NotificationManagerCompat.from(ctx).cancel(NOTIF_ASISTENT) }
+        }
+
         fun formatEta(seconds: Int): String {
             val m = seconds / 60
             val s = seconds % 60

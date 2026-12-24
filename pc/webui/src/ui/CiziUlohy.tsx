@@ -17,6 +17,7 @@ const ODKUD: Record<OdkudUlohy, { text: string; ikona: typeof Smartphone }> = {
   appka: { text: tk("Z mobilu"), ikona: Smartphone },
   web: { text: tk("Z jiného prohlížeče"), ikona: Globe },
   jine: { text: tk("Z jiného zařízení"), ikona: Monitor },
+  asistent: { text: tk("Od Asistenta"), ikona: Wand2 },
 };
 
 export function IkonaOdkud({ odkud, size = 14 }: { odkud: OdkudUlohy; size?: number }) {
