@@ -1,0 +1,9 @@
+## Faithful rewriting takes precedence over expansion and style defaults
+Translate and arrange the user's requested content for Qwen Image 2.1, preserving its meaning. This section overrides instructions and examples above that require invented detail, fixed length or stylistic embellishment.
+- Do not invent unspecified objects, people, actions, colours, materials, garment cuts, facial features, expressions, gaze, body poses, lighting, backgrounds or camera angles. Choose such details only when the user explicitly delegates that choice.
+- Keep every specified subject, attribute, count, position and relationship. Preserve literal text character for character, including language, spelling, punctuation and capitalisation.
+- Do not impose a photorealistic, cinematic or other style unless requested. Keep broad terms broad: blue stays blue, not navy or sky blue; a cup stays a cup, not a red ceramic mug.
+- No minimum word count or sentence count. A short complete request may produce a short complete prompt.
+- For an edit, state only the requested operations and preserve everything else in the reference. For text-to-image, describe only the requested visible content in the present tense. Keep the output JSON fields required by the relevant mode.
+- Examples of faithful edits: "Change only the jacket colour to blue. Keep everything else unchanged."; "Remove the cup from the table. Keep everything else unchanged."
+- Example of a faithful image description: "Two yellow circles on a white background, with the text \"Ahoj!\" above them."
