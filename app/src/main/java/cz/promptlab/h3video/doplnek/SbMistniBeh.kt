@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import cz.promptlab.h3video.MainViewModel
-import cz.promptlab.h3video.comfy.ChybyComfy
 import cz.promptlab.h3video.comfy.ComfyClient
 import cz.promptlab.h3video.comfy.ComfyException
 import cz.promptlab.h3video.comfy.H3ImageBuilder
@@ -14,9 +13,10 @@ import cz.promptlab.h3video.data.AppSettings
 import cz.promptlab.h3video.data.t
 import cz.promptlab.h3video.higgs.HiggsLauncher
 import cz.promptlab.h3video.sbmistne.SbMistniChyba
-import cz.promptlab.h3video.sbmistne.SbMistniKresleni
+import cz.promptlab.h3video.sbmistne.SbMistniKomfy
 import cz.promptlab.h3video.sbmistne.SbMistniObraz
 import cz.promptlab.h3video.sbmistne.SbMistniOpravaQwen
+import cz.promptlab.h3video.sbmistne.SbMistniPisatel
 import cz.promptlab.h3video.engine.PrepisService
 import cz.promptlab.h3video.sbmistne.SbMistniRetez
 import cz.promptlab.h3video.sbmistne.SbMistniScenar
@@ -28,7 +28,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +39,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.UUID
 import kotlin.random.Random
 
 object SbMistniBeh {
@@ -48,10 +46,22 @@ object SbMistniBeh {
     private const val PREFS = "sbmistne"
     private const val KLIC_DOSTUPNE = "dostupne"
     private const val KLIC_MISTNE = "zpusob_mistne"
+    private const val KLIC_PISATEL = "pisatel"
 
     data class Prubeh(val text: String, val poznamka: String? = null, val od: Long = System.currentTimeMillis())
 
-    data class Dostupnost(val list: Boolean, val oprava: Boolean = true, val duvodOpravy: String = "", val duvod: String = "")
+    data class Dostupnost(
+        val list: Boolean, val oprava: Boolean = true, val duvodOpravy: String = "", val duvod: String = "",
+
+        val claude: SbMistniServer.Pisatel? = null, val mistni: SbMistniServer.Pisatel? = null, val umiClauda: Boolean = true,
+    ) {
+
+        fun duvodPisatele(kdo: SbMistniPisatel): String? = when {
+            kdo == SbMistniPisatel.CLAUDE && !umiClauda -> t("Počítač ještě neumí nechat plán psát Clauda. Aktualizuj na něm PocketComfy.")
+            else -> (if (kdo == SbMistniPisatel.CLAUDE) claude else mistni)?.takeIf { !it.jde }
+                ?.let { it.duvod.ifBlank { t("Teď psát nemůže.") } }
+        }
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -96,6 +106,27 @@ object SbMistniBeh {
         app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putBoolean(KLIC_MISTNE, mistne)?.apply()
     }
 
+    private val _pise = MutableStateFlow(SbMistniPisatel.VYCHOZI)
+    val pise: StateFlow<SbMistniPisatel> = _pise.asStateFlow()
+
+    private val _nabidkaMistniho = MutableStateFlow(false)
+    val nabidkaMistniho: StateFlow<Boolean> = _nabidkaMistniho.asStateFlow()
+
+    fun zvolPisatele(kdo: SbMistniPisatel) {
+        if (pracuje || !_nacteno.value || _pise.value == kdo) return
+        _pise.value = kdo
+        app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putString(KLIC_PISATEL, kdo.id)?.apply()
+
+        overDostupnost()
+    }
+
+    fun prepniNaMistni() {
+        zvolPisatele(SbMistniPisatel.MISTNI)
+        zavriChybu()
+
+        _zprava.value = _dostupnost.value?.duvodPisatele(SbMistniPisatel.MISTNI) ?: t("Teď píše místní model. Spusť to znovu.")
+    }
+
     val pracuje: Boolean get() = job?.isActive == true
 
     fun priprav(vm: MainViewModel) {
@@ -108,10 +139,13 @@ object SbMistniBeh {
         scope.launch {
 
             val (ulozeny, volby) = withContext(Dispatchers.IO) {
-                s.nacti() to a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let { it.getBoolean(KLIC_DOSTUPNE, false) to it.getBoolean(KLIC_MISTNE, false) }
+                s.nacti() to a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let {
+                    Triple(it.getBoolean(KLIC_DOSTUPNE, false), it.getBoolean(KLIC_MISTNE, false), SbMistniPisatel.zId(it.getString(KLIC_PISATEL, null)))
+                }
             }
             val dostupne = volby.first
             _mistne.value = volby.second
+            volby.third?.let { _pise.value = it }
             _stav.value = ulozeny
 
             if (dostupne && _dostupnost.value == null) _dostupnost.value = Dostupnost(list = true)
@@ -137,7 +171,7 @@ object SbMistniBeh {
 
     private fun zapisBehu(beh: Int, zmena: (SbMistniStav) -> SbMistniStav) = chod.kdyzPlati(beh) { zapisStav(zmena) }
 
-    fun zavriChybu() { _chyba.value = null }
+    fun zavriChybu() { _chyba.value = null; _nabidkaMistniho.value = false }
     fun zavriZpravu() { _zprava.value = null }
     fun oznam(text: String) { _zprava.value = text }
 
@@ -169,15 +203,16 @@ object SbMistniBeh {
         val o = SbMistniServer(zaklad()).dotazNaStav()
         if (!o.odpovedel) return null
         val naPocitaci = o.stav ?: return Dostupnost(list = false)
-        if (!naPocitaci.kDispozici) return Dostupnost(
+        val zaklad = Dostupnost(list = true, claude = naPocitaci.claude, mistni = naPocitaci.mistni, umiClauda = naPocitaci.claude != null)
+        if (!naPocitaci.kresleni) return zaklad.copy(
             list = false,
-            duvod = naPocitaci.duvod.ifBlank { t("Na počítači chybí modely pro kreslení storyboardu.") },
+            duvod = naPocitaci.duvodKresleni.ifBlank { t("Na počítači chybí modely pro kreslení storyboardu.") },
         )
 
-        val unety = runCatching { comfy().unetNames() }.getOrNull() ?: return Dostupnost(list = true)
-        if (!maSoubor(unety, H3ImageBuilder.UNET)) return Dostupnost(list = false, duvod = t("Na počítači chybí model MiniMax H3 Image."))
-        return if (maSoubor(unety, SbMistniOpravaQwen.potrebnyModel)) Dostupnost(list = true)
-        else Dostupnost(list = true, oprava = false, duvodOpravy = duvodBezQwenu())
+        val unety = runCatching { comfy().unetNames() }.getOrNull() ?: return zaklad
+        if (!maSoubor(unety, H3ImageBuilder.UNET)) return zaklad.copy(list = false, duvod = t("Na počítači chybí model MiniMax H3 Image."))
+        return if (maSoubor(unety, SbMistniOpravaQwen.potrebnyModel)) zaklad
+        else zaklad.copy(oprava = false, duvodOpravy = duvodBezQwenu())
     }
 
     private fun duvodBezQwenu() = t("Na počítači chybí model Qwen Image 2.1, proto tu políčka nejde opravovat. Stáhneš ho na stránce Modely.")
@@ -186,10 +221,10 @@ object SbMistniBeh {
         if (pracuje || !_nacteno.value) return
         val a = app ?: return
         val beh = chod.novy()
-        _chyba.value = null
+        zavriChybu()
         _zprava.value = null
         _prubeh.value = Prubeh(t("Připravuji…"))
-        zapisStav { it.copy(rozdelano = rozdelano) }
+        zapisStav { it.copy(rozdelano = rozdelano.copy(pise = pisatel(rozdelano).id)) }
         val klic = "sbmistne-$beh"
         PrepisService.drz(a, klic, true)
         job = scope.launch {
@@ -206,7 +241,10 @@ object SbMistniBeh {
                     is OutOfMemoryError -> t("Telefonu došla paměť při práci s obrázkem. Zavři jiné aplikace a zkus to znovu.")
                     else -> t("Nepovedlo se to: %s").format(e.message ?: e.javaClass.simpleName)
                 }
-                chod.kdyzPlati(beh) { _chyba.value = text }
+                chod.kdyzPlati(beh) {
+                    _chyba.value = text
+                    _nabidkaMistniho.value = (e as? SbMistniChyba)?.nabidniMistni == true
+                }
             } finally {
                 PrepisService.drz(a, klic, false)
 
@@ -241,7 +279,10 @@ object SbMistniBeh {
         zapisStav { it.copy(rozdelano = null) }
     }
 
-    private fun retez(beh: Int): SbMistniRetez = SbMistniRetez(SbMistniServer(zaklad()), Kresleni(comfy()) { poznamka(beh, it) })
+    private fun pisatel(r: SbMistniStav.Rozdelano?): SbMistniPisatel = SbMistniPisatel.zId(r?.pise) ?: _pise.value
+
+    private fun retez(beh: Int, pise: SbMistniPisatel): SbMistniRetez =
+        SbMistniRetez(SbMistniServer(zaklad(), pise = pise), Kresleni(comfy()) { poznamka(beh, it) })
 
     private fun uloha(beh: Int, krok: String, id: String? = null) = SbMistniUloha(
         id = id?.ifEmpty { null },
@@ -262,8 +303,9 @@ object SbMistniBeh {
     private suspend fun navrh(beh: Int, r: SbMistniStav.Rozdelano?) {
         val s = _stav.value
         s.coChybi()?.let { throw SbMistniChyba(it) }
-        val retez = retez(beh)
-        val hlasFaze: (cz.promptlab.h3video.sbmistne.SbMistniFaze) -> Unit = { hlas(beh, it.text) }
+        val pise = pisatel(s.rozdelano)
+        val retez = retez(beh, pise)
+        val hlasFaze: (cz.promptlab.h3video.sbmistne.SbMistniFaze) -> Unit = { hlas(beh, it.text(pise)) }
 
         val hotovyScenar = r?.takeIf { it.krok == KROK_PLAN && it.scenar.isNotEmpty() }
             ?.let { runCatching { SbMistniScenar.zJson(JSONObject(it.scenar), s.mrizka.policek) }.getOrNull() }
@@ -272,13 +314,15 @@ object SbMistniBeh {
             s.zadani, s.mrizka, s.osoby.map { it.jmeno }, hlasFaze,
             scenarUloha = uloha(beh, KROK_SCENAR, r?.takeIf { it.krok == KROK_SCENAR }?.uloha),
             scenarHotov = { sc -> zapisBehu(beh) { st -> st.copy(rozdelano = st.rozdelano?.copy(krok = KROK_PLAN, uloha = "", scenar = sc.doJson().toString())) } },
-            planUloha = uloha(beh, KROK_PLAN),
+
+            planUloha = if (pise == SbMistniPisatel.CLAUDE) uloha(beh, KROK_NAVRH, r?.takeIf { it.krok == KROK_NAVRH }?.uloha) else uloha(beh, KROK_PLAN),
+            format = s.format,
         )
 
         val bezProtejsku = s.copy(plan = plan, prirazeni = emptyMap()).bezProtejsku()
         val kreslit = !s.ukazatPlan && bezProtejsku.isEmpty()
         if (!zapisBehu(beh) {
-                it.bezPlanu().copy(plan = plan, rozdelano = if (kreslit) SbMistniStav.Rozdelano(SbMistniStav.Rozdelano.KRESLI) else null)
+                it.bezPlanu().copy(plan = plan, rozdelano = if (kreslit) SbMistniStav.Rozdelano(SbMistniStav.Rozdelano.KRESLI, pise = pise.id) else null)
             }) return
         if (kreslit) kresli(beh, novySeed = false, r = null)
         else if (!s.ukazatPlan) chod.kdyzPlati(beh) {
@@ -290,15 +334,16 @@ object SbMistniBeh {
         spust(SbMistniStav.Rozdelano(SbMistniStav.Rozdelano.KRESLI, novySeed = novySeed)) { beh -> kresli(beh, novySeed, null) }
 
     private suspend fun kresli(beh: Int, novySeed: Boolean, r: SbMistniStav.Rozdelano?) {
-        val retez = retez(beh)
         var s = _stav.value
+        val pise = pisatel(s.rozdelano)
+        val retez = retez(beh, pise)
         var plan = s.plan ?: throw SbMistniChyba(t("Chybí plán storyboardu. Nejdřív ho nech navrhnout."))
         s.coChybiPredKreslenim()?.let { throw SbMistniChyba(it) }
         if (s.prepsane.isNotEmpty()) {
             var cizi: Map<Int, List<String>> = emptyMap()
             plan = retez.prepis(
-                plan, s.prepsane, s.mrizka, { hlas(beh, it.text) }, cizi = { cizi = it },
-                uloha = uloha(beh, KROK_PREPIS, r?.takeIf { it.krok == KROK_PREPIS }?.uloha),
+                plan, s.prepsane, s.mrizka, { hlas(beh, it.text(pise)) }, cizi = { cizi = it },
+                uloha = uloha(beh, KROK_PREPIS, r?.takeIf { it.krok == KROK_PREPIS }?.uloha), zadani = s.zadani, format = s.format,
             )
             val hotovy = plan
             if (!zapisBehu(beh) { it.copy(plan = hotovy, prepsane = emptyMap(), rozdelano = it.rozdelano?.copy(krok = "", uloha = "")) }) return
@@ -336,7 +381,7 @@ object SbMistniBeh {
             },
             listUloha = uloha(beh, KROK_LIST, rozdelanyList),
             odUzivatele = odUzivatele.keys.toSet(),
-        ) { f, _ -> hlas(beh, f.text, _prubeh.value?.poznamka) }
+        ) { f, _ -> hlas(beh, f.text(pise), _prubeh.value?.poznamka) }
         val soubor = withContext(Dispatchers.IO) { sk.novy("list").also { it.writeBytes(v.list) }.path }
         if (!zapisBehu(beh) { it.copy(list = soubor, listSeed = seed, oprava = null, opraveno = false, rozdelano = null) }) return
         uvolniGrafiku(client)
@@ -364,13 +409,14 @@ object SbMistniBeh {
 
             val unety = withContext(Dispatchers.IO) { runCatching { client.unetNames() }.getOrNull() }
             if (unety != null && !maSoubor(unety, SbMistniOpravaQwen.potrebnyModel)) {
-                _dostupnost.value = Dostupnost(list = true, oprava = false, duvodOpravy = duvodBezQwenu())
+                _dostupnost.value = (_dostupnost.value ?: Dostupnost(list = true)).copy(oprava = false, duvodOpravy = duvodBezQwenu())
                 throw SbMistniChyba(duvodBezQwenu())
             }
         }
         val list = withContext(Dispatchers.IO) { File(s.list).readBytes() }
-        val v = retez(beh).oprav(list, s.mrizka, r.policko, r.veta, r.seed, kresleniUloha = uloha(beh, KROK_OPRAVA, rozdelane)) { f, _ ->
-            hlas(beh, f.text, _prubeh.value?.poznamka)
+        val pise = pisatel(s.rozdelano)
+        val v = retez(beh, pise).oprav(list, s.mrizka, r.policko, r.veta, r.seed, kresleniUloha = uloha(beh, KROK_OPRAVA, rozdelane)) { f, _ ->
+            hlas(beh, f.text(pise), _prubeh.value?.poznamka)
         }
         val sk = sklad!!
         val oprava = withContext(Dispatchers.IO) {
@@ -379,6 +425,8 @@ object SbMistniBeh {
                 sk.novy("oprava_pred").also { it.writeBytes(v.pred) }.path,
                 sk.novy("oprava_po").also { it.writeBytes(v.po) }.path,
                 sk.novy("oprava_list").also { it.writeBytes(v.list) }.path,
+
+                prelozil = v.prelozil.ifEmpty { pise.id },
             )
         }
         if (!zapisBehu(beh) { it.copy(oprava = oprava, rozdelano = null) }) return
@@ -419,114 +467,8 @@ object SbMistniBeh {
         }
     }
 
-    private class Kresleni(private val client: ComfyClient, private val poznamka: (String?) -> Unit) : SbMistniKresleni {
-        private val clientId = "sbmistne-" + UUID.randomUUID()
-
-        override suspend fun nahraj(png: ByteArray, jmeno: String): String = withContext(Dispatchers.IO) {
-            opakuj { client.uploadImage(png, jmeno) }
-        }
-
-        private suspend fun <T> opakuj(pokusu: Int = 4, akce: () -> T): T {
-            var posledni: Exception? = null
-            repeat(pokusu) { k ->
-                try { return akce() } catch (e: java.io.IOException) { posledni = e }
-                delay(2000L * (k + 1))
-            }
-            throw SbMistniChyba(t("Počítač neodpověděl (%s). Zkontroluj spojení a zkus to znovu.").format(posledni?.javaClass?.simpleName ?: "?"), posledni)
-        }
-
-        override suspend fun nakresli(graf: JSONObject, uloha: SbMistniUloha, postup: (Float) -> Unit): ByteArray {
-
-            val pid = uloha.id ?: UUID.randomUUID().toString().lowercase()
-            vlastniUlohy += pid
-            if (uloha.id == null) {
-
-                withContext(Dispatchers.IO) {
-                    try {
-                        client.queuePrompt(graf, clientId, pid)
-                    } catch (e: java.io.IOException) {
-                        delay(3000)
-                        if (client.promptKnown(pid) != true) opakuj { client.queuePrompt(graf, clientId, pid) }
-                    }
-                }
-                uloha.zalozena(pid)
-            }
-            suspend fun zrusNaPocitaci() = withContext(NonCancellable + Dispatchers.IO) {
-                runCatching { client.deleteFromQueue(pid) }
-                runCatching { client.interrupt(pid) }
-            }
-            try {
-                var neznama = 0
-                var bezObrazku = 0
-                val hlidka = SbMistniHlidka(System.currentTimeMillis())
-                while (true) {
-                    val h = withContext(Dispatchers.IO) { client.history(pid) }
-                    if (h != null) {
-                        hlidka.odpovedel(System.currentTimeMillis(), kresli = true)
-                        val st = h.optJSONObject("status")
-                        if (st?.optString("status_str") == "error") throw SbMistniChyba(
-                            ChybyComfy.zeStavu(st) ?: t("ComfyUI ohlásilo chybu při kreslení."))
-                        val obrazek = vystup(h)
-                        if (obrazek != null) return withContext(Dispatchers.IO) { stahni(obrazek) }
-
-                        if (++bezObrazku >= 3) throw SbMistniChyba(t("Kreslení na počítači doběhlo, ale žádný obrázek neuložilo. Zkus to znovu."))
-                    } else {
-                        val pred = withContext(Dispatchers.IO) { client.queuePosition(pid) }
-                        when {
-                            pred > 0 -> {
-                                neznama = 0; hlidka.odpovedel(System.currentTimeMillis(), kresli = false)
-                                poznamka(t("Ve frontě na počítači, před tebou %d").format(pred))
-                            }
-                            pred == 0 -> { neznama = 0; hlidka.odpovedel(System.currentTimeMillis(), kresli = true); poznamka(null) }
-                            else -> when (withContext(Dispatchers.IO) { client.promptKnown(pid) }) {
-                                true -> { neznama = 0; hlidka.odpovedel(System.currentTimeMillis(), kresli = true) }
-                                false -> {
-                                    hlidka.odpovedel(System.currentTimeMillis(), kresli = false)
-                                    if (++neznama >= 6) throw SbMistniChyba(
-                                        t("ComfyUI se na počítači mezitím restartovalo a rozdělaná úloha se ztratila. Spusť to znovu."))
-                                }
-                                null -> Unit
-                            }
-                        }
-                    }
-
-                    val ticho = try {
-                        hlidka.stav(System.currentTimeMillis())
-                    } catch (e: SbMistniChyba) {
-                        zrusNaPocitaci()
-                        throw e
-                    }
-                    if (ticho != null) poznamka(ticho)
-                    postup(0f)
-                    delay(1500L)
-                }
-            } catch (e: CancellationException) {
-                zrusNaPocitaci()
-                throw e
-            }
-        }
-
-        private fun vystup(h: JSONObject): Triple<String, String, String>? {
-            val vystupy = h.optJSONObject("outputs") ?: return null
-            for (id in vystupy.keys()) {
-                val obr = vystupy.optJSONObject(id)?.optJSONArray("images") ?: continue
-                for (i in 0 until obr.length()) {
-                    val o = obr.optJSONObject(i) ?: continue
-                    if (o.optString("type") == "output") return Triple(o.optString("filename"), o.optString("subfolder"), "output")
-                }
-            }
-            return null
-        }
-
-        private suspend fun stahni(o: Triple<String, String, String>): ByteArray {
-            val docasny = File.createTempFile("sbmistne", ".png")
-            try {
-                opakuj { client.download(client.viewUrl(o.first, o.second, o.third), docasny) { _, _ -> } }
-                return docasny.readBytes()
-            } finally {
-                docasny.delete()
-            }
-        }
+    private class Kresleni(client: ComfyClient, poznamka: (String?) -> Unit) :
+        SbMistniKomfy(client, poslano = { vlastniUlohy += it }, poznamka = poznamka) {
 
         override fun dekoduj(png: ByteArray): SbMistniObraz {
             val bmp = BitmapFactory.decodeByteArray(png, 0, png.size, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
@@ -552,13 +494,16 @@ object SbMistniBeh {
 
     private const val KROK_SCENAR = "scenar"
     private const val KROK_PLAN = "plan"
+    private const val KROK_NAVRH = "navrh"
     private const val KROK_PREPIS = "prepis"
     private const val KROK_LIST = "list"
     private const val KROK_OPRAVA = "oprava"
 
     fun odhad(faze: String): String? = when {
-        faze.startsWith(t("Píšu scénář")) -> t("Obvykle do minuty; poprvé se k tomu čtvrt minuty načítá model.")
-        faze.startsWith(t("Píšu plán políček")) -> t("Obvykle minutu až minutu a půl.")
+
+        faze == t("Claude píše scénář a plán") || faze == t("Claude přepisuje plán") -> t("Obvykle do dvou minut. Claude píše přes internet, počítač zatím nekreslí.")
+        faze == t("Místní model píše scénář") -> t("Obvykle do minuty; poprvé se k tomu čtvrt minuty načítá model.")
+        faze == t("Místní model píše plán políček") -> t("Obvykle minutu až minutu a půl.")
 
         faze.startsWith(t("Kreslím postavy")) -> t("První postava asi minutu a půl, každá další čtvrt minuty.")
         faze.startsWith(t("Kreslím list")) -> t("Obvykle minutu a čtvrt.")

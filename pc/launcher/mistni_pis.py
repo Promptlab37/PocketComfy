@@ -505,7 +505,7 @@ def json_dotaz(system, obsah, schema, cfg, comfy_url, adapter=False, max_tokenu=
         if zrus():
             return _neuspech("zruseno", "zrušeno")
         if konec is not None and zbyva() <= 0:
-            return _neuspech("cas", "místní model je zaneprázdněný jinou prací déle, než je časový strop kroku")
+            return _neuspech("cas", "místní model dělá jinou práci a nestihl to včas")
     try:
         _beh.update(pracuje=True, comfy=comfy_url, zrus=zruseno)
         try:
@@ -527,7 +527,7 @@ def json_dotaz(system, obsah, schema, cfg, comfy_url, adapter=False, max_tokenu=
                 if konec is not None:
                     if zbyva() < 5:
                         LOG(f"místní model: časový strop kroku vypršel před pokusem {k + 1} (poslední výhrada: {vyhrada})")
-                        return _neuspech("cas", "místní model nestihl odpovědět v časovém stropu kroku")
+                        return _neuspech("cas", "místní model nestihl odpovědět včas")
                     limit = min(ODPOVED_S, zbyva())
                 telo = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": obsah}],
                         "temperature": 0.25 * k, "seed": 7 + k, "max_tokens": int(max_tokenu),
@@ -560,16 +560,16 @@ def json_dotaz(system, obsah, schema, cfg, comfy_url, adapter=False, max_tokenu=
             except Exception:
                 odpoved = ""
             LOG(f"místní model: llama-server odmítl požadavek, HTTP {e.code}: {' '.join(odpoved.split())}; konec výpisu: {_konec_logu(6)}")
-            return _neuspech("model", f"místní model požadavek odmítl (HTTP {e.code})")
+            return _neuspech("model", "místní model zadání odmítl")
         except Exception as e:
             if zrus():
                 vypni()
                 return _neuspech("zruseno", "zrušeno")
             if konec is not None and zbyva() <= 1:
                 LOG(f"místní model: časový strop kroku vypršel uprostřed odpovědi ({e!r})")
-                return _neuspech("cas", "místní model nestihl odpovědět v časovém stropu kroku")
+                return _neuspech("cas", "místní model nestihl odpovědět včas")
             LOG(f"místní model: {e!r}; konec výpisu llama-serveru: {_konec_logu(6)}")
-            return _neuspech("model", f"místní model neodpověděl ({e.__class__.__name__})")
+            return _neuspech("model", "místní model neodpověděl")
         finally:
             _beh.update(pracuje=False, naposledy=time.time(), zrus=None)
     finally:
@@ -623,6 +623,6 @@ def pis(system, zadani, obrazky, psani_promptu, cfg, comfy_url):
             return {"ok": True, "text": text, "s": s}
         except Exception as e:
             LOG(f"místní pisatel: {e!r}")
-            return {"ok": False, "chyba": f"místní model neodpověděl ({e.__class__.__name__})"}
+            return {"ok": False, "chyba": "místní model neodpověděl"}
         finally:
             _beh.update(pracuje=False, naposledy=time.time())

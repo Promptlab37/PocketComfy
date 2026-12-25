@@ -94,12 +94,12 @@ class HttpSluzba(
                 metoda == "POST" && cesta == "/predkroky/repliky" -> odpovez(ex, 200, predkroky.repliky(telo(ex)))
                 metoda == "POST" && cesta == "/predkroky/previs" -> odpovez(ex, 200, predkroky.previs(telo(ex)))
                 metoda == "GET" && cesta.startsWith("/predkroky/ulohy/") && !cesta.endsWith("/zrusit") -> {
-                    val u = predkroky.uloha(cesta.removePrefix("/predkroky/ulohy/")) ?: return chyba(ex, 404, "Úloha neexistuje.", "neni_uloha")
+                    val u = predkroky.uloha(cesta.removePrefix("/predkroky/ulohy/")) ?: return chyba(ex, 404, "Úlohu už počítač nepamatuje.", "neni_uloha")
                     odpovez(ex, 200, u.json())
                 }
                 metoda == "POST" && cesta.startsWith("/predkroky/ulohy/") && cesta.endsWith("/zrusit") -> {
                     val u = predkroky.zrus(cesta.removePrefix("/predkroky/ulohy/").removeSuffix("/zrusit"))
-                        ?: return chyba(ex, 404, "Úloha neexistuje.", "neni_uloha")
+                        ?: return chyba(ex, 404, "Úlohu už počítač nepamatuje.", "neni_uloha")
                     odpovez(ex, 200, u.json())
                 }
                 metoda == "POST" && cesta.startsWith("/predkroky/") && cesta.count { it == '/' } == 2 ->
@@ -108,16 +108,16 @@ class HttpSluzba(
                     odpovez(ex, 200, JSONObject().put("behy", JSONArray(behy.seznam().map { it.json() })))
 
                 metoda == "GET" && cesta.startsWith("/beh/klient/") -> {
-                    val b = behy.behKlienta(cesta.removePrefix("/beh/klient/")) ?: return chyba(ex, 404, "Běh neexistuje.", "neni_beh")
+                    val b = behy.behKlienta(cesta.removePrefix("/beh/klient/")) ?: return chyba(ex, 404, "Úlohu už počítač nepamatuje.", "neni_beh")
                     odpovez(ex, 200, b.json())
                 }
                 metoda == "GET" && cesta.startsWith("/beh/") && !cesta.endsWith("/zrusit") -> {
-                    val b = behy.beh(cesta.removePrefix("/beh/")) ?: return chyba(ex, 404, "Běh neexistuje.", "neni_beh")
+                    val b = behy.beh(cesta.removePrefix("/beh/")) ?: return chyba(ex, 404, "Úlohu už počítač nepamatuje.", "neni_beh")
                     odpovez(ex, 200, b.json())
                 }
                 metoda == "POST" && cesta.startsWith("/beh/") && cesta.endsWith("/zrusit") -> {
                     val b = behy.zrus(cesta.removePrefix("/beh/").removeSuffix("/zrusit"))
-                        ?: return chyba(ex, 404, "Běh neexistuje.", "neni_beh")
+                        ?: return chyba(ex, 404, "Úlohu už počítač nepamatuje.", "neni_beh")
                     odpovez(ex, 200, b.json())
                 }
                 metoda == "POST" && cesta == "/komfy/odeslat" -> odpovez(ex, 200, odeslat(telo(ex), klientZHlavicky(ex)))
@@ -149,7 +149,7 @@ class HttpSluzba(
     }
 
     internal fun puvod(promptId: String): cz.promptlab.h3video.data.PuvodVysledku.Puvod? {
-        val most = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).", "bez_comfy")
+        val most = komfy ?: throw ChybaZadani("ComfyUI na počítači neběží. Spusť ho a zkus to znovu.", "bez_comfy")
         val h = most.klient.history(promptId) ?: return null
         val vylepsene = behy.seznam().firstOrNull { it.promptId == promptId }?.vysledek?.vylepseneZadani
         return cz.promptlab.h3video.data.PuvodVysledku.zHistorie(h, vylepsene)
@@ -201,7 +201,7 @@ class HttpSluzba(
         .put("claude", JSONObject().put("povolen", claude).put("vychozi", ClaudeVolba.vychozi))
 
     private fun odeslat(telo: JSONObject, klient: String? = null): JSONObject {
-        val most = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).")
+        val most = komfy ?: throw ChybaZadani("ComfyUI na počítači neběží. Spusť ho a zkus to znovu.")
         val graf = telo.optJSONObject("graf") ?: throw ChybaZadani("Chybí „graf“ (objekt uzlů pro ComfyUI).")
         if (graf.isEmpty) throw ChybaZadani("Graf je prázdný.")
 
@@ -213,11 +213,11 @@ class HttpSluzba(
     }
 
     private fun pruchozi(ex: HttpExchange, cesta: String) {
-        val most = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).")
+        val most = komfy ?: throw ChybaZadani("ComfyUI na počítači neběží. Spusť ho a zkus to znovu.")
         val (kod, text) = try {
             most.get(cesta)
         } catch (e: java.io.IOException) {
-            throw ComfyException("ComfyUI neodpovídá: ${e.message}", "ComfyUI na ${most.adresa} neodpovídá.")
+            throw ComfyException("ComfyUI neodpovídá: ${e.message}", "ComfyUI na počítači neběží. Spusť ho a zkus to znovu.")
         }
         posli(ex, kod, text)
     }
@@ -235,7 +235,7 @@ class HttpSluzba(
         val model = q["model"]?.takeIf { it.isNotBlank() }
         if (druh == "uprava" && cz.promptlab.h3video.data.EditMotor.entries.none { it.name == model })
             throw ChybaZadani("U „uprava“ chybí „model“ (EditMotor: ${cz.promptlab.h3video.data.EditMotor.entries.joinToString { it.name }}).", "model")
-        val most = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).", "bez_comfy")
+        val most = komfy ?: throw ChybaZadani("ComfyUI na počítači neběží. Spusť ho a zkus to znovu.", "bez_comfy")
         val jmena = most.klient.loraNames()
         val seznam = cz.promptlab.h3video.beh.LoryKaret.nabidka(druh, model, jmena) { most.klient.loraMetadata(it) }
         return JSONObject().put("druh", druh).put("model", model ?: JSONObject.NULL).put("lory", JSONArray(seznam.map {
@@ -277,7 +277,7 @@ class HttpSluzba(
     private fun odpovez(ex: HttpExchange, kod: Int, j: JSONObject) = posli(ex, kod, j.toString())
 
     private fun chyba(ex: HttpExchange, kod: Int, zprava: String, duvod: String? = null) =
-        posli(ex, kod, JSONObject().put("chyba", zprava).apply { if (duvod != null) put("kod", duvod) }.toString())
+        posli(ex, kod, JSONObject().put("chyba", zprava).put("chyba_en", cz.promptlab.h3video.data.Jazyk.anglickaVerze(zprava) ?: JSONObject.NULL).apply { if (duvod != null) put("kod", duvod) }.toString())
 
     private fun posli(ex: HttpExchange, kod: Int, text: String) {
         val bajty = text.toByteArray(Charsets.UTF_8)

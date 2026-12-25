@@ -3,7 +3,35 @@ package cz.promptlab.h3video.sbmistne
 import cz.promptlab.h3video.data.t
 import org.json.JSONObject
 
-class SbMistniChyba(val proUzivatele: String, pricina: Throwable? = null) : Exception(proUzivatele, pricina)
+class SbMistniChyba(val proUzivatele: String, pricina: Throwable? = null, val nabidniMistni: Boolean = false) : Exception(proUzivatele, pricina)
+
+enum class SbMistniPisatel(val id: String) {
+    MISTNI("mistni"), CLAUDE("claude");
+
+    val label: String get() = if (this == CLAUDE) t("Claude") else t("Místní model")
+
+    companion object {
+
+        val VYCHOZI = MISTNI
+        fun zId(id: String?): SbMistniPisatel? = entries.firstOrNull { it.id == id }
+
+        fun kdoNapsalPlan(napsal: String): String? {
+            val kdo = napsal.split(',').mapNotNull { zId(it.trim()) }.toSet()
+            return when {
+                kdo.size > 1 -> t("Plán psal Claude i místní model.")
+                CLAUDE in kdo -> t("Plán napsal Claude.")
+                MISTNI in kdo -> t("Plán napsal místní model.")
+                else -> null
+            }
+        }
+
+        fun kdoPrelozil(napsal: String): String? = when (zId(napsal)) {
+            CLAUDE -> t("Tvou větu přeložil Claude, políčko nakreslil počítač.")
+            MISTNI -> t("Tvou větu přeložil místní model, políčko nakreslil počítač.")
+            null -> null
+        }
+    }
+}
 
 class SbMistniUloha(
     val id: String? = null,
@@ -20,6 +48,18 @@ interface SbMistniPocitac {
     suspend fun plan(scenar: SbMistniScenar, uloha: SbMistniUloha = SbMistniUloha.NOVA): SbMistniPlan
     suspend fun preklad(veta: String, uloha: SbMistniUloha = SbMistniUloha.NOVA): String
 
+    suspend fun navrhClaudem(
+        text: String, policek: Int, format: SbMistniFormat, jmena: List<String>, uloha: SbMistniUloha = SbMistniUloha.NOVA,
+    ): SbMistniPlan = throw SbMistniChyba(t("Počítač ještě neumí nechat plán psát Clauda. Aktualizuj na něm PocketComfy, nebo přepni psaní na místní model."), nabidniMistni = true)
+
+    suspend fun prepisClaudem(
+        text: String, plan: SbMistniPlan, radky: List<String>, format: SbMistniFormat, uloha: SbMistniUloha = SbMistniUloha.NOVA,
+    ): SbMistniPlan = throw SbMistniChyba(t("Počítač ještě neumí nechat plán psát Clauda. Aktualizuj na něm PocketComfy, nebo přepni psaní na místní model."), nabidniMistni = true)
+
+    val pise: SbMistniPisatel get() = SbMistniPisatel.MISTNI
+
+    val volaniClauda: Int get() = 0
+
     suspend fun uvolni() {}
 }
 
@@ -34,6 +74,7 @@ interface SbMistniKresleni {
 }
 
 sealed class SbMistniFaze {
+    object Navrh : SbMistniFaze()
     object Scenar : SbMistniFaze()
     object Plan : SbMistniFaze()
     data class Postavy(val kolikata: Int, val z: Int) : SbMistniFaze()
@@ -43,6 +84,7 @@ sealed class SbMistniFaze {
 
     val text: String
         get() = when (this) {
+            Navrh -> t("Claude píše scénář a plán")
             Scenar -> t("Píšu scénář")
             Plan -> t("Píšu plán políček")
             is Postavy -> t("Kreslím postavy %d/%d").format(kolikata, z)
@@ -50,6 +92,16 @@ sealed class SbMistniFaze {
             Preklad -> t("Překládám opravu")
             is Oprava -> t("Kreslím opravu políčka %d").format(policko)
         }
+
+    fun text(pise: SbMistniPisatel): String {
+        val claude = pise == SbMistniPisatel.CLAUDE
+        return when (this) {
+            Scenar -> t("Místní model píše scénář")
+            Plan -> if (claude) t("Claude přepisuje plán") else t("Místní model píše plán políček")
+            Preklad -> if (claude) t("Claude překládá opravu") else t("Místní model překládá opravu")
+            else -> text
+        }
+    }
 }
 
 class SbMistniRetez(
@@ -60,17 +112,28 @@ class SbMistniRetez(
 
     class Nakresleno(val list: ByteArray, val fotky: Map<String, ByteArray>, val zadani: String, val w: Int, val h: Int)
 
-    class Opraveno(val pred: ByteArray, val po: ByteArray, val list: ByteArray, val pokyn: String)
+    class Opraveno(
+        val pred: ByteArray, val po: ByteArray, val list: ByteArray, val pokyn: String,
+
+        val prelozil: String = "",
+    )
 
     suspend fun navrhni(
         zadani: String, mrizka: SbMistniMrizka, jmena: List<String>, hlas: (SbMistniFaze) -> Unit,
         scenarUloha: SbMistniUloha = SbMistniUloha.NOVA, scenarHotov: (SbMistniScenar) -> Unit = {},
-        planUloha: SbMistniUloha = SbMistniUloha.NOVA,
+        planUloha: SbMistniUloha = SbMistniUloha.NOVA, format: SbMistniFormat = SbMistniFormat.NAVYSKU,
     ): SbMistniPlan {
         if (zadani.trim().length > SbMistniScenar.MAX_ZADANI) throw SbMistniChyba(
             t("Zadání je moc dlouhé (%d znaků). Nejvýš jich smí být %d, zkrať ho prosím.").format(zadani.trim().length, SbMistniScenar.MAX_ZADANI))
+        val cista = jmena.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (pocitac.pise == SbMistniPisatel.CLAUDE) {
+            hlas(SbMistniFaze.Navrh)
+            val plan = overPlan(pocitac.navrhClaudem(zadani.trim(), mrizka.policek, format, cista, planUloha), mrizka)
+            if (plan.people.isEmpty()) throw SbMistniChyba(t("Ve scénáři není žádná postava. Napiš, kdo v příběhu je."))
+            return plan
+        }
         hlas(SbMistniFaze.Scenar)
-        val scenar = pocitac.scenar(zadani.trim(), mrizka.policek, jmena.map { it.trim() }.filter { it.isNotEmpty() }.distinct(), scenarUloha)
+        val scenar = pocitac.scenar(zadani.trim(), mrizka.policek, cista, scenarUloha)
         scenarHotov(scenar)
         return planZeScenare(scenar, mrizka, hlas, planUloha)
     }
@@ -88,6 +151,7 @@ class SbMistniRetez(
     suspend fun prepis(
         plan: SbMistniPlan, prepsane: Map<Int, String>, mrizka: SbMistniMrizka, hlas: (SbMistniFaze) -> Unit,
         cizi: (Map<Int, List<String>>) -> Unit = {}, uloha: SbMistniUloha = SbMistniUloha.NOVA,
+        zadani: String = "", format: SbMistniFormat = SbMistniFormat.NAVYSKU,
     ): SbMistniPlan {
         val zmeny = prepsane.filter { (i, r) -> i in plan.scenar.indices && r.trim().isNotEmpty() && r.trim() != plan.scenar[i].trim() }
         if (zmeny.isEmpty()) return plan
@@ -98,7 +162,10 @@ class SbMistniRetez(
 
             layout = plan.layout, objects = "",
         )
-        val novy = overPlan(pocitac.plan(scenar, uloha), mrizka)
+        val novy = overPlan(
+            if (pocitac.pise == SbMistniPisatel.CLAUDE) pocitac.prepisClaudem(zadani, plan, scenar.panels, format, uloha)
+            else pocitac.plan(scenar, uloha), mrizka,
+        )
         zmeny.keys.sorted().mapNotNull { i -> novy.panels[i].cizi.takeIf { it.isNotEmpty() }?.let { i + 1 to it } }.toMap()
             .takeIf { it.isNotEmpty() }?.let(cizi)
 
@@ -195,7 +262,10 @@ class SbMistniRetez(
             pokyn to kresleni.nakresli(oprava.graf(nahrany, pokyn, seed), kresleniUloha) { hlas(faze, it) }
         }
         val po = kresleni.dekoduj(nakreslene).naVelikost(pred.w, pred.h)
-        return Opraveno(kresleni.zakoduj(pred), kresleni.zakoduj(po), kresleni.zakoduj(obraz.sVlozenym(rez, po)), pokyn)
+        return Opraveno(
+            kresleni.zakoduj(pred), kresleni.zakoduj(po), kresleni.zakoduj(obraz.sVlozenym(rez, po)), pokyn,
+            prelozil = if (kresleniUloha.id == null) pocitac.pise.id else "",
+        )
     }
 
     companion object {

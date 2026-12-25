@@ -38,6 +38,55 @@ def slozka_vystupu(argv, cesty):
     return None
 
 
+def _prepinac(argv, jmeno):
+    hodnota = None
+    argv = [str(a) for a in argv or []]
+    for i, a in enumerate(argv):
+        klic, rovna, za = a.partition("=")
+        if not klic.startswith("--") or klic.count("-") < 3 or not jmeno.startswith(klic):
+            if klic != jmeno:
+                continue
+        if rovna:
+            hodnota = za
+        elif i + 1 < len(argv):
+            hodnota = argv[i + 1]
+    return hodnota or None
+
+
+def comfy_mistni(cfg):
+    import urllib.parse
+    url = (cfg or {}).get("comfyui_url")
+    if not isinstance(url, str) or not url.strip():
+        return True
+    try:
+        return (urllib.parse.urlsplit(url.strip()).hostname or "").lower() in ("127.0.0.1", "localhost", "::1")
+    except ValueError:
+        return False
+
+
+def _koren_comfy(cesty):
+    uzly = [u for u in (cesty or {}).get("custom_nodes") or [] if isinstance(u, str) and os.path.isabs(u)]
+    koreny = [os.path.dirname(os.path.normpath(u)) for u in uzly]
+    if len(koreny) == 1:
+        return koreny[0]
+    return next((k for k in koreny if os.path.isfile(os.path.join(k, "main.py"))), None)
+
+
+def slozka_vstupu(argv, cesty):
+    vstup = _prepinac(argv, "--input-directory")
+    if vstup:
+        return os.path.normpath(vstup) if os.path.isabs(vstup) else None
+    zaklad = _prepinac(argv, "--base-directory")
+    if zaklad:
+        return os.path.join(os.path.normpath(zaklad), "input") if os.path.isabs(zaklad) else None
+    koren = _koren_comfy(cesty)
+    return os.path.join(koren, "input") if koren else None
+
+
+def vlastni_vstupy(argv):
+    return bool(_prepinac(argv, "--input-directory") or _prepinac(argv, "--base-directory"))
+
+
 def vypis(slozka, limit=2000):
     polozky = []
     for koren, slozky, soubory in os.walk(slozka):

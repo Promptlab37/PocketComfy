@@ -13,6 +13,7 @@ import { PrepinacVylepseni, TlacitkoVylepseni } from "../ui/VylepsitZadani";
 import { DveLory, type VolbaLory } from "../ui/vyber";
 import { loryProMotor } from "../ui/lory";
 import { pocetPanelu, rozmeryH3, sceneH3, VolbyH3Image, VYCHOZI_H3, type VolbyH3 } from "../ui/h3image";
+import { FormularStoryboardPc, useStoryboardPc, VolbaZpusobu } from "../ui/StoryboardPc";
 import { t, tk, tn } from "../i18n";
 import { useViditelneVolby } from "../karty/skryte";
 
@@ -42,17 +43,31 @@ const VYCHOZI: Formular = {
   h3: VYCHOZI_H3,
 };
 
-export function FormularStoryboard({ ramec, podPolem }: { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode }) {
+type Vlastnosti = { ramec: (c: CastiFormulare) => ReactNode; podPolem?: ReactNode };
+
+export function FormularStoryboard(p: Vlastnosti) {
+  const formular = useFormular<Formular>(KLIC_STORYBOARD, VYCHOZI);
+  const [pc, upravPc] = useStoryboardPc();
+  const [f, uprav] = formular;
+  return pc.zpusob === "pc" ? (
+    <FormularStoryboardPc {...p} dej={f.dej} nastavDej={(dej) => uprav({ dej })} f={pc} uprav={upravPc} />
+  ) : (
+    <FormularDosavadni {...p} formular={formular} zpusob={<VolbaZpusobu zpusob={pc.zpusob} onChange={(zpusob) => upravPc({ zpusob })} />} />
+  );
+}
+
+function FormularDosavadni({ ramec, podPolem, formular, zpusob }: Vlastnosti & { formular: ReturnType<typeof useFormular<Formular>>; zpusob: ReactNode }) {
   const nabidka = useQuery({ queryKey: ["storyboard", "nabidka"], queryFn: nactiNabidkuStoryboardu });
   const popis = usePopisKaret();
   const seznamLor = useQuery({ queryKey: ["lory"], queryFn: nactiLory, staleTime: 30_000, retry: false });
-  const [f, uprav] = useFormular<Formular>(KLIC_STORYBOARD, VYCHOZI);
+  const [f, uprav] = formular;
   const jenViditelne = useViditelneVolby("SBLIST");
   const h3 = f.model === "h3image";
   const pomery = nabidka.data?.pomery ?? [];
   const pomer = pomery.find((p) => p.id === f.pomer) ?? pomery.find((p) => p.id === nabidka.data?.vychoziPomer) ?? pomery[0];
   const kroky = f.kroky ?? nabidka.data?.kroky ?? 25;
-  const cfg = f.cfg ?? 1;
+  const sLorou = f.lory.some((l) => l.name && l.strength > 0);
+  const cfg = f.cfg ?? (sLorou ? nabidka.data?.cfgSLorou : nabidka.data?.cfg) ?? (sLorou ? 4 : 1);
   const nabidkaLor = loryProMotor(h3 ? "H3IMAGE" : "QWEN21", seznamLor.data ?? []);
   const [w, h] = h3 ? rozmeryH3(f.h3, true) : [pomer?.sirka ?? 0, pomer?.vyska ?? 0];
   const panelu = h3 ? pocetPanelu(f.h3) : (nabidka.data?.policek ?? 9);
@@ -155,6 +170,7 @@ export function FormularStoryboard({ ramec, podPolem }: { ramec: (c: CastiFormul
     ),
     nastaveni: (
       <>
+        {zpusob}
         <Sekce nazev={t("Model")}>
           <VyberModelu
             modely={jenViditelne(

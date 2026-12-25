@@ -387,6 +387,7 @@ object AsTexty {
             "maska" -> t("Čeká na tebe: označ místo na fotce")
             "policko" -> t("Čeká na tebe: vyber políčko")
             "snimek" -> t("Čeká na tebe: vyber snímek videa")
+            "fotka" -> t("Čeká na tebe: přidej fotku")
             else -> t("Čeká na tvůj vstup")
         }
         "BEZI" -> t("Počítač pracuje")

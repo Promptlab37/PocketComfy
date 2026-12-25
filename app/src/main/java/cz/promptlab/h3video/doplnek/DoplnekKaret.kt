@@ -24,6 +24,8 @@ object DoplnekKaret {
 
     const val KARTA_MODELU = "sbmistne"
 
+    const val KARTA_PISATELE = "pisatel"
+
     enum class Obsah {
 
         DOSAVADNI,

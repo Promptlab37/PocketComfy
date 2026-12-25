@@ -15,6 +15,8 @@ object Koncepty {
     const val ZDROJ_APPKA = "appka"
     const val ZDROJ_WEB = "web"
 
+    const val ZDROJ_ASISTENT = "asistent"
+
     const val PODSLOZKA = "pocketcomfy_koncepty"
     const val MAX_POPIS = 120
 

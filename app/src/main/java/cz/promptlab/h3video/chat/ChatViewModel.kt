@@ -204,7 +204,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                             r.has("r") -> { mysl.append(r.optString("r")); _hlaska.value = null }
                             r.has("t") -> { text.append(r.optString("t")); _hlaska.value = null }
                             r.has("konec") -> { tokS = r.optDouble("tok_s", 0.0); _hlaska.value = null }
-                            r.has("chyba") -> _hlaska.value = t(r.optString("chyba"))
+                            r.has("chyba") -> _hlaska.value = cz.promptlab.h3video.data.VetaServeru.z(r, "chyba")
                             r.has("nastroj") -> {
                                 webLog += r.optString("nastroj") + "|" + r.optString("popis")
                                 _hlaska.value = if (r.optString("nastroj") == "hledat") t("Hledám na internetu…") else t("Čtu stránku…")

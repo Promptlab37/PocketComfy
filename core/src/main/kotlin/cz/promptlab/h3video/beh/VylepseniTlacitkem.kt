@@ -97,22 +97,23 @@ object VylepseniTlacitkem {
         return sp.text(wf, LongMmPromptBuilder.N_PREVIEW)
     }
 
-    private fun modelLlm(sp: Server, coDela: String): String {
+    private fun modelLlm(sp: Server, preklad: Boolean): String {
         val spec = sp.objectInfo(ImagePromptBuilder.LOADER_CLASS) ?: throw ComfyException(
             "chybi uzel", t("Na serveru chybí balík ComfyUI-llama-cpp_vlm — bez něj překladač nepojede."),
         )
         val nabidka = spec.optJSONObject("input")?.optJSONObject("required")?.moznosti("model")
             ?: throw ComfyException("chybi model", t("Uzel nenabízí žádný model."))
         return ImagePromptBuilder.vyberModel(nabidka) ?: throw ComfyException(
-            "zadny model", t("V models/LLM není žádný GGUF model, ze kterého by šlo %s.").format(coDela),
+            "zadny model", if (preklad) t("V models/LLM není žádný GGUF model, ze kterého by šlo překládat.")
+            else t("V models/LLM není žádný GGUF model, ze kterého by šlo psát."),
         )
     }
 
     suspend fun preklad(sp: Server, text: String, seed: Long = nahodnySeed()): String =
-        sp.text(ImagePromptBuilder.buildPreklad(text, modelLlm(sp, t("překládat")), seed), ImagePromptBuilder.N_PREVIEW)
+        sp.text(ImagePromptBuilder.buildPreklad(text, modelLlm(sp, preklad = true), seed), ImagePromptBuilder.N_PREVIEW)
 
     suspend fun obrazek(sp: Server, obrazovy: cz.promptlab.h3video.comfy.T2iModel, zadani: String, seed: Long = nahodnySeed()): String =
-        sp.text(ImagePromptBuilder.proObrazek(obrazovy, zadani, modelLlm(sp, t("psát")), seed), ImagePromptBuilder.N_PREVIEW)
+        sp.text(ImagePromptBuilder.proObrazek(obrazovy, zadani, modelLlm(sp, preklad = false), seed), ImagePromptBuilder.N_PREVIEW)
 
     const val SNIMEK_KONEC = "rw_ext_konec.png"
     const val SNIMEK_ZACATEK = "rw_ext_zacatek.png"

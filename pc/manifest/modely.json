@@ -1485,19 +1485,19 @@
     },
     {
      "soubor": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
-     "nutny": true
+     "nutny": false
     },
     {
      "soubor": "Qwen3.8-27B-mmproj-F16.gguf",
-     "nutny": true
+     "nutny": false
     },
     {
      "soubor": "llama-b11700-bin-win-cuda-12.4-x64.zip",
-     "nutny": true
+     "nutny": false
     },
     {
      "soubor": "cudart-llama-bin-win-cuda-12.4-x64.zip",
-     "nutny": true
+     "nutny": false
     },
     {
      "soubor": "qwen_image_2.1_int8_convrot.safetensors",
@@ -1796,7 +1796,7 @@
    "soukromy": false,
    "karty": {
     "pisatel": "nutny",
-    "sbmistne": "nutny"
+    "sbmistne": "volitelny"
    },
    "velikost": 17659407264,
    "sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211"
@@ -1818,7 +1818,7 @@
    "soukromy": false,
    "karty": {
     "pisatel": "nutny",
-    "sbmistne": "nutny"
+    "sbmistne": "volitelny"
    },
    "jinak": "mmproj-F16.gguf",
    "velikost": 927607488,
@@ -2194,7 +2194,7 @@
    "karty": {
     "pisatel": "nutny",
     "chat": "nutny",
-    "sbmistne": "nutny"
+    "sbmistne": "volitelny"
    },
    "program": "llama",
    "velikost": 391443627,
@@ -2592,7 +2592,7 @@
    "karty": {
     "pisatel": "nutny",
     "chat": "nutny",
-    "sbmistne": "nutny"
+    "sbmistne": "volitelny"
    },
    "program": "llama",
    "velikost": 266814439,

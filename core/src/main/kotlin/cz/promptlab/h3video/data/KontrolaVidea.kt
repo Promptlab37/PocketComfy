@@ -47,9 +47,9 @@ object KontrolaVidea {
         if (j == null) return Stav.Neumi
         return when (j.optString("stav")) {
             "meri" -> Stav.Meri
-            "chyba" -> Stav.Chyba(j.optString("chyba").ifBlank { t("Kontrolu se nepodařilo dokončit.") })
+            "chyba" -> Stav.Chyba(VetaServeru.z(j, "chyba") ?: t("Kontrolu se nepodařilo dokončit."))
             "hotovo" -> j.optJSONObject("vysledek")?.let { Stav.Hotovo(vysledek(it)) } ?: Stav.Neumi
-            else -> if (j.has("chyba")) Stav.Chyba(j.optString("chyba")) else Stav.Neumi
+            else -> if (j.has("chyba")) Stav.Chyba(VetaServeru.z(j, "chyba").orEmpty()) else Stav.Neumi
         }
     }
 

@@ -670,6 +670,8 @@ private fun RootObsah(vm: MainViewModel) {
                 Modifier
                     .fillMaxSize()
                     .background(Ink)
+
+                    .then(if (modelyOtevreno != null) Modifier.clearAndSetSemantics { } else Modifier)
                     .pointerInput(Unit) { detectTapGestures(onTap = { fokus.clearFocus(force = true) }) }
                     .statusBarsPadding()
                     .navigationBarsPadding()

@@ -8,6 +8,7 @@ import time
 
 import aiohttp
 
+import hlasky
 import llama_program
 
 REZERVA_DISKU = 2 * 1024 ** 3
@@ -244,7 +245,7 @@ class Stahovac:
         rozdelano = os.path.getsize(part) if os.path.isfile(part) else 0
         return {"soubor": soubor, "slozka": m["slozka"], "velikost": m.get("velikost"), "licence": m.get("licence"),
                 "soukromy": bool(m.get("soukromy")), "stav": stav, "stazeno": (p or {}).get("stazeno", rozdelano),
-                "chyba": (p or {}).get("chyba"), "rychlost": self._rychlost.get(soubor), "karty": m.get("karty", {})}
+                "chyba": (p or {}).get("chyba"), "chyba_en": (p or {}).get("chyba_en"), "rychlost": self._rychlost.get(soubor), "karty": m.get("karty", {})}
 
     def _chybi_souhlas(self, soubor):
         lic = self.modely[soubor].get("licence")
@@ -421,7 +422,7 @@ class Stahovac:
                     return
                 p["stav"] = "bezi"
                 p["od"] = time.strftime("%Y-%m-%d %H:%M:%S")
-                p["chyba"] = None
+                p["chyba"] = p["chyba_en"] = None
                 self._uloz()
                 try:
                     await self._stahni(p)
@@ -439,7 +440,8 @@ class Stahovac:
                     self.log(f"stahovač: zrušeno {p['soubor']}")
                 except Exception as e:
                     p["stav"] = "chyba"
-                    p["chyba"] = str(e)[:300]
+                    v = e.args[0] if isinstance(e, _ChybaStahovani) else hlasky.hl("stah_selhalo")
+                    p["chyba"], p["chyba_en"] = str(v)[:300], hlasky.en(v)[:300]
                     self.log(f"stahovač: CHYBA {p['soubor']}: {e}")
                 finally:
                     self._rychlost.pop(p["soubor"], None)
@@ -510,7 +512,8 @@ class Stahovac:
             pokus += 1
             if 0 < pokus < POKUSY:
                 await asyncio.sleep(ODSTUPY[pokus - 1])
-        raise _ChybaStahovani(f"nestaženo po {POKUSY} pokusech: {posledni}")
+        self.log(f"stahovač: {soubor} nestaženo po {POKUSY} pokusech: {posledni!r}")
+        raise _ChybaStahovani(hlasky.hl("stah_pokusy", n=POKUSY))
 
     async def _stahni_z(self, url, hlavicky, m, p, part):
         celkem = m.get("velikost")
@@ -522,7 +525,7 @@ class Stahovac:
             return
         volno = shutil.disk_usage(os.path.dirname(part)).free
         if celkem and volno < (celkem - mam) + REZERVA_DISKU:
-            raise _ChybaStahovani(f"málo místa na disku: volno {volno / 1e9:.1f} GB, potřeba {(celkem - mam + REZERVA_DISKU) / 1e9:.1f} GB", konec=True)
+            raise _ChybaStahovani(hlasky.hl("stah_misto", volno=f"{volno / 1e9:.1f}", chce=f"{(celkem - mam + REZERVA_DISKU) / 1e9:.1f}"), konec=True)
         if mam:
             hlavicky = dict(hlavicky, Range=f"bytes={mam}-")
         async with self._session.get(url, headers=hlavicky, allow_redirects=True) as r:
@@ -538,9 +541,9 @@ class Stahovac:
                 await asyncio.sleep(cekat)
                 raise _ChybaStahovani("limit požadavků (429)")
             if r.status in (401, 403):
-                raise _ChybaStahovani(f"přístup odmítnut (HTTP {r.status}) — gated repo? potřeba token HF a souhlas na stránce modelu", konec=True)
+                raise _ChybaStahovani(hlasky.hl("stah_pristup"), konec=True)
             if r.status == 404:
-                raise _ChybaStahovani("soubor na zdroji není (HTTP 404)", konec=True)
+                raise _ChybaStahovani(hlasky.hl("stah_neni"), konec=True)
             if r.status not in (200, 206):
                 raise _ChybaStahovani(f"HTTP {r.status}")
             if mam and r.status == 200:
@@ -579,7 +582,8 @@ class Stahovac:
             if vel < m["velikost"]:
                 raise _ChybaStahovani(f"přenos skončil předčasně ({vel} z {m['velikost']} B)")
             os.remove(part)
-            raise _ChybaStahovani(f"soubor je větší než v manifestu ({vel} > {m['velikost']} B) — jiná verze na zdroji?", konec=True)
+            self.log(f"stahovač: {p['soubor']} je větší než v manifestu ({vel} > {m['velikost']} B)")
+            raise _ChybaStahovani(hlasky.hl("stah_jiny"), konec=True)
         if m.get("sha256"):
             p["stav"] = "overuje"
             h = (await asyncio.get_running_loop().run_in_executor(None, self._sha_souboru, part, None)).hexdigest()
@@ -587,7 +591,8 @@ class Stahovac:
             if h != m["sha256"]:
                 os.remove(part)
                 p["stazeno"] = 0
-                raise _ChybaStahovani(f"sha256 nesedí ({h[:12]}… ≠ {m['sha256'][:12]}…), soubor smazán", konec=True)
+                self.log(f"stahovač: {p['soubor']} sha256 nesedí ({h[:12]}… ≠ {m['sha256'][:12]}…), smazáno")
+                raise _ChybaStahovani(hlasky.hl("stah_jiny"), konec=True)
         os.replace(part, cil)
         if m.get("program") == "llama":
             zipy = [x.get("soubor") or j for j, x in self.modely.items() if x.get("program") == "llama"]

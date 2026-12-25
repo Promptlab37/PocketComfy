@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { t, tk } from "../i18n";
+import { t, tk, vetaServeru } from "../i18n";
 
 const KLIC_STARY = "pocketcomfy.claudePise";
 
@@ -136,7 +136,7 @@ async function odpovedPisare(r: Response): Promise<StavPisare> {
   } catch {
     data = null;
   }
-  if (!r.ok) throw new Error((data as { chyba?: string } | null)?.chyba ?? t("Server odpověděl {kod}.", { kod: r.status }));
+  if (!r.ok) throw new Error(vetaServeru(data) ?? t("Server odpověděl {kod}.", { kod: r.status }));
   const s = naStavPisare(data);
   zapamatujPisare(s);
   return s;

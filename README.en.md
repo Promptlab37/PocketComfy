@@ -103,16 +103,22 @@ models in ComfyUI do the writing.
 
 ### Storyboard from a story, drawn on the PC (experimental)
 
-Under **Film → Draw storyboard** a switch lets you choose how the storyboard is drawn. The default is **The usual
+Under **Film → Draw storyboard** (in the web interface in the **Storyboard** card) a switch lets you choose how the storyboard is drawn. The default is **The usual
 way**, and nothing changes about it. When you switch to **Locally on the PC**, you just write a story and the PC turns
-it into a whole storyboard: the local language model writes the script and the panel plan (4, 6 or 9 panels), MiniMax
+it into a whole storyboard: a language model writes the script and the panel plan (4, 6 or 9 panels), MiniMax
 H3 Image draws the characters and the whole sheet, and single panels can then be fixed with one sentence. The finished
 sheet goes straight into Film from storyboard. It is a trial feature: some panels may come out with a mistake. On the
-**Models** page download the **Storyboard on the PC (experimental)** card for it: the local language model Qwen3.8 27B
-(the same as Film writer), MiniMax H3 Image and its storyboard LoRA, and optionally Qwen Image 2.1 for fixing panels.
-The required files are about 69 GB; whatever you already have from other cards is not downloaded again. It needs an
+**Models** page download the **Storyboard on the PC (experimental)** card for it: MiniMax H3 Image and its
+storyboard LoRA, and optionally the local language model Qwen3.8 27B (the same as Film writer, 19 GB) and Qwen Image
+2.1 for fixing panels. The required files are about 50 GB; whatever you already have from other cards is not downloaded again. It needs an
 NVIDIA card with 24 GB; the language model and the drawing take turns on it by themselves. When something is missing,
 the app says what and offers **Download what is missing**.
+
+**Who writes the plan is chosen right next to the story:** the local model on your PC (the default, no internet), or
+**Claude** through your own Claude Code (it uses the limit of your plan). The choice is remembered, never switches by
+itself, and both the plan and the finished sheet say who really wrote it. When Claude is not connected or runs out of
+its limit, you are told so and offered a switch to the local model. Your PC always draws the sheet, and panels can come
+out with mistakes with either choice.
 
 ### Claude (optional)
 

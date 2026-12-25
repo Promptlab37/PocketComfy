@@ -1,6 +1,9 @@
 package cz.promptlab.h3video.asistent
 
 import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,6 +121,18 @@ internal fun DialogPrilohy(p: AsPriloha, poradi: Int, celkem: Int, vm: AsistentV
 @Composable
 internal fun PripojeniClauda(vm: AsistentViewModel, stav: AsStav) {
     val pripojuji by vm.pripojuji.collectAsStateWithLifecycle()
+    val okno by vm.oknoPrihlaseni.collectAsStateWithLifecycle()
+    val dotazOkno by vm.dotazOkno.collectAsStateWithLifecycle()
+    dotazOkno?.let { veta ->
+        AlertDialog(
+            onDismissRequest = { vm.zrusDotazOkno() },
+            containerColor = Surface1,
+            title = { Text(t("Otevřít okno na počítači?"), color = TextHi) },
+            text = { Text(veta, color = TextMid) },
+            confirmButton = { TextButton(onClick = { vm.pripojClauda(potvrzeno = true) }) { Text(t("Otevřít"), color = TextHi) } },
+            dismissButton = { TextButton(onClick = { vm.zrusDotazOkno() }) { Text(t("Zrušit"), color = TextMid) } },
+        )
+    }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).border(1.dp, Amber.copy(alpha = 0.6f), RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(t("Připoj Clauda"), color = TextHi, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -130,7 +145,7 @@ internal fun PripojeniClauda(vm: AsistentViewModel, stav: AsStav) {
         }
         if (pripojuji) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CircularProgressIndicator(Modifier.size(18.dp), color = Cyan, strokeWidth = 2.dp)
-            Text(t("Na počítači je otevřené okno s přihlášením. Čekám, až se přihlásíš."), color = TextMid, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            Text(if (okno) t("Na počítači je otevřené okno s přihlášením. Čekám, až se přihlásíš.") else t("Ověřuji připojení Clauda"), color = TextMid, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
         }
         if (stav.jdePripojit && !pripojuji) GradientButton(t("Připojit Clauda")) { vm.pripojClauda() }
         OutlineButton(t("Zkontrolovat připojení"), modifier = Modifier.fillMaxWidth()) { vm.obnovStav() }
@@ -205,6 +220,13 @@ internal fun VstupOdCloveka(vm: AsistentViewModel, z: AsZakazka, v: AsVstup, onM
                         nacitam = false
                         if (b == null) chyba = true else onMaska(b)
                     }
+                }
+            }
+            "fotka" -> {
+                val vyber = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) vm.posliFotku(uri) }
+                Text(t("Vyber fotku z galerie, zakázka pak bude pokračovat sama."), color = TextMid, style = MaterialTheme.typography.bodySmall)
+                GradientButton(if (posilam) t("Posílám…") else t("Přidat fotku"), enabled = !posilam) {
+                    vyber.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
             }
             else -> VyberZRady(vm, v, posilam)

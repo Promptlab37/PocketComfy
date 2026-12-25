@@ -386,20 +386,27 @@ function Zadani({
     uloz("prilohy", JSON.stringify(prilohy.filter((p) => p.naPocitaci).map((p) => ({ klic: p.klic, jmeno: p.jmeno, pc: p.naPocitaci, druh: p.druh, role: p.role }))));
   }, [prilohy]);
 
-  const pripoj = async () => {
+  const [dotazOkno, setDotazOkno] = useState<string | null>(null);
+  const [oknoOtevrene, setOknoOtevrene] = useState(false);
+  const pripoj = async (potvrzeno = false) => {
     setPripojuji(true);
+    setOknoOtevrene(false);
+    setDotazOkno(null);
     setHlaska(null);
     try {
-      if (!(await pripojClauda())) {
+      if (!(await pripojClauda(potvrzeno))) {
+        setOknoOtevrene(true);
         for (let i = 0; i < 24; i++) {
           await new Promise((hotovo) => setTimeout(hotovo, 5000));
           if ((await stav.refetch()).data?.claude) break;
         }
       } else await stav.refetch();
     } catch (e) {
-      setHlaska(e instanceof Odmitnuto ? e.message : t("Počítač neodpovídá. Zkus to znovu."));
+      if (e instanceof Odmitnuto && e.kod === "okno") setDotazOkno(e.message);
+      else setHlaska(e instanceof Odmitnuto ? e.message : t("Počítač neodpovídá. Zkus to znovu."));
     } finally {
       setPripojuji(false);
+      setOknoOtevrene(false);
     }
   };
   const posun = (klic: string, o: number) =>
@@ -495,7 +502,7 @@ function Zadani({
   return (
     <>
       {chybiClaude && stav.data ? (
-        <PripojeniClauda stav={stav.data} pripojuji={pripojuji} onPripojit={() => void pripoj()} onZkontrolovat={() => void stav.refetch()} />
+        <PripojeniClauda stav={stav.data} pripojuji={pripojuji} okno={oknoOtevrene} dotaz={dotazOkno} onPotvrdit={() => void pripoj(true)} onZrusit={() => setDotazOkno(null)} onPripojit={() => void pripoj()} onZkontrolovat={() => void stav.refetch()} />
       ) : nejdePocitac ? (
         <div className="grid gap-2">
           <Varovani text={nejdePocitac} />
@@ -762,7 +769,7 @@ function kdoPracuje(z: AsZakazka): string {
     case "CEKA_NA_CLAUDA": return t("Čeká, až Claude dokončí jinou zakázku");
     case "CEKA_NA_VSTUP":
       return z.vstup?.druh === "maska" ? t("Čeká na tebe: označ místo na fotce") : z.vstup?.druh === "policko" ? t("Čeká na tebe: vyber políčko")
-        : z.vstup?.druh === "snimek" ? t("Čeká na tebe: vyber snímek videa") : t("Čeká na tvůj vstup");
+        : z.vstup?.druh === "snimek" ? t("Čeká na tebe: vyber snímek videa") : z.vstup?.druh === "fotka" ? t("Čeká na tebe: přidej fotku") : t("Čeká na tvůj vstup");
     case "BEZI": return t("Počítač pracuje");
     case "KONTROLA": return t("Claude kontroluje výsledek");
     case "HOTOVO": return t("Hotovo");
@@ -1405,7 +1412,10 @@ function Otazky({ z, jazyk, pracuji, onOdpoved }: { z: AsZakazka; jazyk: string;
   );
 }
 
-function PripojeniClauda({ stav, pripojuji, onPripojit, onZkontrolovat }: { stav: AsStav; pripojuji: boolean; onPripojit: () => void; onZkontrolovat: () => void }) {
+function PripojeniClauda({ stav, pripojuji, okno, dotaz, onPotvrdit, onZrusit, onPripojit, onZkontrolovat }: {
+  stav: AsStav; pripojuji: boolean; okno: boolean; dotaz: string | null;
+  onPotvrdit: () => void; onZrusit: () => void; onPripojit: () => void; onZkontrolovat: () => void;
+}) {
   return (
     <section className="grid gap-3 rounded-karta border border-varovani/60 bg-plocha1 p-4">
       <h2 className="text-base font-semibold text-hi">{t("Připoj Clauda")}</h2>
@@ -1422,11 +1432,21 @@ function PripojeniClauda({ stav, pripojuji, onPripojit, onZkontrolovat }: { stav
       ) : null}
       {pripojuji ? (
         <p className="flex items-center gap-2 text-sm text-mid">
-          <Loader2 size={16} className="animate-spin text-akcent" /> {t("Na počítači je otevřené okno s přihlášením. Čekám, až se přihlásíš.")}
+          <Loader2 size={16} className="animate-spin text-akcent" /> {okno ? t("Na počítači je otevřené okno s přihlášením. Čekám, až se přihlásíš.") : t("Ověřuji připojení Clauda")}
         </p>
       ) : null}
+      {dotaz ? (
+        <div role="alert" className="grid gap-2 rounded-karta bg-plocha2 p-3">
+          <p className="text-sm font-semibold text-hi">{t("Otevřít okno na počítači?")}</p>
+          <p className="text-sm text-mid">{dotaz}</p>
+          <div className="flex flex-wrap gap-2">
+            <Tlacitko onClick={onPotvrdit}>{t("Otevřít")}</Tlacitko>
+            <Tlacitko druh="vedlejsi" onClick={onZrusit}>{t("Zrušit")}</Tlacitko>
+          </div>
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:min-h-11 [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:py-2">
-        {stav.jdePripojit && !pripojuji ? <Tlacitko onClick={onPripojit}>{t("Připojit Clauda")}</Tlacitko> : null}
+        {stav.jdePripojit && !pripojuji && !dotaz ? <Tlacitko onClick={onPripojit}>{t("Připojit Clauda")}</Tlacitko> : null}
         <Tlacitko druh="vedlejsi" onClick={onZkontrolovat}>
           <RefreshCw size={14} /> {t("Zkontrolovat připojení")}
         </Tlacitko>
@@ -1437,6 +1457,8 @@ function PripojeniClauda({ stav, pripojuji, onPripojit, onZkontrolovat }: { stav
 
 function Vstup({ z, v, jazyk, pracuji, onVstup }: { z: AsZakazka; v: AsVstup; jazyk: string; pracuji: boolean; onVstup: (vstup: { soubor?: string; hodnota?: string }) => void }) {
   const [maluje, setMaluje] = useState(false);
+  const [nahrava, setNahrava] = useState(false);
+  const vyberFotky = useRef<HTMLInputElement>(null);
   const [vybrano, setVybrano] = useState(0);
   const [slovy, setSlovy] = useState("");
   const [chyba, setChyba] = useState<string | null>(null);
@@ -1472,6 +1494,30 @@ function Vstup({ z, v, jazyk, pracuji, onVstup }: { z: AsZakazka; v: AsVstup; ja
               onZavrit={() => setMaluje(false)}
             />
           ) : null}
+        </>
+      ) : v.druh === "fotka" ? (
+        <>
+          <Napoveda>{t("Vyber fotku, zakázka pak bude pokračovat sama.")}</Napoveda>
+          <input
+            ref={vyberFotky}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            aria-label={t("Přidat fotku")}
+            onChange={(e) => {
+              const fotka = e.target.files?.[0];
+              e.target.value = "";
+              if (!fotka) return;
+              setChyba(null);
+              setNahrava(true);
+              const pripona = /[.](png|webp|jpe?g)$/i.exec(fotka.name)?.[1] ?? "jpg";
+              nahrajObrazek(new File([fotka], `asistent_fotka_${z.id}_${v.krok}.${pripona}`, { type: fotka.type || "image/jpeg" }))
+                .then((soubor) => onVstup({ soubor }))
+                .catch(() => setChyba(t("Fotku se nepodařilo nahrát na počítač. Zkus to znovu.")))
+                .finally(() => setNahrava(false));
+            }}
+          />
+          <Tlacitko disabled={pracuji || nahrava} onClick={() => vyberFotky.current?.click()}>{pracuji || nahrava ? t("Posílám…") : t("Přidat fotku")}</Tlacitko>
         </>
       ) : (
         <>

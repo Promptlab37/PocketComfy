@@ -7,6 +7,7 @@ import cz.promptlab.h3video.data.ObrazkovyScenar
 import cz.promptlab.h3video.data.ScenarFilm
 import cz.promptlab.h3video.data.TalkFilm
 import cz.promptlab.h3video.data.TalkScene
+import cz.promptlab.h3video.data.t
 import java.io.File
 
 object FilmZeSceny {
@@ -19,7 +20,7 @@ object FilmZeSceny {
             val a = l.audio ?: return@map l
             val jm = jmeno(a)
             val stazeny = mapa.entries.firstOrNull { it.value == jm }?.key ?: runCatching { stahni(jm) }.getOrElse {
-                throw ComfyException("nahravka", "Nahrávka repliky „${l.text.trim().take(40)}“ ($jm) není ve vstupní složce ComfyUI — namluv ji znovu.")
+                throw ComfyException("nahravka", t("Nahrávka repliky „%s“ na počítači není. Namluv ji znovu.").format(l.text.trim().take(40)))
             }.also { mapa[it] = jm }
             l.copy(audio = stazeny)
         }

@@ -12,7 +12,7 @@ internal object Spolecne {
     fun fotka(jmeno: String): String {
         val f = jmeno.trim()
         if (f.contains("..") || f.startsWith("/") || f.contains('\\') || f.contains(':'))
-            throw ChybaZadani("Fotka musí být jméno souboru ve vstupní složce ComfyUI.")
+            throw ChybaZadani("Fotku se nepodařilo najít. Přilož ji znovu.")
         return f
     }
 

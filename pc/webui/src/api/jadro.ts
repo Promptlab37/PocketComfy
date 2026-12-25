@@ -1,4 +1,4 @@
-import { aktualniJazyk, t, tk } from "../i18n";
+import { aktualniJazyk, t, tk, vetaServeru } from "../i18n";
 import { clientId as idKlienta, extraWebu } from "./comfy";
 import { noveId, odesliBezpecne, TEXT_UZ_BEZI, type Dohledani } from "./bezpecneOdeslani";
 
@@ -172,6 +172,8 @@ export interface NabidkaStoryboardu {
   vychoziPomer: string;
   policek: number;
   kroky: number;
+  cfg?: number;
+  cfgSLorou?: number;
 }
 
 export interface NavrhStoryboardu {
@@ -223,7 +225,7 @@ async function zpracuj<T>(odpoved: Response): Promise<T> {
     const telo = data as { chyba?: string; kod?: string } | null;
     const duvod = telo?.kod ?? null;
     const prelozena = duvod && duvod in VETY_DUVODU && aktualniJazyk() !== "cs" ? t(VETY_DUVODU[duvod]) : null;
-    const veta = prelozena ?? telo?.chyba ?? t("Služba odpověděla {kod}.", { kod: odpoved.status });
+    const veta = prelozena ?? vetaServeru(telo) ?? t("Služba odpověděla {kod}.", { kod: odpoved.status });
     throw new ChybaSluzby(odpoved.status, veta, duvod);
   }
   return data as T;

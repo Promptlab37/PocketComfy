@@ -986,9 +986,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    private val _jazykTextu = MutableStateFlow(cz.promptlab.h3video.data.Jazyk.volba)
+
     fun setJazyk(v: cz.promptlab.h3video.data.Jazyk.Volba) {
         cz.promptlab.h3video.data.Jazyk.nastav(v)
         settings.jazyk = v.kod
+        _jazykTextu.value = v
     }
 
     fun setMode(mode: Mode) {
@@ -1122,7 +1125,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _params, _scene, _aio, _edit, _upscale, _music,
         _restore, _angle, _swap, _inpaint, _long, _model3d, _dance, _animate, _longMm, _sbFilm,
         _uprava, _vylepseni, _pohyb, _previs, _scenar, _h3image,
-        _aioAvailable, _inpaintLoras,
+        _aioAvailable, _inpaintLoras, _jazykTextu,
     )
 
     val problem: StateFlow<String?> by lazy {

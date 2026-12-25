@@ -1,6 +1,5 @@
 
 MAX_TELO = 256 * 1024
-API = 2
 MOC_DLOUHE = "Zadání je moc dlouhé, počítač ho nepřijal. Zkrať ho prosím."
 NECITELNE = "Počítač požadavku nerozuměl (přišel prázdný nebo poškozený). Zkus to znovu."
 
@@ -14,7 +13,7 @@ class Cesty:
         sbm.mistni_pis.LOG = log
 
     def info(self):
-        return {"storyboard_mistne_api": API}
+        return {"storyboard_mistne_api": self.sbm.API}
 
     async def h_stav(self, request):
         return self.s.json(await self.s.vlakno(lambda: self.sbm.stav(self.cfg)))

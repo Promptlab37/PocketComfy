@@ -21,6 +21,7 @@ export interface Shrnuti {
 
 export const VERZE = 1;
 export const ZDROJ_WEB = "web";
+export const ZDROJ_ASISTENT = "asistent";
 export const MAX_POPIS = 120;
 export const KARTY_KONCEPTU = ["IMAGE", "EDIT", "THREESTEP", "ALLINONE", "UPSCALE", "INPAINT", "SBLIST", "SBFILM", "TALK", "MUSIC", "UPRAVA_VIDEA"] as const;
 

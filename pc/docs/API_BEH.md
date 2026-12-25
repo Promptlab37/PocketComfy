@@ -210,6 +210,11 @@ Stavy jako u běhu (`PREDKROK` → `HOTOVO` / `CHYBA` / `ZRUSENO`). Jména soubo
 | `vylepsit` | `{druh, zadani, …}` — viz níž | `{text}` | tlačítka ✨ Vylepšit mimo stavbu grafu |
 | `hlas-vzorek` | `{hlas}` (id z knihovny) | `{hlasVzorek, hlasId}` — původní nahrávka hlasu ve vstupní složce | Změnit hlas → výběr hlasu (`setUpravaHlas`) |
 | `video-info` | `{video, slozka?, typ?: input\|output}` | `{sirka, vyska, fps, snimku, sekundy}` (ffprobe na PC; jiný program: proměnná `FFPROBE`) | měření videa v appce |
+| `storyboard` | `{zadani, policek: 4\|6\|9, format: "9:16"\|"16:9"\|"1:1", pise?: "claude"\|"mistni", postavy?: [{jmeno, fotka}], seed?}` | `{soubory, list, jmeno, plan, reference, seed, napsal}` — celý storyboard naráz; `soubory` = list ve výstupech, `list` = tentýž ve vstupech, `jmeno` = list s čísly políček pro film, `napsal` = kdo plán opravdu napsal | Film → Nakreslit storyboard → Místně na počítači (`SbMistniRetez`) |
+| `storyboard-plan` | `{zadani, policek, format, jmena?, pise?}` | `{plan, napsal}` | náhled plánu |
+| `storyboard-prepis` | `{zadani, plan, radky, format, pise?}` — všechny řádky po úpravě | `{plan, napsal, cizi}` — znovu se napíšou jen změněná políčka; `cizi` = postavy, které plán nezná | přepsaná políčka plánu |
+| `storyboard-list` | `{plan, format, fotky?, reference?, seed?, sila?}` (fotky: jméno postavy → jméno v input) | jako `storyboard` bez `plan` | kreslení listu, „Nakreslit znovu“ |
+| `storyboard-oprava` | `{list, policek, policko, veta, pise?}` | `{soubory, list, jmeno, pred, po, prelozil}` | oprava políčka větou |
 | `obsadit-hlasy` | `{sbFilmScene}` | `{sbFilmScene, stitky}` — automatické obsazení hlasů z knihovny | `SbDialogy.sObsazenim` |
 
 `POST /predkroky/repliky {sbFilmScene}` → `{repliky: [{panel, index, klic, kdo, text, podani, model, platna, stav,
@@ -368,6 +373,14 @@ Pro nový web používej `/beh`.
   Vylepšit video › Zplynulit, Pohyb postavy › Podle hudby, Upravit video › Podle zadání, Long MiniMax › První záběr
   → ComfyUI graf přijal („got prompt“, `prompt_id`). All in One › Z textu: graf ze šablony došel do validace ComfyUI
   a neprošel jen kvůli chybějící LoRA Turbo v čisté instalaci. Běhy hned zrušené.
+
+## Storyboard na počítači: kdo píše plán
+
+Pole `pise` předkroků `storyboard…` vybírá, kdo napíše plán a přeloží větu opravy: `claude` = Claude Code uživatele na
+počítači, `mistni` = místní model (výchozí, i když pole chybí). Server ani jádro volbu nikdy nezmění. Když Claude
+nejede (není připojený, došel limit, neodpověděl včas), skončí úloha stavem `CHYBA` s větou pro uživatele a polem
+`"nabidni": "mistni"`: klient ukáže tlačítko na přepnutí. Místní model se při `claude` nespouští a nemusí být stažený.
+List se kreslí vždy na počítači a vždy celý najednou.
 
 ## Požadavky webu
 

@@ -10,6 +10,7 @@ LOG = print
 
 import llama_program as _llama_program
 import zabezpeceni as _zabezpeceni
+from hlasky import hl, obe
 _CFG = _zabezpeceni.nacti_config()
 _CFG_CHAT = _CFG.get("chat") if isinstance(_CFG.get("chat"), dict) else {}
 def _llama():
@@ -153,7 +154,7 @@ def zastav(duvod="na pokyn"):
 def spust(model_id, limit_s=600):
     global _nacita, _nacita_od
     if model_id not in MODELY:
-        return False, "neznámý model"
+        return False, hl("chat_neznamy_model")
     with _zamek:
         _nacita, _nacita_od = model_id, time.time()
         try:
@@ -179,11 +180,10 @@ def _spust(model_id, limit_s):
         cesta = _cesta(model_id)
         llama = _llama()
         if not llama:
-            return False, ("Na počítači chybí llama-server (llama.cpp) — stáhni ho na stránce Modely "
-                           "u karty Chat.")
+            return False, hl("chat_bez_llama")
         if not MODELY_DIR or not os.path.isfile(cesta):
-            return False, (f"Model {MODELY[model_id]['nazev']} na počítači není — stáhni ho do složky modelů chatu "
-                           "(config chat.modely_dir, výchozí <models>/LLM).")
+            LOG(f"chat: model {model_id} chybí: {cesta or '?'} (složka modelů chatu {MODELY_DIR or 'není nastavená'})")
+            return False, hl("chat_bez_modelu", nazev=MODELY[model_id]["nazev"])
         args = [llama, "-m", cesta, "-ngl", "999", "--cpu-moe", "-c", str(KONTEXT),
                 "--port", str(PORT), "--host", "127.0.0.1", "--jinja", "-fa", "on", "--parallel", "1"]
         if karta:
@@ -198,15 +198,16 @@ def _spust(model_id, limit_s):
         konec = time.time() + limit_s
         while time.time() < konec:
             if not _bezi():
+                LOG(f"chat: {model_id} skončil hned po startu, důvod je v {LOG_SOUBOR}")
                 _proc, _model = None, None
-                return False, "model se nespustil (málo paměti?)"
+                return False, hl("chat_nespusten")
             if _zdravy():
                 LOG(f"chat: {model_id} připraven")
                 _posledni = time.time()
                 return True, "spuštěn"
             time.sleep(1)
         zastav("nenaběhl včas")
-        return False, "model se nenačetl včas"
+        return False, hl("chat_pomaly")
 
 
 def stav():
@@ -289,7 +290,7 @@ def zaloz_ulohu(telo):
         except Exception as e:
             LOG(f"chat CHYBA: {e!r}")
             try:
-                u.radky.append({"chyba": f"chat selhal: {e}"[:300]})
+                u.radky.append(obe("chyba", hl("chat_selhal")))
             except Exception:
                 pass
         finally:
@@ -339,10 +340,10 @@ def odpovez(telo, zapis):
         if role in ("user", "assistant") and obsah:
             zpravy.append({"role": role, "content": obsah[:40000]})
     if not zpravy or zpravy[-1]["role"] != "user":
-        zapis({"chyba": "chybí zpráva"})
+        zapis(obe("chyba", hl("chat_prazdny")))
         return
     if konflikt():
-        zapis({"chyba": "Počítač právě generuje obrázek nebo video. Chat počká, až doběhne."})
+        zapis(obe("chyba", hl("chat_ceka")))
         return
     if not (_bezi() and _model == model_id and not _nacita):
         zapis({"stav": "spoustim", "model": model_id, "s": 0})
@@ -361,7 +362,7 @@ def odpovez(telo, zapis):
     else:
         ok, zprava = spust(model_id)
     if not ok:
-        zapis({"chyba": zprava})
+        zapis(obe("chyba", zprava))
         return
     web = telo.get("web", True) is not False
     if web:

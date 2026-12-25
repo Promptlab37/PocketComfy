@@ -1,6 +1,7 @@
 package cz.promptlab.h3video.comfy
 
 import cz.promptlab.h3video.data.Mode
+import cz.promptlab.h3video.data.VetaServeru
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -153,7 +154,7 @@ object ModelyServeru {
         return Soubor(
             soubor = o.optString("soubor", k), slozka = o.optString("slozka"), velikost = o.longOrNull("velikost"),
             licence = o.textOrNull("licence"), soukromy = o.optBoolean("soukromy"), stav = o.optString("stav", "chybi"),
-            stazeno = o.optLong("stazeno"), chyba = o.textOrNull("chyba"),
+            stazeno = o.optLong("stazeno"), chyba = VetaServeru.z(o, "chyba"),
             rychlost = if (o.has("rychlost") && !o.isNull("rychlost")) o.optDouble("rychlost") else null, karty = karty,
         )
     }
@@ -187,7 +188,7 @@ object ModelyServeru {
         }.orEmpty()
         val fronta = j.optJSONArray("fronta")?.let { a ->
             (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o ->
-                PolozkaFronty(o.optString("soubor"), o.optString("stav"), o.optLong("stazeno"), o.longOrNull("celkem"), o.textOrNull("chyba"))
+                PolozkaFronty(o.optString("soubor"), o.optString("stav"), o.optLong("stazeno"), o.longOrNull("celkem"), VetaServeru.z(o, "chyba"))
             }
         }.orEmpty()
         val licence = linkedMapOf<String, Licence>()
@@ -223,7 +224,7 @@ class ModelyKlient(base: String) {
             when {
                 r.code == 404 || r.code == 405 -> ModelyServeru.Vysledek.StarsiServer
                 r.code == 503 -> ModelyServeru.Vysledek.Vypnuto(
-                    runCatching { JSONObject(text).optString("chyba") }.getOrNull().orEmpty())
+                    VetaServeru.z(runCatching { JSONObject(text) }.getOrNull(), "chyba").orEmpty())
                 !r.isSuccessful -> ModelyServeru.Vysledek.Nedostupny("HTTP ${r.code}")
                 else -> {
                     val j = runCatching { JSONObject(text) }.getOrNull()
@@ -266,8 +267,8 @@ class ModelyKlient(base: String) {
             val j = runCatching { JSONObject(r.body?.string().orEmpty()) }.getOrNull()
             when {
                 r.code == 404 && j?.has("chyba") != true -> Akce(false, ModelyServeru.STARSI_SERVER)
-                !r.isSuccessful -> Akce(false, j?.optString("chyba")?.ifBlank { null } ?: "HTTP ${r.code}")
-                j?.has("chyba") == true -> Akce(false, j.optString("chyba"))
+                !r.isSuccessful -> Akce(false, VetaServeru.z(j, "chyba") ?: "HTTP ${r.code}")
+                j?.has("chyba") == true -> Akce(false, VetaServeru.z(j, "chyba").orEmpty())
                 else -> Akce(
                     j?.optBoolean("ok", true) ?: true,
                     zarazeno = if (nazev == "stahnout" && j != null) ModelyServeru.zarazeno(j) else null,

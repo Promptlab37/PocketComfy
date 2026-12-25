@@ -6,7 +6,7 @@ v `pc/launcher/asistent.py`, klient appky v `core/…/asistent/`, web ve `pc/web
 
 ## Kdo co dělá
 
-- **Claude** plánuje (jedno volání), odpovídá na vlastní otázky, při chybě kroku plán opraví a na konci zkontroluje
+- **Claude** plánuje (jedno volání), na přání píše plán storyboardu (jedno až dvě volání), odpovídá na vlastní otázky, při chybě kroku plán opraví a na konci zkontroluje
   výsledek. Negeneruje. Dostane zadání, přílohy, jména z knihovny postav a hlasů a katalog režimů.
 - **Server** plán ověří kódem (`POST /beh/overit` jádra, katalog `core/…/beh/ReceptyKaret.kt`), spouští kroky, hlídá
   grafiku (hra, cizí úloha), ukládá stav na disk a po restartu pokračuje.
@@ -32,8 +32,8 @@ zkráceně jako `/asistent/…`.
 
 | metoda | cesta | co dělá |
 |---|---|---|
+| POST | `/asistent/claude/pripojit` | otevře na počítači okno s přihlášením Clauda; z jiného zařízení nejdřív odpoví 409 `okno` a čeká na `{"potvrzeno": true}`; odpověď `{okno, pripojeno}` |
 | GET | `/asistent/stav` | jestli jde Asistent použít: `claude` (nainstalovaný, přihlášený, `kroky` a `kroky_en` pro připojení, `jde_pripojit`), hra, `ceka_na_tebe` |
-| POST | `/asistent/claude/pripojit` | otevře na počítači okno s přihlášením Clauda → `{okno, pripojeno}` |
 | GET | `/asistent/zakazky` | seznam zakázek (souhrny) |
 | POST | `/asistent/zakazka` | založí zakázku: `{text, prilohy:[{soubor, role}], navazuje_na, klient_id, potvrzovat, zdroj, jazyk}` → souhrn. Stejné `klient_id` se stejným zadáním druhou zakázku nezaloží |
 | GET | `/asistent/zakazka/{id}` | celá zakázka (plán, kroky, události) |
@@ -41,7 +41,7 @@ zkráceně jako `/asistent/…`.
 | POST | `/asistent/zakazka/{id}/schvalit` | `{verze}` – spustí plán v té verzi, kterou člověk viděl |
 | POST | `/asistent/zakazka/{id}/zmenit` | `{text, verze}` – před potvrzením upraví plán podle slov člověka |
 | POST | `/asistent/zakazka/{id}/odpoved` | `{odpovedi:[…], verze}` nebo `{rozhodni_sam:true}`; 409 `odpovezeno` / `verze`, když už odpověděl někdo jiný |
-| POST | `/asistent/zakazka/{id}/vstup` | `{krok, soubor}` (maska) nebo `{krok, hodnota}` (políčko, snímek: číslo nebo slova) |
+| POST | `/asistent/zakazka/{id}/vstup` | `{krok, soubor}` (maska, fotka) nebo `{krok, hodnota}` (políčko, snímek: číslo nebo slova) |
 | POST | `/asistent/zakazka/{id}/do-karty` | uloží zadání kroku jako rozpracovanou kartu → `{karta, prepsano}`. Když karta už má rozdělanou práci, bez `{"prepsat": true}` nic nezapíše a vrátí 409 s kódem `prepsat` (klient se zeptá Přepsat / Zrušit) |
 | POST | `/asistent/zakazka/{id}/zastavit` | zastaví (i ve stavu s otázkou nebo čekáním na vstup) |
 | POST | `/asistent/zakazka/{id}/zopakovat` | pokračuje od místa, kde to skončilo; hotové kroky se nespouštějí znovu. S `{zmena}` (věta, kterou člověk chybu napravuje, třeba vybraný hlas) Claude plán nejdřív upraví – jedno volání navíc |
@@ -56,7 +56,7 @@ jeho jméno pamatuje z jiného počítače, nebo ho někdo smazal): klient pří
 ## Události
 
 `stav`, `plan` (s `verze`, `duvod`, `zvolil`, `odhad_s`), `otazky` (s `verze`), `schvaleni`, `kontrola`,
-`krok` (stav, `zacatek`, postup, poznámka, výsledky), `vstup` (`krok`, `druh` maska\|policko\|snimek, `soubor`, `pocet`, `mrizka`, `otazka`),
+`krok` (stav, `zacatek`, postup, poznámka, výsledky), `vstup` (`krok`, `druh` maska\|policko\|snimek\|fotka, `soubor`, `pocet`, `mrizka`, `otazka`),
 `spotreba` (`volani`, `strop`), `zaznam`, `vysledek`, `chyba` (`opakovat` a přímá akce: `akce: "modely"` s `karta`,
 když chybí model – klient otevře stránku Modely; `akce: "hlas"`, když chybí hlas – klient nabídne výběr z knihovny
 hlasů a pošle `zopakovat` se `zmena`) a událost konce. Každá má pořadí; klient si pamatuje poslední a po výpadku
@@ -76,7 +76,16 @@ seznamu a uklízí jen podle něj:
 Nemaže se nic, co nemá jméno `asistent_…`, co leží mimo vstupní složku, co používá jiná zakázka, co je výsledkem
 zakázky, ani to, co dostala rozpracovaná karta přes „Otevřít v kartě“. Přílohy z webu mají původní jméno souboru,
 proto zůstávají. Když ComfyUI běží na jiném počítači a vstupní složka není vidět, úklid se přeskočí. Vypíná ho
-`"asistent_uklid": false` v nastavení serveru; `vstupy_dir` složku určí výslovně.
+`"asistent_uklid": false` v nastavení serveru.
+
+Vstupní složku řekne serveru běžící ComfyUI (i když ji má jinou přes `--input-directory` nebo `--base-directory`);
+`vstupy_dir` v nastavení serveru ji určí ručně, když ji ComfyUI hlásí relativně nebo ji server nevidí. Dokud ComfyUI
+neodpovídá, bere se složka vedle instalace jen jako odhad: příloha se podle ní neodmítne
+a co v ní není, se nebere za uklizené. Mazat smí Asistent vždy jen soubory ze svého přesného seznamu.
+
+Stejně po sobě uklízí jádro: video předchozího úseku (`retez_…`) a srovnané nahrávky replik (`…_hlasitost_v1.wav`,
+`…_telefon_v2.wav`), které si běh nahrál jen pro sebe, zmizí po jeho konci. Maže se podle přesného seznamu toho, co běh
+nahrál (velikost, čas a otisk musí sedět), nikdy podle jména; co tam bylo dřív nebo co čeká ve frontě, zůstává.
 
 ## Knihovna postav a přístup
 
@@ -92,7 +101,7 @@ Plán je seznam kroků, každý má `typ`:
 - `uloha` – běh karty (`karta`, `zadani` jako v `POST /beh`); vstupy z dřívějších kroků se zapisují odkazem na krok.
 - `koncept`, `uprav_koncept`, `predkrok`, `namluvit_vse` – vícekrokové karty (film, dialogy): rozpracovaná karta,
   její úprava, předkroky (repliky, obsazení hlasů, náhled) a namluvení všech replik, i když jich je víc než 60.
-- `vstup` – čeká na člověka (`maska`, `policko`, `snimek`).
+- `vstup` – čeká na člověka (`maska`, `policko`, `snimek`, `fotka` = fotka, o které je v zadání řeč a nikdo ji nepřiložil).
 - `galerie` – vezme soubor z galerie (poslední obrázek, video, podle hledání).
 - `dokonceni` – dokončení filmu (hudba, ruchy, titulky) nad výsledkem kroku.
 - `chat` – odpověď místního jazykového modelu.
@@ -102,10 +111,13 @@ a nic nespustí. Kontroluje se režim karty proti katalogu (povinné soubory, je
 vstupních souborů a nanečisto se sestaví graf, takže chybějící model se pozná předem. Plán, který neprojde, se vrátí
 Claudovi k opravě; když neprojde ani pak, zakázka skončí chybou s důvodem.
 
+Vlastní rady pro plánovač (nepovinné): klíč `"asistent_zkusenosti"` v nastavení serveru = cesta k textovému souboru, který
+se při každém plánování připojí k pokynům (nejvýš 12 000 znaků); nikde se neukazuje, ale jde s plánem ke Claudovi.
+
 ## Stropy
 
 - nejvýš 8 volání Clauda na zakázku, 24 na řetěz „Uprav to“, 40 za hodinu přes všechny zakázky
-  (`asistent_volani_za_hodinu` v nastavení serveru);
+  (`asistent_volani_za_hodinu` v nastavení serveru); počítá se skutečný počet dotazů, i u storyboardu;
 - nejvýš 12 příloh na zadání;
 - při opakování se krok nespustí podruhé, dokud jeho předchozí pokus v jádře ještě běží.
 

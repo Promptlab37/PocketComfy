@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { aktualniJazyk, t } from "../i18n";
+import { aktualniJazyk, t, vetaServeru } from "../i18n";
 
 export type UrovenNalezu = "chyba" | "upozorneni" | "info" | "ok";
 
@@ -26,7 +26,7 @@ export type StavKontroly =
 async function odpoved(r: Response): Promise<StavKontroly> {
   if (r.status === 404 || !(r.headers.get("content-type") ?? "").includes("json")) return { stav: "neumi" };
   const data = (await r.json().catch(() => null)) as (StavKontroly & { chyba?: string }) | null;
-  if (!r.ok) return { stav: "chyba", chyba: data?.chyba ?? t("Server odpověděl {kod}.", { kod: r.status }) };
+  if (!r.ok) return { stav: "chyba", chyba: vetaServeru(data) ?? t("Server odpověděl {kod}.", { kod: r.status }) };
   if (!data || !("stav" in data)) return { stav: "neumi" };
   return data;
 }

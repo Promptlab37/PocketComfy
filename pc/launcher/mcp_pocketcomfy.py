@@ -113,6 +113,10 @@ If a job waits for a model licence, ask the user to accept it on the Models page
 
 
 
+def anglicky(odpoved):
+    return {cil: odpoved[zdroj] for cil, zdroj in (("note_en", "poznamka_en"), ("error_en", "chyba_en")) if odpoved.get(zdroj)}
+
+
 class ChybaApi(Exception):
     pass
 
@@ -683,6 +687,7 @@ class PocketComfy:
     def _souhrn_behu(self, b, bez_vysledku=False):
         out = {"job_id": b.get("id"), "card": b.get("karta"), "status": STAVY.get(b.get("stav"), b.get("stav")),
                "progress": round(float(b.get("postup") or 0), 3), "note": b.get("poznamka"), "error": b.get("chyba")}
+        out.update(anglicky(b))
         if b.get("stahovani_modelu"):
             out["downloading_models"] = b["stahovani_modelu"]
         if b.get("licence"):
@@ -814,6 +819,9 @@ class PocketComfy:
     def _po_kroku(self, nazev, u, d=None, plny=False):
         out = {"step_id": u.get("id"), "step": nazev or u.get("druh"), "status": STAVY.get(u.get("stav"), u.get("stav")),
                "progress": round(float(u.get("postup") or 0), 3), "note": u.get("poznamka"), "error": u.get("chyba")}
+        out.update(anglicky(u))
+        if u.get("volaniClauda"):
+            out["claude_calls"] = u["volaniClauda"]
         if u.get("claudeZprava"):
             out["claude_note"] = u["claudeZprava"]
         if u.get("stav") != "HOTOVO":
@@ -952,11 +960,13 @@ class PocketComfy:
         uid = next((r["uloha"] for r in radky if r.get("uloha")), None)
         if uid:
             self._druhy_id[uid] = "chat"
-        chyba = next((r["chyba"] for r in radky if r.get("chyba")), None)
+        radek_chyby = next((r for r in radky if r.get("chyba")), {})
+        chyba = radek_chyby.get("chyba")
         text = "".join(r.get("t", "") for r in radky)
         out = {"chat_id": uid, "status": "error" if chyba else ("done" if hotovo else "running"), "answer": text}
         if chyba:
             out["error"] = chyba
+            out.update(anglicky(radek_chyby))
         if not hotovo and not chyba:
             out["hint"] = "The model is still loading or writing. Call get_job(chat_id, wait_seconds=30) for the rest."
         return out
@@ -1085,9 +1095,9 @@ def vytvor_mcp(logika, nazev="pocketcomfy", jen_cteni=False):
     @nastroj(title="Run a pre-step", annotations=ZAPIS)
     async def run_step(
         ctx: Context,
-        step: Annotated[str, Field(description="Pre-step name: cteni, navrh-zaberu, obsadit-hlasy, repliky, namluvit, plan, napsat-prompty, vylepsit, nahled, bubliny, odstraneni, nahravky, video-info, hlas-vzorek, obsadit-hlasy, previs. list_options('steps') shows inputs.")],
+        step: Annotated[str, Field(description="Pre-step name: cteni, navrh-zaberu, obsadit-hlasy, repliky, namluvit, plan, napsat-prompty, vylepsit, nahled, bubliny, odstraneni, nahravky, video-info, hlas-vzorek, previs, storyboard (story → whole storyboard sheet drawn on the PC), storyboard-plan, storyboard-prepis, storyboard-list, storyboard-oprava. list_options('steps') shows inputs.")],
         draft_id: Annotated[str | None, Field(description="Draft whose scene goes in; the resulting scene is written back into the draft.")] = None,
-        input: Annotated[dict[str, Any] | None, Field(description="Other step inputs, e.g. {'panel': 1, 'index': 0} for namluvit, {'krokOd': 1} for napsat-prompty, {'druh': 'h3', 'zadani': '…'} for vylepsit.")] = None,
+        input: Annotated[dict[str, Any] | None, Field(description="Other step inputs, e.g. {'panel': 1, 'index': 0} for namluvit, {'krokOd': 1} for napsat-prompty, {'druh': 'h3', 'zadani': '…'} for vylepsit, {'zadani': '<story>', 'policek': 9, 'format': '9:16', 'pise': 'claude'|'mistni'} for storyboard (pise = who writes the plan; omit = the local model).")] = None,
         use_claude: Annotated[bool | None, Field(description="Let Claude Code on the PC write storyboard/prompts (like the web setting). Omit for the server default.")] = None,
         wait_seconds: Wait = 25,
     ) -> CallToolResult:

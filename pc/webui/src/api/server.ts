@@ -1,5 +1,5 @@
 import { nastavInfoLor, type InfoLory } from "../ui/lory";
-import { t } from "../i18n";
+import { t, vetaServeru } from "../i18n";
 
 export interface StavPodprocesu {
   bezi: boolean;
@@ -43,7 +43,7 @@ async function json<T>(odpoved: Response): Promise<T> {
   } catch {
     data = null;
   }
-  if (!odpoved.ok) throw new Error((data as { chyba?: string } | null)?.chyba ?? t("Server odpověděl {kod}.", { kod: odpoved.status }));
+  if (!odpoved.ok) throw new Error(vetaServeru(data) ?? t("Server odpověděl {kod}.", { kod: odpoved.status }));
   return data as T;
 }
 
@@ -79,7 +79,7 @@ async function jsonSluzeb<T>(odpoved: Response): Promise<T> {
     data = null;
   }
   if (odpoved.status === 403) throw new ChybaSluzeb(403, t("Tohle jde jen z prohlížeče na počítači, kde server běží."));
-  if (!odpoved.ok) throw new ChybaSluzeb(odpoved.status, (data as { chyba?: string } | null)?.chyba ?? t("Server odpověděl {kod}.", { kod: odpoved.status }));
+  if (!odpoved.ok) throw new ChybaSluzeb(odpoved.status, vetaServeru(data) ?? t("Server odpověděl {kod}.", { kod: odpoved.status }));
   return data as T;
 }
 

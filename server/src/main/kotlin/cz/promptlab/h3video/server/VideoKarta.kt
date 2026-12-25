@@ -27,7 +27,7 @@ object VideoKarta {
 
             fun z(j: JSONObject): Pozadavek {
                 val zadani = j.optString("zadani").trim()
-                if (zadani.isEmpty()) throw ChybaZadani("Napiš, co se má ve videu dít (chybí „zadani“).")
+                if (zadani.isEmpty()) throw ChybaZadani("Napiš, co se má ve videu dít.")
                 val sekundy = j.optDouble("sekundy", GenParams().seconds.toDouble())
                 if (sekundy.isNaN() || sekundy < ThreeStepBuilder.MIN_SEKUND || sekundy > ThreeStepBuilder.MAX_SEKUND)
                     throw ChybaZadani("Délka musí být ${ThreeStepBuilder.MIN_SEKUND.toInt()}–${ThreeStepBuilder.MAX_SEKUND.toInt()} s.")
@@ -46,7 +46,7 @@ object VideoKarta {
                 if (reference.size > ThreeStepBuilder.MAX_REFERENCI)
                     throw ChybaZadani("Nejvýš ${ThreeStepBuilder.MAX_REFERENCI} fotky.")
                 if (reference.any { it.contains("..") || it.startsWith("/") || it.contains('\\') })
-                    throw ChybaZadani("Fotka musí být jméno souboru ve vstupní složce ComfyUI.")
+                    throw ChybaZadani("Fotku se nepodařilo najít. Přilož ji znovu.")
                 return Pozadavek(
                     zadani = zadani,
                     sekundy = sekundy,

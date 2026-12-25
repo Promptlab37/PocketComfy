@@ -91,6 +91,14 @@ export function t(text: string, hodnoty?: Hodnoty): string {
   return hodnoty ? v.replace(ZASTUPNY, (cele, jmeno: string) => (jmeno in hodnoty ? String(hodnoty[jmeno]) : cele)) : v;
 }
 
+export function vetaServeru(data: unknown, klic = "chyba"): string | null {
+  const o = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const text = (k: string) => (typeof o[k] === "string" && (o[k] as string).trim() ? (o[k] as string) : null);
+  const cesky = text(klic);
+  if (cesky === null || jazyk !== "en") return cesky;
+  return text(klic + "_en") ?? vzor(cesky);
+}
+
 export function tk(text: string): string {
   return text;
 }

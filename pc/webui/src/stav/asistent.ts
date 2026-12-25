@@ -280,8 +280,8 @@ export async function nactiStav(): Promise<AsStav> {
   };
 }
 
-export async function pripojClauda(): Promise<boolean> {
-  return (await posli("/claude/pripojit", {})).pripojeno === true;
+export async function pripojClauda(potvrzeno = false): Promise<boolean> {
+  return (await posli("/claude/pripojit", { potvrzeno })).pripojeno === true;
 }
 
 export function procNejde(s: AsStav | undefined, chyba: boolean): string | null {

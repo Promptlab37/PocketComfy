@@ -1,5 +1,6 @@
 package cz.promptlab.h3video.comfy
 
+import cz.promptlab.h3video.data.VetaServeru
 import cz.promptlab.h3video.data.t
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -116,6 +117,20 @@ class ComfyClient(baseUrl: String) {
             val name = j.getString("name")
             val sub = j.optString("subfolder", "")
             return if (sub.isEmpty()) name else "$sub/$name"
+        }
+    }
+
+    fun uploadVystup(bytes: ByteArray, fileName: String): Triple<String, String, String> {
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("image", fileName, bytes.toRequestBody("image/png".toMediaType()))
+            .addFormDataPart("type", "output")
+            .addFormDataPart("overwrite", "true")
+            .build()
+        http.newCall(Request.Builder().url("$base/upload/image").post(body).build()).execute().use { r ->
+            if (!r.isSuccessful) throw ComfyException("upload ${r.code}", t("Server odmítl obrázek (HTTP %d).").format(r.code))
+            val j = JSONObject(r.body!!.string())
+            return Triple(j.getString("name"), j.optString("subfolder", ""), j.optString("type", "output"))
         }
     }
 
@@ -527,7 +542,7 @@ class ComfyClient(baseUrl: String) {
         val j = runCatching { JSONObject(text) }.getOrNull()
         if (!r.isSuccessful || j == null) throw ComfyException(
             "galerie ${r.code}: ${text.take(200)}",
-            j?.optString("chyba")?.takeIf { it.isNotBlank() } ?: t("Server odpověděl %d.").format(r.code),
+            VetaServeru.z(j, "chyba") ?: t("Server odpověděl %d.").format(r.code),
         )
         return j
     }
@@ -568,7 +583,7 @@ class ComfyClient(baseUrl: String) {
             when {
                 r.isSuccessful -> j
 
-                j != null && j.has("chyba") && r.code != 404 -> JSONObject().put("stav", "chyba").put("chyba", j.optString("chyba"))
+                j != null && j.has("chyba") && r.code != 404 -> JSONObject().put("stav", "chyba").put("chyba", VetaServeru.z(j, "chyba").orEmpty())
                 else -> null
             }
         }

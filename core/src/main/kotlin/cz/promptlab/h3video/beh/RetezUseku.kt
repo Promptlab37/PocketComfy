@@ -29,8 +29,8 @@ object RetezUseku {
     fun chybaKroku(z: ZadaniBehu, prvni: Boolean): String? = when {
 
         prvni && z.aioScene != null -> if (z.aioScene.mode == AioMode.CHARSHEET) t("List postavy je obrázek — navázat na něj nejde.") else null
-        z.aioScene != null && z.aioScene.mode != AioMode.EXTEND -> t("Navazovat jde jen All in One v režimu Prodloužit.")
-        !umiNavazat(z) -> t("Tahle karta na předchozí úsek navázat neumí (umí All in One › Prodloužit, Dlouhé video a Long MiniMax).")
+        z.aioScene != null && z.aioScene.mode != AioMode.EXTEND -> t("Tahle karta na předchozí úsek navázat neumí. Použij kartu Video: Všechny možnosti › Prodloužit, nebo Navazující záběry.")
+        !umiNavazat(z) -> t("Tahle karta na předchozí úsek navázat neumí. Použij kartu Video: Všechny možnosti › Prodloužit, nebo Navazující záběry.")
         else -> null
     }
 
@@ -49,7 +49,7 @@ object RetezUseku {
         z: ZadaniBehu, n: NahraneSoubory, video: String, latenty: List<String>, predchozi: LongMmScene? = null,
     ): Pair<ZadaniBehu, NahraneSoubory> {
         z.aioScene?.let { s ->
-            if (s.mode != AioMode.EXTEND) throw ComfyException("retez", t("Navazovat jde jen All in One v režimu Prodloužit."))
+            if (s.mode != AioMode.EXTEND) throw ComfyException("retez", t("Tahle karta na předchozí úsek navázat neumí. Použij kartu Video: Všechny možnosti › Prodloužit, nebo Navazující záběry."))
             return z to n.copy(video = video)
         }
         z.longScene?.let { s ->
@@ -58,11 +58,11 @@ object RetezUseku {
         z.longMmScene?.let { s ->
             val zdroj = predchozi ?: s
             val latent = vyberLatent(latenty, zdroj, jenScena = true) ?: throw ComfyException(
-                "retez latent", t("Předchozí záběr neuložil latent scény „%s“ — navázat nejde.").format(LongMmBuilder.nazevLatentu(zdroj)),
+                "retez latent", t("Na předchozí záběr scény „%s“ nejde navázat, chybí jeho uložená data. Vygeneruj ho znovu.").format(LongMmBuilder.nazevLatentu(zdroj)),
             )
             return z.copy(longMmScene = s.copy(rezim = LongMmRezim.NAVAZANI, latent = latent)) to n.copy(video = video)
         }
-        throw ComfyException("retez", t("Tahle karta na předchozí úsek navázat neumí (umí All in One › Prodloužit, Dlouhé video a Long MiniMax)."))
+        throw ComfyException("retez", t("Tahle karta na předchozí úsek navázat neumí. Použij kartu Video: Všechny možnosti › Prodloužit, nebo Navazující záběry."))
     }
 
     class Vysledek(val kroky: List<VysledekBehu>)

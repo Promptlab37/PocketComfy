@@ -101,6 +101,9 @@ V kódu spouštěče není žádná cesta natvrdo — co config nemá, je vypnut
   na port 8188 přímo). ComfyUI samo žádné přihlášení nemá. `pocketcomfy_server.py` ho pouští jen na 127.0.0.1.
 - **Higgs Audio Studio (7860)** a jádro (8195) poslouchají na 127.0.0.1 bez vlastní ochrany; chrání je jen to, že se
   na ně chodí přes server.
+- **Asistent posílá zadání do cloudu.** Zadání, přiložené fotky a jména z knihovny jdou ke Claudovi pod účtem
+  přihlášeným na počítači; podrobně [ASISTENT.md](ASISTENT.md). Cesty Asistenta přístupový token nevyžadují. Okno s přihlášením Clauda
+  se na pokyn z jiného zařízení otevře až po potvrzení (`potvrzeno`).
 
 ## Před zveřejněním změn
 

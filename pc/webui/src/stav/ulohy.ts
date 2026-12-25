@@ -6,7 +6,7 @@ import { ciziUlohy, type CiziUloha } from "./ciziUlohy";
 import { sledujComfy } from "../api/wsComfy";
 import { ChybaSluzby } from "../api/jadro";
 import { nactiBeh, zrusBeh, type LicenceBehu, type StavBehu, type ZaznamBehu } from "../api/beh";
-import { t } from "../i18n";
+import { t, vetaServeru } from "../i18n";
 import { PrubehGrafu } from "./prubeh";
 
 export const KOD_ULOHA_NEZNAMA = "pocketcomfy:uloha-neznama";
@@ -369,13 +369,13 @@ function prevezmiBeh(id: string, z: ZaznamBehu) {
     faze,
     procenta: faze === "hotovo" ? 100 : Math.min(99, Math.round((z.postup ?? 0) * 100)),
     poradi: null,
-    poznamka: skoncila(faze) ? null : z.poznamka,
+    poznamka: skoncila(faze) ? null : vetaServeru(z, "poznamka"),
     krok: z.prubeh?.krok ?? 0,
     celkem: z.prubeh?.celkem ?? 0,
     zbyvaS: z.prubeh?.zbyva_s ?? null,
     fazeText: z.prubeh?.faze ?? null,
     vylepseneZadani: z.vylepsene_zadani ?? z.texty?.find((x) => x.trim()) ?? stav(id).vylepseneZadani,
-    chyba: faze === "chyba" ? (z.chyba ?? KOD_ULOHA_SELHALA) : null,
+    chyba: faze === "chyba" ? (vetaServeru(z) ?? KOD_ULOHA_SELHALA) : null,
     vystupy: (z.vysledky ?? [])
       .toSorted((a, b) => Number(a.typ !== "output") - Number(b.typ !== "output"))
       .map((v) => ({ filename: v.soubor, subfolder: v.podslozka ?? "", type: v.typ || "output" })),

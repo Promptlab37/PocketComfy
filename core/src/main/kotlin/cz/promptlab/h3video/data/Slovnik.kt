@@ -2,7 +2,7 @@ package cz.promptlab.h3video.data
 
 object Slovnik {
 
-    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F + SLOVNIK_G + SLOVNIK_H + SLOVNIK_I + SLOVNIK_POCITAC + SLOVNIK_KONCEPTY + SLOVNIK_NASTAVENI + SLOVNIK_SB_MISTNE + SLOVNIK_ASISTENT }
+    val EN: Map<String, String> by lazy { ZAKLAD + SLOVNIK_A + SLOVNIK_B + SLOVNIK_C + SLOVNIK_D + SLOVNIK_E + SLOVNIK_F + SLOVNIK_G + SLOVNIK_H + SLOVNIK_I + SLOVNIK_POCITAC + SLOVNIK_KONCEPTY + SLOVNIK_NASTAVENI + SLOVNIK_SB_MISTNE + SLOVNIK_ASISTENT + SLOVNIK_SERVER }
 
     private val ZAKLAD: Map<String, String> = mapOf(
         "Vybrat" to "Select",
@@ -1820,6 +1820,33 @@ object Slovnik {
         "Ve frontě na počítači, před tebou %d" to "In the queue on the PC, %d ahead of you",
         "ComfyUI se na počítači mezitím restartovalo a rozdělaná úloha se ztratila. Spusť to znovu." to "ComfyUI on the PC restarted in the meantime and the job in progress was lost. Start it again.",
         "Obrázek z počítače se nepodařilo přečíst." to "The image from the PC could not be read.",
+        "Claude" to "Claude",
+        "Plán psal Claude i místní model." to "Both Claude and the local model wrote the plan.",
+        "Plán napsal Claude." to "Claude wrote the plan.",
+        "Plán napsal místní model." to "The local model wrote the plan.",
+        "Tvou větu přeložil Claude, políčko nakreslil počítač." to "Claude translated your sentence, the PC drew the panel.",
+        "Tvou větu přeložil místní model, políčko nakreslil počítač." to "The local model translated your sentence, the PC drew the panel.",
+        "Claude píše scénář a plán" to "Claude is writing the script and the plan",
+        "Claude přepisuje plán" to "Claude is rewriting the plan",
+        "Claude překládá opravu" to "Claude is translating the fix",
+        "Místní model píše scénář" to "The local model is writing the script",
+        "Místní model píše plán políček" to "The local model is writing the panel plan",
+        "Místní model překládá opravu" to "The local model is translating the fix",
+        "Počítač neodpověděl. Zkontroluj, že běží a je připojený." to "The PC did not answer. Check that it is running and connected.",
+        "Počítač ještě neumí nechat plán psát Clauda. Aktualizuj na něm PocketComfy, nebo přepni psaní na místní model." to "The PC cannot let Claude write the plan yet. Update PocketComfy on it, or switch the writing to the local model.",
+        "Počítač ještě neumí nechat plán psát Clauda. Aktualizuj na něm PocketComfy." to "The PC cannot let Claude write the plan yet. Update PocketComfy on it.",
+        "Počítač nepotvrdil, že plán napsal Claude. Aktualizuj na něm PocketComfy." to "The PC did not confirm that Claude wrote the plan. Update PocketComfy on it.",
+        "Teď psát nemůže." to "It cannot write right now.",
+        "Teď píše místní model. Spusť to znovu." to "The local model writes now. Start it again.",
+        "Obvykle do dvou minut. Claude píše přes internet, počítač zatím nekreslí." to "Usually within two minutes. Claude writes over the internet, the PC is not drawing yet.",
+        "Přepnout na místní model" to "Switch to the local model",
+        "Přepnout na Clauda" to "Switch to Claude",
+        "Stáhnout místní model" to "Download the local model",
+        "Kdo napíše plán?" to "Who writes the plan?",
+        "Kdo napíše přepsaná políčka?" to "Who writes the changed panels?",
+        "Kdo přeloží větu opravy?" to "Who translates the fix?",
+        "Scénář, plán políček a opravy napíše Claude přes internet. Čerpá limit tvého předplatného Claude. List vždy kreslí počítač." to "Claude writes the script, the panel plan and the fixes over the internet. It uses the limit of your Claude plan. The PC always draws the sheet.",
+        "Scénář, plán políček a opravy napíše model na tvém počítači, bez internetu. List vždy kreslí počítač." to "A model on your PC writes the script, the panel plan and the fixes, without the internet. The PC always draws the sheet.",
         "Píšu scénář" to "Writing the script",
         "Obvykle do minuty; poprvé se k tomu čtvrt minuty načítá model." to "Usually within a minute; the first time the model also loads for a quarter of a minute.",
         "Píšu plán políček" to "Writing the panel plan",
@@ -1900,7 +1927,7 @@ object Slovnik {
         "Přiblížit" to "Zoom in",
         "Oprava políčka %d" to "Fix of panel %d",
         "Nové" to "New",
-        "Dole vyber Použít, nebo Vrátit." to "Choose Use or Revert below.",
+        "Dole vyber Použít, nebo Vrátit." to "Choose Use or Undo below.",
         "Zavřít políčko" to "Close panel",
         "Co chceš v políčku %d změnit?" to "What do you want to change in panel %d?",
         "Napiš, co se má v políčku změnit." to "Write what should change in the panel.",

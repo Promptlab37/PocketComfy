@@ -32,7 +32,7 @@ import {
   type StavSouboru,
 } from "../api/modely";
 import { Chyba, Karta, Popisek, Tlacitko, Varovani } from "../ui/prvky";
-import { t, tk, tn, tx } from "../i18n";
+import { t, tk, tn, tx, vetaServeru } from "../i18n";
 import { nazevKarty, nazevLicence, nazevSluzbyModelu } from "../i18n/karty";
 import { KARTY, NAHRADNI } from "../karty/karty";
 import { nactiStavServeru, type StavServeru } from "../api/server";
@@ -823,7 +823,7 @@ function PolozkaFrontyRadek({
         {gb(f.stazeno, 2)} / {gb(f.celkem, 2)}
         {f.stav === "bezi" && rychlost ? ` · ${mbs(rychlost)}` : ""}
       </div>
-      {f.chyba ? <div className="text-xs text-chyba whitespace-pre-wrap">{f.chyba}</div> : null}
+      {f.chyba ? <div className="text-xs text-chyba whitespace-pre-wrap">{vetaServeru(f)}</div> : null}
     </li>
   );
 }

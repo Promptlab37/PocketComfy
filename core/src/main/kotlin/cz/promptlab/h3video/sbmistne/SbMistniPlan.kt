@@ -108,6 +108,8 @@ data class SbMistniPlan(
 
     val layout: String = "[]",
     val objects: String = "[]",
+
+    val napsal: String = "",
 ) {
     fun doJson(): JSONObject = JSONObject()
         .put("place", place)
@@ -116,6 +118,7 @@ data class SbMistniPlan(
         .put("panels", JSONArray(panels.map { it.doJson() }))
         .put("layout", SbMistniScenar.pole(layout))
         .put("objects", SbMistniScenar.pole(objects))
+        .also { if (napsal.isNotEmpty()) it.put("napsal", napsal) }
 
     fun jakoScenar(): SbMistniScenar = SbMistniScenar(people, scenar, layout, objects)
 
@@ -124,6 +127,8 @@ data class SbMistniPlan(
         return copy(
             scenar = scenar.mapIndexed { i, r -> if (i in indexy) novy.scenar.getOrElse(i) { r } else r },
             panels = panels.mapIndexed { i, p -> if (i in indexy) novy.panels[i].copy(number = i + 1) else p },
+
+            napsal = if (napsal.isEmpty()) "" else (napsal.split(',') + novy.napsal.split(',')).filter { it.isNotEmpty() }.distinct().joinToString(","),
         )
     }
 
@@ -143,6 +148,8 @@ data class SbMistniPlan(
                 panels = pol.mapIndexed { i, p -> SbMistniPolicko.zJson(p, i + 1, jmena) },
                 layout = SbMistniScenar.poleText(j.optJSONArray("layout")),
                 objects = SbMistniScenar.poleText(j.optJSONArray("objects")),
+
+                napsal = j.optString("napsal").ifEmpty { j.optString("pise") },
             )
         }
 

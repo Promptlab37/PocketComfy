@@ -1,4 +1,4 @@
-import { lokal, t, tk } from "../i18n";
+import { lokal, t, tk, vetaServeru } from "../i18n";
 
 export const MODELY = "/modely";
 
@@ -13,6 +13,7 @@ export interface SouborModelu {
   stav: StavSouboru;
   stazeno: number;
   chyba: string | null;
+  chyba_en?: string | null;
   rychlost: number | null;
   karty: Record<string, "nutny" | "volitelny">;
 }
@@ -41,6 +42,7 @@ export interface PolozkaFronty {
   stazeno: number;
   celkem: number | null;
   chyba: string | null;
+  chyba_en?: string | null;
   od: string | null;
 }
 
@@ -96,7 +98,7 @@ async function zpracuj<T>(odpoved: Response): Promise<T> {
     data = null;
   }
   if (!odpoved.ok) {
-    const chyba = (data as { chyba?: string } | null)?.chyba;
+    const chyba = vetaServeru(data);
     throw new ChybaStahovace(odpoved.status, chyba ?? t("Server odpověděl {kod}.", { kod: odpoved.status }));
   }
   return data as T;

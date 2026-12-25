@@ -38,14 +38,21 @@ data class SbMistniStav(
 
     data class Osoba(val id: String, val jmeno: String = "", val fotka: String = "")
 
-    data class Oprava(val policko: Int, val pred: String, val po: String, val list: String)
+    data class Oprava(
+        val policko: Int, val pred: String, val po: String, val list: String,
+
+        val prelozil: String = "",
+    )
 
     data class Rozdelano(
         val akce: String, val krok: String = "", val uloha: String = "", val scenar: String = "",
         val policko: Int = 0, val veta: String = "", val seed: Long = 0L, val novySeed: Boolean = false,
+
+        val pise: String = "",
     ) {
         fun doJson(): JSONObject = JSONObject().put("akce", akce).put("krok", krok).put("uloha", uloha).put("scenar", scenar)
             .put("policko", policko).put("veta", veta).put("seed", seed).put("novySeed", novySeed)
+            .put("pise", pise)
 
         companion object {
             const val NAVRH = "navrh"
@@ -55,6 +62,7 @@ data class SbMistniStav(
             fun zJson(j: JSONObject): Rozdelano? = Rozdelano(
                 j.optString("akce"), j.optString("krok"), j.optString("uloha"), j.optString("scenar"),
                 j.optInt("policko"), j.optString("veta"), j.optLong("seed"), j.optBoolean("novySeed"),
+                j.optString("pise"),
             ).takeIf { it.akce in setOf(NAVRH, KRESLI, OPRAVA) }
         }
     }
@@ -119,7 +127,7 @@ data class SbMistniStav(
         .put("prepsane", JSONObject().also { j -> prepsane.forEach { (i, r) -> j.put(i.toString(), r) } })
         .put("reference", JSONObject().also { j -> reference.forEach { (jmeno, f) -> j.put(jmeno, f) } })
         .put("list", list).put("listSeed", listSeed)
-        .put("oprava", oprava?.let { JSONObject().put("policko", it.policko).put("pred", it.pred).put("po", it.po).put("list", it.list) } ?: JSONObject.NULL)
+        .put("oprava", oprava?.let { JSONObject().put("policko", it.policko).put("pred", it.pred).put("po", it.po).put("list", it.list).put("prelozil", it.prelozil) } ?: JSONObject.NULL)
         .put("opraveno", opraveno)
         .put("prirazeni", JSONObject().also { j -> prirazeni.forEach { (id, jmeno) -> j.put(id, jmeno) } })
         .put("rozdelano", rozdelano?.doJson() ?: JSONObject.NULL)
@@ -154,7 +162,7 @@ data class SbMistniStav(
                 }.orEmpty(),
                 list = list, listSeed = j.optLong("listSeed"),
                 oprava = j.optJSONObject("oprava")?.takeIf { list.isNotEmpty() }?.let { o ->
-                    Oprava(o.optInt("policko"), o.optString("pred"), o.optString("po"), o.optString("list"))
+                    Oprava(o.optInt("policko"), o.optString("pred"), o.optString("po"), o.optString("list"), o.optString("prelozil"))
                         .takeIf { it.policko in 1..mrizka.policek && existuje(it.pred) && existuje(it.po) && existuje(it.list) }
                 },
                 opraveno = list.isNotEmpty() && j.optBoolean("opraveno"),

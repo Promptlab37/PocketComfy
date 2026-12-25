@@ -66,10 +66,10 @@ object UpravaKarta {
                 val motor = MOTORY.firstOrNull { id(it) == motorText }
                     ?: throw ChybaZadani("Neznámý model „$motorText“; nabídka: ${MOTORY.joinToString { id(it) }}.")
                 val fotky = Spolecne.fotky(j, "fotky")
-                if (fotky.isEmpty()) throw ChybaZadani("Vyber fotku, kterou chceš upravit (chybí „fotky“).")
+                if (fotky.isEmpty()) throw ChybaZadani("Vyber fotku, kterou chceš upravit.")
                 if (fotky.size > maxFotek(motor)) throw ChybaZadani("${motor.nazev} bere nejvýš ${maxFotek(motor)} fotky.")
                 val zadani = j.optString("zadani").trim()
-                if (zadani.isEmpty()) throw ChybaZadani("Napiš, co se má na fotce změnit (chybí „zadani“).")
+                if (zadani.isEmpty()) throw ChybaZadani("Napiš, co se má na fotce změnit.")
                 val lora = j.optJSONObject("lora")?.let {
                     EditLora(it.optString("name").trim(), it.optDouble("strength", 0.8).toFloat())
                 }?.takeIf { it.name.isNotEmpty() }

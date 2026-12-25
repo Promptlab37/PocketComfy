@@ -1,4 +1,4 @@
-import { t } from "../i18n";
+import { t, vetaServeru } from "../i18n";
 
 export interface SouborGalerie {
   soubor: string;
@@ -34,7 +34,7 @@ export interface VysledekSmazani {
 
 async function json<T>(odpoved: Response): Promise<T> {
   const data = (await odpoved.json().catch(() => null)) as (T & { chyba?: string }) | null;
-  if (!odpoved.ok) throw new Error(data?.chyba ?? t("Server odpověděl {kod}.", { kod: odpoved.status }));
+  if (!odpoved.ok) throw new Error(vetaServeru(data) ?? t("Server odpověděl {kod}.", { kod: odpoved.status }));
   return data as T;
 }
 

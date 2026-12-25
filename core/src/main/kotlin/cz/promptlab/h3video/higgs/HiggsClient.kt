@@ -1,5 +1,6 @@
 package cz.promptlab.h3video.higgs
 
+import cz.promptlab.h3video.data.VetaServeru
 import cz.promptlab.h3video.data.t
 import cz.promptlab.h3video.comfy.ComfyException
 import okhttp3.MediaType.Companion.toMediaType
@@ -428,7 +429,7 @@ class HiggsLauncher(
                 else {
                     val j = JSONObject(r.body!!.string())
                     if (j.optBoolean("ok")) Pair<String?, String?>(j.optString("text"), null)
-                    else Pair<String?, String?>(null, j.optString("chyba").ifBlank { "chyba Clauda" })
+                    else Pair<String?, String?>(null, cz.promptlab.h3video.data.VetaServeru.z(j, "chyba")?.ifBlank { null } ?: "chyba Clauda")
                 }
             }
         } catch (e: Exception) {
@@ -491,7 +492,7 @@ class HiggsLauncher(
             val telo = r.body?.string().orEmpty()
             if (r.code == 404) return null
             val j = runCatching { JSONObject(telo) }.getOrNull()
-            if (!r.isSuccessful || j == null) throw ComfyException("diktat ${r.code}", j?.optString("error")?.ifBlank { null } ?: t("Přepis na počítači selhal (%d).").format(r.code))
+            if (!r.isSuccessful || j == null) throw ComfyException("diktat ${r.code}", VetaServeru.z(j, "error") ?: t("Přepis na počítači selhal (%d).").format(r.code))
             Diktat(j.optString("text"), j.optString("jazyk").ifBlank { null }, j.optDouble("sekundy", 0.0),
                 j.optString("model"), j.optString("zarizeni"), j.optDouble("trvani_s", 0.0))
         }
@@ -523,7 +524,7 @@ class HiggsLauncher(
         ).execute().use { r ->
             val o = runCatching { JSONObject(r.body?.string().orEmpty()) }.getOrNull()
             if (r.code == 404 && o?.has("job_id") != true) throw ComfyException("drama 404", t("Spouštěč na počítači je starší, Drama neumí (potřebuje v8)."))
-            if (!r.isSuccessful) throw ComfyException("drama ${r.code}", o?.optString("error")?.ifBlank { null } ?: t("Drama: počítač odmítl požadavek (%d).").format(r.code))
+            if (!r.isSuccessful) throw ComfyException("drama ${r.code}", VetaServeru.z(o, "error") ?: t("Drama: počítač odmítl požadavek (%d).").format(r.code))
             o?.optString("job_id")?.ifBlank { null } ?: throw ComfyException("drama", t("Drama: počítač nevrátil úlohu."))
         }
     }
@@ -531,8 +532,8 @@ class HiggsLauncher(
     fun dramaJob(id: String): Pair<String, String>? = runCatching {
         http.newCall(Request.Builder().url("$base/drama/jobs/$id").build()).execute().use { r ->
             val j = JSONObject(r.body?.string().orEmpty())
-            if (!r.isSuccessful) "failed" to j.optString("error").ifBlank { "neznámá úloha" }
-            else j.optString("status") to j.optString("error").takeIf { it != "null" }.orEmpty()
+            if (!r.isSuccessful) "failed" to (VetaServeru.z(j, "error") ?: t("Namluvení Dramou se nepovedlo."))
+            else j.optString("status") to VetaServeru.z(j, "error").orEmpty()
         }
     }.getOrNull()
 
@@ -567,7 +568,7 @@ class HiggsLauncher(
         ).execute()
         val (kod, telo) = r.use { it.code to it.body?.string().orEmpty() }
         val o = runCatching { JSONObject(telo) }.getOrNull()
-        if (kod !in 200..299) throw java.io.IOException(o?.optString("error")?.ifBlank { null } ?: "HTTP $kod")
+        if (kod !in 200..299) throw java.io.IOException(VetaServeru.z(o, "error") ?: t("Počítač odpověděl chybou %d.").format(kod))
         return o?.optString("id")?.takeIf { cz.promptlab.h3video.data.SbCodex.platneId(it) }
             ?: throw java.io.IOException("HTTP $kod")
     }
@@ -602,7 +603,7 @@ class HiggsLauncher(
         ).execute()
         val (kod, telo) = r.use { it.code to it.body?.string().orEmpty() }
         if (kod !in 200..299) throw java.io.IOException(
-            runCatching { JSONObject(telo).optString("error") }.getOrNull()?.ifBlank { null }?.let { t(it) }
+            VetaServeru.z(runCatching { JSONObject(telo) }.getOrNull(), "error")
                 ?: t("Počítač odpověděl chybou %d.").format(kod)
         )
     }

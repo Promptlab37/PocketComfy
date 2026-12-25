@@ -76,6 +76,8 @@ class ObrazListu(private val bajty: ByteArray, private val obrazy: Obrazy) : cz.
 
 object PredkrokyObrazu {
 
+    const val PRAZDNA_MASKA = "maska je prázdná"
+
     class Odstraneni(val fotka: ByteArray, val maska: ByteArray, val ramecku: Int)
 
     fun odstraneni(fotka: ByteArray, stetec: ByteArray, o: Obrazy): Odstraneni {
@@ -86,7 +88,7 @@ object PredkrokyObrazu {
         val ramecky = OdstraneniPredmetu.obdelniky(
             BooleanArray(f.w * f.h) { OdstraneniPredmetu.zacmarano(m.px[it]) }, f.w, f.h,
         )
-        require(ramecky.isNotEmpty()) { "maska je prázdná" }
+        require(ramecky.isNotEmpty()) { PRAZDNA_MASKA }
         return Odstraneni(
             o.png(Pixely(f.w, f.h, OdstraneniPredmetu.vyznac(f.px, f.w, f.h, ramecky))),
             o.png(Pixely(f.w, f.h, OdstraneniPredmetu.maska(f.w, f.h, ramecky))),

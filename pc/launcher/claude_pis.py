@@ -323,13 +323,19 @@ def s_vlastnim_kontextem(system):
     return (system + "\n\n" if system else "") + vlastni
 
 
+def _vstup(zadani, obr=""):
+    return ("Your task description is in the file pokyny.md in the current folder - read it first and follow it "
+            "exactly." + (("\nPictures:" + obr) if obr else "") + "\n\nThe request:\n" + zadani +
+            "\n\nReply with ONLY the requested output text: no preface, no explanation, no Markdown code fences.")
+
+
 def pis(telo, cfg=None, comfy_url=None):
     if not isinstance(telo, dict):
         return {"ok": False, "chyba": "neplatný požadavek"}
     mistni = je_mistni(cfg)
     jen_mistni = bool(telo.get("jen_mistni"))
     if jen_mistni and not mistni:
-        return {"ok": False, "chyba": "místní pisatel na počítači není"}
+        return {"ok": False, "chyba": "místní model na počítači není"}
     if volba_pisare(cfg) == "mistni":
         if not mistni:
             return {"ok": False, "chyba": "V Nastavení je vybraný místní model, ale teď nejde použít "
@@ -353,12 +359,12 @@ def pis(telo, cfg=None, comfy_url=None):
             if o.get("comfy"):
                 data = obrazek_z_comfy(str(o["comfy"]), cfg, comfy_url)
                 if data is None:
-                    return {"ok": False, "chyba": f"obrázek {str(o['comfy'])[:120]} na serveru není"}
+                    return {"ok": False, "chyba": f"obrázek {str(o['comfy'])[:120]} na počítači není"}
             elif o.get("b64"):
                 try:
                     data = base64.b64decode(str(o["b64"]), validate=False)
                 except Exception:
-                    return {"ok": False, "chyba": f"obrázek {i + 1} není platné base64"}
+                    return {"ok": False, "chyba": f"obrázek {i + 1} nejde přečíst"}
                 if len(data) > MAX_OBRAZEK:
                     return {"ok": False, "chyba": f"obrázek {i + 1} je příliš velký"}
             else:
@@ -388,10 +394,7 @@ def pis(telo, cfg=None, comfy_url=None):
             f.write(system)
         obr = "".join(f"\n- Picture {i + 1} = file {s} (open it with the Read tool and look at it)"
                       for i, s in enumerate(soubory))
-        vstup = ("Your task description is in the file pokyny.md in the current folder - read it first and follow it "
-                 "exactly." + (("\nPictures:" + obr) if obr else "") +
-                 "\n\nThe request:\n" + str(telo.get("zadani") or "") +
-                 "\n\nReply with ONLY the requested output text: no preface, no explanation, no Markdown code fences.")
+        vstup = _vstup(str(telo.get("zadani") or ""), obr)
         t0 = time.time()
         try:
             kod, out, err = spust(_prikaz(claude), vstup, cwd=d)
@@ -400,14 +403,15 @@ def pis(telo, cfg=None, comfy_url=None):
         except TimeoutError:
             return {"ok": False, "chyba": f"Claude nestihl odpovědět do {CASOVAC_S} s"}
         except OSError as e:
-            return {"ok": False, "chyba": f"Claude Code nejde spustit ({e.__class__.__name__})"}
+            LOG(f"claude/pis: Claude Code nejde spustit: {e!r}")
+            return {"ok": False, "chyba": "Claude Code nejde spustit"}
         s = round(time.time() - t0, 1)
         try:
             j = json.loads(out)
         except ValueError:
             duvod = (err.strip().splitlines() or [str(kod)])[-1][:200]
             LOG(f"claude/pis: neplatný výstup (kód {kod}): {duvod}")
-            return {"ok": False, "chyba": f"Claude neodpověděl ({duvod})"}
+            return {"ok": False, "chyba": "Claude neodpověděl"}
         if not isinstance(j, dict):
             return {"ok": False, "chyba": "Claude vrátil nečekanou odpověď"}
         if j.get("is_error"):
@@ -420,7 +424,101 @@ def pis(telo, cfg=None, comfy_url=None):
         return {"ok": True, "text": text, "s": s}
     except Exception as e:
         LOG(f"claude/pis: {e!r}")
-        return {"ok": False, "chyba": f"chyba na počítači ({e.__class__.__name__})"}
+        return {"ok": False, "chyba": "chyba na počítači"}
+    finally:
+        _semafor.release()
+        if d:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+class Zruseno(Exception):
+    pass
+
+
+def spust_zrusitelne(argumenty, vstup, cwd, casovac, zruseno=None):
+    kw = {"creationflags": _bez_okna()} if os.name == "nt" else {"start_new_session": True}
+    if _CONFIG_DIR:
+        kw["env"] = dict(os.environ, CLAUDE_CONFIG_DIR=_CONFIG_DIR)
+    proc = subprocess.Popen(argumenty, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd, **kw)
+    konec = time.time() + casovac
+    data = (vstup or "").encode("utf-8")
+    while True:
+        try:
+            out, err = proc.communicate(input=data, timeout=0.5)
+            return proc.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
+        except subprocess.TimeoutExpired:
+            data = None
+        zrus = bool(zruseno and zruseno())
+        if zrus or time.time() > konec:
+            _ukonci_strom(proc)
+            try:
+                proc.communicate(timeout=10)
+            except Exception:
+                pass
+            raise Zruseno() if zrus else TimeoutError(casovac)
+
+
+def rozbor_chyby(text):
+    text = str(text or "")
+    nizky = text.lower()
+    if "hit your" in nizky or "usage limit" in nizky:
+        return "limit", (text.split("resets", 1)[1].strip()[:60] if "resets" in text else "")
+    if "not logged in" in nizky or "/login" in nizky:
+        return "neprihlaseny", ""
+    return "claude", ""
+
+
+def napis(system, zadani, cfg=None, zruseno=None, konec=None, pri_startu=None):
+    def neuspech(duvod, obnova=""):
+        return {"ok": False, "duvod": duvod, "obnova": obnova}
+
+    zrus = zruseno or (lambda: False)
+    konec = konec or time.time() + CASOVAC_S
+    claude = najdi(cfg)
+    if not claude:
+        return neuspech("neni")
+    while not _semafor.acquire(timeout=0.5):
+        if zrus():
+            return neuspech("zruseno")
+        if time.time() > konec:
+            return neuspech("cas")
+    d = None
+    try:
+        if zrus():
+            return neuspech("zruseno")
+        if pri_startu:
+            pri_startu()
+        d = tempfile.mkdtemp(prefix="pocketcomfy_claude_", dir=(cfg or {}).get("claude_prace") or None)
+        with open(os.path.join(d, "pokyny.md"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(s_vlastnim_kontextem(system))
+        vstup = _vstup(zadani)
+        t0 = time.time()
+
+        def limit():
+            return max(1, min(CASOVAC_S, konec - time.time()))
+        kod, out, err = spust_zrusitelne(_prikaz(claude), vstup, d, limit(), zrus)
+        if kod != 0 and _neznamy_prepinac(err):
+            kod, out, err = spust_zrusitelne([claude, "-p", "--output-format", "json", "--allowedTools", "Read"], vstup, d, limit(), zrus)
+        try:
+            j = json.loads(out)
+        except ValueError:
+            j = None
+        if not isinstance(j, dict) or j.get("is_error"):
+            text = str(j.get("result") or "") if isinstance(j, dict) else (out + "\n" + err)
+            duvod, obnova = rozbor_chyby(text)
+            LOG(f"claude/napis: chyba ({duvod}, kód {kod}): {' '.join(text.split())[-300:]}")
+            return neuspech(duvod, obnova)
+        text = str(j.get("result") or "").strip()
+        s = round(time.time() - t0, 1)
+        LOG(f"claude/napis: {len(text)} znaků za {s} s")
+        return {"ok": True, "text": text, "s": s}
+    except Zruseno:
+        return neuspech("zruseno")
+    except TimeoutError:
+        return neuspech("cas")
+    except Exception as e:
+        LOG(f"claude/napis: {e!r}")
+        return neuspech("claude")
     finally:
         _semafor.release()
         if d:

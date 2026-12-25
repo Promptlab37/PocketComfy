@@ -33,7 +33,7 @@ object ZvetsitKarta {
 
             fun z(j: JSONObject): Pozadavek {
                 val fotka = Spolecne.fotka(j.optString("fotka"))
-                if (fotka.isEmpty()) throw ChybaZadani("Vyber fotku, kterou chceš zvětšit (chybí „fotka“).")
+                if (fotka.isEmpty()) throw ChybaZadani("Vyber fotku, kterou chceš zvětšit.")
                 val metodaText = j.optString("metoda", id(UpscaleScene().metoda))
                 val metoda = METODY.firstOrNull { id(it) == metodaText }
                     ?: throw ChybaZadani("Neznámá metoda „$metodaText“; nabídka: ${METODY.joinToString { id(it) }}.")

@@ -172,7 +172,7 @@ KARTY = {
     "chat": dict(nazev="Chat", soubory=["+gemma-4-26B-A4B-it-ultra-uncensored-heretic-Q4_K_M.gguf", "?gemma-4-26B-A4B-it-mmproj-BF16.gguf"] + LLAMA),
     "pisatel": dict(nazev="Pisatel filmu", soubory=["+Qwen3.8-27B-UD-Q4_K_XL.gguf", "+Qwen3.8-27B-mmproj-F16.gguf"] + LLAMA),
     "sbmistne": dict(nazev="Storyboard na počítači (experimentální)", soubory=["+PromptLab_H3Image_Storyboard_v1.safetensors"]
-                     + ["+" + s[1:] for s in H3IMG] + ["+Qwen3.8-27B-UD-Q4_K_XL.gguf", "+Qwen3.8-27B-mmproj-F16.gguf"] + LLAMA
+                     + ["+" + s[1:] for s in H3IMG] + ["?" + s[1:] for s in ["+Qwen3.8-27B-UD-Q4_K_XL.gguf", "+Qwen3.8-27B-mmproj-F16.gguf"] + LLAMA]
                      + ["?" + s[1:] for s in Q21]),
 }
 

@@ -935,7 +935,7 @@ private fun OtevritVKarte(hlavni: MainViewModel, vm: AsistentViewModel, z: AsZak
     val dotaz by vm.dotazPrepsat.collectAsStateWithLifecycle()
     val otevri = { prepsat: Boolean ->
         vm.doKarty(prepsat) { karta, prevzit ->
-            hlavni.otevriRozpracovane(cz.promptlab.h3video.data.Koncepty.Shrnuti(karta, 0L, "asistent", "", ""), prevzit)
+            hlavni.otevriRozpracovane(cz.promptlab.h3video.data.Koncepty.Shrnuti(karta, 0L, cz.promptlab.h3video.data.Koncepty.ZDROJ_ASISTENT, "", ""), prevzit)
             onClose()
         }
     }
@@ -965,7 +965,6 @@ private fun Konec(hlavni: MainViewModel, vm: AsistentViewModel, z: AsZakazka, on
 
             if (ch.akce == "modely") {
                 GradientButton(t("Otevřít chybějící model")) {
-                    onClose()
                     hlavni.otevriModely(ch.karta.lowercase().ifBlank { null })
                 }
                 Text(t("Až se model stáhne, vrať se do Asistenta a pokračuj od místa, kde to skončilo."), color = TextMid, style = MaterialTheme.typography.bodySmall)

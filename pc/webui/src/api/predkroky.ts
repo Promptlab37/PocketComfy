@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ctiJson, posliJson } from "./jadro";
 import { sClaudem } from "../stav/claude";
-import { t } from "../i18n";
+import { t, vetaServeru } from "../i18n";
 
 export type NazevPredkroku =
   | "cteni"
@@ -15,7 +15,11 @@ export type NazevPredkroku =
   | "vylepsit"
   | "video-info"
   | "hlas-vzorek"
-  | "obsadit-hlasy";
+  | "obsadit-hlasy"
+  | "storyboard-plan"
+  | "storyboard-prepis"
+  | "storyboard-list"
+  | "storyboard-oprava";
 
 export interface UlohaPredkroku {
   id: string;
@@ -25,14 +29,19 @@ export interface UlohaPredkroku {
   poznamka: string | null;
   claudeZprava: string | null;
   chyba: string | null;
+  nabidni?: string;
   vysledek: Record<string, unknown> | null;
 }
 
 const KONEC = new Set(["HOTOVO", "CHYBA", "ZRUSENO"]);
 
 export const spustPredkrok = (nazev: NazevPredkroku, telo: unknown) => posliJson<UlohaPredkroku>(`/predkroky/${nazev}`, sClaudem(telo));
-export const nactiPredkrok = (id: string) => ctiJson<UlohaPredkroku>(`/predkroky/ulohy/${encodeURIComponent(id)}`);
+export const nactiPredkrok = async (id: string) => vJazyce(await ctiJson<UlohaPredkroku>(`/predkroky/ulohy/${encodeURIComponent(id)}`));
 export const zrusPredkrok = (id: string) => posliJson<UlohaPredkroku>(`/predkroky/ulohy/${encodeURIComponent(id)}/zrusit`, {});
+
+function vJazyce(u: UlohaPredkroku): UlohaPredkroku {
+  return { ...u, poznamka: vetaServeru(u, "poznamka"), chyba: vetaServeru(u, "chyba"), claudeZprava: vetaServeru(u, "claudeZprava") };
+}
 
 const pockej = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

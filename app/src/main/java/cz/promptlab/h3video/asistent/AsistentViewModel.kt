@@ -299,15 +299,28 @@ class AsistentViewModel(app: Application) : AndroidViewModel(app) {
 
     val pripojuji: StateFlow<Boolean> = _pripojuji.asStateFlow()
 
-    fun pripojClauda() {
+    private val _oknoPrihlaseni = MutableStateFlow(false)
+
+    val oknoPrihlaseni: StateFlow<Boolean> = _oknoPrihlaseni.asStateFlow()
+
+    private val _dotazOkno = MutableStateFlow<String?>(null)
+
+    val dotazOkno: StateFlow<String?> = _dotazOkno.asStateFlow()
+    fun zrusDotazOkno() { _dotazOkno.value = null }
+
+    fun pripojClauda(potvrzeno: Boolean = false) {
         if (_pripojuji.value) return
         _pripojuji.value = true
+        _oknoPrihlaseni.value = false
+        _dotazOkno.value = null
         _hlaska.value = null
         viewModelScope.launch(Dispatchers.IO) {
-            val hotovo = runCatching { klient().pripojClauda() }.onFailure { e ->
-                _hlaska.value = (e as? AsistentKlient.Odmitnuto)?.message ?: t("Počítač neodpovídá. Zkus to znovu.")
+            val hotovo = runCatching { klient().pripojClauda(potvrzeno) }.onFailure { e ->
+                if (e is AsistentKlient.Odmitnuto && e.kod == AsistentKlient.KOD_OKNO) _dotazOkno.value = e.message.orEmpty()
+                else _hlaska.value = (e as? AsistentKlient.Odmitnuto)?.message ?: t("Počítač neodpovídá. Zkus to znovu.")
             }.getOrNull()
             if (hotovo == false) {
+                _oknoPrihlaseni.value = true
 
                 for (pokus in 0 until 24) {
                     delay(5_000)
@@ -317,6 +330,7 @@ class AsistentViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } else obnovStav()
             _pripojuji.value = false
+            _oknoPrihlaseni.value = false
         }
     }
 
@@ -722,6 +736,21 @@ class AsistentViewModel(app: Application) : AndroidViewModel(app) {
         if (hodnota.isBlank()) return
         zastavRozhovor()
         akce { k, id -> k.dejVstup(id, v.krok, hodnota = hodnota.trim()) }
+    }
+
+    fun posliFotku(uri: Uri) {
+        val v = _zakazka.value?.vstup ?: return
+        zastavRozhovor()
+        akce { k, id ->
+            val bmp = runCatching { ImageUtils.loadUpright(getApplication(), uri) }.getOrNull()
+                ?: throw AsistentKlient.Odmitnuto(t("Fotku se nepodařilo načíst."), "upload")
+            val jmeno = try {
+                ComfyClient(settings.serverUrl).uploadImage(ImageUtils.toJpeg(bmp), "asistent_fotka_${id}_${v.krok}.jpg")
+            } catch (e: Exception) {
+                throw AsistentKlient.Odmitnuto(t("Fotku se nepodařilo nahrát na počítač. Zkus to znovu."), "upload")
+            }
+            k.dejVstup(id, v.krok, soubor = jmeno)
+        }
     }
 
     fun posliMasku(maska: Bitmap) {

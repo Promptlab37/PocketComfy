@@ -77,6 +77,9 @@ class PredkrokySluzba(
     private val claude: cz.promptlab.h3video.beh.ClaudePisatel? = if (ClaudeVolba.vychozi) ClaudeVolba.pisatel(higgsUrl) else null,
 
     private val data: File? = null,
+
+    private val storyboardPocitac: (cz.promptlab.h3video.sbmistne.SbMistniPisatel) -> cz.promptlab.h3video.sbmistne.SbMistniPocitac =
+        StoryboardPc.pocitac(higgsUrl),
 ) {
 
     private val pamet = PametCteni(data?.let { File(it, "pamet_cteni.json") })
@@ -93,13 +96,22 @@ class PredkrokySluzba(
 
         @Volatile var claudeZprava: String? = null
 
+        @Volatile var nabidni: String? = null
+
+        @Volatile var volaniClauda = 0
+
         fun json(): JSONObject = JSONObject()
             .put("id", id).put("druh", druh).put("vytvoreno", vytvoreno)
             .put("stav", stav.name).put("postup", postup.toDouble())
             .put("poznamka", poznamka ?: JSONObject.NULL)
             .put("claudeZprava", claudeZprava ?: JSONObject.NULL)
             .put("chyba", chyba ?: JSONObject.NULL)
+
+            .put("poznamka_en", cz.promptlab.h3video.data.Jazyk.anglickaVerze(poznamka) ?: JSONObject.NULL)
+            .put("claudeZprava_en", cz.promptlab.h3video.data.Jazyk.anglickaVerze(claudeZprava) ?: JSONObject.NULL)
+            .put("chyba_en", cz.promptlab.h3video.data.Jazyk.anglickaVerze(chyba) ?: JSONObject.NULL)
             .put("vysledek", vysledek ?: JSONObject.NULL)
+            .also { j -> nabidni?.let { j.put("nabidni", it) }; if (volaniClauda > 0) j.put("volaniClauda", volaniClauda) }
     }
 
     private val ulohy = ConcurrentHashMap<String, Uloha>()
@@ -129,6 +141,17 @@ class PredkrokySluzba(
             .put("vstup", JSONObject().put("sbFilmScene", "{SbFilmScene se storyboard = jméno listu v input}").put("claude", true)),
         JSONObject().put("nazev", "vylepsit").put("popis", "✨ Vylepšit zadání (h3, reference, navazani, prodlouzeni, preklad, obrazek) — výsledek {text}")
             .put("vstup", JSONObject().put("druh", "h3").put("zadani", "…").put("pomer", "16:9").put("sekundy", 5)),
+        JSONObject().put("nazev", "storyboard").put("popis", "Storyboard na počítači celý naráz: příběh → plán (píše Claude nebo místní model) → celý list kreslí počítač")
+            .put("vstup", JSONObject().put("zadani", "příběh").put("policek", "4|6|9").put("format", "9:16|16:9|1:1").put("pise", "claude|mistni")
+                .put("postavy", "[{jmeno, fotka: jméno v input (nepovinné)}]").put("seed", "(nepovinné)")),
+        JSONObject().put("nazev", "storyboard-plan").put("popis", "Storyboard na počítači: jen plán políček → {plan, napsal}")
+            .put("vstup", JSONObject().put("zadani", "příběh").put("policek", "4|6|9").put("format", "9:16|16:9|1:1").put("jmena", "[jméno…]").put("pise", "claude|mistni")),
+        JSONObject().put("nazev", "storyboard-prepis").put("popis", "Storyboard na počítači: přepsané řádky plánu → {plan, napsal, cizi}")
+            .put("vstup", JSONObject().put("zadani", "příběh").put("plan", "{…}").put("radky", "[všechny řádky po úpravě]").put("format", "…").put("pise", "claude|mistni")),
+        JSONObject().put("nazev", "storyboard-list").put("popis", "Storyboard na počítači: plán → celý list → {soubory, list, jmeno, reference, seed, napsal}")
+            .put("vstup", JSONObject().put("plan", "{…}").put("format", "…").put("fotky", "{jméno: jméno v input}").put("reference", "{…}").put("seed", "…").put("sila", 1.0)),
+        JSONObject().put("nazev", "storyboard-oprava").put("popis", "Storyboard na počítači: oprava jednoho políčka hotového listu větou → {soubory, list, jmeno, pred, po, prelozil}")
+            .put("vstup", JSONObject().put("list", "jméno v input").put("policek", "4|6|9").put("policko", 1).put("veta", "co změnit").put("pise", "claude|mistni")),
         JSONObject().put("nazev", "hlasy").put("popis", "Knihovna hlasů Higgs (synchronně, GET)"),
         JSONObject().put("nazev", "nahled").put("popis", "Graf karty bez spuštění, s předkroky jazykového modelu (vylepšené zadání, návrh záběrů)")
             .put("vstup", JSONObject().put("karta", "…").put("zadani", "{ZadaniBehu}").put("vstupy", "{NahraneSoubory}")),
@@ -201,12 +224,13 @@ class PredkrokySluzba(
             "obsadit-hlasy" -> film(telo) { u, scena, _ ->
                 u.poznamka = "Načítám knihovnu hlasů"
                 val hlasy = withContext(Dispatchers.IO) { runCatching { HiggsClient(higgsUrl).voices() } }.getOrElse {
-                    throw ComfyException("higgs", "Knihovna hlasů na $higgsUrl neodpovídá (${it.message}).")
+                    throw ComfyException("higgs", "Knihovna hlasů na počítači neodpovídá. Zkus to za chvíli znovu.")
                 }
                 val nova = cz.promptlab.h3video.data.SbDialogy.sObsazenim(scena, hlasy, emptyMap())
                 JSONObject().put("sbFilmScene", JsonKodek.naJson(nova))
                     .put("stitky", JSONObject(cz.promptlab.h3video.data.SbDialogy.stitkyObsazeni(nova).mapValues { JSONArray(it.value) }))
             }
+            in StoryboardPc.NAZVY -> storyboard(nazev, telo)
             else -> throw ChybaZadani("Neznámý předkrok „$nazev“ (umím ${NAZVY.joinToString()}).", "nazev")
         }
         val u = Uloha(UUID.randomUUID().toString(), nazev, System.currentTimeMillis())
@@ -221,6 +245,10 @@ class PredkrokySluzba(
                 u.poznamka = null
             } catch (e: CancellationException) {
                 u.stav = FazeBehu.ZRUSENO
+            } catch (e: cz.promptlab.h3video.sbmistne.SbMistniChyba) {
+
+                if (e.nabidniMistni) u.nabidni = "mistni"
+                u.chyba = e.proUzivatele; u.stav = FazeBehu.CHYBA
             } catch (e: ComfyException) {
                 u.stav = FazeBehu.CHYBA; u.chyba = e.userMessage
             } catch (e: Exception) {
@@ -233,12 +261,34 @@ class PredkrokySluzba(
     fun hlasy(): JSONObject {
         val k = HiggsClient(higgsUrl)
         val seznam = runCatching { k.voices() }.getOrElse {
-            throw ComfyException("higgs", "Higgs na $higgsUrl neodpovídá (${it.message}).")
+            throw ComfyException("higgs", "Knihovna hlasů na počítači neodpovídá. Zkus to za chvíli znovu.")
         }
         return JSONObject().put("hlasy", JSONArray(seznam.map { it.doJson() }))
     }
 
-    private fun most(): KomfyMost = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).", "bez_comfy")
+    private fun storyboard(nazev: String, telo: JSONObject): suspend (Uloha) -> JSONObject {
+        StoryboardPc.over(nazev, telo)
+        val m = most()
+        return { u ->
+
+            if (nazev !in setOf("storyboard-plan", "storyboard-prepis") && !withContext(Dispatchers.IO) { m.klient.isAlive() })
+                throw ComfyException("comfy nezije", "ComfyUI neodpovídá.")
+            var faze: String? = null
+            val sb = StoryboardPc(
+                m.klient,
+                extra = UlohaPocketcomfy.extra(karta = "SBLIST", zadani = telo.optString("zadani"),
+                    klient = UlohaPocketcomfy.klient(telo.optString(UlohaPocketcomfy.KLIC_KLIENTA)), pomocny = true),
+                hlas = { text, poznamka ->
+                    if (text != null) faze = text
+                    u.poznamka = if (poznamka != null) poznamka else faze
+                },
+                pocitac = storyboardPocitac, stahni = { stahni(it) },
+            )
+            try { sb.proved(nazev, telo) } finally { u.volaniClauda = sb.volaniClauda }
+        }
+    }
+
+    private fun most(): KomfyMost = komfy ?: throw ChybaZadani("ComfyUI na počítači neběží. Spusť ho a zkus to znovu.", "bez_comfy")
 
     private fun jmeno(telo: JSONObject, klic: String): String {
         val j = telo.optString(klic).trim()
@@ -264,10 +314,17 @@ class PredkrokySluzba(
         val fotka = jmeno(telo, "fotka")
         val maska = jmeno(telo, "maska")
         u.poznamka = "Vyznačuji předmět"
+
+        val bajtyFotky = stahni(fotka)
+        val bajtyMasky = stahni(maska)
         val v = try {
-            PredkrokyObrazu.odstraneni(stahni(fotka), stahni(maska), AwtObrazy)
+            PredkrokyObrazu.odstraneni(bajtyFotky, bajtyMasky, AwtObrazy)
         } catch (e: IllegalArgumentException) {
-            throw ComfyException("remove box", "Začmárej prstem předmět, který má zmizet. (${e.message})")
+            throw ComfyException(
+                "remove box",
+                if (e.message == PredkrokyObrazu.PRAZDNA_MASKA) "Začmárej prstem předmět, který má zmizet."
+                else "Fotku nebo označené místo se nepodařilo přečíst. Přilož fotku znovu.",
+            )
         }
         return JSONObject().put("fotka", nahrajObrazek(v.fotka)).put("maska", nahrajObrazek(v.maska)).put("ramecku", v.ramecku)
     }
@@ -316,7 +373,7 @@ class PredkrokySluzba(
             delay(2_000)
             if (withContext(Dispatchers.IO) { k.modelReady() }) return
         }
-        throw ComfyException("higgs", "Higgs se nepodařilo spustit (adresa $higgsUrl).")
+        throw ComfyException("higgs", "Higgs se na počítači nepodařilo spustit. Zkus to znovu, případně PocketComfy na počítači restartuj.")
     }
 
     private suspend fun namluvit(u: Uloha, telo: JSONObject): JSONObject {
@@ -328,7 +385,7 @@ class PredkrokySluzba(
         val cil = File.createTempFile("replika_", ".wav")
         try {
             if (model == "drama") {
-                val id = hlas ?: throw ChybaZadani("Drama umí jen hlasy z knihovny — chybí „hlas“.", "hlas")
+                val id = hlas ?: throw ChybaZadani("Drama umí jen hlasy z knihovny. Vyber hlas.", "hlas")
                 val sp = HiggsLauncher(higgsUrl)
                 withContext(Dispatchers.IO) { PredkrokyHlasu.chybaDramy(sp) }?.let { throw ComfyException("drama", it) }
                 val seed = if (telo.has("seed")) telo.optLong("seed")
@@ -340,7 +397,7 @@ class PredkrokySluzba(
                 val k = HiggsClient(higgsUrl)
                 zajistiHiggs(u, k)
                 val vzorek = telo.optString("vzorek").trim().ifEmpty { null }?.let { Spolecne.fotka(it) }
-                if (hlas == null && vzorek == null) throw ChybaZadani("Chybí „hlas“ (id z knihovny) nebo „vzorek“.", "hlas")
+                if (hlas == null && vzorek == null) throw ChybaZadani("Vyber hlas z knihovny, nebo přidej vlastní vzorek.", "hlas")
                 val vzorekSoubor = vzorek?.let { v ->
                     File.createTempFile("vzorek_", "." + v.substringAfterLast('.', "wav")).also { it.writeBytes(stahni(v)) }
                 }
@@ -589,7 +646,7 @@ class PredkrokySluzba(
                 return ven.put("sbFilmScene", JsonKodek.naJson(nova)).put("cteniObrazku", celek)
                     .put("ctenoClaudem", true).put("neshoda", false).put("rozdily", JSONArray()).put("sbFilmSceneModelem", JSONObject.NULL)
             }
-            u.claudeZprava = "Claude list nepřečetl (${c.duvod ?: u.claudeZprava ?: "neodpověděl"}) — četla ho služba."
+            u.claudeZprava = "Claude list nepřečetl, četl ho místní model. Důvod: ${c.duvod ?: u.claudeZprava ?: "neodpověděl"}"
         }
         val otiskListu = cz.promptlab.h3video.data.SbPodklady.cteni(s.copy(scenar = ""))
         val zPameti = pametListu[otiskListu]?.takeIf { pokyn != null }
@@ -632,7 +689,7 @@ class PredkrokySluzba(
         val druh = telo.optString("druh")
         if (druh !in DRUHY_VYLEPSENI) throw ChybaZadani("Neznámý „druh“ „$druh“ (umím ${DRUHY_VYLEPSENI.joinToString()}).", "druh")
         val zadani = telo.optString("zadani").trim()
-        if (zadani.isEmpty()) throw ChybaZadani("Chybí „zadani“ — nejdřív napiš aspoň pár slov.", "zadani")
+        if (zadani.isEmpty()) throw ChybaZadani("Napiš nejdřív aspoň pár slov zadání.", "zadani")
         if (cz.promptlab.h3video.data.NezletiliPojistka.zakazano(zadani)) throw ChybaZadani(cz.promptlab.h3video.data.NezletiliPojistka.HLASKA, "zadani")
         fun volitelne(k: String) = telo.optString(k).trim().takeIf { it.isNotEmpty() }?.let { Spolecne.fotka(it) }
         val m = most()
@@ -705,7 +762,7 @@ class PredkrokySluzba(
             try {
                 val f = withContext(Dispatchers.IO) { cz.promptlab.h3video.higgs.HiggsLauncher(higgsUrl).reference(id, tmp) }
                     ?.takeIf { it.isFile && it.length() > 44 }
-                    ?: throw ComfyException("hlas", "Ukázku hlasu se nepodařilo stáhnout (spouštěč na PC neodpovídá nebo hlas nemá nahrávku).")
+                    ?: throw ComfyException("hlas", "Ukázku hlasu se nepodařilo stáhnout. Hlas nejspíš nemá nahrávku, vyber jiný.")
                 val jmeno = withContext(Dispatchers.IO) { m.klient.uploadMedia(f, "hlas_${id.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(40)}.wav") }
                 JSONObject().put("hlasVzorek", jmeno).put("hlasId", id)
             } finally {
@@ -728,12 +785,12 @@ class PredkrokySluzba(
                     val c = java.net.URL(m.klient.viewUrl(video, slozka, typ)).openConnection() as java.net.HttpURLConnection
                     c.connectTimeout = 5_000; c.readTimeout = 120_000
                     try {
-                        if (c.responseCode != 200) throw ComfyException("video", "Video „$video“ v ComfyUI není (HTTP ${c.responseCode}).")
+                        if (c.responseCode != 200) throw ComfyException("video", "Video „$video“ na počítači není.")
                         c.inputStream.use { i -> tmp.outputStream().use { i.copyTo(it) } }
                     } finally { c.disconnect() }
                 }
                 val info = withContext(Dispatchers.IO) { VideoInfo.zmer(tmp) }
-                    ?: throw ComfyException("ffprobe", "Video se nepodařilo změřit (chybí ffprobe na PC, nebo soubor není video).")
+                    ?: throw ComfyException("ffprobe", "Video se nepodařilo změřit. Soubor nejspíš není video, nebo na počítači chybí program ffmpeg.")
                 info.json()
             } finally {
                 tmp.delete()
@@ -785,7 +842,7 @@ class PredkrokySluzba(
     companion object {
         const val HIGGS = "http://127.0.0.1:7860"
         const val MAX = 200
-        val NAZVY = listOf("odstraneni", "bubliny", "nahravky", "namluvit", "nahled", "navrh-zaberu", "napsat-prompty", "cteni", "plan", "vylepsit", "hlas-vzorek", "video-info", "obsadit-hlasy")
+        val NAZVY = listOf("odstraneni", "bubliny", "nahravky", "namluvit", "nahled", "navrh-zaberu", "napsat-prompty", "cteni", "plan", "vylepsit", "hlas-vzorek", "video-info", "obsadit-hlasy") + StoryboardPc.NAZVY
         val DRUHY_VYLEPSENI = listOf("h3", "reference", "navazani", "prodlouzeni", "preklad", "obrazek")
         val KONCOVE = setOf(FazeBehu.HOTOVO, FazeBehu.CHYBA, FazeBehu.ZRUSENO)
 

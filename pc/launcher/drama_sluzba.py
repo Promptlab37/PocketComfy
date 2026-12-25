@@ -1,5 +1,8 @@
 import ctypes, json, os, re, shutil, subprocess, threading, time, urllib.request, uuid
+import galerie
+import hlasky
 import zabezpeceni
+from hlasky import hl
 
 _CFG = zabezpeceni.nacti_config()
 _CFG_HIGGS = _CFG.get("higgs") if isinstance(_CFG.get("higgs"), dict) else {}
@@ -72,20 +75,47 @@ def text_repliky(text, smer):
     return "<|speaker:1|> Direction: " + smer + "\nLine: " + " ".join(f"[{smer}] {v}" for v in vety)
 
 
-def _reference(voice_id):
-    if not COMFY_DIR or not os.path.isdir(COMFY_DIR):
-        raise ValueError("Drama potřebuje ComfyUI na tomto počítači (config comfyui_dir)")
+def _slozky():
+    argv, cesty = [], {}
+    if galerie.comfy_mistni(_CFG):
+        try:
+            argv = (_comfy("/system_stats", timeout=5).get("system") or {}).get("argv") or []
+            cesty = _comfy("/internal/folder_paths", timeout=5)
+        except Exception as e:
+            LOG(f"drama: složky ComfyUI podle configu ({e!r})")
+    vstupy = _CFG.get("vstupy_dir") or galerie.slozka_vstupu(argv, cesty)
+    if not vstupy and COMFY_DIR and not galerie.vlastni_vstupy(argv):
+        vstupy = os.path.join(COMFY_DIR, "input")
+    if not vstupy and galerie.vlastni_vstupy(argv):
+        raise hlasky.Chyba("vstupy_neznam")
+    vystupy = galerie.slozka_vystupu(argv, cesty) or (os.path.join(COMFY_DIR, "output") if COMFY_DIR else None)
+    if not vstupy or not vystupy or not os.path.isdir(os.path.dirname(os.path.normpath(vstupy))):
+        raise hlasky.Chyba("drama_comfy")
+    return vstupy, vystupy
+
+
+def _hlas(voice_id):
     d = os.path.realpath(os.path.join(VOICES_DIR, voice_id))
     if not _ID_RE.match(voice_id or "") or ".." in voice_id or not d.startswith(os.path.realpath(VOICES_DIR)):
-        raise ValueError("neplatny hlas")
+        raise hlasky.Chyba("hlas_neni")
     audio, meta = os.path.join(d, "audio.wav"), os.path.join(d, "meta.json")
     if not (os.path.isfile(audio) and os.path.isfile(meta)):
-        raise ValueError("hlas v knihovne neni")
-    prepis = (json.load(open(meta, encoding="utf-8")).get("reference_text") or "").strip()
+        raise hlasky.Chyba("hlas_neni")
+    try:
+        with open(meta, encoding="utf-8-sig") as f:
+            prepis = str((json.load(f) or {}).get("reference_text") or "").strip()
+    except (ValueError, OSError, AttributeError) as e:
+        LOG(f"drama: hlas {voice_id} má vadný popis ({e!r})")
+        raise hlasky.Chyba("hlas_neni") from None
     if not prepis:
-        raise ValueError("hlas nema prepis reference (reference_text) – Drama ho potrebuje")
+        raise hlasky.Chyba("drama_prepis")
+    return audio, prepis
+
+
+def _reference(voice_id, vstupy):
+    audio, prepis = _hlas(voice_id)
     ver = str(int(os.path.getmtime(audio)))
-    cil_dir = os.path.join(COMFY_DIR, "input", "drama3_hlasy")
+    cil_dir = os.path.join(vstupy, "drama3_hlasy")
     os.makedirs(cil_dir, exist_ok=True)
     jmeno = f"{voice_id}_{ver}.wav"
     if not os.path.isfile(os.path.join(cil_dir, jmeno)):
@@ -120,9 +150,9 @@ def _beh(job):
                     LOG(f"drama: stop Higgs selhal {e!r}")
             ram = volna_ram_gb()
             if not _nacteno["ano"] and ram < RAM_MIN_GB:
-                raise RuntimeError(f"Na počítači je volných jen {ram:.0f} GB RAM, Drama potřebuje aspoň {RAM_MIN_GB:.0f} GB. "
-                                   "Zavři na PC velké programy a zkus to znovu.")
-            ref, prepis = _reference(job["voice_id"])
+                raise hlasky.Chyba("drama_ram", ma=round(ram), chce=round(RAM_MIN_GB))
+            vstupy, vystupy = _slozky()
+            ref, prepis = _reference(job["voice_id"], vstupy)
             text = text_repliky(job["text"], job["smer"])
             job["poslany_text"] = text
             _nacteno["ano"] = True
@@ -134,19 +164,20 @@ def _beh(job):
                         _comfy("/queue", {"delete": [pid]})
                     except Exception:
                         pass
-                    raise RuntimeError("zruseno")
+                    raise hlasky.Chyba("drama_zruseno")
                 h = _comfy("/history/" + pid).get(pid)
                 if h:
                     st = h.get("status", {})
                     if st.get("status_str") != "success":
                         chyba = next((m[1].get("exception_message", "") for m in st.get("messages", []) if m[0] == "execution_error"), "")
-                        raise RuntimeError("Drama v ComfyUI selhala: " + (chyba.strip().splitlines() or ["?"])[0][:300])
-
+                        duvod = (chyba.strip().splitlines() or [""])[0][:300]
+                        LOG(f"drama: ComfyUI úlohu {job['id']} nedokončilo: {duvod}")
+                        raise hlasky.Chyba("drama_selhala")
                     a = next(x for o in h["outputs"].values() for x in o.get("audio", []) if x.get("type") == "output")
-                    src = os.path.join(COMFY_DIR, "output", a.get("subfolder", ""), a["filename"])
+                    src = os.path.join(vystupy, a.get("subfolder", ""), a["filename"])
                     break
                 if time.time() - t0 > JOB_TIMEOUT_S:
-                    raise RuntimeError("Drama nedobehla do 15 minut")
+                    raise hlasky.Chyba("drama_pomala")
                 time.sleep(1.0)
             wav = src.rsplit(".", 1)[0] + ".wav"
             subprocess.run([FFMPEG or "ffmpeg", "-v", "error", "-y", "-i", src, "-ac", "1", "-ar", "44100", "-c:a", "pcm_s16le", wav],
@@ -154,18 +185,26 @@ def _beh(job):
             job.update(status="completed", soubor=wav, trvani_s=round(time.time() - t0, 1))
             LOG(f"drama: hotovo {job['id']} za {job['trvani_s']} s ({job['voice_id']})")
     except Exception as e:
-        job.update(status="failed", error=str(e))
+        if isinstance(e, hlasky.Chyba):
+            text = e.text
+        elif isinstance(e, urllib.error.URLError) and not isinstance(e, urllib.error.HTTPError):
+            text = hl("comfy_neodpovida")
+        elif isinstance(e, FileNotFoundError) and os.path.basename(str(e.filename or "ffmpeg")).startswith("ffmpeg"):
+            text = hl("drama_ffmpeg")
+        else:
+            text = hl("drama_selhala")
+        job.update(status="failed", error=str(text), error_en=text.en)
         LOG(f"drama: chyba {job['id']}: {e!r}")
 
 
 def zaloz(payload):
     if not isinstance(payload, dict):
-        raise ValueError("neplatny pozadavek")
+        raise hlasky.Chyba("json")
     voice_id = str(payload.get("voice_id") or "")
     text = str(payload.get("text") or "").strip()
     if not text:
-        raise ValueError("prazdny text")
-    _reference(voice_id)
+        raise hlasky.Chyba("drama_prazdna")
+    _hlas(voice_id)
     seed = payload.get("seed")
     seed = int(seed) if isinstance(seed, (int, float)) and seed >= 0 else int.from_bytes(os.urandom(4), "little")
     job = {"id": uuid.uuid4().hex[:16], "voice_id": voice_id, "text": text, "smer": str(payload.get("smer") or ""),
@@ -183,7 +222,7 @@ def uloha(job_id):
         j = _jobs.get(job_id)
     if not j:
         return None
-    return {k: j.get(k) for k in ("id", "status", "error", "seed", "trvani_s", "poslany_text")}
+    return {k: j.get(k) for k in ("id", "status", "error", "error_en", "seed", "trvani_s", "poslany_text")}
 
 
 def soubor(job_id):

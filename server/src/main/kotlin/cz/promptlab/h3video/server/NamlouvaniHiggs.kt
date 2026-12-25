@@ -44,6 +44,6 @@ class NamlouvaniHiggs(
             delay(2_000)
             if (withContext(Dispatchers.IO) { runCatching { k.modelReady() }.getOrDefault(false) }) return
         }
-        throw ComfyException("higgs", "Higgs se nepodařilo spustit (adresa $higgsUrl).")
+        throw ComfyException("higgs", "Higgs se na počítači nepodařilo spustit. Zkus to znovu, případně PocketComfy na počítači restartuj.")
     }
 }

@@ -58,6 +58,8 @@ class BehSluzba(
     private val intervalSouhlasu: Long = 1_000,
 
     private val uzlyOvereni: cz.promptlab.h3video.beh.UzlyServeru? = null,
+
+    private val uklidVstupu: UklidVstupu? = komfy?.let { UklidVstupu.nad(it) },
 ) {
     class Beh(val id: String, val karta: Mode, val vytvoreno: Long) {
         @Volatile var faze: FazeBehu = FazeBehu.CEKA
@@ -177,8 +179,9 @@ class BehSluzba(
             }
         }
         val nahrada = spoustec()
+        val pomocne = uklidVstupu?.beh()
         val bk: Spoustec = nahrada ?: run {
-            val most = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).", "bez_comfy")
+            val most = komfy ?: throw ChybaZadani("ComfyUI na počítači neběží. Spusť ho a zkus to znovu.", "bez_comfy")
 
             val popis = telo.optJSONObject("pocketcomfy")
             val k = BehKarty(
@@ -195,6 +198,7 @@ class BehSluzba(
                     beh = beh.id,
                     zdroj = UlohaPocketcomfy.zdroj(popis),
                 ),
+                pomocne = pomocne,
             )
             object : Spoustec {
                 override suspend fun spust(z: ZadaniBehu, n: NahraneSoubory, h: HlaseniBehu) = k.spust(z, n, h)
@@ -244,9 +248,22 @@ class BehSluzba(
             } catch (e: Exception) {
                 beh.faze = FazeBehu.CHYBA
                 beh.chyba = e.message ?: e.toString()
+            } finally {
+                pomocne?.konec()
+                uklidVstupy()
             }
         }
         return beh
+    }
+
+    private fun uklidVstupy() {
+        val u = uklidVstupu ?: return
+        scope.launch {
+            repeat(POKUSU_UKLIDU) { i ->
+                if (runCatching { u.uklid() }.getOrDefault(1) == 0) return@launch
+                kotlinx.coroutines.delay(if (i < 5) 10_000L else 60_000L)
+            }
+        }
     }
 
     private fun krok(mode: Mode, karta: KartyBehu.Karta, zadaniPuvodni: JSONObject, vstupyJson: JSONObject?, pred: String): Triple<ZadaniBehu, NahraneSoubory, FilmKarty?> {
@@ -394,7 +411,7 @@ class BehSluzba(
     }
 
     private fun vstupy(): VstupySluzby = vstupySluzby ?: run {
-        val m = komfy ?: throw ChybaZadani("Služba běží bez ComfyUI (chybí --comfy).", "bez_comfy")
+        val m = komfy ?: throw ChybaZadani("ComfyUI na počítači neběží. Spusť ho a zkus to znovu.", "bez_comfy")
         object : VstupySluzby {
             override suspend fun stahni(jmeno: String, cil: File) { stahniVstup(m, jmeno, cil) }
             override fun rozmery(f: File): Pair<Int, Int>? = rozmeryVstupu(m, f)
@@ -501,5 +518,7 @@ class BehSluzba(
         const val MAX_KROKU = 7
 
         const val ZASTUPNY = "__zastupny__"
+
+        const val POKUSU_UKLIDU = 65
     }
 }

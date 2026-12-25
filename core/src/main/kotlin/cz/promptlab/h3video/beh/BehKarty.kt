@@ -64,6 +64,8 @@ class BehKarty(
     val modely: cz.promptlab.h3video.comfy.ZajisteniModelu? = null,
 
     val extraData: JSONObject? = null,
+
+    val pomocne: PomocneVstupy? = null,
 ) : RetezUseku.Most {
     @Volatile private var promptId: String? = null
 
@@ -178,10 +180,15 @@ class BehKarty(
         val tmp = File.createTempFile("usek_", "." + v.soubor.substringAfterLast('.', "mp4"))
         try {
             klient.download(klient.viewUrl(v.soubor, v.podslozka, v.typ), tmp) { _, _ -> }
-            klient.uploadMedia(tmp, "retez_" + v.soubor.substringAfterLast('/'))
+            nahrajPomocny(tmp, "retez_" + v.soubor.substringAfterLast('/'))
         } finally {
             tmp.delete()
         }
+    }
+
+    private fun nahrajPomocny(soubor: File, jmeno: String): String {
+        pomocne?.predNahranim(jmeno)
+        return klient.uploadMedia(soubor, jmeno).also { pomocne?.nahrano(it, soubor) }
     }
 
     override suspend fun latenty(): List<String> = withContext(kotlinx.coroutines.Dispatchers.IO) { klient.latentNames() }
@@ -244,7 +251,7 @@ class BehKarty(
                     try {
                         tmp.writeBytes(stahniVstup(jmeno))
                         if (cz.promptlab.h3video.data.SbTelefon.uprav(tmp, cil, tel))
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { klient.uploadMedia(cil, cil.name) }
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { nahrajPomocny(cil, cil.name) }
                         else jmeno
                     } finally {
                         tmp.delete(); cil.delete()

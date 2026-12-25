@@ -100,15 +100,20 @@ předává automaticky. Na menší grafice píšou menší modely v ComfyUI.
 
 ### Storyboard z příběhu na počítači (experimentální)
 
-V kartě **Film → Nakreslit storyboard** si způsob kreslení vybíráš přepínačem. Výchozí je **Dosavadní způsob**
+V kartě **Film → Nakreslit storyboard** (ve webu v kartě **Storyboard**) si způsob kreslení vybíráš přepínačem. Výchozí je **Dosavadní způsob**
 a nic se na něm nemění. Když přepneš na **Místně na počítači**, stačí napsat příběh a počítač z něj sám udělá celý
-storyboard: místní jazykový model napíše scénář a plán políček (4, 6 nebo 9), MiniMax H3 Image nakreslí postavy
+storyboard: jazykový model napíše scénář a plán políček (4, 6 nebo 9), MiniMax H3 Image nakreslí postavy
 a celý list a jednotlivá políčka pak jdou opravit jednou větou. Hotový list pošleš rovnou do Filmu ze storyboardu.
 Je to zkušební funkce: některá políčka můžou vyjít s chybou. Na stránce **Modely** k tomu stáhni kartu **Storyboard
-na počítači (experimentální)**: místní jazykový model Qwen3.8 27B (stejný jako Pisatel filmu), MiniMax H3 Image
-a jeho LoRA storyboardu, volitelně Qwen Image 2.1 na opravy políček. Nutné soubory mají asi 69 GB; co už máš z jiných
+na počítači (experimentální)**: MiniMax H3 Image a jeho LoRA storyboardu, volitelně místní jazykový model Qwen3.8 27B
+(stejný jako Pisatel filmu, 19 GB) a Qwen Image 2.1 na opravy políček. Nutné soubory mají asi 50 GB; co už máš z jiných
 karet, se nestahuje znovu. Potřebuje grafiku NVIDIA s 24 GB, jazykový model a kreslení se na ní střídají samy. Když
 něco chybí, appka řekne co a nabídne **Stáhnout, co chybí**.
+
+**Kdo napíše plán, vybereš přímo u zadání:** místní model na tvém počítači (výchozí, bez internetu), nebo **Claude**
+přes tvůj vlastní Claude Code (čerpá limit tvého předplatného). Volba se pamatuje, sama se nikdy nepřepne a u plánu
+i hotového listu vidíš, kdo ho opravdu napsal. Když Claude není připojený nebo mu dojde limit, řekne se to a nabídne
+se přepnutí na místní model. List kreslí vždy tvůj počítač a chyby v políčkách můžou vyjít u obou voleb.
 
 ### Claude (volitelné)
 

@@ -26,13 +26,27 @@ class SbMistniServer(
     private val doprava: Doprava = Http(zaklad),
     private val cekej: suspend (Long) -> Unit = { delay(it) },
     private val ted: () -> Long = System::currentTimeMillis,
+    override val pise: SbMistniPisatel = SbMistniPisatel.VYCHOZI,
 ) : SbMistniPocitac {
+
+    private var claudaUmi = false
+
+    @Volatile override var volaniClauda = 0
+        private set
 
     interface Doprava {
         suspend fun volej(metoda: String, cesta: String, telo: String? = null, dlouhe: Boolean = false): Pair<Int, String>
     }
 
-    data class Stav(val kDispozici: Boolean, val duvod: String, val model: Boolean, val adapter: Boolean, val lora: Boolean)
+    data class Stav(
+        val kDispozici: Boolean, val duvod: String, val model: Boolean, val adapter: Boolean, val lora: Boolean,
+
+        val kresleni: Boolean = kDispozici, val duvodKresleni: String = if (kDispozici) "" else duvod,
+
+        val claude: Pisatel? = null, val mistni: Pisatel = Pisatel(model || kDispozici, duvod),
+    )
+
+    data class Pisatel(val jde: Boolean, val duvod: String)
 
     suspend fun stav(): Stav? = dotazNaStav().stav
 
@@ -68,9 +82,25 @@ class SbMistniServer(
     }
 
     override suspend fun preklad(veta: String, uloha: SbMistniUloha): String {
-        val text = krok("preklad", JSONObject().put("veta", veta), uloha).optString("text").trim()
-        if (text.isEmpty()) throw SbMistniChyba(t("Počítač větu opravy nepřeložil. Zkus to znovu."))
+        val j = krok("preklad", JSONObject().put("veta", veta).put("pise", pise.id), uloha)
+        val text = j.optString("text").trim()
+        if (text.isEmpty() || j.optString("pise", pise.id) != pise.id) throw SbMistniChyba(t("Počítač větu opravy nepřeložil. Zkus to znovu."))
         return text
+    }
+
+    override suspend fun navrhClaudem(text: String, policek: Int, format: SbMistniFormat, jmena: List<String>, uloha: SbMistniUloha): SbMistniPlan =
+        planClauda(krok("navrh_claude", JSONObject().put("text", text).put("policek", policek).put("format", format.label)
+            .put("jmena", JSONArray(jmena)), uloha), policek)
+
+    override suspend fun prepisClaudem(text: String, plan: SbMistniPlan, radky: List<String>, format: SbMistniFormat, uloha: SbMistniUloha): SbMistniPlan =
+        planClauda(krok("prepis_claude", JSONObject().put("text", text).put("plan", plan.doJson()).put("radky", JSONArray(radky))
+            .put("format", format.label), uloha), radky.size)
+
+    private fun planClauda(j: JSONObject, policek: Int): SbMistniPlan {
+        val plan = SbMistniPlan.zJson(j, policek)
+            ?: throw SbMistniChyba(t("Počítač nevrátil plán s %d políčky. Zkus to znovu.").format(policek))
+        if (plan.napsal != SbMistniPisatel.CLAUDE.id) throw SbMistniChyba(t("Počítač nepotvrdil, že plán napsal Claude. Aktualizuj na něm PocketComfy."), nabidniMistni = true)
+        return plan
     }
 
     override suspend fun uvolni() {
@@ -81,9 +111,19 @@ class SbMistniServer(
         }
     }
 
+    private suspend fun overClauda() {
+        if (pise != SbMistniPisatel.CLAUDE || claudaUmi) return
+        val o = dotazNaStav()
+        if (!o.odpovedel) throw SbMistniChyba(t("Počítač neodpověděl. Zkontroluj, že běží a je připojený."))
+        if (o.stav?.claude == null) throw SbMistniChyba(
+            t("Počítač ještě neumí nechat plán psát Clauda. Aktualizuj na něm PocketComfy, nebo přepni psaní na místní model."), nabidniMistni = true)
+        claudaUmi = true
+    }
+
     private suspend fun krok(co: String, telo: JSONObject, uloha: SbMistniUloha): JSONObject {
         var id = uloha.id
         if (id == null) {
+            overClauda()
             val (kod, text) = bezVypadku { doprava.volej("POST", "uloha", JSONObject(telo.toString()).put("krok", co).toString()) }
 
             if (kod == 404) return ctiOdpoved(bezVypadku { doprava.volej("POST", co, telo.toString(), dlouhe = true) })
@@ -119,12 +159,16 @@ class SbMistniServer(
                 if (odpoved.first == 404) throw SbMistniChyba(t("Počítač místní storyboard neumí (starší spouštěč)."))
                 val j = ctiOdpoved(odpoved)
                 when (j.optString("stav")) {
-                    "hotovo" -> return ctiOdpoved(200 to (j.optJSONObject("vysledek")?.toString() ?: "{}"))
+                    "hotovo" -> {
+                        val vysledek = j.optJSONObject("vysledek") ?: JSONObject()
+                        volaniClauda += vysledek.optInt("volani")
+                        return ctiOdpoved(200 to vysledek.toString())
+                    }
                     "ceka" -> uloha.poznamka(t("Počítač dopisuje jinou práci, storyboard je na řadě hned po ní."))
                     else -> uloha.poznamka(null)
                 }
             }
-            if (ted() - od > STROP_MS) {
+            if (ted() - od > (if (pise == SbMistniPisatel.CLAUDE) STROP_CLAUDA_MS else STROP_MS)) {
                 withContext(NonCancellable) { runCatching { doprava.volej("POST", "uloha/$id/zrus", "{}") } }
                 throw SbMistniChyba(t("Počítači to trvá moc dlouho, krok jsem ukončila. Zkus to znovu."))
             }
@@ -172,6 +216,8 @@ class SbMistniServer(
 
         const val STROP_MS = 12 * 60_000L
 
+        const val STROP_CLAUDA_MS = 17 * 60_000L
+
         const val VYPADEK_MS = 3 * 60_000L
 
         val DLOUHY: OkHttpClient by lazy {
@@ -181,9 +227,24 @@ class SbMistniServer(
         fun ctiStav(text: String): Stav? {
             val j = runCatching { JSONObject(text) }.getOrNull() ?: return null
             if (!j.has("k_dispozici")) return null
+            val kDispozici = j.optBoolean("k_dispozici")
+            val duvod = j.optString("duvod")
+            val kresleni = j.optJSONObject("kresleni")
+
+            if (kresleni == null) return Stav(
+                kDispozici, duvod, j.optBoolean("model"), j.optBoolean("adapter"), j.optBoolean("lora"),
+                kresleni = j.optBoolean("lora"), duvodKresleni = if (j.optBoolean("lora")) "" else duvod,
+                claude = null, mistni = Pisatel(j.optBoolean("model"), if (j.optBoolean("model")) "" else duvod),
+            )
+            val pisatele = j.optJSONObject("pisatele")
+            fun pisatel(kdo: String): Pisatel? = pisatele?.optJSONObject(kdo)?.let { p ->
+                Pisatel(p.optBoolean("k_dispozici"), cz.promptlab.h3video.data.VetaServeru.z(p, "duvod").orEmpty())
+            }
             return Stav(
-                j.optBoolean("k_dispozici"), j.optString("duvod"),
-                j.optBoolean("model"), j.optBoolean("adapter"), j.optBoolean("lora"),
+                kDispozici, duvod, j.optBoolean("model"), j.optBoolean("adapter"), j.optBoolean("lora"),
+                kresleni = kresleni.optBoolean("k_dispozici"),
+                duvodKresleni = cz.promptlab.h3video.data.VetaServeru.z(kresleni, "duvod").orEmpty(),
+                claude = pisatel("claude"), mistni = pisatel("mistni") ?: Pisatel(false, duvod),
             )
         }
 
@@ -194,8 +255,11 @@ class SbMistniServer(
             if (kod == 413) throw SbMistniChyba(t("Zadání je moc dlouhé, počítač ho nepřijal. Zkrať ho prosím."))
             val j = runCatching { JSONObject(text) }.getOrNull()
             if (j == null || !j.optBoolean("ok")) {
-                val duvod = j?.optString("chyba")?.ifBlank { null } ?: j?.optString("error")?.ifBlank { null } ?: "HTTP $kod"
-                throw SbMistniChyba(if (duvod.first().isUpperCase() && duvod.endsWith(".")) duvod else t("Počítač to nezvládl: %s").format(duvod))
+                val duvod = cz.promptlab.h3video.data.VetaServeru.z(j, "chyba") ?: cz.promptlab.h3video.data.VetaServeru.z(j, "error") ?: "HTTP $kod"
+                throw SbMistniChyba(
+                    if (duvod.first().isUpperCase() && duvod.endsWith(".")) duvod else t("Počítač to nezvládl: %s").format(duvod),
+                    nabidniMistni = j?.optString("nabidni") == "mistni",
+                )
             }
             return j
         }

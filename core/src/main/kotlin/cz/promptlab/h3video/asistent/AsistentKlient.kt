@@ -102,7 +102,8 @@ class AsistentKlient(private val base: String) {
 
     data class DoKarty(val karta: String, val prepsano: Boolean)
 
-    fun pripojClauda(): Boolean = posli("/asistent/claude/pripojit", JSONObject()).optBoolean("pripojeno")
+    fun pripojClauda(potvrzeno: Boolean = false): Boolean =
+        posli("/asistent/claude/pripojit", JSONObject().put("potvrzeno", potvrzeno)).optBoolean("pripojeno")
 
     fun knihovna(): JSONObject? = try {
         http.newCall(Request.Builder().url("$base/asistent/knihovna").build()).execute().use { r ->
@@ -211,6 +212,8 @@ class AsistentKlient(private val base: String) {
         const val NAPOJOVAT_MS = 10L * 60 * 1000
 
         const val KOD_PREPSAT = "prepsat"
+
+        const val KOD_OKNO = "okno"
 
         fun dotazPrepsat(e: Throwable?): String? =
             (e as? Odmitnuto)?.takeIf { it.kod == KOD_PREPSAT }?.message

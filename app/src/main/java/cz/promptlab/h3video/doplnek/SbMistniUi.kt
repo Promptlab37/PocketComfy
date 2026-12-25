@@ -63,6 +63,7 @@ import cz.promptlab.h3video.data.t
 import cz.promptlab.h3video.sbmistne.SbMistniFormat
 import cz.promptlab.h3video.sbmistne.SbMistniMrizka
 import cz.promptlab.h3video.sbmistne.SbMistniObraz
+import cz.promptlab.h3video.sbmistne.SbMistniPisatel
 import cz.promptlab.h3video.sbmistne.SbMistniPlan
 import cz.promptlab.h3video.sbmistne.SbMistniScenar
 import cz.promptlab.h3video.sbmistne.SbMistniZadani
@@ -76,6 +77,7 @@ import cz.promptlab.h3video.ui.GradientButton
 import cz.promptlab.h3video.ui.KnihovnaPostavDialog
 import cz.promptlab.h3video.ui.KrizekOdebrat
 import cz.promptlab.h3video.ui.OutlineButton
+import cz.promptlab.h3video.ui.PillRow
 import cz.promptlab.h3video.ui.SectionCard
 import cz.promptlab.h3video.ui.SilaLory
 import cz.promptlab.h3video.ui.SkladaciSekce
@@ -103,6 +105,7 @@ internal fun SbMistniKarta(vm: MainViewModel) {
     val prubeh by SbMistniBeh.prubeh.collectAsStateWithLifecycle()
     val chyba by SbMistniBeh.chyba.collectAsStateWithLifecycle()
     val zprava by SbMistniBeh.zprava.collectAsStateWithLifecycle()
+    val nabidka by SbMistniBeh.nabidkaMistniho.collectAsStateWithLifecycle()
     val nacteno by SbMistniBeh.nacteno.collectAsStateWithLifecycle()
     val pracuje = prubeh != null
     if (!nacteno) {
@@ -135,7 +138,11 @@ internal fun SbMistniKarta(vm: MainViewModel) {
         }
 
         if (chyba != null || zprava != null) Column(Modifier.bringIntoViewRequester(naHlasku), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            chyba?.let { Hlaska(it, Danger) { SbMistniBeh.zavriChybu() } }
+            chyba?.let {
+                Hlaska(it, Danger) { SbMistniBeh.zavriChybu() }
+
+                if (nabidka && !pracuje) OutlineButton(t("Přepnout na místní model"), Modifier.fillMaxWidth(), color = Cyan) { SbMistniBeh.prepniNaMistni() }
+            }
             zprava?.let { Hlaska(it, Cyan) { SbMistniBeh.zavriZpravu() } }
         }
         if (zamceno) Text(t("Storyboard se právě dělá — zadání teď nejde měnit. Zrušit ho můžeš dole."), style = MaterialTheme.typography.labelMedium, color = Amber)
@@ -143,8 +150,8 @@ internal fun SbMistniKarta(vm: MainViewModel) {
             Column(Modifier.alpha(if (zamceno) 0.55f else 1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 when (stav.krok) {
                     SbMistniStav.Krok.ZADANI -> Zadani(vm, stav, pracuje)
-                    SbMistniStav.Krok.PLAN -> NahledPlanu(stav, pracuje)
-                    SbMistniStav.Krok.LIST -> HotovyList(stav, pracuje)
+                    SbMistniStav.Krok.PLAN -> NahledPlanu(vm, stav, pracuje)
+                    SbMistniStav.Krok.LIST -> HotovyList(vm, stav, pracuje)
                 }
             }
             if (zamceno) Box(
@@ -194,6 +201,8 @@ private fun Zadani(vm: MainViewModel, stav: SbMistniStav, pracuje: Boolean) {
             color = if (znaku > SbMistniScenar.MAX_ZADANI) Danger else TextLow, modifier = Modifier.padding(top = 6.dp),
         )
     }
+
+    VolbaPisatele(vm, t("Kdo napíše plán?"), pracuje)
 
     SectionCard(title = t("Kolik políček?")) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -249,6 +258,40 @@ private fun Zadani(vm: MainViewModel, stav: SbMistniStav, pracuje: Boolean) {
     }
 
     Pokrocile(stav)
+}
+
+@Composable
+private fun VolbaPisatele(vm: MainViewModel, nadpis: String, pracuje: Boolean) {
+    val pise by SbMistniBeh.pise.collectAsStateWithLifecycle()
+    val dostupnost by SbMistniBeh.dostupnost.collectAsStateWithLifecycle()
+    SectionCard(title = nadpis) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillRow(
+                items = listOf(SbMistniPisatel.CLAUDE, SbMistniPisatel.MISTNI), selected = pise, label = { it.label },
+                onSelect = { if (!pracuje) SbMistniBeh.zvolPisatele(it) },
+            )
+            Text(
+                if (pise == SbMistniPisatel.CLAUDE) t("Scénář, plán políček a opravy napíše Claude přes internet. Čerpá limit tvého předplatného Claude. List vždy kreslí počítač.")
+                else t("Scénář, plán políček a opravy napíše model na tvém počítači, bez internetu. List vždy kreslí počítač."),
+                style = MaterialTheme.typography.labelMedium, color = TextLow,
+            )
+            dostupnost?.duvodPisatele(pise)?.let { duvod ->
+                Text(duvod, style = MaterialTheme.typography.bodyMedium, color = Amber)
+                if (pise == SbMistniPisatel.CLAUDE) OutlineButton(t("Přepnout na místní model"), Modifier.fillMaxWidth(), enabled = !pracuje, color = Cyan) { SbMistniBeh.zvolPisatele(SbMistniPisatel.MISTNI) }
+                else {
+                    OutlineButton(t("Stáhnout místní model"), Modifier.fillMaxWidth(), enabled = !pracuje, color = Cyan) { vm.otevriModely(DoplnekKaret.KARTA_PISATELE) }
+                    if (dostupnost?.claude?.jde == true) OutlineButton(t("Přepnout na Clauda"), Modifier.fillMaxWidth(), enabled = !pracuje) { SbMistniBeh.zvolPisatele(SbMistniPisatel.CLAUDE) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KdoNapsal(plan: SbMistniPlan?) {
+    plan?.let { SbMistniPisatel.kdoNapsalPlan(it.napsal) }?.let {
+        Text(it, style = MaterialTheme.typography.labelMedium, color = TextMid)
+    }
 }
 
 @Composable
@@ -378,7 +421,7 @@ private fun Nahled(cesta: String, velikost: Dp) {
 }
 
 @Composable
-private fun NahledPlanu(stav: SbMistniStav, pracuje: Boolean) {
+private fun NahledPlanu(vm: MainViewModel, stav: SbMistniStav, pracuje: Boolean) {
     val plan = stav.plan ?: return
     var upravuje by rememberSaveable { mutableStateOf(-1) }
     var text by rememberSaveable { mutableStateOf("") }
@@ -388,6 +431,7 @@ private fun NahledPlanu(stav: SbMistniStav, pracuje: Boolean) {
 
     SectionCard(title = t("Plán storyboardu"), stav = (if (plan.panels.size in 2..4) t("%d políčka · %s") else t("%d políček · %s")).format(plan.panels.size, plan.people.joinToString(", ") { it.name })) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            KdoNapsal(plan)
             Text(t("Klepnutím na políčko jeho řádek přepíšeš."), style = MaterialTheme.typography.labelMedium, color = TextLow)
             plan.panels.forEachIndexed { i, p ->
                 val prepsano = stav.prepsane.containsKey(i)
@@ -410,6 +454,8 @@ private fun NahledPlanu(stav: SbMistniStav, pracuje: Boolean) {
             OutlineButton(t("Upravit zadání"), Modifier.fillMaxWidth(), enabled = !pracuje) { zpet = true }
         }
     }
+
+    if (stav.prepsane.isNotEmpty()) VolbaPisatele(vm, t("Kdo napíše přepsaná políčka?"), pracuje)
 
     if (upravuje >= 0) AlertDialog(
         onDismissRequest = { upravuje = -1 },
@@ -501,7 +547,7 @@ private fun Potvrzeni(nadpis: String, text: String, ano: String, onZavrit: () ->
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HotovyList(stav: SbMistniStav, pracuje: Boolean) {
+private fun HotovyList(vm: MainViewModel, stav: SbMistniStav, pracuje: Boolean) {
     val dostupnost by SbMistniBeh.dostupnost.collectAsStateWithLifecycle()
     val bmp = bitmapa(stav.list, 2400)
     var vybrane by rememberSaveable(stav.list) { mutableStateOf(0) }
@@ -530,6 +576,7 @@ private fun HotovyList(stav: SbMistniStav, pracuje: Boolean) {
                             }
                         },
                 )
+                KdoNapsal(stav.plan)
                 Text(
                     if (smiOpravit) t("Klepnutím na políčko ho opravíš.") else dostupnost?.duvodOpravy.orEmpty(),
                     style = MaterialTheme.typography.labelMedium, color = if (smiOpravit) TextLow else Amber,
@@ -554,6 +601,7 @@ private fun HotovyList(stav: SbMistniStav, pracuje: Boolean) {
                     Porovnani(t("Původní"), oprava.pred, Modifier.weight(1f))
                     Porovnani(t("Nové"), oprava.po, Modifier.weight(1f))
                 }
+                SbMistniPisatel.kdoPrelozil(oprava.prelozil)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = TextMid) }
                 Text(t("Dole vyber Použít, nebo Vrátit."), style = MaterialTheme.typography.labelMedium, color = TextLow)
             }
         }
@@ -582,6 +630,8 @@ private fun HotovyList(stav: SbMistniStav, pracuje: Boolean) {
             }
         }
     }
+
+    if (oprava == null && smiOpravit && vybrane in 1..stav.mrizka.policek) VolbaPisatele(vm, t("Kdo přeloží větu opravy?"), pracuje)
 
     if (oprava == null) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

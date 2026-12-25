@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -110,7 +111,17 @@ fun RozpracovaneKarty(vm: MainViewModel) {
     }
 }
 
-private fun ikonaZdroje(zdroj: String) = if (zdroj == Koncepty.ZDROJ_WEB) Icons.Default.Computer else Icons.Default.PhoneAndroid
+private fun ikonaZdroje(zdroj: String) = when (zdroj) {
+    Koncepty.ZDROJ_WEB -> Icons.Default.Computer
+    Koncepty.ZDROJ_ASISTENT -> Icons.Default.AutoAwesome
+    else -> Icons.Default.PhoneAndroid
+}
+
+private fun vetaPruhu(zdroj: String): String = when (zdroj) {
+    Koncepty.ZDROJ_WEB -> t("Pokračovat v tom, co jsi dělal na počítači (%s)?")
+    Koncepty.ZDROJ_ASISTENT -> t("Pokračovat v zadání, které připravil Asistent (%s)?")
+    else -> t("Pokračovat v tom, co jsi dělal na jiném telefonu (%s)?")
+}
 
 @Composable
 private fun PruhKonceptu(k: Koncepty.Koncept, vm: MainViewModel) {
@@ -127,8 +138,7 @@ private fun PruhKonceptu(k: Koncepty.Koncept, vm: MainViewModel) {
             Icon(ikonaZdroje(k.zdroj), null, Modifier.size(18.dp), Amber)
             Column(Modifier.weight(1f)) {
                 Text(
-                    (if (k.zdroj == Koncepty.ZDROJ_WEB) t("Pokračovat v tom, co jsi dělal na počítači (%s)?")
-                    else t("Pokračovat v tom, co jsi dělal na jiném telefonu (%s)?")).format(textPred(k.zmeneno)),
+                    vetaPruhu(k.zdroj).format(textPred(k.zmeneno)),
                     style = MaterialTheme.typography.bodyMedium, color = TextHi,
                 )
                 if (k.popis.isNotBlank()) Text(

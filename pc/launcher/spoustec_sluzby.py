@@ -11,7 +11,9 @@ from aiohttp import web
 
 import claude_pis
 import drama_sluzba as drama
+import hlasky
 import hlasy
+from hlasky import hl
 
 MAX_TELO_CHATU = 8 * 1024 * 1024
 MAX_TELO_DIKTATU = 8 * 1024 * 1024
@@ -128,24 +130,24 @@ class SpoustecSluzby:
         return web.json_response(data, status=kod, dumps=lambda o: json.dumps(o, ensure_ascii=False))
 
     def chyba(self, text, kod):
-        return self.json({"error": text, "chyba": text}, kod)
+        return self.json({**hlasky.obe("error", text), **hlasky.obe("chyba", text)}, kod)
 
     async def vlakno(self, funkce):
         return await asyncio.get_running_loop().run_in_executor(self._vlakna, funkce)
 
     def soubor(self, cesta, ctype, ver):
         if not os.path.isfile(cesta):
-            return self.chyba("ukazka neni k dispozici", 404)
+            return self.chyba(hl("hlas_ukazka"), 404)
         return web.FileResponse(cesta, chunk_size=BLOK_SOUBORU,
                                 headers={"Content-Type": ctype, "X-Voice-Ver": ver or "0"})
 
     async def telo(self, request, limit, prazdne=False):
         delka = request.content_length
         if delka is None and request.can_read_body:
-            return None, self.chyba("neplatna Content-Length", 400)
+            return None, self.chyba(hl("velky"), 400)
         delka = delka or 0
         if delka > limit or (delka == 0 and not prazdne):
-            return None, self.chyba("prilis velky nebo prazdny pozadavek", 413)
+            return None, self.chyba(hl("velky"), 413)
         return (await request.read()) if delka else b"", None
 
     async def telo_json(self, request, limit):
@@ -155,7 +157,7 @@ class SpoustecSluzby:
         try:
             return json.loads(data.decode("utf-8")), None
         except (ValueError, UnicodeDecodeError):
-            return None, self.chyba("neplatny JSON", 400)
+            return None, self.chyba(hl("json"), 400)
 
     def _higgs_status(self, timeout=3):
         try:
@@ -181,23 +183,24 @@ class SpoustecSluzby:
         with self._zamek:
             odpovida, nacteno = self._higgs_status()
             if nacteno:
-                return True, "Higgs uz bezi"
+                return True, hl("higgs_bezi")
             if odpovida or self._muj():
-                return True, "Higgs se prave spousti"
+                return True, hl("higgs_startuje")
             if self.studio is None:
-                return False, ("Higgs Audio Studio tento server nespouští (config higgs.root / higgs.app_dir — "
-                               "složka se souborem run.py).")
+                self.log("higgs: Studio není nastavené (config higgs.root / higgs.app_dir — složka se souborem run.py)")
+                return False, hl("higgs_neni")
             ok, zprava = self._spust_sluzbu(self.studio)
-            return ok, zprava
+            self.log(f"higgs: {zprava}")
+            return ok, hl("higgs_startuje") if ok else hl("higgs_nejde")
 
     def higgs_stop(self):
         with self._zamek:
             if not self._muj():
                 if self.studio is not None:
                     self.studio.chteno = False
-                return False, "Nic jsem nespoustel - neni co ukoncovat"
+                return False, hl("higgs_cizi")
             ok, zprava = self.studio.stop(self.log)
-            return ok, (zprava + ", grafika volna") if ok else zprava
+            return ok, hl("higgs_vypnut") if ok else zprava
 
     def _info(self, **extra):
         stav = self.higgs_stav()
@@ -265,7 +268,7 @@ class SpoustecSluzby:
         pridej("*", "/{tail:.*}", self.h_nezname)
 
     async def h_nezname(self, request):
-        return self.chyba("neznamy endpoint", 404)
+        return self.chyba(hl("neznama_cesta"), 404)
 
     async def h_status(self, request):
         return self.json(await self.vlakno(self._info))
@@ -274,11 +277,11 @@ class SpoustecSluzby:
         if request.query.get("dry") == "1":
             return self.json(await self.vlakno(lambda: self._info(dry=True, would_start=self.higgs_stav() == "stopped")))
         ok, zprava = await self.vlakno(self.higgs_start)
-        return self.json(await self.vlakno(lambda: self._info(ok=ok, message=zprava)))
+        return self.json(await self.vlakno(lambda: self._info(ok=ok, **hlasky.obe("message", zprava))))
 
     async def h_stop(self, request):
         ok, zprava = await self.vlakno(self.higgs_stop)
-        return self.json(await self.vlakno(lambda: self._info(ok=ok, message=zprava)))
+        return self.json(await self.vlakno(lambda: self._info(ok=ok, **hlasky.obe("message", zprava))))
 
     async def h_voices(self, request):
         hlasy_seznam, rev = await self.vlakno(hlasy.list_voices)
@@ -287,14 +290,14 @@ class SpoustecSluzby:
     async def h_sample(self, request):
         vysledek = await self.vlakno(lambda: hlasy.voice_sample(request.match_info["id"]))
         if vysledek is None:
-            return self.chyba("neznamy hlas", 404)
+            return self.chyba(hl("hlas_neni"), 404)
         return self.soubor(*vysledek)
 
     async def h_reference(self, request):
         d = hlasy._voice_dir(request.match_info["id"])
         wav = os.path.join(d, "audio.wav") if d else None
         if not wav or not os.path.isfile(wav) or not os.path.isfile(os.path.join(d, "meta.json")):
-            return self.chyba("neznamy hlas", 404)
+            return self.chyba(hl("hlas_neni"), 404)
         return self.soubor(wav, "audio/wav", hlasy.audio_ver(wav))
 
     async def h_drama_stav(self, request):
@@ -306,19 +309,19 @@ class SpoustecSluzby:
             return chyba
         try:
             uloha = await self.vlakno(lambda: drama.zaloz(payload))
-        except ValueError as e:
-            return self.chyba(str(e), 400)
+        except hlasky.Chyba as e:
+            return self.chyba(e.text, 400)
         return self.json({"job_id": uloha["id"], "seed": uloha["seed"]})
 
     async def h_drama_uloha(self, request):
         u = drama.uloha(request.match_info["id"])
-        return self.json(u) if u else self.chyba("neznama uloha", 404)
+        return self.json(u) if u else self.chyba(hl("drama_uloha"), 404)
 
     async def h_drama_audio(self, request):
         cesta = drama.soubor(request.match_info["id"])
         if cesta and os.path.isfile(cesta):
             return self.soubor(cesta, "audio/wav", "0")
-        return self.chyba("nahravka neni hotova", 404)
+        return self.chyba(hl("drama_ceka"), 404)
 
     async def h_drama_zrus(self, request):
         return self.json({"ok": drama.zrus(request.match_info["id"])})
@@ -327,7 +330,8 @@ class SpoustecSluzby:
         try:
             return self.json(await self.vlakno(drama.uvolni))
         except Exception as e:
-            return self.chyba(f"ComfyUI neodpovida: {e}", 502)
+            self.log(f"drama: uvolnění paměti selhalo: {e!r}")
+            return self.chyba(hl("comfy_neodpovida"), 502)
 
     async def h_chat_stav(self, request):
         return self.json(await self.vlakno(self.chat.stav))
@@ -355,7 +359,7 @@ class SpoustecSluzby:
         if chyba is not None:
             return chyba
         if not isinstance(telo, dict):
-            return self.chyba("telo neni JSON", 400)
+            return self.chyba(hl("json"), 400)
         uid = self.chat.zaloz_ulohu(telo)
         return await self._proud(request, lambda zapis: (zapis({"uloha": uid}), self.chat.cti_ulohu(uid, 0, zapis)))
 
@@ -366,7 +370,7 @@ class SpoustecSluzby:
         except ValueError:
             od = 0
         if uid not in self.chat._ulohy:
-            return self.chyba("odpoved uz na pocitaci neni", 404)
+            return self.chyba(hl("chat_ztracena"), 404)
         return await self._proud(request, lambda zapis: self.chat.cti_ulohu(uid, od, zapis))
 
     async def _proud(self, request, posli):
@@ -446,7 +450,7 @@ class SpoustecSluzby:
             return chyba
         volba = telo.get("volba") if isinstance(telo, dict) else None
         if volba not in claude_pis.VOLBY_PISARE + ("auto",):
-            return self.chyba("volba musí být claude, mistni nebo auto", 400)
+            return self.chyba(hl("pisar_volba"), 400)
         hodnota = None if volba == "auto" else volba
 
         def nastav():
@@ -488,7 +492,7 @@ class SpoustecSluzby:
         jmena = [urllib.parse.unquote_plus(j).strip() for j in q.get("jmena", "").split(",") if j.strip()]
         pripona = "." + (q.get("format") or "m4a").strip(".").lower()[:5]
         if not self.ffmpeg:
-            return self.chyba("ffmpeg na pocitaci neni", 500)
+            return self.chyba(hl("diktat_ffmpeg"), 500)
 
         def prepis():
             import diktat
@@ -506,7 +510,7 @@ class SpoustecSluzby:
             return self.json(await self.vlakno(prepis))
         except Exception as e:
             self.log(f"diktat CHYBA: {e!r}")
-            return self.chyba(f"prepis selhal: {e}"[:300], 500)
+            return self.chyba(hl("diktat_prepis"), 500)
 
     async def h_diktat_vycistit(self, request):
         telo, chyba = await self.telo_json(request, MAX_TELO_OPRAVY_DIKTATU)
@@ -514,11 +518,11 @@ class SpoustecSluzby:
             return chyba
         text = str((telo or {}).get("text") or "").strip() if isinstance(telo, dict) else ""
         if not text:
-            return self.chyba("prazdny text", 400)
+            return self.chyba(hl("text_prazdny"), 400)
         jmena = [str(j).strip() for j in (telo.get("jmena") or []) if str(j).strip()][:30]
         profil = telo.get("profil") if telo.get("profil") in ("h3", "relay") else "h3"
         try:
             return self.json(await self.vlakno(lambda: self.cistic.vycisti(text, jmena=jmena, profil=profil)))
         except Exception as e:
             self.log(f"diktat/vycistit CHYBA: {e!r}")
-            return self.chyba(f"oprava selhala: {e}"[:300], 500)
+            return self.chyba(hl("diktat_oprava"), 500)

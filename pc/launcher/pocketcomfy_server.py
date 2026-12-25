@@ -23,6 +23,8 @@ except ImportError:
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stahovac import Stahovac, _hf_token as stahovac_hf
 import galerie
+import hlasky
+from hlasky import hl
 import kontrola_videa
 import mcp_pocketcomfy
 import sdilene
@@ -31,7 +33,7 @@ import lory_info
 import spoustec_sluzby
 import zabezpeceni
 
-SERVER_VERZE = "0.17"
+SERVER_VERZE = "0.18"
 PORT_SERVER = 8197
 PORT_COMFY = 8188
 PORT_CORE = 8195
@@ -388,6 +390,8 @@ def sestav_sluzby(cfg, logy, adresa_serveru=None):
         if adresa_serveru:
             prikaz += ["--modely", adresa_serveru, "--higgs", adresa_serveru + "/studio"]
         env = os.environ.copy()
+        if cfg.get("vstupy_dir"):
+            env["POCKETCOMFY_VSTUPY"] = str(cfg["vstupy_dir"])
         sluzby["core"] = Sluzba("core", prikaz, os.path.dirname(core_jar) or None, env,
                                 os.path.join(logy, "core.log"), f"http://127.0.0.1:{port_core}/status",
                                 port_core, autostart=cfg.get("core_autostart", True))
@@ -679,6 +683,8 @@ class Server:
 
     @staticmethod
     def _json(data, kod=200):
+        if isinstance(data, dict) and isinstance(data.get("chyba"), hlasky.Txt):
+            data = {**data, **hlasky.obe("chyba", data["chyba"])}
         return web.json_response(data, status=kod, dumps=lambda o: json.dumps(o, ensure_ascii=False))
 
     @web.middleware
@@ -708,14 +714,11 @@ class Server:
         if self._smi_nebezpecne(request):
             return None
         self._zapis_odmitnuti(request, "nebezpečná akce bez přístupového tokenu")
-        return self._json({"chyba": "Tohle jde jen na počítači se serverem (http://127.0.0.1:%d), nebo s přístupovým "
-                                    "tokenem v hlavičce %s." % (self.port, zabezpeceni.HLAVICKA_TOKENU),
-                           "kod": zabezpeceni.KOD_JEN_Z_PC}, 403)
+        return self._json({"chyba": hl("jen_na_pc", port=self.port), "kod": zabezpeceni.KOD_JEN_Z_PC}, 403)
 
     async def h_pristupovy_token(self, request):
         if not self._mistni(request):
-            return self._json({"chyba": "Přístupový token ukáže jen stránka otevřená na počítači se serverem "
-                                        "(http://127.0.0.1:%d)." % self.port, "kod": zabezpeceni.KOD_JEN_Z_PC}, 403)
+            return self._json({"chyba": hl("jen_na_pc", port=self.port), "kod": zabezpeceni.KOD_JEN_Z_PC}, 403)
         odpoved = self._json({"token": self.token, "hlavicka": zabezpeceni.HLAVICKA_TOKENU})
         odpoved.headers["Cache-Control"] = "no-store"
         return odpoved
@@ -759,8 +762,7 @@ class Server:
 
     def _zapis_povolen(self, request):
         if not self._smi_nebezpecne(request):
-            return False, ("Nastavení jde měnit jen na počítači se serverem (http://127.0.0.1:%d), nebo s přístupovým "
-                           "tokenem v hlavičce %s." % (self.port, zabezpeceni.HLAVICKA_TOKENU))
+            return False, hl("jen_na_pc", port=self.port)
         if not request.content_type.startswith("application/json"):
             return False, "Tělo musí být JSON."
         return True, ""
@@ -846,7 +848,7 @@ class Server:
                 continue
             t = str(telo[klic] or "").strip()
             if t and not (8 <= len(t) <= 300 and all(c.isalnum() or c in "-_." for c in t)):
-                return self._json({"chyba": f"Token {'Hugging Face' if klic == 'hf' else 'Civitai'} nemá platný tvar."}, 400)
+                return self._json({"chyba": hl("token_tvar", sluzba="Hugging Face" if klic == "hf" else "Civitai")}, 400)
             zmeny[pole] = t
         if not zmeny:
             return self._json({"chyba": "nic ke změně"}, 400)
@@ -856,7 +858,7 @@ class Server:
                 async with self.session.get("https://huggingface.co/api/whoami-v2", headers={"Authorization": "Bearer " + zmeny["hf_token"]},
                                             timeout=aiohttp.ClientTimeout(total=15)) as r:
                     if r.status == 401:
-                        return self._json({"chyba": "Hugging Face token odmítl (401) — zkontroluj, že je celý a platný."}, 400)
+                        return self._json({"chyba": hl("token_hf")}, 400)
                     overeni["hf"] = r.status == 200
             except (aiohttp.ClientError, asyncio.TimeoutError):
                 overeni["hf"] = None
@@ -1007,18 +1009,41 @@ class Server:
             self.log(f"galerie: složka výstupů ComfyUI {self._vystupy_z_comfy}")
         return self._vystupy_z_comfy
 
+    def _soubor_nejde(self, request, e):
+        self.log(f"{request.path}: {e!r}")
+        return self._json({"chyba": hl("soubor_neni")}, 404)
+
     async def _slozka_medii(self, request):
-        vystupy = await self._slozka_vystupu()
         if request.query.get("typ") != "input":
-            return vystupy
+            return await self._slozka_vystupu()
+        return await self._slozka_vstupu()
+
+    async def _slozka_vstupu(self):
         if self.cfg.get("vstupy_dir"):
             return self.cfg["vstupy_dir"]
+        ulozena = getattr(self, "_vstupy_z_comfy", None)
+        if ulozena and time.time() < ulozena[1]:
+            return ulozena[0]
+        try:
+            limit = aiohttp.ClientTimeout(total=5)
+            async with self.session.get(self.comfy_url + "/system_stats", timeout=limit) as r:
+                argv = ((await r.json()).get("system") or {}).get("argv") or []
+            async with self.session.get(self.comfy_url + "/internal/folder_paths", timeout=limit) as r:
+                cesty = await r.json() if r.status == 200 else {}
+            slozka = galerie.slozka_vstupu(argv, cesty) if galerie.comfy_mistni(self.cfg) else None
+            if slozka or galerie.vlastni_vstupy(argv):
+                self._vstupy_z_comfy = (slozka, time.time() + 600)
+                return slozka
+        except Exception:
+            if ulozena:
+                return ulozena[0]
+        vystupy = await self._slozka_vystupu()
         return os.path.join(os.path.dirname(os.path.abspath(vystupy)), "input") if vystupy else None
 
     async def h_galerie_soubory(self, request):
         slozka = await self._slozka_vystupu()
         if not slozka or not os.path.isdir(slozka):
-            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+            return self._json({"chyba": hl("vystupy_neznam")}, 503)
         try:
             limit = max(1, min(20000, int(request.query.get("max", "2000"))))
         except ValueError:
@@ -1084,15 +1109,15 @@ class Server:
     async def h_galerie_nahled(self, request):
         slozka = await self._slozka_vystupu()
         if not slozka or not os.path.isdir(slozka):
-            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+            return self._json({"chyba": hl("vystupy_neznam")}, 503)
         rel = request.query.get("soubor", "")
         try:
             v = await asyncio.get_running_loop().run_in_executor(
                 None, self.nahledy.ziskej, slozka, rel, request.query.get("w", "384"))
         except (ValueError, OSError) as e:
-            return self._json({"chyba": str(e)}, 404)
+            return self._soubor_nejde(request, e)
         if not v:
-            return self._json({"chyba": "náhled nejde vytvořit"}, 404)
+            return self._json({"chyba": hl("nahled_nejde")}, 404)
         return web.FileResponse(v[0], headers={
             "Content-Type": "image/webp",
             "Cache-Control": "public, max-age=31536000, immutable" if request.query.get("v") else "no-cache"})
@@ -1100,7 +1125,9 @@ class Server:
     async def h_galerie_snimek(self, request):
         slozka = await self._slozka_medii(request)
         if not slozka or not os.path.isdir(slozka):
-            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+            zjisteno = getattr(self, "_vstupy_z_comfy", None)
+            vstupy = request.query.get("typ") == "input" and zjisteno and not zjisteno[0]
+            return self._json({"chyba": hl("vstupy_neznam") if vstupy else hl("vystupy_neznam")}, 503)
         try:
             cast = float(request.query.get("cast", "0.5"))
             sirka = int(request.query.get("w", "768"))
@@ -1110,20 +1137,22 @@ class Server:
             data = await asyncio.get_running_loop().run_in_executor(
                 None, self.nahledy.snimek_v_miste, slozka, request.query.get("soubor", ""), cast, sirka)
         except (ValueError, OSError) as e:
-            return self._json({"chyba": str(e)}, 404)
+            return self._soubor_nejde(request, e)
         if not data:
-            return self._json({"chyba": "snímek nejde vytvořit"}, 404)
+            return self._json({"chyba": hl("nahled_nejde")}, 404)
         return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
     async def h_galerie_delka(self, request):
         slozka = await self._slozka_medii(request)
         if not slozka or not os.path.isdir(slozka):
-            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+            zjisteno = getattr(self, "_vstupy_z_comfy", None)
+            vstupy = request.query.get("typ") == "input" and zjisteno and not zjisteno[0]
+            return self._json({"chyba": hl("vstupy_neznam") if vstupy else hl("vystupy_neznam")}, 503)
         try:
             delka = await asyncio.get_running_loop().run_in_executor(
                 None, self.nahledy.delka, slozka, request.query.get("soubor", ""))
         except (ValueError, OSError) as e:
-            return self._json({"chyba": str(e)}, 404)
+            return self._soubor_nejde(request, e)
         return self._json({"delka_s": delka})
 
     def _spust_cteni_zadani(self, slozka):
@@ -1139,7 +1168,7 @@ class Server:
     async def h_galerie_zadani(self, request):
         slozka = await self._slozka_vystupu()
         if not slozka or not os.path.isdir(slozka):
-            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+            return self._json({"chyba": hl("vystupy_neznam")}, 503)
         uloha = getattr(self, "_zadani_uloha", None)
         if uloha is None or (uloha.done() and getattr(self, "_zadani_slozka", None) != slozka):
             self._zadani_slozka = slozka
@@ -1157,7 +1186,7 @@ class Server:
     async def h_galerie_smazane(self, request):
         slozka = await self._slozka_vystupu()
         if not slozka or not os.path.isdir(slozka):
-            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+            return self._json({"chyba": hl("vystupy_neznam")}, 503)
         try:
             od = float(request.query.get("od") or 0)
         except ValueError:
@@ -1168,7 +1197,7 @@ class Server:
     async def h_galerie_nahrat(self, request):
         slozka = await self._slozka_vystupu()
         if not slozka or not os.path.isdir(slozka):
-            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+            return self._json({"chyba": hl("vystupy_neznam")}, 503)
         nazev = urllib.parse.unquote(request.headers.get("X-Nazev", ""))
         sha = (request.headers.get("X-Sha256") or "").strip().lower() or None
         try:
@@ -1199,7 +1228,7 @@ class Server:
     async def h_galerie_kontrola(self, request):
         slozka = await self._slozka_vystupu()
         if not slozka or not os.path.isdir(slozka):
-            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+            return self._json({"chyba": hl("vystupy_neznam")}, 503)
         znovu = request.method == "POST"
         rel = request.query.get("soubor", "")
         if znovu:
@@ -1212,10 +1241,10 @@ class Server:
             if galerie.druh_souboru(cesta) != "video":
                 return self._json({"chyba": "kontrola je jen pro video"}, 400)
             if not os.path.isfile(cesta):
-                return self._json({"chyba": "soubor na počítači není"}, 404)
+                return self._json({"chyba": hl("soubor_neni")}, 404)
             v = await asyncio.get_running_loop().run_in_executor(None, lambda: self.kontrola.stav(cesta, znovu))
         except (ValueError, OSError) as e:
-            return self._json({"chyba": str(e)}, 404)
+            return self._soubor_nejde(request, e)
         odpoved = self._json(v)
         odpoved.headers["Cache-Control"] = "no-store"
         return odpoved
@@ -1223,7 +1252,7 @@ class Server:
     async def h_galerie_akce(self, request):
         slozka = await self._slozka_vystupu()
         if not slozka or not os.path.isdir(slozka):
-            return self._json({"chyba": "složka výstupů ComfyUI není známá (config vystupy_dir) nebo ComfyUI neběží"}, 503)
+            return self._json({"chyba": hl("vystupy_neznam")}, 503)
         try:
             telo = await request.json()
         except ValueError:
@@ -1312,7 +1341,8 @@ class Server:
                         data["zdroje"] = os.path.basename(data["zdroje"].rstrip("/\\")) or data["zdroje"]
                     return self._json(data, r.status)
             except aiohttp.ClientConnectionError as e:
-                return self._json({"chyba": f"služba na {self.core_url} neodpovídá ({e.__class__.__name__})"}, 502)
+                self.log(f"jádro na {self.core_url} neodpovídá: {e!r}")
+                return self._json({"chyba": hl("sluzba_neodpovida")}, 502)
             except (ValueError, asyncio.TimeoutError):
                 pass
         return await self._proxy(request, self.core_url, tail, origin=None)
@@ -1390,7 +1420,7 @@ class Server:
 
     async def _proxy(self, request, zaklad, tail, origin):
         if self.session is None:
-            return self._json({"chyba": "server startuje"}, 503)
+            return self._json({"chyba": hl("server_startuje")}, 503)
         url = f"{zaklad}/{tail}"
         if request.query_string:
             url += "?" + request.query_string
@@ -1414,12 +1444,13 @@ class Server:
                 await odpoved.write_eof()
                 return odpoved
         except aiohttp.ClientConnectionError as e:
-            return self._json({"chyba": f"služba na {zaklad} neodpovídá ({e.__class__.__name__})"}, 502)
+            self.log(f"proxy {request.method} {request.path}: {zaklad} neodpovídá ({e.__class__.__name__})")
+            return self._json({"chyba": hl("comfy_neodpovida" if zaklad == self.comfy_url else "sluzba_neodpovida")}, 502)
         except (ConnectionResetError, asyncio.CancelledError):
             raise
         except Exception as e:
             self.log(f"proxy {request.method} {request.path}: {e}")
-            return self._json({"chyba": f"proxy: {e}"}, 502)
+            return self._json({"chyba": hl("sluzba_neodpovida")}, 502)
 
     async def h_comfy_ws(self, request):
         ws_klient = web.WebSocketResponse(max_msg_size=0, autoping=True, heartbeat=25)

@@ -72,7 +72,9 @@ object ReceptyKaret {
         Recept(Mode.SCENAR, "Film", "Picture screenplay: scenes with pictures and lines → film.", listOf("obrazkovyScenar", "talkFilm"), null,
             listOf(obr(0, "pictures of the scenes and photos of the characters")), "video", predkroky = listOf("namluvit")),
         Recept(Mode.SBLIST, "Film", "One storyboard sheet 3×3 from a story.", emptyList(), "params.prompt", emptyList(), "image",
-            poznamka = "params.zimageModel must be \"storyboard\"; params.aspect only LANDSCAPE_16_9, PORTRAIT_9_16 or SQUARE_1_1."),
+            poznamka = "params.zimageModel must be \"storyboard\"; params.aspect only LANDSCAPE_16_9, PORTRAIT_9_16 or SQUARE_1_1. " +
+                "Another way without this card: the pre-step `storyboard` (experimental) plans a story and draws the whole sheet of 4, 6 or 9 " +
+                "panels on the PC; its `pise` says who writes the plan: \"claude\" or \"mistni\" (the local model, default)."),
         Recept(Mode.PREVIS, "Režie", "Scene direction: characters and camera placed in a room → video.", listOf("previsScene"), "previsScene.popis",
             listOf(obr(0, "photos of the characters")), "video", predkroky = listOf("previs")),
         Recept(Mode.POHYB, "Pohyb", "Move a character from a photo: dance to music (danceScene) or copy the motion of a video (animateScene).",

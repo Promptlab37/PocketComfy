@@ -4,7 +4,7 @@ import { Copy, History, MessageSquare, Plus, Trash2, Volume2, VolumeX } from "lu
 import { Chyba, Pilulka, Posuvnik, Tlacitko } from "../ui/prvky";
 import { PoleZadani, Sekce, VyberModelu, type CastiFormulare } from "../ui/formular";
 import { useFormular } from "../stav/formular";
-import { t, tk } from "../i18n";
+import { t, tk, vetaServeru } from "../i18n";
 
 const KLIC = "pocketcomfy.chat";
 const ZAKLAD = "/higgs/chat";
@@ -133,7 +133,7 @@ export function FormularChat({ ramec, podPolem }: { ramec: (c: CastiFormulare) =
       setHlaska(null);
       upravOdpoved(id, (m) => ({ ...m, obsah: m.obsah + r.t }));
     } else if (r.chyba) {
-      setChyba(t("Chat selhal: {chyba}", { chyba: r.chyba }));
+      setChyba(t("Chat selhal: {chyba}", { chyba: vetaServeru(r) ?? r.chyba }));
     } else if (r.konec) {
       upravOdpoved(id, (m) => ({ ...m, model: r.model, tokS: r.tok_s }));
     }

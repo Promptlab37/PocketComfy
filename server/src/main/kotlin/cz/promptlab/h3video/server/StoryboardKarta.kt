@@ -30,7 +30,7 @@ object StoryboardKarta {
         companion object {
             fun z(j: JSONObject): PozadavekNavrhu {
                 val dej = j.optString("dej").trim()
-                if (dej.isEmpty()) throw ChybaZadani("Napiš děj, ze kterého má storyboard vzniknout (chybí „dej“).")
+                if (dej.isEmpty()) throw ChybaZadani("Napiš děj, ze kterého má storyboard vzniknout.")
                 return PozadavekNavrhu(dej)
             }
         }
@@ -49,7 +49,7 @@ object StoryboardKarta {
         companion object {
             fun z(j: JSONObject): Pozadavek {
                 val dej = j.optString("dej").trim()
-                if (dej.isEmpty()) throw ChybaZadani("Napiš děj, ze kterého má storyboard vzniknout (chybí „dej“).")
+                if (dej.isEmpty()) throw ChybaZadani("Napiš děj, ze kterého má storyboard vzniknout.")
                 val navrh = j.optString("navrh").trim()
                 if (navrh.isEmpty()) throw ChybaZadani("Chybí „navrh“ (text návrhu záběrů z kroku 1).")
                 val pomerText = j.optString("pomer", MODEL.pomerProBeh(GenParams().aspect).label)
@@ -99,6 +99,8 @@ object StoryboardKarta {
             .put("vychoziPomer", MODEL.pomerProBeh(GenParams().aspect).label)
             .put("policek", SbList.POLICEK)
             .put("kroky", MODEL.kroky)
+            .put("cfg", MODEL.cfg.toDouble())
+            .put("cfgSLorou", ZImageBuilder.STORYBOARD_CFG_S_LORA.toDouble())
     }
 
     private class Zachyceno(val graf: JSONObject) : RuntimeException()
