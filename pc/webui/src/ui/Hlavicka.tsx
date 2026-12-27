@@ -6,6 +6,8 @@ import { nactiStavServeru, type StavServeru } from "../api/server";
 import { cestaUlohy, pocetBezicich, useUlohy } from "../stav/ulohy";
 import { SpustitComfy } from "./Sluzby";
 import { RadekCiziUlohy } from "./CiziUlohy";
+import { OkoVysledku, SkrytaPlocha } from "./SkryteVysledky";
+import { useSkryto } from "../stav/soukromi";
 import { JAZYKY, nastavJazyk, t, tk, tn, useJazyk } from "../i18n";
 import { karta, kartaPodleCesty } from "../karty/karty";
 import { kartaKOtevreni, usePosledniKarty, useSkryteKarty } from "../karty/skryte";
@@ -37,6 +39,7 @@ function PrepinacJazyka() {
 
 function CiziVHlavicce() {
   const { ciziUlohy, cizi } = useUlohy();
+  const skryto = useSkryto();
   const [otevreno, setOtevreno] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const navigace = useNavigate();
@@ -85,7 +88,9 @@ function CiziVHlavicce() {
           className="fixed inset-x-3 top-[calc(var(--vyska-hlavicky,56px)+6px)] z-40 max-h-[70vh] overflow-y-auto rounded-2xl border border-obrys bg-plocha1 p-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[22rem]"
         >
           <div className="px-2 pb-1 pt-1 text-[13px] font-semibold text-hi">{t("Z mobilu a jiných zařízení")}</div>
-          {ciziUlohy.length ? (
+          {skryto ? (
+            <SkrytaPlocha />
+          ) : ciziUlohy.length ? (
             <ul className="grid">
               {ciziUlohy.map((u) => (
                 <RadekCiziUlohy
@@ -182,6 +187,7 @@ export function Hlavicka() {
           </nav>
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
             <CiziVHlavicce />
+            <OkoVysledku />
             {bezi ? (
               <button
                 type="button"

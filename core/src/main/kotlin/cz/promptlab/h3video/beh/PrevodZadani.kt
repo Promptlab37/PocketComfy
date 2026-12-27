@@ -1,8 +1,14 @@
 package cz.promptlab.h3video.beh
 
+import cz.promptlab.h3video.data.AioMode
+import cz.promptlab.h3video.data.AioScene
+import cz.promptlab.h3video.data.AioSlot
 import cz.promptlab.h3video.data.Aspect
+import cz.promptlab.h3video.comfy.T2iModel
 import cz.promptlab.h3video.data.GenParams
+import cz.promptlab.h3video.data.H3ImageScene
 import cz.promptlab.h3video.data.LoraEntry
+import cz.promptlab.h3video.data.Mode
 import cz.promptlab.h3video.data.PostavaMotor
 import cz.promptlab.h3video.data.Profile
 import cz.promptlab.h3video.data.UpravaRezim
@@ -13,7 +19,53 @@ import org.json.JSONObject
 
 object PrevodZadani {
 
-    fun jakoAppka(z: ZadaniBehu): ZadaniBehu {
+    private fun sScenouH3(z: ZadaniBehu): ZadaniBehu {
+        val p = z.params
+        if (p.mode != Mode.IMAGE || z.h3ImageScene != null || z.editScene != null ||
+            T2iModel.zId(p.zimageModel) != T2iModel.H3IMAGE
+        ) return z
+        return z.copy(
+            t2i = false,
+            params = p.copy(mode = Mode.H3IMAGE),
+            h3ImageScene = H3ImageScene(
+                prompt = p.prompt, aspect = p.aspect, nahodnySeed = p.randomSeed, seed = p.seed, vylepsit = p.obrazekVylepsit,
+            ),
+        )
+    }
+
+    private fun sObrazky(z: ZadaniBehu, obrazky: List<String>): ZadaniBehu {
+        val s = z.aioScene ?: return z
+        val f = obrazky.filter { it.isNotBlank() }.map { java.io.File(it) }
+        if (f.isEmpty()) return z
+        val nova = when (s.mode) {
+            AioMode.IMAGE -> {
+                if (s.first.image != null || s.last.image != null) return z
+                s.copy(
+                    first = s.first.copy(image = f[0]),
+                    last = if (f.size > 1) s.last.copy(image = f[1]) else s.last,
+                    useLastFrame = f.size > 1,
+                )
+            }
+            AioMode.REFERENCE -> {
+                if (s.refsWithImage.isNotEmpty()) return z
+                s.copy(refs = f.take(AioScene.MAX_REFS).mapIndexed { i, x -> (s.refs.getOrNull(i) ?: AioSlot(key = i + 1)).copy(image = x) })
+            }
+            AioMode.KEYFRAMES -> {
+                if (s.keysWithImage.isNotEmpty()) return z
+                val k = f.take(AioScene.MAX_KEYS)
+
+                s.copy(keys = k.mapIndexed { i, x ->
+                    if (s.keys.size >= k.size) s.keys[i].copy(image = x)
+                    else AioSlot(key = i + 1, image = x, position = 1 + i * (s.frames - 1) / (k.size - 1).coerceAtLeast(1))
+                })
+            }
+            else -> return z
+        }
+        return z.copy(aioScene = nova)
+    }
+
+    fun jakoAppka(puvodni: ZadaniBehu, obrazky: List<String> = emptyList()): ZadaniBehu {
+        val z = sObrazky(sScenouH3(puvodni), obrazky)
         val p = z.params
         z.scailScene?.let { s ->
             when {

@@ -116,7 +116,7 @@ se při každém plánování připojí k pokynům (nejvýš 12 000 znaků); nik
 
 ## Stropy
 
-- nejvýš 8 volání Clauda na zakázku, 24 na řetěz „Uprav to“, 40 za hodinu přes všechny zakázky
+- nejvýš 8 volání Clauda na zakázku (30 u celého filmu), 24 na řetěz „Uprav to“, 80 za hodinu přes všechny zakázky
   (`asistent_volani_za_hodinu` v nastavení serveru); počítá se skutečný počet dotazů, i u storyboardu;
 - nejvýš 12 příloh na zadání;
 - při opakování se krok nespustí podruhé, dokud jeho předchozí pokus v jádře ještě běží.

@@ -46,6 +46,11 @@ I = idempotent; všechny mají `openWorld: false`.
 | `restore_outputs` | Vrátí dávku z koše | `/galerie/obnovit` | I |
 | `chat` | Zpráva jazykovému modelu na PC (karta Chat). Odpověď, nebo po čekání `chat_id` pro `get_job` | `/higgs/chat/*` | – |
 
+| `assistant_start` | Celé zadání slovy pro Asistenta (reklama, film, video s dialogy): sám naplánuje, vyrobí, zkontroluje a dokončí | `POST /higgs/asistent/zakazka` | – |
+| `assistant_status` | Plán, průběh kroků, otázky, výsledky a kontrola; bez id seznam posledních zakázek (i z telefonu a webu) | `/higgs/asistent/zakazka/<id>`, `/zakazky` | R I |
+| `assistant_reply` | Schválit plán, odpovědět, dodat vstup, změnit plán nebo HOTOVÝ výsledek slovy, zkusit znovu | `…/schvalit`, `/odpoved`, `/vstup`, `/zmenit`, `/zopakovat` | – |
+| `assistant_stop` | Zastaví zakázku Asistenta | `…/zastavit` | D |
+
 ### Proč takhle
 
 - **Obecné `start_job` místo 26 nástrojů**: karty se v jádře přidávají. Obecný nástroj s `describe_card` drží

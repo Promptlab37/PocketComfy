@@ -8,7 +8,7 @@ import { nactiStatus } from "../api/jadro";
 import { ChybaStahovace, chybiVybranym, gb, nactiModely } from "../api/modely";
 import { Chyba, Pilulka } from "../ui/prvky";
 import { OvladaniSluzeb } from "../ui/Sluzby";
-import { KartyVAplikaci, VolbaVzhledu } from "../ui/nastaveniVzhledu";
+import { KartyVAplikaci, SoukromiVysledku, VolbaVzhledu } from "../ui/nastaveniVzhledu";
 import { NastaveniClauda, shrnutiPisare, useStavPisare } from "../ui/nastaveniClauda";
 import { Sekce, StavRadek, type Ton } from "../ui/nastaveniRozvrzeni";
 import { MOTIVY, useVzhled } from "../vzhled";
@@ -256,6 +256,7 @@ function ObsahOblasti({ id }: { id: IdOblasti }): ReactNode {
       return (
         <>
           <VolbaVzhledu />
+          <SoukromiVysledku />
           <SekceJazyk />
           <KartyVAplikaci />
         </>

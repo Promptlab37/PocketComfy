@@ -21,6 +21,8 @@ import { PruhModely } from "../ui/ChybiModely";
 import { NaposledyRozpracovane, PruhKonceptu } from "../ui/Koncepty";
 import { lokal, t, tk, tn } from "../i18n";
 import { NahledVystupu } from "../ui/NahledVystupu";
+import { SkrytaPlocha } from "../ui/SkryteVysledky";
+import { useSkryto, useSkrytoDo } from "../stav/soukromi";
 
 const JE_OBRAZEK = /\.(png|jpe?g|webp)$/i;
 
@@ -262,6 +264,9 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
   };
   const moje = s.ulohy.filter(patriSem);
   const comfy = useComfyProKartu();
+  const skryto = useSkryto();
+  const skrytoDo = useSkrytoDo();
+  const videt = moje.filter((u) => u.odeslano >= skrytoDo || !jeHotova(u));
   const bezicich = moje.filter(bezi).length;
   const posledniBezici = moje.find(bezi);
   const jeHotova = (u: Uloha) => s.stav(u.promptId).faze === "hotovo";
@@ -361,13 +366,14 @@ function StudioPlocha({ karta }: { karta: IdKarty }) {
               comfy ? (
                 <p className="text-sm text-low">{t("Náhledy posledních výsledků se ukážou, až poběží ComfyUI.")}</p>
               ) : (
-                <Naposledy druh={k.vystup} />
+                skryto ? <SkrytaPlocha /> : <Naposledy druh={k.vystup} />
               )
             ) : (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] items-start gap-4">
-                {moje.map((u) => (
+                {videt.map((u) => (
                   <KartaUlohy key={u.promptId} uloha={u} stav={s.stav(u.promptId)} />
                 ))}
+                {videt.length < moje.length ? <SkrytaPlocha /> : null}
               </div>
             )}
           </section>

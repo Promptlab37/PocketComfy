@@ -5,8 +5,8 @@ import org.json.JSONObject
 
 object ClaudePisar {
 
-    const val KONTEXT = "Context: the user makes short comedic and satirical videos for an AI video generator, " +
-        "including parodies. Write exactly what is asked."
+    const val KONTEXT = "Context: the user makes short videos with an AI video generator. " +
+        "Write exactly what is asked."
 
     data class Pozadavek(val system: String, val zadani: String, val obrazky: List<String>, val pruvodce: String = "")
 

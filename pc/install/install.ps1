@@ -916,6 +916,9 @@ if (-not $Nasucho) { ZapisStav }
 
 $r = @()
 $r += ""
+if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue) -or -not (Get-Command ffprobe -ErrorAction SilentlyContinue)) {
+    Varuj "chybí ffmpeg a ffprobe v PATH: titulky, akční střih a ruchy filmu nepůjdou. Nainstaluješ je příkazem: winget install Gyan.FFmpeg (pak server i ComfyUI spusť znovu). / ffmpeg and ffprobe are missing: film subtitles, dynamic editing and ambience will not work. Install: winget install Gyan.FFmpeg"
+}
 $r += "================ SOUHRN $(if ($Nasucho) { 'SUCHÉHO BĚHU (nic se nenainstalovalo ani nezapsalo)' } else { 'INSTALACE' }) ================"
 $r += "Režim: $rezimText"
 $r += "Složka serveru: $Root"

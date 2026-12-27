@@ -27,6 +27,8 @@ import { KartaCiziUlohy } from "../ui/CiziUlohy";
 import { JakToVzniklo } from "../ui/JakToVzniklo";
 import { cestaKontroly, KontrolaVidea } from "../ui/KontrolaVidea";
 import { useLocation } from "react-router";
+import { SkrytaPlocha } from "../ui/SkryteVysledky";
+import { useSkryto } from "../stav/soukromi";
 
 const TEXT_MAZANI = tk("Smaže se z počítače, z webu i z appky. Kopie uložené do Fotek v telefonu zůstanou.");
 const CIZICH_NAHORE = 4;
@@ -326,6 +328,16 @@ function RamDetailu({ popis, onClose, children }: { popis: string; onClose: () =
 }
 
 export function Galerie() {
+  if (!useSkryto()) return <ObsahGalerie />;
+  return (
+    <div className="grid gap-5">
+      <h1 className="nadpis-stranky">{t("Galerie")}</h1>
+      <SkrytaPlocha />
+    </div>
+  );
+}
+
+function ObsahGalerie() {
   const serverGalerie = useQuery({ queryKey: ["galerie-server"], queryFn: nactiSouboryGalerie, refetchInterval: 15_000 });
   const lzeMazat = !!serverGalerie.data;
   const vystupy = useQuery({

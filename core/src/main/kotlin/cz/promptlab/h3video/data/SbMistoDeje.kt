@@ -38,14 +38,17 @@ object SbMistoDeje {
         return (x intersect y).size.toDouble() / (x union y).size
     }
 
+    private fun popisSouboru(s: SbFilmScene, f: File): String? =
+        s.popisyDeje[f.absolutePath] ?: s.popisyDeje[f.path.replace('\\', '/')] ?: s.popisyDeje[f.name]
+
     fun misto(s: SbFilmScene): Misto? {
         if (obrazky(s).isEmpty()) return null
         var n = (if (s.seStoryboardem) 1 else 0) + SbKnihovnaFilm.fotky(s).size
         val prostredi = s.prostrediDeje?.let { ++n }
         val rekvizity = s.rekvizityDeje.take(MAX_REKVIZIT).map { r ->
-            Rekvizita(++n, s.popisyDeje[r.soubor.absolutePath]?.trim()?.trimEnd('.')?.takeIf { it.isNotBlank() } ?: "a prop")
+            Rekvizita(++n, popisSouboru(s, r.soubor)?.trim()?.trimEnd('.')?.takeIf { it.isNotBlank() } ?: "a prop")
         }
-        val popis = s.prostrediDeje?.let { s.popisyDeje[it.soubor.absolutePath] }?.trim()?.trimEnd('.').orEmpty()
+        val popis = s.prostrediDeje?.let { popisSouboru(s, it.soubor) }?.trim()?.trimEnd('.').orEmpty()
         return Misto(prostredi, popis, rekvizity)
     }
 

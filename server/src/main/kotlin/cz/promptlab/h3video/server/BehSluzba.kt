@@ -313,7 +313,7 @@ class BehSluzba(
         val sNahravkami = zadani.sbFilmScene?.let { s -> vstupy.copy(sbNahravky = nahravkyFilmu(s) + vstupy.sbNahravky) } ?: vstupy
         bezpecneVstupy(sNahravkami)
 
-        return Triple(cz.promptlab.h3video.beh.PrevodZadani.jakoAppka(zadani), sNahravkami, film)
+        return Triple(cz.promptlab.h3video.beh.PrevodZadani.jakoAppka(zadani, sNahravkami.obrazky), sNahravkami, film)
     }
 
     private class PredkrokPriOvereni : RuntimeException()
@@ -404,6 +404,13 @@ class BehSluzba(
             if (maZastupne && zastupne) varovani += e.userMessage else chyby += e.userMessage
         } catch (e: ChybaZadani) {
             chyby += e.message.orEmpty()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+
+            varovani += "Graf se nanečisto nepodařilo sestavit včas; ověří se při spuštění."
+        } catch (e: IllegalStateException) {
+
+            val text = e.message?.takeIf { it.isNotBlank() } ?: "Zadání karty nejde sestavit."
+            if (maZastupne && zastupne) varovani += text else chyby += text
         } catch (e: Exception) {
             varovani += "Graf se nanečisto nepodařilo sestavit (${e.javaClass.simpleName}); ověří se při spuštění."
         }

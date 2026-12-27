@@ -142,9 +142,22 @@ zavřít a stejnou zakázku uvidíš v telefonu i ve webu.
 Asistent potřebuje na PC nainstalovaný a přihlášený [Claude Code](https://claude.com/claude-code). Když chybí,
 obrazovka Asistenta ukáže kroky pro tvůj počítač a připojení sama zkontroluje. Claude jen plánuje a nakonec
 zkontroluje výsledek, generuje se dál na tvé grafice. Ke Claudovi do cloudu jde tvoje zadání, přiložené fotky
-a jména z tvé knihovny postav a hlasů. Běží pod tvým účtem a čerpá limit tvého předplatného; jedna zakázka smí
-Clauda zavolat nejvýš osmkrát, obvykle stačí jedno až dvě volání. Diktování v telefonu používá rozpoznávání řeči
+a jména z tvé knihovny postav a hlasů. Běží pod tvým účtem a čerpá limit tvého předplatného; obvykle
+stačí jedno až dvě volání na zakázku, strop je osm. Celý film jich potřebuje víc (strop 30). Diktování v telefonu používá rozpoznávání řeči
 nainstalované v telefonu, ve webu rozpoznávání prohlížeče (Chrome, Edge).
+
+**Celé video na jedno zadání.** Napiš třeba „udělej reklamu na můj obchod, na výšku, do 40 vteřin, s dialogem a hudbou“.
+Asistent připraví postavy a hlasy, napíše a zkontroluje zadání záběrů, natočí film, prohlédne si ho a přidá hudbu,
+zvukové efekty, střih a titulky. Vadný záběr umí vyměnit sám a hotové video opravíš větou, třeba „ztiš hudbu“.
+Počítej s desítkami minut až hodinami podle grafiky. Výsledek si vždycky pusť, Asistent ho kontroluje podle snímků
+a přepisu řeči, zvuk neslyší. Zvukové efekty bere z volně použitelných nahrávek (CC0) na internetu.
+
+### Ovládání z Claude Code, Codexu a dalších (MCP)
+
+Server PocketComfy je zároveň MCP server na adrese `http://127.0.0.1:8197/mcp`. Připojený program umí používat všechny
+karty a přes nástroje `assistant_start`, `assistant_status`, `assistant_reply` a `assistant_stop` zadat celé video
+Asistentovi, sledovat ho a nechat opravit. V Claude Code stačí `claude mcp add --transport http pocketcomfy
+http://127.0.0.1:8197/mcp`. Z jiného počítače je potřeba přístupový token serveru.
 
 ## Appka pro Android
 

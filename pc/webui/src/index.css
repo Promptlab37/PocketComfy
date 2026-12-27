@@ -375,6 +375,10 @@ input:focus-visible {
     opacity: 0.35;
   }
 }
+/* Schované výsledky (stav/soukromi.ts): náhled výsledku v seznamu zakázek Asistenta. */
+html[data-skryto] .nahled-vysledku {
+  visibility: hidden;
+}
 .pulz {
   animation: pulz 1.6s ease-in-out infinite;
 }

@@ -22,6 +22,7 @@ ROTACE_ST = 0.9
 SMYK_S = 0.035
 MIN_REPLIKA = 0.6
 ROZESTUP = 1.0
+K_STRIHU = 0.15
 DOJEZD_NAVIC = 0.25
 DOJEZD = 0.3
 MIN_PRES_STRIH = 0.5
@@ -186,6 +187,12 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
             if a / fps < r['end'] and r['start'] < b / fps:
                 guard.append((round(max(r['start'] - GUARD, a / fps), 3), round(min(r['end'] + GUARD, b / fps), 3)))
 
+    repliky = [dict(r) for r in repliky]
+    for r in repliky:
+        for a, _ in zab[1:]:
+            if 0 < a / fps - r['start'] < K_STRIHU and r['end'] - a / fps > 0.3:
+                r['start'] = a / fps
+
     oznacene = [i for i, r in enumerate(repliky) if r.get('pointa')]
     i_pointa = oznacene[-1] if oznacene else (len(repliky) - 1 if repliky else None)
     if styl != 'naraz':
@@ -232,6 +239,10 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
         drzi = aktivni is not None and ramy and ramy[-1]['do'] is None
         if not drzi:
             stred, popis, _ = stred_v(fa, fb)
+            if popis == 'zadna_tvar':
+                bez_efektu.append(dict(replika=r['text'], duvod='mluvci neni v zaberu'))
+                aktivni = None
+                continue
             if je_pointa or r['start'] - posledni_zmena >= ROZESTUP:
                 pridej(r['start'], ZOOM, stred, NABEH, r['text'], 'punch-in (' + popis + ')')
                 aktivni = (r['mluvci'], stred)
@@ -258,6 +269,9 @@ def edl(film, plan, log=None, styl='naraz', smer='vlevo'):
             z2 = zaber_v(z[1])
             if r['end'] - konec_zaberu >= MIN_PRES_STRIH:
                 stred2, popis2, _ = stred_v(z2[0], min(int(round(r['end'] * fps)), z2[1] - 1))
+                if popis2 == 'zadna_tvar':
+                    aktivni = None
+                    continue
                 pridej(konec_zaberu, ZOOM, stred2, 0.0, r['text'], 'replika pres strih (' + popis2 + ')', ZOOM)
                 aktivni = (r['mluvci'], stred2)
                 z = z2
@@ -377,7 +391,7 @@ def _transformuj(plane, M, w, h, flags=cv2.INTER_LANCZOS4):
     return cv2.warpAffine(plane, M, (w, h), flags=flags, borderMode=cv2.BORDER_REFLECT101)
 
 
-def render(E, docasny, log=None):
+def render(E, docasny, log=None, crf=None):
     W, H, n = E['W'], E['H'], E['snimku']
     if W % 2 or H % 2:
         raise PostprodukceChyba('Akcni strih potrebuje sudy rozmer videa.')
@@ -388,7 +402,8 @@ def render(E, docasny, log=None):
                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=CREATIONFLAGS)
     enc = subprocess.Popen([ff, '-v', 'error', '-n', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', f'{W}x{H}',
                             '-r', E['fps_zlomek'], '-i', '-', '-i', E['film'], '-map', '0:v:0', '-map', '1:a:0?']
-                           + X264 + ['-c:a', 'copy', '-threads', str(_vlakna()), docasny],
+                           + (X264 if crf is None else ['-c:v', 'libx264', '-crf', str(crf)] + X264[4:])
+                           + ['-c:a', 'copy', '-threads', str(_vlakna()), docasny],
                            stdin=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=CREATIONFLAGS)
     zaznam = []
     surove = {}
@@ -618,6 +633,14 @@ def vyrob_akcni_strih(video, plan_json, vystupni_slozka=None, log=print, ulozit_
     if log:
         log('Kontroluji')
     navic, tiche, psnr = kontroly_akce(E, zaznam, docasny)
+    for crf in (13, 10):
+        if psnr is None or psnr >= 45.0:
+            break
+        if log:
+            log(f'tiche zabery {psnr} dB, ukladam znovu s crf {crf}')
+        os.remove(docasny)
+        zaznam = render(E, docasny, log=log, crf=crf)
+        navic, tiche, psnr = kontroly_akce(E, zaznam, docasny)
     kontroly = akceptacni_kontroly(video, docasny, md5_pred, info, navic)
     vyhodnot(kontroly, docasny, 'Akcni strih')
     if os.path.exists(vystup):

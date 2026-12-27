@@ -118,7 +118,12 @@ def find_ffmpeg():
         return ff
     if FFMPEG_FALLBACK and os.path.isfile(FFMPEG_FALLBACK):
         return FFMPEG_FALLBACK
-    return None
+    try:
+        import imageio_ffmpeg
+        ff = imageio_ffmpeg.get_ffmpeg_exe()
+        return ff if ff and os.path.isfile(ff) else None
+    except Exception:
+        return None
 
 
 def _transcode_mp3(wav, dst, ffmpeg):

@@ -8,6 +8,8 @@ import {
 import { klicVolby, VOLBY_KARET } from "../karty/volbyKaret";
 import { t } from "../i18n";
 import { Sekce } from "./nastaveniRozvrzeni";
+import { Prepinac } from "./prvky";
+import { nastavSkryvani, useSkryvani } from "../stav/soukromi";
 
 const prechod = (m: MotivAppky) => (m.cta.length > 1 ? `linear-gradient(to bottom right, ${m.cta.join(", ")})` : m.cta[0]);
 
@@ -41,6 +43,15 @@ export function VolbaVzhledu() {
           );
         })}
       </div>
+    </Sekce>
+  );
+}
+
+export function SoukromiVysledku() {
+  const zapnuto = useSkryvani();
+  return (
+    <Sekce nadpis={t("Soukromí")} popis={t("Galerie a starší výsledky zůstanou po otevření webu schované, dokud je neukážeš okem nahoře.")}>
+      <Prepinac zapnuto={zapnuto} onChange={nastavSkryvani} popisek={t("Po otevření schovat výsledky")} />
     </Sekce>
   );
 }

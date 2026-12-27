@@ -18,6 +18,13 @@ export const EN: Record<string, string> = {
   "Nastavení": "Settings",
   "Modely": "Models",
   "Galerie": "Gallery",
+  "Ukázat výsledky": "Show results",
+  "Schovat výsledky": "Hide results",
+  "Výsledky jsou schované": "Results are hidden",
+  "Soukromí": "Privacy",
+  "Po otevření schovat výsledky": "Hide results when opened",
+  "Galerie a starší výsledky zůstanou po otevření webu schované, dokud je neukážeš okem nahoře.":
+    "The gallery and older results stay hidden when the page opens until you show them with the eye button at the top.",
   "Obrázek": "Image",
   "Video": "Video",
   "Storyboard": "Storyboard",

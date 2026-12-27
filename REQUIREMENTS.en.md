@@ -55,7 +55,7 @@ The pinned commit is the version the app is tested with; a newer package version
 | [ComfyUI-PixelDriftFix](https://github.com/Mozer/ComfyUI-PixelDriftFix) | Image edit, Photo restore | `acc9bbbbd8` | no |
 | [ComfyUI_essentials](https://github.com/cubiq/ComfyUI_essentials) | Face swap | `9d9f4bedfc` | no |
 | [ComfyUI-Impact-Pack](https://github.com/ltdrdata/ComfyUI-Impact-Pack) | Face swap | `7185cc86a2` | no |
-| [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) | Modely v GGUF (vlastní modely) | `6ea2651e7d` | no |
+| [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) | GGUF models (your own models) | `6ea2651e7d` | no |
 | [MiniMax-H3-Prompt-Rewriter-ComfyUI](https://github.com/pytraveler/MiniMax-H3-Prompt-Rewriter-ComfyUI) | Enhance prompt for video | `e7a1a85cd3` | yes |
 | [ComfyUI-llama-cpp_vlm](https://github.com/lihaoyun6/ComfyUI-llama-cpp_vlm) | Enhance prompt for images, translation, shot planning | `f2209cccb7` | yes |
 | ComfyUI-PocketDuckMix (in this repository, `server/custom_nodes`) | Film from storyboard (music, Sharpen) | – | no |

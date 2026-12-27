@@ -223,9 +223,7 @@ class PredkrokySluzba(
 
             "obsadit-hlasy" -> film(telo) { u, scena, _ ->
                 u.poznamka = "Načítám knihovnu hlasů"
-                val hlasy = withContext(Dispatchers.IO) { runCatching { HiggsClient(higgsUrl).voices() } }.getOrElse {
-                    throw ComfyException("higgs", "Knihovna hlasů na počítači neodpovídá. Zkus to za chvíli znovu.")
-                }
+                val hlasy = withContext(Dispatchers.IO) { knihovnaHlasu() }
                 val nova = cz.promptlab.h3video.data.SbDialogy.sObsazenim(scena, hlasy, emptyMap())
                 JSONObject().put("sbFilmScene", JsonKodek.naJson(nova))
                     .put("stitky", JSONObject(cz.promptlab.h3video.data.SbDialogy.stitkyObsazeni(nova).mapValues { JSONArray(it.value) }))
@@ -259,12 +257,14 @@ class PredkrokySluzba(
     }
 
     fun hlasy(): JSONObject {
-        val k = HiggsClient(higgsUrl)
-        val seznam = runCatching { k.voices() }.getOrElse {
-            throw ComfyException("higgs", "Knihovna hlasů na počítači neodpovídá. Zkus to za chvíli znovu.")
-        }
-        return JSONObject().put("hlasy", JSONArray(seznam.map { it.doJson() }))
+        return JSONObject().put("hlasy", JSONArray(knihovnaHlasu().map { it.doJson() }))
     }
+
+    private fun knihovnaHlasu(): List<cz.promptlab.h3video.higgs.Voice> =
+        HiggsLauncher(higgsUrl).voices()?.hlasy?.takeIf { it.isNotEmpty() }
+            ?: runCatching { HiggsClient(higgsUrl).voices() }.getOrElse {
+                throw ComfyException("higgs", "Knihovna hlasů na počítači neodpovídá. Zkus to za chvíli znovu.")
+            }
 
     private fun storyboard(nazev: String, telo: JSONObject): suspend (Uloha) -> JSONObject {
         StoryboardPc.over(nazev, telo)
@@ -450,7 +450,7 @@ class PredkrokySluzba(
         val index = telo.optInt("index")
         val slozka = withContext(Dispatchers.IO) { java.nio.file.Files.createTempDirectory("namluvit_").toFile() }
         try {
-            val v = cz.promptlab.h3video.beh.NamlouvaniFilmu.namluv(scena, panel, index, hlasyFilmu(u, slozka), slozka, existenceNahravek(telo, bk))
+            val v = cz.promptlab.h3video.beh.NamlouvaniFilmu.namluv(scena, panel, index, hlasyFilmu(u, slozka, telo.optBoolean("drzetDramu")), slozka, existenceNahravek(telo, bk))
             return JSONObject().put("sbFilmScene", JsonKodek.naJson(v.scena)).put("klic", v.klic).put("jmeno", v.jmeno)
                 .put("sekundy", v.nahravka.delkaS).put("model", v.nahravka.model)
                 .put("nahravka", JSONObject(v.scena.nahravky.getValue(v.klic)))
@@ -459,7 +459,7 @@ class PredkrokySluzba(
         }
     }
 
-    private fun hlasyFilmu(u: Uloha, slozka: File) = object : cz.promptlab.h3video.beh.NamlouvaniFilmu.Hlasy {
+    private fun hlasyFilmu(u: Uloha, slozka: File, drzetDramu: Boolean = false) = object : cz.promptlab.h3video.beh.NamlouvaniFilmu.Hlasy {
         override suspend fun higgs(text: String, hlas: cz.promptlab.h3video.data.VoiceSource, nastaveni: cz.promptlab.h3video.higgs.HiggsEmoce.Nastaveni, jazyk: String, cil: File): File {
             val k = HiggsClient(higgsUrl)
             zajistiHiggs(u, k)
@@ -485,13 +485,23 @@ class PredkrokySluzba(
 
         override suspend fun drama(voiceId: String, text: String, smer: String, seed: Long, cil: File): File {
             val sp = HiggsLauncher(higgsUrl)
-            withContext(Dispatchers.IO) { PredkrokyHlasu.chybaDramy(sp) }?.let { throw ComfyException("drama", it) }
+
+            withContext(Dispatchers.IO) {
+                var chyba = PredkrokyHlasu.chybaDramy(sp)
+                var kolo = 0
+                while (chyba != null && kolo++ < 15 && sp.dramaStav()?.let { it.comfy && it.vahy && it.ramGb < it.ramMinGb } == true) {
+                    u.poznamka = "Čekám, až se uvolní paměť počítače"
+                    Thread.sleep(3_000)
+                    chyba = PredkrokyHlasu.chybaDramy(sp)
+                }
+                chyba
+            }?.let { throw ComfyException("drama", it) }
             return withContext(Dispatchers.IO) {
                 try {
                     PredkrokyHlasu.drama(sp, voiceId, text, smer, seed, cil) { sek -> u.poznamka = "Drama namlouvá… $sek s" }
                 } finally {
 
-                    runCatching { sp.dramaUvolni() }
+                    if (!drzetDramu) runCatching { sp.dramaUvolni() }
                 }
             }
         }
@@ -819,7 +829,7 @@ class PredkrokySluzba(
             throw ChybaZadani("Vstupy: ${e.message}", "vstupy")
         }
         KartyBehu.chybaZadani(karta, zadani)?.let { throw ChybaZadani(it, "karta") }
-        val zadaniBehu = cz.promptlab.h3video.beh.PrevodZadani.jakoAppka(zadani)
+        val zadaniBehu = cz.promptlab.h3video.beh.PrevodZadani.jakoAppka(zadani, vstupy.obrazky)
         val m = most()
         return { u ->
             val bk = pomocneBehKarty(m, telo)

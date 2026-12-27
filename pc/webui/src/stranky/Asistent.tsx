@@ -741,7 +741,7 @@ function RadekZakazky({ s, onOtevri, onSkryj }: { s: AsSouhrn; onOtevri: () => v
     <div className="karta flex items-center gap-3 p-2.5">
       <button type="button" onClick={onOtevri} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-vyber bg-plocha3 text-low">
-          {prvni ? <NahledVystupu vystup={vystup(prvni)} sirka={256} className="h-full w-full object-cover" /> : ZIVE.has(s.stav) ? <Loader2 size={18} className="animate-spin text-akcent" /> : <Wand2 size={18} />}
+          {prvni ? <NahledVystupu vystup={vystup(prvni)} sirka={256} className="nahled-vysledku h-full w-full object-cover" /> : ZIVE.has(s.stav) ? <Loader2 size={18} className="animate-spin text-akcent" /> : <Wand2 size={18} />}
         </span>
         <span className="min-w-0">
           <span className="line-clamp-2 text-[15px] text-hi">{s.shrnuti || s.text}</span>

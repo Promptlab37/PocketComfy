@@ -150,9 +150,23 @@ The Assistant needs [Claude Code](https://claude.com/claude-code) installed and 
 missing, the Assistant screen shows the steps for your computer and checks the connection by itself. Claude only
 plans and checks the result at the end; everything is still generated on your own graphics card. Your request, the
 attached photos and the names from your library of characters and voices go to Claude in the cloud. It runs under
-your account and uses the limit of your subscription; one order may call Claude at most eight times, and one or two
-calls are usually enough. Dictation uses the speech recognition installed on the phone and the browser's
+your account and uses the limit of your subscription; one or two calls are usually enough for an order, the
+cap is eight. A whole film needs more of them (cap 30). Dictation uses the speech recognition installed on the phone and the browser's
 recognition in the web UI (Chrome, Edge).
+
+**A whole video from one request.** Write, for example, "make an ad for my shop, vertical, up to 40 seconds, with
+dialogue and music". The Assistant prepares the characters and voices, writes and checks the shot prompts, makes the
+film, looks at it and adds music, sound effects, cuts and captions. It can replace a bad shot by itself, and you fix
+the finished video with a sentence such as "make the music quieter". Expect tens of minutes to hours depending on your
+graphics card. Always play the result: the Assistant checks frames and the speech transcript, it does not hear the
+sound. Sound effects come from freely usable recordings (CC0) on the internet.
+
+### Control from Claude Code, Codex and others (MCP)
+
+The PocketComfy server is also an MCP server at `http://127.0.0.1:8197/mcp`. A connected program can use every card,
+and with the tools `assistant_start`, `assistant_status`, `assistant_reply` and `assistant_stop` it can hand a whole
+video to the Assistant, follow it and have it corrected. In Claude Code run `claude mcp add --transport http
+pocketcomfy http://127.0.0.1:8197/mcp`. From another computer you need the server's access token.
 
 ## Android app
 

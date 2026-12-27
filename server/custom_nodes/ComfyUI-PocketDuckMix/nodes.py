@@ -15,7 +15,24 @@ P = dict(
     dolu_s=0.15, nahoru_s=0.5, lokalni_s=0.4, strop_db=3.0, podlaha_db=12.0,
     tolerance_db=2.0, max_kol=4,
     limiter_okno_s=0.01,
+    limiter_max_db=3.0,
+    nabeh_pod_db=8.0, nabeh_max_s=20.0,
+    lupanec_prah=20.0, lupanec_abs=0.02,
 )
+
+
+def lupance(x, sr, prah=None):
+    prah = P['lupanec_prah'] if prah is None else prah
+    if x.size < 2:
+        return []
+    d = np.abs(np.diff(x))
+    ok = uniform_filter1d(d, max(1, int(0.02 * sr)), mode='nearest') + 1e-6
+    i = np.where((d > prah * ok) & (d > P['lupanec_abs']))[0]
+    out = []
+    for k in i:
+        if not out or k - out[-1] > 0.03 * sr:
+            out.append(int(k))
+    return [k / sr for k in out]
 
 
 def _db(power):
@@ -117,9 +134,23 @@ def _rampy(g_db, sr):
     return np.interp(np.arange(n), np.arange(len(gc)) * h, gs)
 
 
+def bez_ticheho_nabehu(mus, sr, n):
+    navic = min(mus.shape[-1] - n, int(P['nabeh_max_s'] * sr))
+    k = int(0.5 * sr)
+    if navic < k or n < k:
+        return mus, 0.0
+    m = (mus.shape[-1] // k) * k
+    e = 10 * np.log10(np.mean(np.square(mus[:, :m]), axis=0).reshape(-1, k).mean(axis=1) + 1e-12)
+    prah = float(np.median(e)) - P['nabeh_pod_db']
+    i = int(np.argmax(e >= prah))
+    od = min(i * k, navic)
+    return (mus[:, od:], od / sr) if od > 0 else (mus, 0.0)
+
+
 def smichej(dlg, mus, sr, pod_reci_db=20.0, fade_in_s=0.5, fade_out_s=2.0, cil_lufs=-14.0, tp_db=-1.0):
     n = dlg.shape[-1]
     T = n / sr
+    mus, nabeh_s = bez_ticheho_nabehu(mus, sr, n)
     puvodni_delka_hudby = mus.shape[-1]
     if mus.shape[-1] >= n:
         mus = mus[:, :n]
@@ -184,22 +215,31 @@ def smichej(dlg, mus, sr, pod_reci_db=20.0, fade_in_s=0.5, fade_out_s=2.0, cil_l
     zisk_db = (cil_lufs - vstup_lufs) if vstup_lufs > -70 else 0.0
     strop_lim = tp_db - 0.1
     lim = np.ones(n)
-    for _ in range(6):
+    omezeno = False
+    for _ in range(10):
         y = mix * 10 ** (zisk_db / 20)
         lim = _limiter_gain(y, sr, strop_lim)
+        lim_db = 20 * math.log10(max(float(lim.min()), 1e-12))
+        if lim_db < -P['limiter_max_db'] - 0.05:
+            zisk_db += lim_db + P['limiter_max_db']
+            omezeno = True
+            continue
         y = y * lim[None, :]
         tp = true_peak_db(y)
         if tp > tp_db:
             strop_lim -= (tp - tp_db) + 0.05
             continue
         l_out = lufs(y, sr)
-        if l_out <= -70 or abs(l_out - cil_lufs) < 0.05:
+        if l_out <= -70 or abs(l_out - cil_lufs) < 0.05 or (omezeno and l_out < cil_lufs):
             break
         zisk_db += cil_lufs - l_out
     y = mix * 10 ** (zisk_db / 20)
     lim = _limiter_gain(y, sr, strop_lim)
     y = y * lim[None, :]
     l_out = lufs(y, sr); tp = true_peak_db(y)
+    vstup = (dlg + hudba).mean(axis=0) * 10 ** (zisk_db / 20)
+    puv = np.array(lupance(vstup, sr, prah=8.0) or [-1.0])
+    nove_lup = [round(t, 2) for t in lupance(y.mean(axis=0), sr) if np.abs(puv - t).min() > 0.03]
 
     gfin = 10 ** (zisk_db / 20) * lim
     repliky = []
@@ -216,7 +256,9 @@ def smichej(dlg, mus, sr, pod_reci_db=20.0, fade_in_s=0.5, fade_out_s=2.0, cil_l
         min_pomer_db=min((r['rec_nad_hudbou_db'] for r in repliky), default=None),
         vstup_lufs=round(vstup_lufs, 2), lufs=round(l_out, 2), true_peak_dbtp=round(tp, 2),
         zisk_db=round(zisk_db, 2), limiter_max_db=round(20 * math.log10(max(float(lim.min()), 1e-12)), 2),
-        prosel=bool(all(r['ok'] for r in repliky) and abs(l_out - cil_lufs) <= 1.0 and tp <= tp_db + 1e-6),
+        hudba_od_s=round(nabeh_s, 1), hlasitost_omezena=omezeno, lupance_nove=nove_lup[:20],
+        prosel=bool(all(r['ok'] for r in repliky) and (abs(l_out - cil_lufs) <= 1.0 or omezeno)
+                    and tp <= tp_db + 1e-6 and not nove_lup),
     )
     return y.astype(np.float32), zprava
 

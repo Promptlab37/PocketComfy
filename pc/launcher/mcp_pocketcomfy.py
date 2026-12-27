@@ -28,6 +28,10 @@ TOKEN_RADA = ("On the PC with the server open http://127.0.0.1:8197/api/nastaven
 STAVY = {"CEKA": "waiting", "PRIPRAVA": "preparing", "PREDKROK": "pre-step (language model)", "FRONTA": "queued",
          "BEZI": "running", "HOTOVO": "done", "CHYBA": "error", "ZRUSENO": "cancelled"}
 KONEC = {"HOTOVO", "CHYBA", "ZRUSENO"}
+STAVY_ASISTENTA = {"ZALOZENA": "planning", "PLANUJE": "planning", "OTAZKA": "question", "CEKA_SCHVALENI": "waiting for approval",
+                   "CEKA_NA_VSTUP": "waiting for input", "CEKA_NA_GRAFIKU": "waiting for the graphics card", "BEZI": "running",
+                   "KONTROLA": "checking the result", "HOTOVO": "done", "CHYBA": "error", "ZRUSENO": "cancelled"}
+ASISTENT_CEKA_NA_CLOVEKA = KONEC | {"OTAZKA", "CEKA_SCHVALENI", "CEKA_NA_VSTUP"}
 SYNC_KROKY = {"repliky": "/core/predkroky/repliky", "previs": "/core/predkroky/previs"}
 PRIPONY_OBRAZKU = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp")
 
@@ -46,6 +50,10 @@ Multi-step cards (Film from storyboard SBFILM, Dialogues TALK, Picture screenpla
 their intermediate state in a draft: create_draft → run_step(...) (result is written into the draft) → get_draft →
 update_draft (your/user's edits) → … → start_job(draft_id=…). Read the resource pocketcomfy://guide for the exact
 step order of each card.
+
+Whole productions (an ad, a film with dialogue, "make me a video about …"): assistant_start(request). The PocketComfy
+Assistant plans, makes, checks and finishes it on the PC; follow with assistant_status, correct with assistant_reply.
+Use single cards yourself for one image, one clip or when the user wants to control every step.
 
 Generating uses the user's GPU. Do not start jobs the user did not ask for, and never cancel or delete a job or output
 you did not create unless the user asks. Field names and enum values are the PocketComfy core's own (often Czech):
@@ -118,7 +126,11 @@ def anglicky(odpoved):
 
 
 class ChybaApi(Exception):
-    pass
+    opravit = True
+
+    def __init__(self, zprava="", opravit=True):
+        super().__init__(zprava)
+        self.opravit = opravit
 
 
 class Api:
@@ -152,7 +164,7 @@ class Api:
             return e.code, e.read() or b"", dict(e.headers or {})
         except (urllib.error.URLError, OSError) as e:
             raise ChybaApi(f"PocketComfy server at {self.zaklad} is not reachable ({getattr(e, 'reason', e)}). "
-                           "Is the PC on and the PocketComfy server running? (start it from the PC or its tray icon)")
+                           "Is the PC on and the PocketComfy server running? (start it from the PC or its tray icon)", opravit=False)
 
     def json(self, metoda, cesta, telo=None, timeout=None, ok=(200, 201, 202)):
         status, data, _ = self.pozadavek(metoda, cesta, telo, timeout=timeout)
@@ -796,6 +808,128 @@ class PocketComfy:
                 obrazky.append(n)
         return obrazky
 
+    def _asistent(self, metoda, cesta, telo=None, timeout=60):
+        try:
+            return self.api.json(metoda, self.spoustec + "/asistent" + cesta, telo, timeout=timeout)
+        except ChybaApi as e:
+            if metoda == "GET" and cesta == "/zakazky":
+                raise ChybaApi(f"This server has no Assistant (it needs Claude Code on the PC): {e}") from None
+            raise
+
+    @staticmethod
+    def _cesta_zakazky(zid, konec=""):
+        return "/zakazka/" + urllib.parse.quote(str(zid or "").strip(), safe="") + konec
+
+    def _soubory_asistenta(self, soubory):
+        return [{"file": (v.get("podslozka") + "/" if v.get("podslozka") else "") + v.get("soubor", ""),
+                 "kind": DRUHY_JADRA.get(v.get("druh"), v.get("druh")), "seconds": v.get("delka_s"),
+                 "url": adresa_view(self.verejna, v.get("soubor"), v.get("podslozka"), v.get("typ"))}
+                for v in soubory or [] if isinstance(v, dict) and v.get("soubor")]
+
+    def asistent_zadej(self, text, soubory=None, navazuje_na=None, potvrzovat="long", jazyk="cs"):
+        telo = {"klient_id": "mcp-" + secrets.token_hex(12), "text": text, "zdroj": "web", "jazyk": jazyk,
+                "potvrzovat": {"long": "dlouhe", "always": "vzdy", "never": "nikdy"}.get(potvrzovat, "dlouhe"),
+                "prilohy": [{"soubor": s["file"], "role": s.get("role") or ""} if isinstance(s, dict) else {"soubor": s}
+                            for s in soubory or []]}
+        if navazuje_na:
+            telo["navazuje_na"] = navazuje_na
+        return self.asistent_souhrn(self._asistent("GET", self._cesta_zakazky(self._asistent("POST", "/zakazka", telo)["id"])))
+
+    def asistent_stav(self, zid):
+        return self._asistent("GET", self._cesta_zakazky(zid))
+
+    def asistent_zakazky(self, limit=10):
+        z = self._asistent("GET", "/zakazky").get("zakazky") or []
+        return {"tasks": [{"assistant_id": x.get("id"), "status": STAVY_ASISTENTA.get(x.get("stav"), x.get("stav")),
+                           "request": zkrat(x.get("text") or "", 160), "summary": zkrat(x.get("shrnuti") or "", 200),
+                           "results": self._soubory_asistenta((x.get("vysledek") or {}).get("soubory"))} for x in z[:limit]]}
+
+    def asistent_souhrn(self, z):
+        udalosti, plan = z.get("udalosti_seznam") or [], z.get("plan") or {}
+        stavy = z.get("kroky") if isinstance(z.get("kroky"), dict) else {}
+        posledni = lambda typ: next((u for u in reversed(udalosti) if u.get("typ") == typ), None)
+        stav = z.get("stav")
+        out = {"assistant_id": z.get("id"), "status": STAVY_ASISTENTA.get(stav, stav),
+               "note": z.get("stav_text_en") or z.get("stav_text"), "request": zkrat(z.get("text") or "", 300)}
+        if plan:
+            out["plan"] = {"version": plan.get("verze"), "summary": plan.get("shrnuti"), "estimate_s": plan.get("odhad_s"),
+                           "choices": [{"what": v.get("co"), "value": v.get("hodnota"), "why": v.get("proc")}
+                                       for v in plan.get("zvolil") or [] if isinstance(v, dict)],
+                           "steps": []}
+            for k in plan.get("kroky") or []:
+                s = stavy.get(k.get("id")) or {}
+                krok = {"id": k.get("id"), "card": k.get("karta"), "does": k.get("popis") or k.get("nazev"),
+                        "status": STAVY.get({"ceka": "CEKA", "bezi": "BEZI", "hotovo": "HOTOVO", "chyba": "CHYBA",
+                                             "zruseno": "ZRUSENO"}.get(s.get("stav")), s.get("stav"))}
+                if s.get("stav") == "bezi":
+                    krok.update(progress=s.get("postup"), note=s.get("poznamka_en") or s.get("poznamka"))
+                if s.get("chyba"):
+                    krok["error"] = zkrat(s.get("chyba_en") or s["chyba"], 600)
+                if s.get("vysledky"):
+                    krok["results"] = [f["file"] for f in self._soubory_asistenta(s["vysledky"])]
+                out["plan"]["steps"].append(krok)
+        if stav == "CEKA_SCHVALENI":
+            out["next"] = (f"Show the plan to the user. Then assistant_reply(action='approve', plan_version={plan.get('verze')}) "
+                           "or action='change' with text.")
+        elif stav == "OTAZKA":
+            out["questions"] = [{"question": o.get("otazka"), "options": o.get("moznosti") or [], "recommended": o.get("doporucena")}
+                                for o in plan.get("otazky") or [] if isinstance(o, dict)]
+            out["next"] = "Ask the user, then assistant_reply(action='answer', answers=[one per question]) or action='decide'."
+        elif stav == "CEKA_NA_VSTUP":
+            v = posledni("vstup") or {}
+            out["needs_input"] = {"step": v.get("krok"), "question": v.get("otazka"), "count": v.get("pocet"), "file": v.get("soubor"),
+                                  "kind": {"fotka": "photo", "maska": "mask", "policko": "panel number",
+                                           "snimek": "frame number"}.get(v.get("druh"), v.get("druh"))}
+            out["next"] = ("assistant_reply(action='input', step=…, file=<uploaded photo or mask, white = repaint>) "
+                           "or value=<number 1..count>.")
+        elif stav in KONEC:
+            out["results"] = self._soubory_asistenta((z.get("vysledek") or {}).get("soubory"))
+            text = (z.get("vysledek") or {}).get("text")
+            if text:
+                out["text"] = zkrat(text, 4000)
+            k = posledni("kontrola")
+            if k:
+                out["check"] = {"ok": k.get("sedi"), "text": k.get("text")}
+            if stav == "CHYBA":
+                ch = posledni("chyba") or {}
+                out["error"] = ch.get("text_en") or ch.get("text")
+            out["next"] = ("Anything wrong or to be changed: assistant_reply(action='change', text=what to fix); finished steps are "
+                           "kept, only what changes is made again." if stav == "HOTOVO" else
+                           "assistant_reply(action='retry') continues from the failed step; action='change' with text fixes the plan first.")
+        return out
+
+    def asistent_odpovez(self, zid, akce, text=None, odpovedi=None, verze=None, krok=None, soubor=None, hodnota=None):
+        z = self.asistent_stav(zid)
+        stav = z.get("stav")
+        chce = {"approve": ("CEKA_SCHVALENI",), "answer": ("OTAZKA",), "decide": ("OTAZKA",), "input": ("CEKA_NA_VSTUP",),
+                "retry": ("CHYBA", "ZRUSENO"), "change": ("CEKA_SCHVALENI", "HOTOVO", "CHYBA", "ZRUSENO")}
+        if akce not in chce:
+            raise ChybaApi("Unknown action. Use approve, answer, decide, input, change or retry.")
+        if stav not in chce[akce]:
+            raise ChybaApi(f"Action '{akce}' does not fit now: the task is '{STAVY_ASISTENTA.get(stav, stav)}'. Call assistant_status first.")
+        if akce == "approve":
+            if verze is None:
+                raise ChybaApi("approve needs plan_version from assistant_status (the plan the user has seen).")
+            cesta, telo = "/schvalit", {"verze": verze}
+        elif akce == "answer":
+            cesta, telo = "/odpoved", {"odpovedi": odpovedi or ([text] if text else [])}
+        elif akce == "decide":
+            cesta, telo = "/odpoved", {"rozhodni_sam": True}
+        elif akce == "input":
+            cesta, telo = "/vstup", {"krok": krok, "soubor": soubor, "hodnota": hodnota}
+        elif akce == "retry":
+            cesta, telo = "/zopakovat", {}
+        else:
+            if not (text or "").strip():
+                raise ChybaApi("change needs text: what should be different.")
+            cesta, telo = ("/zmenit", {"text": text}) if stav == "CEKA_SCHVALENI" else ("/zopakovat", {"zmena": text})
+        self._asistent("POST", self._cesta_zakazky(zid, cesta), telo)
+        return self.asistent_souhrn(self.asistent_stav(zid))
+
+    def asistent_zastav(self, zid):
+        self._asistent("POST", self._cesta_zakazky(zid, "/zastavit"), {})
+        return self.asistent_souhrn(self.asistent_stav(zid))
+
     def krok(self, nazev, vstup=None, draft_id=None, use_claude=None, plny=False):
         nazev = (nazev or "").strip()
         if not re.fullmatch(r"[a-z][a-z-]{1,30}", nazev):
@@ -1193,6 +1327,53 @@ def vytvor_mcp(logika, nazev="pocketcomfy", jen_cteni=False):
     ) -> CallToolResult:
         return vysledek(await vlakno(logika.chat, message, history, model, system, wait_seconds))
 
+    AssistantId = Annotated[str, Field(description="assistant_id from assistant_start or assistant_status.")]
+
+    @nastroj(title="Give the Assistant a whole task", annotations=ZAPIS)
+    async def assistant_start(
+        ctx: Context,
+        request: Annotated[str, Field(description="What the user wants, in their own words and language, with every detail they gave (length, format, music, characters …).", min_length=1)],
+        files: Annotated[list[dict[str, str]] | None, Field(description="Uploaded inputs [{'file': name from upload_file, 'role': 'person' | 'product' | 'background' …}].")] = None,
+        continue_from: Annotated[str | None, Field(description="assistant_id of an earlier task to build on ('now make a sequel').")] = None,
+        confirm: Annotated[Literal["long", "always", "never"], Field(description="When to stop and show the plan first: long = only for long work, always, never (only if the user said to just do it).")] = "long",
+        language: Annotated[Literal["cs", "en"], Field(description="Language of the user.")] = "cs",
+        wait_seconds: Wait = 0,
+    ) -> CallToolResult:
+        z = await vlakno(logika.asistent_zadej, request, files, continue_from, confirm, language)
+        if wait_seconds:
+            z = await vlakno(logika.asistent_souhrn, await cekej_asistenta(ctx, z["assistant_id"], wait_seconds))
+        return vysledek(z)
+
+    async def cekej_asistenta(ctx, zid, sekund):
+        return await cekej(ctx, lambda: logika.asistent_stav(zid), lambda s: s.get("stav") in ASISTENT_CEKA_NA_CLOVEKA, sekund)
+
+    @nastroj(title="Assistant task status", annotations=CTENI)
+    async def assistant_status(
+        ctx: Context,
+        assistant_id: Annotated[str | None, Field(description="Omit for the list of recent Assistant tasks (also those from the phone and the web).")] = None,
+        wait_seconds: Wait = 0,
+    ) -> CallToolResult:
+        if not assistant_id:
+            return vysledek(await vlakno(logika.asistent_zakazky))
+        return vysledek(await vlakno(logika.asistent_souhrn, await cekej_asistenta(ctx, assistant_id, wait_seconds)))
+
+    @nastroj(title="Answer or correct the Assistant", annotations=ZAPIS)
+    async def assistant_reply(
+        assistant_id: AssistantId,
+        action: Annotated[Literal["approve", "answer", "decide", "input", "change", "retry"], Field(description="approve the plan; answer its questions; decide = let it choose; input = the photo/mask/number it waits for; change = correct the plan or a FINISHED result in words; retry after an error.")],
+        text: Annotated[str | None, Field(description="change: what should be different, e.g. 'the roar covers her line, move it after it'.")] = None,
+        answers: Annotated[list[str] | None, Field(description="answer: one per question, in order.")] = None,
+        plan_version: Annotated[int | None, Field(description="approve: version of the plan the user has seen.")] = None,
+        step: Annotated[str | None, Field(description="input: needs_input.step.")] = None,
+        file: Annotated[str | None, Field(description="input: uploaded photo or mask.")] = None,
+        value: Annotated[int | None, Field(description="input: number of the panel or frame.")] = None,
+    ) -> CallToolResult:
+        return vysledek(await vlakno(logika.asistent_odpovez, assistant_id, action, text, answers, plan_version, step, file, value))
+
+    @nastroj(title="Stop an Assistant task", annotations=NICIVE)
+    async def assistant_stop(assistant_id: AssistantId) -> CallToolResult:
+        return vysledek(await vlakno(logika.asistent_zastav, assistant_id))
+
     if jen_cteni:
         return mcp
 
@@ -1294,7 +1475,7 @@ class AsgiMost:
             await self.asgi(scope, receive, send)
         finally:
             odpojeno.set()
-        return stav["odpoved"] or web.Response(status=500, text="MCP: no response")
+        return stav["odpoved"] if stav["odpoved"] is not None else web.Response(status=500, text="MCP: no response")
 
 
 def _pridej_oddelene_mcp():

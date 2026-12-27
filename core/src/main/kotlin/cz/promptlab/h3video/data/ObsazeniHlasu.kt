@@ -263,7 +263,7 @@ object ObsazeniHlasu {
             vypravec -> if (Regex("""vypravecka|hlasatelka|pruvodkyne""").containsMatchIn(jm)) true else null
             else -> SbScenar.zena(p.jmeno, p.vzhled)
         }
-        val let = Regex("""of about (\d{1,3})""").find(popis)?.groupValues?.get(1)?.toInt() ?: SbScenar.vek(p.vzhled)
+        val let = Regex("""of about (\d{1,3})""").find(popis)?.groupValues?.get(1)?.toInt() ?: SbScenar.vek(popis) ?: SbScenar.vek(p.vzhled)
         val vek = vekZPopisu(popis) ?: let?.let(HlasyKategorie::pasmoVeku) ?: when {
             DITE_SLOVA.containsMatchIn(jm) -> "dite"
             SENIOR_SLOVA.containsMatchIn(jm) -> "senior"
@@ -322,6 +322,8 @@ object ObsazeniHlasu {
     private fun vekZPopisu(popis: String): String? {
         Regex("""of about (\d{1,3})""").find(popis)?.let { return HlasyKategorie.pasmoVeku(it.groupValues[1].toInt()) }
         Regex("""(?:early|mid-?|late)?\s*(\d)0s""").find(popis)?.let { return HlasyKategorie.pasmoVeku(it.groupValues[1].toInt() * 10 + 5) }
+
+        SbScenar.vek(popis)?.let { return HlasyKategorie.pasmoVeku(it) }
 
         DESITKY.entries.firstOrNull { popis.contains(it.key) }?.let { return HlasyKategorie.pasmoVeku(it.value) }
         return when {
@@ -407,6 +409,8 @@ object ObsazeniHlasu {
             else -> 0
         }
         if (r.let != null && h.let != null) b += when (abs(r.let - h.let)) { in 0..3 -> 8; in 4..7 -> 4; else -> 0 }
+
+        if (r.let != null && r.let >= 20 && h.let != null && h.let < 18) b -= 30
         val spolecne = r.role.intersect(h.role)
         if (spolecne.isNotEmpty()) b += (if (spolecne.any { it in CHARAKTERNI }) 70 else 45) + 10 * (spolecne.size - 1)
         else if (r.vypravec && HLASATEL in h.role) b += 25

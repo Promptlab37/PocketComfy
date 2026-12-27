@@ -33,7 +33,7 @@ import lory_info
 import spoustec_sluzby
 import zabezpeceni
 
-SERVER_VERZE = "0.18"
+SERVER_VERZE = "0.19"
 PORT_SERVER = 8197
 PORT_COMFY = 8188
 PORT_CORE = 8195
@@ -1496,6 +1496,10 @@ class Server:
             return web.FileResponse(cesta)
         if "." in os.path.basename(tail):
             return self._json({"chyba": "soubor není"}, 404)
+        if self.cfg.get("web_schovat_vysledky") is True:
+            with open(os.path.join(koren, "index.html"), encoding="utf-8") as f:
+                stranka = f.read().replace("<html ", "<html data-schovat-vysledky ", 1)
+            return web.Response(text=stranka, content_type="text/html", headers={"Cache-Control": "no-cache"})
         return web.FileResponse(os.path.join(koren, "index.html"), headers={"Cache-Control": "no-cache"})
 
     async def spust(self):
