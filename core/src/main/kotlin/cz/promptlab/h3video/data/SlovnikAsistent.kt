@@ -110,6 +110,9 @@ internal val SLOVNIK_ASISTENT: Map<String, String> = mapOf(
     "Možnosti:" to "Options:",
 
     "Ťukni na náhled: video se přehraje a půjde uložit do telefonu." to "Tap the preview: the video plays and can be saved to the phone.",
+    "Výsledek najdeš i v Galerii." to "You will find the result in the Gallery too.",
+    "Stahuji výsledek z počítače do Galerie…" to "Downloading the result from the computer to the Gallery…",
+    "Uloženo v telefonu: Hudba, složka H3 Video" to "Saved on the phone: Music, folder H3 Video",
     "Ťukni na náhled: nahrávka se přehraje a půjde uložit do telefonu." to "Tap the preview: the recording plays and can be saved to the phone.",
     "Ťukni na náhled: otevře se celý a půjde uložit do telefonu." to "Tap the preview: it opens in full and can be saved to the phone.",
     "Claude výsledek zkontroloval: " to "Claude checked the result: ",

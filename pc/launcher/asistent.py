@@ -13,6 +13,7 @@ import uuid
 import asistent_film as film
 import asistent_strih as strih
 import asistent_zvuk as zvuk
+import asistent_pisen as pisen
 import claude_pis
 import mcp_pocketcomfy as mcp
 import zabezpeceni
@@ -29,6 +30,7 @@ KONEC = ("HOTOVO", "CHYBA", "ZRUSENO")
 MAX_TEXT = 8000
 MAX_PRILOH = 12
 MAX_VOLANI_CLAUDA = 8
+COMFY_START_S = 300
 MAX_VOLANI_FILM = 30
 MAX_OPRAV = 3
 PREDELAT_DO_S = 600
@@ -298,6 +300,11 @@ TEXTY = {
     "otazka": ("Potřebuju vědět jednu věc", "I need to know one thing"),
     "upravuji_plan": ("Upravuji plán podle odpovědi", "Changing the plan to match the answer"),
     "ceka_potvrzeni": ("Čeká na tvé potvrzení", "Waiting for your confirmation"),
+    "zapinam_comfy": ("Zapínám ComfyUI na počítači", "Starting ComfyUI on the computer"),
+    "z_comfy_bezi": ("ComfyUI bylo vypnuté, zapnul jsem ho a pokračuji", "ComfyUI was off, I started it and go on"),
+    "e_comfy_vypnute": ("ComfyUI na počítači neběží a nejde odsud zapnout. Zapni ho na počítači a dej Zkusit znovu.",
+                        "ComfyUI is not running on the computer and cannot be started from here. Start it there and tap Try again."),
+    "z_poslech_pisne": ("přepisuji zpěv a porovnávám ho s textem písničky", "transcribing the singing and comparing it with the lyrics"),
     "ceka_grafiku": ("Čekám na grafiku, na počítači se hraje", "Waiting for the graphics card, a game is running on the computer"),
     "kontroluji": ("Kontroluji výsledek", "Checking the result"),
     "preruseno_restartem": ("Přerušeno restartem serveru", "Interrupted by a server restart"),
@@ -1045,6 +1052,7 @@ class Asistent:
         self.logika = mcp.PocketComfy(self.api, mcp.Koncepty(os.path.join(self.slozka, "koncepty")),
                                       smi_cist_disk=False, spoustec=spoustec)
         self.hraje_se = hraje_se or (lambda: False)
+        self.zapni_comfy = None
         self.ffmpeg = None
         self.prepis = None
         self.claude = spust_clauda
@@ -1120,7 +1128,7 @@ class Asistent:
                 shutil.rmtree(os.path.join(self.slozka, "prace", str(z.d.get("id") or "-")), ignore_errors=True)
             try:
                 with open(os.path.join(self.slozka, "pokyny_planovac.md"), "w", encoding="utf-8", newline="\n") as f:
-                    f.write(POKYNY_PLANOVACE)
+                    f.write(POKYNY_PLANOVACE + pisen.POKYNY)
                 with open(os.path.join(self.slozka, "pokyny_kontrola.md"), "w", encoding="utf-8", newline="\n") as f:
                     f.write(POKYNY_KONTROLY + film.DODATEK_KONTROLY_FILMU)
                 with open(os.path.join(self.slozka, "pokyny_prompty.md"), "w", encoding="utf-8", newline="\n") as f:
@@ -1920,6 +1928,7 @@ class Asistent:
         return v["vysledek"]
 
     def _naplanuj(self, z, odpovedi=False, oprava=None, zmena=None, po_chybe=None):
+        self._probud_comfy()
         karty = self.logika.karty()
         if oprava:
             zadani = ("The server checked your recipe against the cards and found these problems:\n- " + "\n- ".join(oprava) +
@@ -2169,7 +2178,7 @@ class Asistent:
                 or z.d.get("volani", 0) > self.strop_volani(z) - 4:
             return
         try:
-            verdikt = self._zkontroluj(z, {"soubory": z.d["kroky"][kid]["vysledky"]}, mezikrok=popis)
+            verdikt = self._zkontroluj(z, {"krok": kid, "soubory": z.d["kroky"][kid]["vysledky"]}, mezikrok=popis)
         except (ChybaAsistenta, mcp.ChybaApi, OSError, ValueError, KeyError, TypeError) as e:
             if getattr(e, "kod", "") == "zruseno":
                 raise
@@ -2381,6 +2390,51 @@ class Asistent:
             time.sleep(5)
         return hlaseno
 
+    def _comfy_zije(self):
+        for cekat in (8, 20):
+            try:
+                if self.api.pozadavek("GET", "/comfy/system_stats", timeout=cekat)[0] == 200:
+                    return True
+            except mcp.ChybaApi:
+                pass
+        return False
+
+    def _probud_comfy(self):
+        if self.zapni_comfy is None:
+            return
+
+        def beh():
+            try:
+                if not self.hraje_se() and not self._comfy_zije():
+                    self.zapni_comfy()
+            except Exception as e:
+                self.log(f"asistent: ComfyUI se předem zapnout nepovedlo: {type(e).__name__}")
+        threading.Thread(target=beh, name="asistent-comfy", daemon=True).start()
+
+    def _priprav_comfy(self, z, typ):
+        if self.zapni_comfy is None or self._comfy_zije():
+            return False
+        z.pridej("stav", stav="BEZI", kdo="pocitac", text=tx("zapinam_comfy"))
+        stav, hlaseno = self.zapni_comfy(), False
+        while stav == "hra":
+            if not hlaseno:
+                z.pridej("stav", stav="CEKA_NA_GRAFIKU", kdo="nikdo", text=tx("ceka_grafiku"))
+                hlaseno = True
+            for _ in range(15):
+                self._zruseno(z)
+                time.sleep(1)
+            stav = self.zapni_comfy()
+        konec = time.time() + (COMFY_START_S if stav == "ok" else 0)
+        while time.time() < konec:
+            self._zruseno(z)
+            if self._comfy_zije():
+                z.pridej("zaznam", kdo="pocitac", text=tx("z_comfy_bezi"))
+                return True
+            time.sleep(3)
+        if typ != "predkrok":
+            raise ChybaAsistenta(tx("e_comfy_vypnute"), "krok", True, opravit=False)
+        return True
+
     def _proved(self, z):
         plan = z.d["plan"]
         recept = {k["id"]: k for k in plan.get("recept_kroky") or []}
@@ -2405,6 +2459,9 @@ class Asistent:
             zacatek = time.time()
             self._krok(z, kid, stav="bezi", postup=None, poznamka=None, chyba=None, zacatek=ted(), konec=None)
             try:
+                if krok["typ"] in ("uloha", "predkrok", "dokonceni"):
+                    if self._priprav_comfy(z, krok["typ"]):
+                        z.pridej("stav", stav="BEZI", kdo="pocitac", text=verejne[kid]["prubeh"])
                 if krok["typ"] == "dokonceni":
                     zdroj = self._zaznam_vystupu(z, krok.get("soubor"))
                     k = dict(dosad({a: b for a, b in krok.items() if a != "soubor"}, self._hodnoty(z), prisne=True), zdroj=zdroj)
@@ -3407,6 +3464,22 @@ class Asistent:
                 (" The transcript covers only the first 120 seconds; lines after that are not in it and are NOT missing."
                  if float(s.get("delka_s") or 0) > 118 else ""))
 
+    def _poslech_pisne(self, z, kid, s):
+        krok = next((k for k in (z.d.get("plan") or {}).get("recept_kroky") or [] if k.get("id") == kid), None)
+        text, styl = pisen.text_pisne(krok)
+        if not text or self.prepis is None:
+            return None
+        z.pridej("stav", stav="KONTROLA", kdo="pocitac", text=tx("kontroluji"))
+        z.pridej("zaznam", kdo="pocitac", text=tx("z_poslech_pisne"))
+        try:
+            data, _ = self.api.bajty("/comfy/view?" + urllib.parse.urlencode(
+                {"filename": s.get("soubor"), "subfolder": s.get("podslozka") or "", "type": s.get("typ") or "output"}), timeout=300)
+            slyset = self.prepis(data, os.path.splitext(s.get("soubor") or "")[1] or ".mp3", None, max_s=600)
+        except Exception as e:
+            self.log(f"asistent: přepis písně nejde ({type(e).__name__})")
+            return None
+        return pisen.zadani_kontroly(text, styl, slyset, s.get("delka_s"))
+
     def _zkontroluj(self, z, vysledek, mezikrok=None):
         s = vysledek["soubory"][0]
         druh = s.get("druh")
@@ -3446,6 +3519,10 @@ class Asistent:
                 z.pridej("zaznam", kdo="pocitac", text=tx("z_snimek_videa"))
                 co = (f"The file {jmeno} in the current folder is ONE still frame of the finished video (you cannot "
                       "see the motion or hear the sound; say so).")
+        elif druh in ("zvuk", "audio") or mcp.druh_souboru(rel) == "audio":
+            co = self._poslech_pisne(z, vysledek.get("krok"), s)
+            if not co:
+                return
         else:
             return
         z.pridej("stav", stav="KONTROLA", kdo="claude", text=tx("kontroluji"))
@@ -3644,6 +3721,20 @@ class Cesty:
         return web.Response(body=v[0], content_type=v[1], headers={"Cache-Control": "private, max-age=3600"})
 
 
+def zapni_comfy(a, cfg, log):
+    prikaz = cfg.get("comfyui_start_prikaz")
+    try:
+        if isinstance(prikaz, list) and prikaz and all(isinstance(x, str) for x in prikaz):
+            kod = subprocess.run(prikaz, capture_output=True, timeout=60, stdin=subprocess.DEVNULL,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
+            return {0: "ok", 3: "hra"}.get(kod, "ne")
+        st, data, _ = a.api.pozadavek("POST", "/spoustec/start", b"{}", {"Content-Type": "application/json"}, timeout=60)
+        return "ok" if st == 200 and data and json.loads(data.decode("utf-8")).get("ok") else "ne"
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError, mcp.ChybaApi) as e:
+        log(f"asistent: ComfyUI se nepovedlo zapnout ({type(e).__name__})")
+        return "ne"
+
+
 def zapoj(sp, cfg, log, zaklad, token, config_cesta):
     if cfg.get("asistent", True) is False:
         return None
@@ -3652,10 +3743,11 @@ def zapoj(sp, cfg, log, zaklad, token, config_cesta):
     a = Asistent(cfg, log, zaklad, token=token, stav_dir=stav_dir,
                  hraje_se=(lambda: bool(hra.hra_bezi())) if hra is not None and getattr(hra, "HRA_SOUBOR", "") else None)
     if getattr(sp, "ffmpeg", None):
-        def prepis(data, pripona, jazyk):
+        def prepis(data, pripona, jazyk, max_s=None):
             import diktat
             diktat.LOG = log
-            return diktat.prepis(data, pripona, sp.ffmpeg, jazyk=jazyk or "auto", cache=sp._cache_whisperu())["text"]
+            return diktat.prepis(data, pripona, sp.ffmpeg, jazyk=jazyk or "auto", cache=sp._cache_whisperu(), max_s=max_s)["text"]
         a.prepis = prepis
         a.ffmpeg = sp.ffmpeg
+    a.zapni_comfy = lambda: zapni_comfy(a, cfg, log)
     return Cesty(a, sp)

@@ -18,7 +18,9 @@ object MediaSaver {
 
     fun saveItem(ctx: Context, item: cz.promptlab.h3video.data.VideoItem): Boolean {
         val file = item.file(ctx)
-        val displayName = "H3_${item.createdAt}.${file.extension}"
+
+        val nazev = item.title.filter { it.isLetterOrDigit() || it == ' ' || it == '-' }.trim().take(60)
+        val displayName = (if (item.isAudio && nazev.isNotBlank()) nazev else "H3_${item.createdAt}") + "." + file.extension
         return when {
             item.isModel3d -> save3dToDownloads(ctx, file, displayName)
             item.isImage -> saveImageToGallery(ctx, file, displayName)

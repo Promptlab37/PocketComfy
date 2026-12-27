@@ -134,3 +134,10 @@ kompatibilních portů nestačí, **povinně** nastav ještě:
 
 Před zkouškou si ulož otisk `~/.pocketcomfy` a po ní ho porovnej; po zkoušce ověř, že služba hlasů ostré instalace
 je ve stavu, v jakém byla.
+
+## ComfyUI a písničky (server 0.20)
+
+- Když ComfyUI neběží, Asistent ho před prvním krokem zapne a počká na něj (`POST /spoustec/start`). ComfyUI, které spouští něco
+  jiného než tenhle server, zapíná příkaz z configu `comfyui_start_prikaz` (seznam řetězců; kód 0 = zapnuto, 3 = hraje se, počkat).
+- Píseň se zpěvem skládá ACE Music v1 Flash; pravidla pro text a délku jsou v `launcher/asistent_pisen.py`. Hotový zpěv se přepíše
+  (nejvýš 10 minut) a Claude ho porovná s textem. Když chybí sloka nebo jméno ze zadání, píseň se jednou předělá.

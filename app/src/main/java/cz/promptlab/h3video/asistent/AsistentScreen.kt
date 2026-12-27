@@ -95,6 +95,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.promptlab.h3video.MainViewModel
 import cz.promptlab.h3video.comfy.UlohyPocitace.Vystup
+import cz.promptlab.h3video.data.file
 import cz.promptlab.h3video.data.t
 import cz.promptlab.h3video.ui.DarkTextField
 import cz.promptlab.h3video.ui.DetailVystupuPc
@@ -866,10 +867,22 @@ private fun MalyNahled(hlavni: MainViewModel, s: AsSoubor, modifier: Modifier, m
 private fun Vysledek(hlavni: MainViewModel, vm: AsistentViewModel, z: AsZakazka, onDetail: (Vystup) -> Unit, onClose: () -> Unit) {
     val schranka = LocalClipboardManager.current
     val posilam by vm.posilam.collectAsStateWithLifecycle()
+    val historie by hlavni.history.collectAsStateWithLifecycle()
+    val stahuje by hlavni.ukladamAsistenta.collectAsStateWithLifecycle()
+    val uklada by hlavni.savingResults.collectAsStateWithLifecycle()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(z.id, z.verze, z.vysledek) {
+        if (z.stav == "HOTOVO") hlavni.vysledekAsistentaDoGalerie(z.vysledek, z.shrnuti, z.text)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         z.vysledek.firstOrNull()?.let { s ->
             val v = vystup(s)
-            if (s.jeZvuk) {
+            val vGalerii = historie.firstOrNull { it.cestaNaPc == s.cesta && it.file(ctx).isFile }
+            if (s.jeZvuk && vGalerii != null) {
+
+                Text(vGalerii.displayTitle, color = TextHi, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                cz.promptlab.h3video.ui.AudioPrehravac(vGalerii.file(ctx))
+            } else if (s.jeZvuk) {
 
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1)
@@ -895,7 +908,24 @@ private fun Vysledek(hlavni: MainViewModel, vm: AsistentViewModel, z: AsZakazka,
                     }
                 }
             }
-            Text(when {
+            if (vGalerii != null) {
+                Dvojice({
+                    OutlineButton(t("Sdílet")) {
+                        runCatching {
+                            ctx.startActivity(android.content.Intent.createChooser(
+                                cz.promptlab.h3video.util.MediaSaver.shareIntent(ctx, vGalerii.file(ctx)), null))
+                        }
+                    }
+                }) { m ->
+                    OutlineButton(when {
+                        vGalerii.inGallery -> t("Uloženo v telefonu")
+                        vGalerii.id in uklada -> t("Ukládám…")
+                        else -> t("Uložit do telefonu")
+                    }, modifier = m) { hlavni.saveResult(vGalerii) }
+                }
+                Text(t("Výsledek najdeš i v Galerii."), color = TextLow, style = MaterialTheme.typography.bodySmall)
+            } else Text(when {
+                s.cesta in stahuje -> t("Stahuji výsledek z počítače do Galerie…")
                 s.jeVideo -> t("Ťukni na náhled: video se přehraje a půjde uložit do telefonu.")
                 s.jeZvuk -> t("Ťukni na náhled: nahrávka se přehraje a půjde uložit do telefonu.")
                 else -> t("Ťukni na náhled: otevře se celý a půjde uložit do telefonu.")

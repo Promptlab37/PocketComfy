@@ -76,6 +76,7 @@ import cz.promptlab.h3video.data.TURBO
 import cz.promptlab.h3video.data.TalkScene
 import cz.promptlab.h3video.data.TalkStore
 import cz.promptlab.h3video.data.VideoItem
+import cz.promptlab.h3video.data.videosDir
 import cz.promptlab.h3video.data.VoiceSource
 import cz.promptlab.h3video.data.VoiceStatus
 import cz.promptlab.h3video.data.MAX_SECONDS
@@ -3037,9 +3038,45 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 refreshHistory()
                 android.widget.Toast.makeText(getApplication(),
-                    if (saved) t("Uloženo v telefonu") else t("Uložení se nepovedlo"),
-                    android.widget.Toast.LENGTH_SHORT).show()
+                    if (!saved) t("Uložení se nepovedlo") else if (item.isAudio) t("Uloženo v telefonu: Hudba, složka H3 Video")
+                    else t("Uloženo v telefonu"),
+                    if (item.isAudio) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
             } finally { _savingResults.value -= item.id }
+        }
+    }
+
+    private val _ukladamAsistenta = MutableStateFlow<Set<String>>(emptySet())
+
+    val ukladamAsistenta: StateFlow<Set<String>> = _ukladamAsistenta.asStateFlow()
+
+    fun vysledekAsistentaDoGalerie(soubory: List<cz.promptlab.h3video.asistent.AsSoubor>, nazev: String, zadani: String) {
+        val sp = getApplication<Application>().getSharedPreferences("asistent_galerie", android.content.Context.MODE_PRIVATE)
+        val hotove = sp.getStringSet("cesty", emptySet())!!.toSet()
+        val nove = soubory.filter { s ->
+            s.typ == "output" && s.cesta !in hotove && s.cesta !in _ukladamAsistenta.value &&
+                _history.value.none { it.cestaNaPc == s.cesta }
+        }
+        if (nove.isEmpty()) return
+        _ukladamAsistenta.value += nove.map { it.cesta }
+        viewModelScope.launch(Dispatchers.IO) {
+            for (s in nove) {
+                try {
+                    val slozka = VideoItem.videosDir(getApplication()).apply { mkdirs() }
+                    val id = "asistent_" + java.util.UUID.nameUUIDFromBytes(s.cesta.toByteArray()).toString()
+                    val cil = java.io.File(slozka, id + "." + s.soubor.substringAfterLast('.', "bin").lowercase())
+                    klientPc().download(klientPc().viewUrl(s.soubor, s.podslozka, s.typ), cil) { _, _ -> }
+                    if (!cil.isFile || cil.length() == 0L) continue
+                    historyStore.add(VideoItem(
+                        id = id, fileName = cil.name, prompt = zadani, createdAt = System.currentTimeMillis(),
+                        seconds = s.delkaS?.toFloat() ?: 0f, resolution = "", seed = 0L, twoImages = false,
+                        title = nazev.trim().take(120), pcZdroj = s.cesta,
+                    ))
+                    sp.edit().putStringSet("cesty", sp.getStringSet("cesty", emptySet())!!.toSet() + s.cesta).apply()
+                    refreshHistory()
+                } catch (e: Exception) {
+                    android.util.Log.w("H3App", "vysledek Asistenta se do Galerie nestahl", e)
+                } finally { _ukladamAsistenta.value -= s.cesta }
+            }
         }
     }
 

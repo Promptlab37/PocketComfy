@@ -114,9 +114,9 @@ def priprav(cache=None):
 LOG = None
 
 
-def _na_wav(vstup, ffmpeg):
+def _na_wav(vstup, ffmpeg, max_s=None):
     vystup = vstup + ".16k.wav"
-    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", vstup, "-ac", "1", "-ar", "16000", "-t", str(MAX_SEKUND), vystup],
+    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", vstup, "-ac", "1", "-ar", "16000", "-t", str(max_s or MAX_SEKUND), vystup],
                    check=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return vystup
 
@@ -161,14 +161,14 @@ def _halucinace(text, rms):
         return False
 
 
-def prepis(audio_bytes, pripona, ffmpeg, jazyk="auto", jmena=(), cache=None):
+def prepis(audio_bytes, pripona, ffmpeg, jazyk="auto", jmena=(), cache=None, max_s=None):
     global _naposledy
     t0 = time.time()
     with tempfile.TemporaryDirectory(prefix="diktat_") as d:
         src = os.path.join(d, "nahravka" + (pripona or ".m4a"))
         with open(src, "wb") as f:
             f.write(audio_bytes)
-        wav = _na_wav(src, ffmpeg)
+        wav = _na_wav(src, ffmpeg, max_s)
         rms, spicka = _hlasitost(wav)
         if rms < MIN_RMS and spicka < MIN_SPICKA:
             _log(f"ticho (rms {rms:.4f}, špička {spicka:.3f}) — přepis přeskočen")
