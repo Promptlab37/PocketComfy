@@ -1,3 +1,6 @@
+import re
+from difflib import SequenceMatcher
+
 
 POKYNY = """
 ## Songs (card MUSIC)
@@ -23,13 +26,31 @@ POKYNY = """
 """
 
 KONTROLA = ("The result is a finished SONG ({delka} s). You cannot hear it; you get the lyrics it was made from and an automatic "
-            "transcript of the singing.\nSTYLE: {styl}\nLYRICS:\n{text}\nTRANSCRIPT: «{prepis}»\n"
+            "transcript of the singing.\nSTYLE: {styl}\nLYRICS:\n{text}\nTRANSCRIPT (one of {cteni} readings): «{prepis}»\n"
+            "LINES NOT HEARD in any reading: {chybi}\n"
             "The transcript is only a rough aid: with singing it often mishears words, mixes related languages (Slovak and Czech), "
             "drops a line under loud music or in the intro and does not show repeats exactly. Never complain about spelling or single "
-            "words. Set sedi=false only for a serious fault: two or more neighbouring lines or a whole section missing, the singing "
-            "stops before the last section, it is clearly another language or gibberish, or the LYRICS themselves miss a fact or a "
+            "words. Missing lines are ONLY those listed as NOT HEARD; a line absent from the transcript but not on that list was sung. "
+            "Set sedi=false only for a serious fault: three or more lines not heard, or all lines of one section not heard, it is "
+            "clearly another language or gibberish, or the LYRICS themselves miss a fact or a "
             "name from the request, are in a wrong language or have a real grammar mistake. In poznamka say exactly which lines. "
-            "When the singing is cut or lines are missing, advise a longer aceSeconds; otherwise a repeat. ")
+            "When the singing is cut or lines are missing, advise a repeat with about 8 s more in aceSeconds; otherwise a plain repeat. ")
+
+
+def verse(text):
+    return list(dict.fromkeys(r.strip() for r in (text or "").splitlines() if r.strip() and not r.strip().startswith(("[", "("))))
+
+
+def neslysene(radky, prepis):
+    slova = re.findall(r"\w+", (prepis or "").lower())
+    out = []
+    for r in radky:
+        w = re.findall(r"\w+", r.lower())
+        cil = " ".join(w)
+        if w and not any(SequenceMatcher(None, cil, " ".join(slova[i:i + len(w)])).ratio() >= 0.6
+                         for i in range(max(1, len(slova) - len(w) + 1))):
+            out.append(r)
+    return out
 
 
 def text_pisne(krok):
@@ -37,9 +58,9 @@ def text_pisne(krok):
         return "", ""
     sc = (krok.get("task") or {}).get("musicScene") or {}
     text = str(sc.get("text") or "").strip()
-    zpiva = any(r.strip() and not r.strip().startswith(("[", "(")) for r in text.splitlines())
+    zpiva = bool(verse(text))
     return (text if zpiva else ""), str(sc.get("styl") or "").strip()
 
 
-def zadani_kontroly(text, styl, prepis, delka):
-    return KONTROLA.format(delka=int(delka or 0) or "?", styl=styl[:600], text=text[:4000], prepis=(prepis or "").strip()[:4000])
+def zadani_kontroly(text, styl, prepis, delka, chybi=(), cteni=1):
+    return KONTROLA.format(cteni=cteni, chybi=" | ".join(chybi) or "none", delka=int(delka or 0) or "?", styl=styl[:600], text=text[:4000], prepis=(prepis or "").strip()[:4000])

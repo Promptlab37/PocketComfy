@@ -6,6 +6,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+import wave
 
 MODEL_GPU = "large-v3"
 MODEL_CPU = "large-v3-turbo"
@@ -112,6 +113,44 @@ def priprav(cache=None):
 
 
 LOG = None
+
+
+CTENI_ZPEVU = (None, (20, 16), (12, 10))
+STROP_ZPEVU_S = 240
+
+
+def zpev(audio_bytes, pripona, ffmpeg, verse, cache=None, max_s=600):
+    global _naposledy
+    import numpy as np
+    from asistent_pisen import neslysene
+    t0 = time.time()
+    with tempfile.TemporaryDirectory(prefix="diktat_") as d:
+        src = os.path.join(d, "pisen" + (pripona or ".mp3"))
+        with open(src, "wb") as f:
+            f.write(audio_bytes)
+        with wave.open(_na_wav(src, ffmpeg, max_s), "rb") as w:
+            zvuk = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768.0
+    jmeno, zarizeni, presnost = _vyber_zarizeni()
+    texty, chybi, jazyk = [], list(verse), None
+    with _lock:
+        model = _nacti_model(jmeno, zarizeni, presnost, cache)
+        for okno in CTENI_ZPEVU:
+            if texty and (not chybi or time.time() - t0 > STROP_ZPEVU_S / 2):
+                break
+            useky = [zvuk] if okno is None else [zvuk[int(t * 16000):int((t + okno[0]) * 16000)]
+                                                 for t in range(0, max(1, int(len(zvuk) / 16000) - 1), okno[1])]
+            casti = []
+            for u in useky:
+                s, info = model.transcribe(u, language=jazyk, beam_size=5, condition_on_previous_text=False, temperature=0.0,
+                                           vad_filter=okno is None)
+                casti += [x.text.strip() for x in s]
+                jazyk = jazyk or getattr(info, "language", None)
+            texty.append(" ".join(casti))
+            chybi = [v for v in chybi if v in neslysene([v], texty[-1])]
+        _naposledy = time.time()
+    _naplanuj_uvolneni()
+    _log(f"zpěv: {len(texty)} čtení ({zarizeni}), neslyšených veršů {len(chybi)} z {len(verse)}, {time.time() - t0:.0f} s")
+    return {"text": texty[0], "chybi": chybi, "cteni": len(texty)}
 
 
 def _na_wav(vstup, ffmpeg, max_s=None):

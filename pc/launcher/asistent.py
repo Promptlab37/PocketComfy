@@ -1052,6 +1052,7 @@ class Asistent:
         self.logika = mcp.PocketComfy(self.api, mcp.Koncepty(os.path.join(self.slozka, "koncepty")),
                                       smi_cist_disk=False, spoustec=spoustec)
         self.hraje_se = hraje_se or (lambda: False)
+        self.prepis_zpevu = None
         self.zapni_comfy = None
         self.ffmpeg = None
         self.prepis = None
@@ -3467,18 +3468,20 @@ class Asistent:
     def _poslech_pisne(self, z, kid, s):
         krok = next((k for k in (z.d.get("plan") or {}).get("recept_kroky") or [] if k.get("id") == kid), None)
         text, styl = pisen.text_pisne(krok)
-        if not text or self.prepis is None:
+        if not text or self.prepis_zpevu is None:
             return None
         z.pridej("stav", stav="KONTROLA", kdo="pocitac", text=tx("kontroluji"))
         z.pridej("zaznam", kdo="pocitac", text=tx("z_poslech_pisne"))
         try:
             data, _ = self.api.bajty("/comfy/view?" + urllib.parse.urlencode(
                 {"filename": s.get("soubor"), "subfolder": s.get("podslozka") or "", "type": s.get("typ") or "output"}), timeout=300)
-            slyset = self.prepis(data, os.path.splitext(s.get("soubor") or "")[1] or ".mp3", None, max_s=600)
+            self.api.pozadavek("POST", "/comfy/free", {"unload_models": True, "free_memory": True}, timeout=30)
+            time.sleep(3)
+            v = self.prepis_zpevu(data, os.path.splitext(s.get("soubor") or "")[1] or ".mp3", pisen.verse(text))
         except Exception as e:
             self.log(f"asistent: přepis písně nejde ({type(e).__name__})")
             return None
-        return pisen.zadani_kontroly(text, styl, slyset, s.get("delka_s"))
+        return pisen.zadani_kontroly(text, styl, v["text"], s.get("delka_s"), v["chybi"], v["cteni"])
 
     def _zkontroluj(self, z, vysledek, mezikrok=None):
         s = vysledek["soubory"][0]
@@ -3743,11 +3746,17 @@ def zapoj(sp, cfg, log, zaklad, token, config_cesta):
     a = Asistent(cfg, log, zaklad, token=token, stav_dir=stav_dir,
                  hraje_se=(lambda: bool(hra.hra_bezi())) if hra is not None and getattr(hra, "HRA_SOUBOR", "") else None)
     if getattr(sp, "ffmpeg", None):
-        def prepis(data, pripona, jazyk, max_s=None):
+        def prepis(data, pripona, jazyk):
             import diktat
             diktat.LOG = log
-            return diktat.prepis(data, pripona, sp.ffmpeg, jazyk=jazyk or "auto", cache=sp._cache_whisperu(), max_s=max_s)["text"]
+            return diktat.prepis(data, pripona, sp.ffmpeg, jazyk=jazyk or "auto", cache=sp._cache_whisperu())["text"]
+
+        def prepis_zpevu(data, pripona, radky):
+            import diktat
+            diktat.LOG = log
+            return diktat.zpev(data, pripona, sp.ffmpeg, radky, cache=sp._cache_whisperu())
         a.prepis = prepis
+        a.prepis_zpevu = prepis_zpevu
         a.ffmpeg = sp.ffmpeg
     a.zapni_comfy = lambda: zapni_comfy(a, cfg, log)
     return Cesty(a, sp)
