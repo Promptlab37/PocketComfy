@@ -29,8 +29,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -445,7 +443,26 @@ fun DetailVystupuPc(
         val f = withContext(Dispatchers.IO) { stahniVystupPc(ctx, vm.klientPc(), v) }
         if (f == null) chyba = true else soubor = f
     }
-    Dialog(onDismissRequest = onZavrit, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    fun uloz() {
+        val f = soubor ?: return
+        if (ukladam) return
+        ukladam = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                val jmeno = "H3_pc_" + v.soubor
+                when (v.druh) {
+                    "obrazek" -> MediaSaver.saveImageToGallery(ctx, f, jmeno)
+                    "zvuk" -> MediaSaver.saveAudioToGallery(ctx, f, jmeno)
+                    "3d" -> MediaSaver.save3dToDownloads(ctx, f, jmeno)
+                    else -> MediaSaver.saveToGallery(ctx, f, jmeno)
+                }
+            }
+            ukladam = false
+            android.widget.Toast.makeText(ctx, if (ok) t("Uloženo v telefonu") else t("Uložení se nepovedlo"),
+                android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    OknoPresObrazovku(onZavrit = onZavrit) {
         Column(Modifier.fillMaxSize().background(Surface1).systemBarsPadding().padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (poradi != null) {
@@ -483,33 +500,21 @@ fun DetailVystupuPc(
 
                     v.druh == "3d" -> Model3dPrehlizec(f, Modifier.fillMaxSize())
 
-                    v.druh == "zvuk" -> AudioPrehravac(f, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                    v.druh == "zvuk" -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        AudioPrehravac(f, Modifier.fillMaxWidth())
+                        GradientButton(if (ukladam) t("Ukládám…") else t("Uložit do telefonu"), onClick = { uloz() })
+                    }
                     else -> Icon(ikonaDruhu(v.druh), null, Modifier.size(64.dp), TextLow)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlineButton(
+
+                if (v.druh != "zvuk") OutlineButton(
                     if (ukladam) t("Ukládám…") else t("Uložit do telefonu"),
+                    enabled = soubor != null, color = Cyan,
                     modifier = Modifier.weight(1f),
-                    onClick = {
-                        val f = soubor ?: return@OutlineButton
-                        if (ukladam) return@OutlineButton
-                        ukladam = true
-                        scope.launch {
-                            val ok = withContext(Dispatchers.IO) {
-                                val jmeno = "H3_pc_" + v.soubor
-                                when (v.druh) {
-                                    "obrazek" -> MediaSaver.saveImageToGallery(ctx, f, jmeno)
-                                    "zvuk" -> MediaSaver.saveAudioToGallery(ctx, f, jmeno)
-                                    "3d" -> MediaSaver.save3dToDownloads(ctx, f, jmeno)
-                                    else -> MediaSaver.saveToGallery(ctx, f, jmeno)
-                                }
-                            }
-                            ukladam = false
-                            android.widget.Toast.makeText(ctx, if (ok) t("Uloženo v telefonu") else t("Uložení se nepovedlo"),
-                                android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    },
+                    onClick = { uloz() },
                 )
                 if (onSmazat != null) OutlineButton(t("Smazat z počítače"), modifier = Modifier.weight(1f), color = Danger,
                     onClick = onSmazat)

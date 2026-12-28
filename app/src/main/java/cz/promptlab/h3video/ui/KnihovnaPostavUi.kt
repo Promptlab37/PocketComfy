@@ -72,8 +72,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.promptlab.h3video.MainViewModel
 import cz.promptlab.h3video.data.FotkaPostavy
@@ -156,7 +154,7 @@ fun KnihovnaPostavDialog(
         .filter { p -> n.isBlank() || (listOf(p.jmeno, p.stitek) + p.prezdivky).any { KnihovnaPostav.norm(it).contains(n) } }
         .sortedWith(compareBy({ it.id !in kandidati }, { KnihovnaPostav.norm(it.jmeno) }))
 
-    Dialog(onDismissRequest = onZavrit, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    OknoPresObrazovku(onZavrit = onZavrit) {
         Column(Modifier.fillMaxSize().background(Ink).systemBarsPadding().imePadding().padding(horizontal = 16.dp)) {
             Hlavicka(t("Postavy"), onZavrit)
             if (postavy.size >= 9) DarkTextField(
@@ -327,7 +325,7 @@ fun KartaPostavyDialog(vm: MainViewModel, puvodni: PostavaKnihovny, ulozena: Boo
         if (uri != null) scope.launch { vm.pridejVzorekPostavy(p.id, uri)?.let { h -> p = p.copy(hlas = h) } }
     }
 
-    Dialog(onDismissRequest = { zavrit() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    OknoPresObrazovku(onZavrit = { zavrit() }) {
         Column(Modifier.fillMaxSize().background(Ink).systemBarsPadding().imePadding().padding(horizontal = 16.dp)) {
             Hlavicka(p.jmeno.ifBlank { t("Nová postava") }) { zavrit() }
             LazyColumn(Modifier.fillMaxWidth().weight(1f)) {

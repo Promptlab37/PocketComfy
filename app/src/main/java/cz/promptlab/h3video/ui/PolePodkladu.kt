@@ -25,8 +25,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import cz.promptlab.h3video.data.t
 import cz.promptlab.h3video.ui.theme.Ink
 import cz.promptlab.h3video.ui.theme.TextMid
@@ -87,10 +85,7 @@ private fun UpravaNaCelouObrazovku(
 ) {
     var upraveny by rememberSaveable { mutableStateOf(text) }
     val fokus = remember { FocusRequester() }
-    Dialog(
-        onDismissRequest = onZpet,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
+    OknoPresObrazovku(onZavrit = onZpet) {
         Column(
             Modifier
                 .fillMaxSize()

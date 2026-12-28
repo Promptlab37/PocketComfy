@@ -239,6 +239,10 @@ data class AsSouhrn(
     val ziva: Boolean get() = stav in AsZakazka.ZIVE
 
     companion object {
+
+        fun doGalerie(seznam: List<AsSouhrn>): List<AsSouhrn> =
+            seznam.filter { it.stav == "HOTOVO" && it.zdroj == "appka" && it.vysledek.isNotEmpty() }
+
         fun zJson(j: JSONObject): AsSouhrn = AsSouhrn(
             id = j.optString("id"), text = j.optString("text"), stav = j.optString("stav"),
             shrnuti = j.optString("shrnuti"), stavText = AsZakazka.veta(j, "stav_text"),

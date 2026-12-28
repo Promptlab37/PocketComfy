@@ -3049,7 +3049,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val ukladamAsistenta: StateFlow<Set<String>> = _ukladamAsistenta.asStateFlow()
 
-    fun vysledekAsistentaDoGalerie(soubory: List<cz.promptlab.h3video.asistent.AsSoubor>, nazev: String, zadani: String) {
+    fun vysledekAsistentaDoGalerie(
+        soubory: List<cz.promptlab.h3video.asistent.AsSoubor>, nazev: String, zadani: String, vznikloMs: Long? = null,
+    ) {
         val sp = getApplication<Application>().getSharedPreferences("asistent_galerie", android.content.Context.MODE_PRIVATE)
         val hotove = sp.getStringSet("cesty", emptySet())!!.toSet()
         val nove = soubory.filter { s ->
@@ -3067,7 +3069,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     klientPc().download(klientPc().viewUrl(s.soubor, s.podslozka, s.typ), cil) { _, _ -> }
                     if (!cil.isFile || cil.length() == 0L) continue
                     historyStore.add(VideoItem(
-                        id = id, fileName = cil.name, prompt = zadani, createdAt = System.currentTimeMillis(),
+                        id = id, fileName = cil.name, prompt = zadani, createdAt = vznikloMs ?: System.currentTimeMillis(),
                         seconds = s.delkaS?.toFloat() ?: 0f, resolution = "", seed = 0L, twoImages = false,
                         title = nazev.trim().take(120), pcZdroj = s.cesta,
                     ))
@@ -3075,7 +3077,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     refreshHistory()
                 } catch (e: Exception) {
                     android.util.Log.w("H3App", "vysledek Asistenta se do Galerie nestahl", e)
+
+                    if (e is cz.promptlab.h3video.comfy.ComfyException && e.message == "download 404")
+                        sp.edit().putStringSet("cesty", sp.getStringSet("cesty", emptySet())!!.toSet() + s.cesta).apply()
                 } finally { _ukladamAsistenta.value -= s.cesta }
+            }
+        }
+    }
+
+    @Volatile private var asistentNaposled = 0L
+
+    fun dotahniVysledkyAsistenta() {
+        if (!settings.serverConfigured) return
+        val ted = android.os.SystemClock.elapsedRealtime()
+        if (asistentNaposled != 0L && ted - asistentNaposled < 5_000) return
+        asistentNaposled = ted
+        viewModelScope.launch {
+
+            val hotove = (1..3).firstNotNullOfOrNull { pokus -> if (pokus > 1) delay(700); withContext(Dispatchers.IO) {
+                runCatching {
+                    val spoustec = cz.promptlab.h3video.higgs.HiggsLauncher(settings.higgsUrlRaw.ifBlank { settings.serverUrlRaw }).base
+                    cz.promptlab.h3video.asistent.AsistentPripojeni.zjisti(settings.serverUrlRaw, spoustec, null,
+                        cz.promptlab.h3video.asistent.AsistentPripojeni::sitovaSonda).zaklad
+                        ?.let { cz.promptlab.h3video.asistent.AsSouhrn.doGalerie(cz.promptlab.h3video.asistent.AsistentKlient(it).seznam()) }
+                }.onFailure { android.util.Log.w("H3App", "zakazky Asistenta nejdou nacist", it) }.getOrNull()
+            } }
+            if (hotove == null) { asistentNaposled = 0L; return@launch }
+            hotove.forEach { z ->
+                vysledekAsistentaDoGalerie(z.vysledek, z.shrnuti, z.text, (z.zalozeno * 1000).toLong().takeIf { it > 0 })
             }
         }
     }

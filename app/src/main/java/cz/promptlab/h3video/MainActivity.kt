@@ -206,6 +206,7 @@ private fun RootObsah(vm: MainViewModel) {
 
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         vm.synchronizujKarty()
+        vm.dotahniVysledkyAsistenta()
     }
     val tab by vm.tab.collectAsStateWithLifecycle()
     val state by GenerationEngine.state.collectAsStateWithLifecycle()
@@ -401,8 +402,11 @@ private fun RootObsah(vm: MainViewModel) {
 
                         var naPocitaci by rememberSaveable { mutableStateOf(false) }
                         val zivotGalerie = androidx.lifecycle.compose.LocalLifecycleOwner.current
-                        LaunchedEffect(zivotGalerie) {
+                        val stavPocitace by vm.serverStatus.collectAsStateWithLifecycle()
+
+                        LaunchedEffect(zivotGalerie, stavPocitace.state) {
                             zivotGalerie.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                                vm.dotahniVysledkyAsistenta()
                                 vm.srovnejGalerii()
                             }
                         }
